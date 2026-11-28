@@ -13,6 +13,11 @@
 
 ## Current Backlog — Post-v0.18.0 (2026-11-04)
 
+**ON, 2026-11-28: in progress.** Current-facing GH #13 replay documentation,
+GH #28/#29 triage, GH #18–20 inventory planning, and a bounded old-Mac
+serial validation trial under normal background activity. Scope, deadlines
+and decisions: CURRENT and supervisor LOG. No default-policy change or release.
+
 **MW window, 2026-11-15: ✅ ACCEPTED.** Source range
 `f61e2b6..efc3660`: nine GH #15 shipped labels and the FAQ SPEC link are
 corrected, with public parity and the coupled normalized document-hash

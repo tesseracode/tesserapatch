@@ -1,3 +1,25 @@
+## Dispatch — ON — 2026-11-28T08:28:13Z
+
+**ON-D1:** Start the authorized 15 h window now at fetched `1f5e44b`,
+not at the plan's November 24 date. The last push's CI 43782506461 passed.
+Cutoff 23:28:13Z; an already running validation may finish by 03:28:13Z
+November 29. No release, downstream writes or unrelated cleanup.
+
+**ON-D2:** The operator revised *admission*, not test coverage. Trial a
+20% reported-available floor, no quiet-period requirement, and a fixed
+observed ambient Go baseline plus three additional external Go processes.
+Baseline observation is not a requirement for consecutive healthy samples
+and is not reset when a process appears. Use a single lower-priority serial
+job, real memory pressure, bounded swap growth and trustworthy telemetry;
+do not use ordinary occupied swap or CPU load alone as vetoes. Stop only
+our workload. Exercise safety boundaries before a full run. Report separately
+what fixtures tested, what the machine actually encountered, and whether
+the unchanged full gate passed. No universal no-crash guarantee.
+
+**ON-D3:** Highest-priority product deliverable is GH #13 documentation.
+Produce evidence-backed findings for GH #28/#29 and a read-only GH #18–20
+decision brief. Keep uncertain policy or irreversible work out of the candidate.
+
 ## Operator-Approved Validation-Machine Disk Cleanup — 2026-11-16
 
 The operator approved freeing disk space on the validation machine while
