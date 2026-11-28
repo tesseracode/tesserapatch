@@ -1,3 +1,23 @@
+## Review dispatch — ON rev3 runner — 2026-11-28T20:02Z
+
+The implementer delivered `bin/on-20261128/runner/rev3/`, manifest SHA-256
+`55e8c0f7930605501daa16af418535b582c00f9ef1c7ea7bfaa5db96318c9a51`
+(validation manifest `f6997fcb`, 47 artifacts), synced to the validation
+host. Reported: F1 keeps the same resource policy active through grace,
+cleanup and final audits and forbids a late PASS; F2 requires inspection
+when an ownership operand is unknown and the other does not positively
+attribute; F3 turns relay telemetry failure into a stop and
+`needs-inspection`. 97/97 fixtures on each host, zero skips; normal smoke
+(28.9 s) and real escaped-writer smoke (62.5 s) passed at frozen candidate
+`2fd0eea`; the orphan exited within 7.0 s of monitored grace without
+signals; final unsampled intervals 0.044 s and 0.047 s. These are
+implementer results, not approval.
+
+**ON-D17:** Send the exact rev3 delivery to a new independent reviewer
+against ON-D14 and the three ON-D16 findings, also checking that H2/M1 stay
+fixed and that F2 cannot turn ordinary short-lived processes into spurious
+inspection during a multi-hour gate. No full gate before adjudication.
+
 ## Review — ON rev2 runner — 2026-11-28T19:35Z
 
 **Reviewer:** fresh independent delegate `5e0f73db`.
