@@ -1,3 +1,52 @@
+## Review — ON rev3 runner — 2026-11-28T20:22Z
+
+**Reviewer**: fresh independent delegate (read-only; no SSH, real Go or gate)
+**Task**: gate readiness of rev3 `55e8c0f7` against ON-D14 and ON-D16
+
+### Checklist
+- [x] Delivery `55e8c0f7`, validation `f6997fcb`, 7 private files, 47
+      validation artifacts and the 5 protected public files at `2fd0eea`
+      match; `2fd0eea` is an ancestor of `origin/main`
+- [x] Fixtures 97/97, zero skips, on a byte-identical mirror (180.0 s)
+- [x] F1, F2, F3 repaired; H2, M1 preserved
+- [x] Resource policy, cutoffs, gate command and 39-command / 36-test
+      serial partition unchanged
+
+### Verdict: APPROVED WITH NOTES — full gate may launch: yes
+
+### Notes
+- **F1 fixed.** Seven reviewer-injected faults through real `main()` (clock
+  past the tail at grace entry, inside and between the terminal guards and
+  after completion, wall-clock only, monitor hang in grace and in
+  completion) all ended bounded and non-PASS (exit 1 or 3). Sampling now
+  continues through grace; the escaper smoke's largest gap was 2.35 s.
+- **F2 fixed.** The original live detached-sleeper reproduction now yields
+  `needs-inspection`, no signal, sleeper alive. Missing operand with the
+  other outside or missing also inspects; a positive cwd or executable still
+  attributes with the error disclosed; both known and outside is ignored.
+- **F3 fixed.** Relay telemetry failure marks stage inspection, publishes
+  the lock-free stop, refuses the next backend and exits 3.
+- **New LOW (accepted race):** `policy.py:503-516` treats a mid-exit row
+  (ps stat `?E`) as alive; both lookups fail and `sample()` raises, stopping
+  the run as *failed*. It never signals and cannot cause a false PASS. One
+  hit in 233 passes against repeatedly exiting 700 MB probes; none for fully
+  exited processes, 250 MB or 400 MB; MW/FW evidence shows no qualifying
+  process. Smallest fix after the gate: skip `E` rows plus a fixture.
+- Healthy-run cost unchanged (~0.53 s per sample, gaps ~2.1–2.35 s vs 5 s).
+- Benign: duplicated tail-deadline text; observation reused up to ~2.3 s in
+  grace; an early-stopped grace can still label its scan "observed" on an
+  already failed run.
+
+### Action Taken
+**ON-D18:** Accept the verdict. The LOW race is a bounded fail-closed
+limitation, not a blocker; it is deferred and changing the reviewed bytes
+now would require another review cycle. Launch one unchanged serial gate
+from the exact `55e8c0f7` delivery at frozen candidate `2fd0eea`, using a
+fresh TAG checkout and harness, a fresh ambient baseline, `prepare.py` with
+both digests, and a launch within 900 s of the capture, before the
+2026-11-28T23:28:13Z new-work cutoff. A stop or `needs-inspection` is
+recorded as such and not retried automatically.
+
 ## Review dispatch — ON rev3 runner — 2026-11-28T20:02Z
 
 The implementer delivered `bin/on-20261128/runner/rev3/`, manifest SHA-256
