@@ -32,7 +32,9 @@ Dispatch: CURRENT, HISTORY, ROADMAP and supervisor LOG. Private run evidence:
 
 ## Test Results
 
-No candidate test result yet. Read-only host preflight succeeded.
+Source `8c28535` received NEEDS REVISION: four README/reconcile-guide
+wording points. Coordinator correcting them. No candidate Go result yet.
+Read-only host preflight succeeded; private runner implementation is separate.
 
 ## Next Steps
 

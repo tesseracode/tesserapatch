@@ -1,3 +1,24 @@
+## Revision — ON guidance rev-2 — 2026-11-28T08:52Z
+
+Coordinator corrected all four review findings in README and reconcile guide:
+both phase-4 outcomes, branch-specific resolver behavior, provider/phase-2
+confirmation scope, journal-conditioned recovery and the help exception.
+The exact shipped-status sentence and feature-layout projection are unchanged.
+These are prose-only revisions, checked against the named implementation
+branches and tests. Runtime checks and final acceptance remain outstanding.
+
+## Review — ON guidance rev-1 — 2026-11-28T08:50Z
+
+**Verdict: NEEDS REVISION.** Independent reviewer of `8c28535` found three
+MEDIUM wording overclaims and one LOW omission: candidate publication can
+also follow phase-4-blocked; only provider `upstreamed` takes precedence;
+recovery is required only when an acceptance journal exists; executing
+terminal flags exclude companions but help still prints help.
+The coordinator will correct these four prose points, not product code.
+Review confirms release/default-off claims, the exact document-hash chain
+and status/link mutation coverage; no historical oracle change is required.
+Go execution remains pending. No acceptance is claimed from static checks.
+
 ## Dispatch — ON — 2026-11-28T08:28:13Z
 
 **ON-D1:** Start the authorized 15 h window now at fetched `1f5e44b`,

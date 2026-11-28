@@ -89,13 +89,17 @@ Only a single-slug invocation for an `applied` or
 effect withholds the whole candidate, never a partial one.
 
 Phase 2 holds an applicable derivation in memory without suppressing phases 3
-and 4. When every effect is already present upstream, the feature retires as
-upstreamed only with the CG1-CG7 confirming proof; failed confirmation never
-retires it. Provider fallback remains available, and a provider answer or
-clean phase-4 reapply still wins. `--resolve` suppresses candidate publication
-and keeps the resolver path. Only a phase-4 conflict finalizes a candidate,
-which returns `still_needed` with phase `phase-2-operation-candidate`. Nothing
-is auto-accepted.
+and 4. For a phase-2 operation match with every effect already present
+upstream, the feature retires only with the CG1-CG7 confirming proof; failed
+confirmation never retires it. Independent patch-id and reverse-apply
+confirmation routes remain available. A phase-3 `upstreamed` decision takes
+precedence, subject to confirmation; other provider answers fall through to
+phase 4. A clean phase-4 reapply also wins. On a three-way conflict, `--resolve`
+takes the resolver path; it does not universally suppress publication.
+Both `phase-4-forward-apply-conflicts` and `phase-4-blocked` can finalize a
+candidate, returning `still_needed` with phase `phase-2-operation-candidate`.
+Nothing is auto-accepted. Accept or reject a pending candidate before
+resolver actions.
 
 | Action | Command |
 |---|---|
@@ -105,8 +109,9 @@ is auto-accepted.
 | Clear rejected IDs | `tpatch reconcile --clear-candidate-rejections <slug>` |
 | Explicit recovery | `tpatch reconcile --resume-candidate-recovery <slug>` |
 
-Each command takes exactly one slug as its flag value and accepts only
-`--path` and `--format human|json` beside it. Resolver `--accept`, `--reject`
+Each command takes exactly one slug as its flag value. Only `--path` and
+`--format human|json` may accompany an executing action; `--help` still
+prints help. Resolver `--accept`, `--reject`
 and `--shadow-diff` remain separate, not aliases.
 
 Candidate acceptance is P3 (`reconcile-accept`) in the
@@ -114,8 +119,10 @@ Candidate acceptance is P3 (`reconcile-accept`) in the
 the candidate, runs any configured `test_command`, then publishes the residual
 patch, the regenerated recipe and E then C under journaled, rollback-capable
 acceptance. It does not rewrite the live Git index, refs, reflogs or commit
-history. An interrupted acceptance makes reconcile report `recovery-required`
-until `tpatch reconcile --resume-candidate-recovery <slug>` runs. See the
+history. If an interruption leaves an acceptance journal, reconcile reports
+`recovery-required` until explicit recovery succeeds with
+`tpatch reconcile --resume-candidate-recovery <slug>`. An interruption
+before the journal exists can be retried with ordinary acceptance. See the
 [candidate contract](../SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 ## Evidence and revision artifacts

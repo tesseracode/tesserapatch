@@ -109,11 +109,14 @@ immutable commits. Stored labels, confidence and hashes are not authority,
 and no replay anchors are persisted.
 
 A candidate is offered only for a single-slug `applied` or `blocked` feature
-after a phase-4 conflict. It returns `still_needed` and is never
+after `phase-4-forward-apply-conflicts` or `phase-4-blocked`. It returns
+`still_needed` and is never
 auto-accepted: review it with `tpatch reconcile --candidate-diff <slug>`,
 then run `tpatch reconcile --accept-candidate <slug>` or
-`tpatch reconcile --reject-candidate <slug>`. Provider fallback and
-`--resolve` keep working. Broader operation coverage stays GH #24 work. See the
+`tpatch reconcile --reject-candidate <slug>`. Provider fallback remains
+available; `--resolve` takes the resolver path on a three-way conflict.
+Accept or reject a pending candidate before resolver actions.
+Broader operation coverage stays GH #24 work. See the
 [operation replay candidate contract](./SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 ## LLM Provider
