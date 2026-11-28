@@ -1,3 +1,35 @@
+## Decision — ON gate reopened — 2026-11-28T18:29Z
+
+Candidate `2fd0eea` CI 46134651619 completed **success** at its exact head
+(all five test jobs passed; the non-test job was skipped).
+
+On review with the operator, ON-D13 set a stricter bar than the accepted
+precedent. The workload does spawn thousands of short-lived descendants
+(toolchain, test binaries, Git and helpers), their number varies with timing
+and skips, and two tests deliberately detach self-exiting writers (about 8 s
+and at most 30 s, released at cleanup). But the accepted MW and FW gates used
+best-effort ownership (about 2,080 sampled identities each, none left), and
+the repository's lane runner documents that a descendant dropping every link
+is untracked. The defect H1 exposed is the false claim of verified cleanup,
+not the absence of kernel containment.
+
+**ON-D14 (operator-approved; supersedes ON-D13's prerequisite):** reopen the
+gate under an honest best-effort standard. Signal only processes linked by
+the existing ownership paths or, for the runner's user, started after launch
+with a working directory or executable inside the run's owned root (its
+checkout, TMPDIR and Go caches all live there). Recheck identity before
+every signal; never signal anything else. Cleanup reports what it observed,
+never "verified clean". After the gate command exits, attributed survivors
+get a bounded grace to exit before identity-checked termination, and the
+evidence counts them; survivors are disclosed but do not change the verdict,
+while one that cannot be terminated blocks acceptance until inspected. H2
+and M1 must be fixed with regression tests, and the H1 fixture must be
+reported and cleaned, never shown as clean. A descendant that leaves the
+owned root and drops every link remains an accepted, disclosed residual.
+A new private delivery needs fresh independent approval before one unchanged
+full serial gate. The 20% / baseline-plus-three admission policy, cutoffs,
+acceptance criteria and the frozen candidate are unchanged.
+
 ## Blocker — ON runner feasibility — 2026-11-28T10:36Z
 
 The repair follow-up returned **BLOCKED**, not a runnable fix. Its bounded,

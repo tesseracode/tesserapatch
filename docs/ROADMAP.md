@@ -13,13 +13,13 @@
 
 ## Current Backlog — Post-v0.18.0 (2026-11-04)
 
-**ON, 2026-11-28: 🚫 Mac gate BLOCKED; window incomplete.** GH #13 replay
-documentation is reviewed and pushed; GH #28/#29 synthetic triage is posted,
-and GH #18–20 inventory dispositions remain planning-only. The private serial
-runner failed independent review; its follow-up did not demonstrate sufficient
-descendant ownership on the unchanged Mac target within host constraints
-(ON-D13). No full gate started. Candidate `2fd0eea` CI is pending; the 20%
-memory / baseline-plus-three Go admission policy is not the blocker.
+**ON, 2026-11-28: 🚧 Mac gate reopened (ON-D14); window incomplete.** GH #13
+replay documentation is reviewed and pushed; GH #28/#29 synthetic triage is
+posted, and GH #18–20 inventory dispositions remain planning-only. The
+private serial runner failed independent review; ON-D13 blocked it on an
+all-descendant guarantee stricter than the MW/FW precedent, and ON-D14
+reopens it under honest best-effort cleanup with H2/M1 fixes, pending a new
+independent review. No full gate started. Candidate `2fd0eea` CI passed.
 Scope, evidence and resumption prerequisites: CURRENT and supervisor LOG.
 No default-policy change, substituted validation target, acceptance or release.
 
