@@ -5,9 +5,9 @@
 **Cluster state**: IN PROGRESS
 
 ON: serial old-Mac validation under ordinary load and post-release
-documentation. **Full serial gate gate02 (rev3, TAG 2030) FAILED on two
-runner defects, not candidate evidence; minimal rev4 repair and fresh review
-under ON-D19; ON is not ACCEPTED.** The GH #13
+documentation. **Gate02 (rev3) FAILED on two runner defects, not candidate
+evidence; rev4 repair independently APPROVED WITH NOTES (ON-D20); full serial
+gate gate03 (TAG 2137) running on the validation Mac; ON is not ACCEPTED.** The GH #13
 guidance (`1e25da1`, pushed in `57a977c`) retains independent source approval.
 Frozen gate candidate `2fd0eea` is unchanged; its exact-head CI passed, and
 the full old-Mac serial gate is still required. This later tracking state
@@ -16,7 +16,7 @@ does not replace the frozen candidate.
 ## Active Task
 
 - **Task ID / status**: ON, source approved; candidate CI green; gate02
-  (rev3) failed on runner defects; rev4 repair and review pending (ON-D19).
+  (rev3) failed on runner defects; rev4 approved; gate03 running (ON-D20).
   Dispatch 2026-11-28T08:28:13Z.
 - **WAVE_BASE**: `1f5e44bb18987a511fec12d618e6386974cc399a` (clean, fetched).
 - **Handoff / cutoff for new work**: 2026-11-28T23:28:13Z. An already
@@ -80,7 +80,11 @@ raises the bound to 75 min and drops the injected `LC_ALL`/
 precede one new-TAG launch before 23:28:13Z.
 Rev4 delivered at 21:28Z (`b450446c`): 99/99 fixtures on both hosts, zero
 skips (one disclosed fixture race on the first coordinator run). A fresh
-independent review was dispatched at 21:30Z.
+independent review was dispatched at 21:30Z; it returned APPROVED WITH NOTES
+at 21:37Z. ON-D20 launched gate03 (TAG 2137, `gate03-launch.sh` `6f657c43…`)
+at 21:37:21Z; source checks passed. Host-side logs
+`$ON/gate03-2137-{wrapper,driver}.log`, `gate03-2137-metrics.json`;
+coordinator log `bin/on-20261128/gate03-2137-local.log`.
 
 ## Files Changed
 
@@ -114,10 +118,10 @@ external Go 0/0/0, no swap growth, 1,369 samples, largest gap 2.28 s.
 
 ## Next Steps
 
-1. ON-D19: finish rev4 fixtures (both hosts), manifest and fresh
-   independent review; on approval launch one gate with a new TAG before
-   23:28:13Z. Never relaunch TAG 2030. Deferred LOW (ON-D18): skip ps `E`
-   rows in `policy.py:503-516` with a fixture, after the gate only.
+1. Await gate03's terminal result (exit 0 passed, 1 failed, 3
+   needs-inspection). Never relaunch TAG 2030 or 2137 or retry a stop.
+   Deferred LOWs, after the gate only: skip ps `E` rows in `policy.py`
+   (ON-D18); fix the fixture niceness assertion `test-runner.py:2063` (ON-D20).
 2. Candidate CI 46134651619 passed; tracking pushes are allowed (ON-D10).
 3. Gate02 is that launch (ON-D18). Report min free memory, peak
    external Go and swap separately from fixtures. If the coordinator stops
@@ -136,7 +140,7 @@ A descendant that leaves
 the owned root and drops every link is an accepted, disclosed residual. The
 coordinator is on AC power with `caffeinate -i` around the SSH client;
 host-side logging covers a coordinator loss (ON-D11). Gate02 failed on
-runner defects; rev4 needs independent approval before any relaunch.
+runner defects; rev4 was approved and gate03 is running.
 
 ## Context for Next Agent
 

@@ -1,3 +1,45 @@
+## Review — ON rev4 runner — 2026-11-28T21:37Z
+
+**Reviewer**: fresh independent delegate (read-only; targeted real Go
+probes in a scratch worktree on the coordinator only; no SSH or gate)
+**Task**: gate readiness of rev4 `b450446c` against ON-D19
+
+### Checklist
+- [x] Delivery, 7 private hashes, README, fixture-log pins and the 5
+      protected public files match (also at `2fd0eea`); unchanged
+      `prepare.py` accepts the exact delivery
+- [x] Diff exactly as claimed; fixtures 99/99, zero skips (231.1 s)
+- [x] All 78 FW/MW command records within every runner bound
+- [x] Workload environment compared with FW variable by variable
+
+### Verdict: APPROVED WITH NOTES — full gate may launch: yes
+
+### Notes
+- Longest command 2,916.39 / 2,891.71 s against 4,500 s (minimum headroom
+  1,583.6 s); largest package 1,625 s against go's 2,400 s; admission,
+  heartbeat, sample-gap and resource bounds unchanged and historically
+  clear. Projected latest completion ~02:32Z, ~56 min before the tail; at
+  the tail a running command is stopped and late PASS is prohibited.
+- Five targeted real tests at `2fd0eea` pass under rev4's environment and
+  +10 niceness (AVP goldens, S7 Git environments, temp-root privacy, with an
+  89-character `TMPDIR`); injecting `LC_ALL=C` reproduces the 3/2 failure.
+- LOW (pre-existing fixture race): `test-runner.py:2063` asserts niceness
+  for a grandchild that may have exited; `policy.py:585-591` correctly
+  allows `None` only after the identity disappears. Fix the fixture after
+  the gate; production enforcement unchanged.
+- Launcher template sound; fill both placeholders with a non-2030 TAG.
+
+### Action Taken
+**ON-D20:** Accept the verdict. Launched gate03 at 21:37:21Z from
+`bin/on-20261128/gate03-launch.sh` (SHA-256 `6f657c43…`, TAG 2137, rev4
+`b450446c`): fresh clone at `2fd0eea` (source checks passed 21:37:25Z),
+fresh ambient baseline, prepare with both digests, then the unchanged
+serial gate. Host-side logs `$ON/gate03-2137-{wrapper,driver}.log` and
+`gate03-2137-metrics.json`; coordinator log
+`bin/on-20261128/gate03-2137-local.log`. A stop or `needs-inspection` is
+recorded, not retried. Deferred LOWs: ps `E` rows (ON-D18) and the fixture
+niceness assertion.
+
 ## Review dispatch — ON rev4 runner — 2026-11-28T21:30Z
 
 Supervisor-built rev4 (`bin/on-20261128/runner/rev4/`, manifest SHA-256
