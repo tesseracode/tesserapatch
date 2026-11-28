@@ -5,17 +5,17 @@
 **Cluster state**: IN PROGRESS
 
 ON: serial old-Mac validation under ordinary load and post-release
-documentation. **Mac gate reopened (ON-D14): runner repair pending
+documentation. **Mac gate reopened (ON-D14): rev2 delivered, pending
 independent review; ON is not ACCEPTED.** The GH #13
 guidance (`1e25da1`, pushed in `57a977c`) retains independent source approval.
-Frozen gate candidate `2fd0eea` is unchanged; the full old-Mac serial gate and
-its exact-head CI are still required. This later tracking state does not
-replace the frozen candidate.
+Frozen gate candidate `2fd0eea` is unchanged; its exact-head CI passed, and
+the full old-Mac serial gate is still required. This later tracking state
+does not replace the frozen candidate.
 
 ## Active Task
 
-- **Task ID / status**: ON, source approved; candidate CI green; runner
-  repair under ON-D14 in progress.
+- **Task ID / status**: ON, source approved; candidate CI green; rev2
+  awaiting independent review under ON-D15.
   Dispatch 2026-11-28T08:28:13Z.
 - **WAVE_BASE**: `1f5e44bb18987a511fec12d618e6386974cc399a` (clean, fetched).
 - **Handoff / cutoff for new work**: 2026-11-28T23:28:13Z. An already
@@ -47,6 +47,10 @@ Runner iteration stopped (ON-D13), with evidence under
 `bin/on-20261128/runner/on-d12-blocked/`. At 18:29Z the operator approved
 reopening under ON-D14: honest best-effort descendant handling matching the
 MW/FW precedent, plus H2/M1 fixes; a new delivery needs independent review.
+Rev2 delivered at 19:23Z (`94465ff8`, `runner/rev2/`); the implementer reports
+H1/H2/M1 repairs and successful fixtures/smokes. ON-D15 dispatches a fresh
+independent review of the exact delivery, including the disclosed post-run
+resource-sampling gap. Neither delivery nor disclosure is gate approval.
 
 ## Files Changed
 
@@ -67,13 +71,16 @@ Refusal-only follow-up: six tests passed, zero skipped; supervisor rerun also
 passed (0.316 s), with all eight artifact hashes matching. This is not evidence
 of working containment or a runnable gate. Candidate CI 46134651619 passed at
 exact head `2fd0eea` (all five test jobs).
+Rev2 implementer results: 90/90 fixtures on each host, zero skips;
+smoke-09 2/2 PASS and smoke-10 real escaped-writer test PASS (64 s), observed
+via cwd and exited within grace without signals. Intermediate smoke-08
+returned `needs-inspection`; evidence is preserved, not counted as a pass.
 
 ## Next Steps
 
-1. Repair the private runner under ON-D14 (honest best-effort ownership,
-   owned-root attribution, bounded post-run grace, H2/M1 fixes with tests);
-   then obtain a fresh independent review. Any change of validation target
-   still needs explicit approval.
+1. Adjudicate the fresh independent review of rev2 `94465ff8` under ON-D14,
+   including the post-run monitoring gap. Repair any blocking findings
+   before launch. Any change of validation target still needs approval.
 2. Candidate CI 46134651619 passed; tracking pushes are allowed (ON-D10).
 3. Only after approval, prepare a new launcher pinned to the approved digest
    and run it over the pinned SSH route (fresh ambient baseline, prepare,

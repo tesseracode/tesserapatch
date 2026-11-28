@@ -1,3 +1,24 @@
+## Review dispatch — ON rev2 runner — 2026-11-28T19:24Z
+
+The implementer delivered `bin/on-20261128/runner/rev2/`, manifest SHA-256
+`94465ff8c0a69379f60e9a3c32a56b47e0286f2394bc03286d18427fc1d8cf44`,
+and reports the same bytes synced to the validation host. Reported results:
+90/90 fixtures on each host, zero skips; smoke-09 passed its two commands;
+smoke-10 passed the real escaped-writer test in 64 seconds, attributed the
+orphan by owned cwd and observed its exit within grace without signals.
+These are implementer results, not independent approval or a full gate.
+Intermediate smoke-08 remains `needs-inspection`, not a pass.
+
+**ON-D15:** Send this exact delivery to a new independent reviewer against
+ON-D14, including H2's post-reap signal prohibition, M1's last pre-spawn
+admission check, cwd/actual-executable attribution and truthful cleanup
+results. The README discloses that resource sampling stops during post-run
+grace; review its stop/deadline implications rather than treating disclosure
+as approval. Do not restore ON-D13's superseded all-descendant prerequisite.
+No full gate may launch before the review is adjudicated. The frozen
+candidate, original Mac, resource thresholds and window cutoffs remain
+unchanged; exact-candidate CI is already green.
+
 ## Decision — ON gate reopened — 2026-11-28T18:29Z
 
 Candidate `2fd0eea` CI 46134651619 completed **success** at its exact head
