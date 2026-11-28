@@ -13,10 +13,15 @@
 
 ## Current Backlog — Post-v0.18.0 (2026-11-04)
 
-**ON, 2026-11-28: in progress.** Current-facing GH #13 replay documentation,
-GH #28/#29 triage, GH #18–20 inventory planning, and a bounded old-Mac
-serial validation trial under normal background activity. Scope, deadlines
-and decisions: CURRENT and supervisor LOG. No default-policy change or release.
+**ON, 2026-11-28: 🚫 Mac gate BLOCKED; window incomplete.** GH #13 replay
+documentation is reviewed and pushed; GH #28/#29 synthetic triage is posted,
+and GH #18–20 inventory dispositions remain planning-only. The private serial
+runner failed independent review; its follow-up did not demonstrate sufficient
+descendant ownership on the unchanged Mac target within host constraints
+(ON-D13). No full gate started. Candidate `2fd0eea` CI is pending; the 20%
+memory / baseline-plus-three Go admission policy is not the blocker.
+Scope, evidence and resumption prerequisites: CURRENT and supervisor LOG.
+No default-policy change, substituted validation target, acceptance or release.
 
 **MW window, 2026-11-15: ✅ ACCEPTED.** Source range
 `f61e2b6..efc3660`: nine GH #15 shipped labels and the FAQ SPEC link are

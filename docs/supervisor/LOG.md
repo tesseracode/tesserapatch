@@ -1,3 +1,35 @@
+## Blocker — ON runner feasibility — 2026-11-28T10:36Z
+
+The repair follow-up returned **BLOCKED**, not a runnable fix. Its bounded,
+read-only capability inventory did not demonstrate a documented ownership
+boundary covering every descendant of the unchanged Darwin workload.
+Launchd's documented group cleanup and kqueue observations do not supply
+that guarantee; the available Linux container boundary would change the
+validation target. This is a failed prerequisite, not proof that no possible
+macOS solution exists.
+
+Private delivery `7a0bb95f` is refusal-only: its prepare, runner and tool
+entries exit 78 before workload spawn. The implementer reports six refusal
+tests passed, none skipped. H2 and M1 runtime repairs remain deferred; no
+containment, smoke or full-gate success is claimed for this delivery.
+The supervisor directly checked the three refusal entries, reran all six
+checks (0.316 s, zero skips) and verified all eight manifest artifact hashes.
+Prior evidence remains intact.
+
+**ON-D13:** Stop this runner iteration and retain the blocked Mac gate.
+Do not provision a VM, change hosts, install privileged tooling, use hosted
+CI as a substitute, or revert to the rejected runner. The 20% memory floor,
+baseline plus three external Go processes and no quiet-window requirement
+stand; resource thresholds did not cause this blocker. Resume requires a
+demonstrated compatible ownership boundary and independently reviewed
+runnable fixes, with explicit approval for any change of validation target.
+No such approval is inferred from unattended execution authority.
+
+Documentation and synthetic triage work are retained. Candidate `2fd0eea`
+CI 46134651619 is still running at 10:36Z; preserve it by keeping tracking
+commits local until its terminal result is read. ON remains incomplete,
+not ACCEPTED or a release; no full gate attempt has been consumed.
+
 ## Review — ON private serial runner repair — 2026-11-28T10:31Z
 
 **Verdict: NEEDS REVISION.** The independent reviewer found that the runner
