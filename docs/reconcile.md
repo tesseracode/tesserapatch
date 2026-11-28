@@ -34,7 +34,7 @@ evidence + review pipeline
 ## Recipe coverage is not a new reconcile replay path
 
 The GH #15 implementation (shipped in v0.17.0) adds producer and
-reader authority, not GH #13's future operation-replay consumer.
+reader authority; it is not the GH #13 operation replay candidate stage.
 Recipe coverage is necessary, not sufficient, for future replay eligibility; it is not cross-base safety.
 A warn/exit0 coverage row is not eligibility and never grants replay permission.
 Existing verdict, confirmation, patch application and landing/attestation
@@ -58,8 +58,8 @@ even with E present.
 
 Publication reports complete or incomplete with exact sorted reasons. A
 preserved recipe unable to explain the refreshed patch raises the paired
-`producer-patch-rewrite` / `recipe-not-regenerated` reasons. P3 does not
-regenerate recipes or gain completeness from its producer label.
+`producer-patch-rewrite` / `recipe-not-regenerated` reasons. Resolver
+acceptance does not regenerate recipes or gain completeness from its producer label.
 Complete v1 requires preimage-bearing `write-file` operations (including
 explicit-empty creation) and all ten predicates, not replacement, append
 or ungated writes. D16 generated origin is a separate full canonical-byte
@@ -72,6 +72,51 @@ even with `--fix`. Follow regeneration guidance only when its actual
 record plan passes; otherwise review the canonical patch, capture and
 state manually rather than treating a new upstream base as a regeneration
 instruction.
+
+## Operation replay candidates (GH #13; v0.18.0)
+
+GH #13 operation replay candidates (shipped in v0.18.0) are opt-in and default
+off; coverage alone grants neither eligibility nor replay authority. Opt in by
+setting `operation_candidate_enabled: true` directly in `.tpatch/config.yaml`;
+`tpatch config set` does not expose it. With the gate off, reconcile keeps the
+legacy evaluator and confirmation behavior.
+
+With the gate on, phase 2 independently rederives E1-E15 from the complete
+coverage/capture-event pair and one immutable upstream commit. Stored labels,
+confidence and hashes are not authority, and no replay anchors are persisted.
+Only a single-slug invocation for an `applied` or
+`blocked` feature qualifies. An unsafe, conflicting, unsupported or ambiguous
+effect withholds the whole candidate, never a partial one.
+
+Phase 2 holds an applicable derivation in memory without suppressing phases 3
+and 4. When every effect is already present upstream, the feature retires as
+upstreamed only with the CG1-CG7 confirming proof; failed confirmation never
+retires it. Provider fallback remains available, and a provider answer or
+clean phase-4 reapply still wins. `--resolve` suppresses candidate publication
+and keeps the resolver path. Only a phase-4 conflict finalizes a candidate,
+which returns `still_needed` with phase `phase-2-operation-candidate`. Nothing
+is auto-accepted.
+
+| Action | Command |
+|---|---|
+| Review the diff | `tpatch reconcile --candidate-diff <slug>` |
+| Explicitly accept | `tpatch reconcile --accept-candidate <slug>` |
+| Reject and prune | `tpatch reconcile --reject-candidate <slug>` |
+| Clear rejected IDs | `tpatch reconcile --clear-candidate-rejections <slug>` |
+| Explicit recovery | `tpatch reconcile --resume-candidate-recovery <slug>` |
+
+Each command takes exactly one slug as its flag value and accepts only
+`--path` and `--format human|json` beside it. Resolver `--accept`, `--reject`
+and `--shadow-diff` remain separate, not aliases.
+
+Candidate acceptance is P3 (`reconcile-accept`) in the
+[seven-producer inventory](../SPEC.md#seven-governed-producers). It rederives
+the candidate, runs any configured `test_command`, then publishes the residual
+patch, the regenerated recipe and E then C under journaled, rollback-capable
+acceptance. It does not rewrite the live Git index, refs, reflogs or commit
+history. An interrupted acceptance makes reconcile report `recovery-required`
+until `tpatch reconcile --resume-candidate-recovery <slug>` runs. See the
+[candidate contract](../SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 ## Evidence and revision artifacts
 

@@ -51,9 +51,12 @@ certify landing/attestation. Those gates retain their own evidence and
 failure conditions. Legacy missing coverage/old stale markers stay
 verify-green absent other failures. Doctor D10 is warning-only and
 read-only even with `--fix`; only a truthful current record plan can
-justify its regeneration suggestion. GH #13's new replay consumer is
-future separate-release work. See the
-[seven-producer contract](../SPEC.md#seven-governed-producers).
+justify its regeneration suggestion. GH #13 operation replay candidates
+(shipped in v0.18.0) are opt-in and default off; coverage alone grants neither
+eligibility nor replay authority. Candidate acceptance does not rewrite commit
+history, so landing remains a separate step. See the
+[seven-producer contract](../SPEC.md#seven-governed-producers) and the
+[candidate contract](../SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 ## Pre-flight (refusals)
 

@@ -87,9 +87,14 @@ The GH #15 implementation (shipped in v0.17.0) proves correspondence
 to an immutable captured reference, not a new upstream base. Complete v1
 admits only preimage-bearing `write-file` operations (including explicit-empty
 creation), subject to all ten predicates. Append, replacement and ungated
-writes are not complete v1 operations. GH #13's new reconcile replay consumer
-is future separate-release work; landing/attestation remains independent.
-See [the producer and proof contract](../SPEC.md#recipe-generation-authority-gh-15-v0170).
+writes are not complete v1 operations. GH #13 operation replay candidates
+(shipped in v0.18.0) are opt-in and default off; coverage alone grants neither
+eligibility nor replay authority. With the opt-in, reconcile independently
+rederives eligibility against the new upstream and offers a candidate only for
+review and explicit `tpatch reconcile --accept-candidate <slug>`.
+Landing/attestation remains independent.
+See [the producer and proof contract](../SPEC.md#recipe-generation-authority-gh-15-v0170)
+and [the operation replay candidate contract](../SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 ## Why is verify green when coverage is missing, incomplete or marked stale?
 

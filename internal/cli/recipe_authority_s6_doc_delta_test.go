@@ -204,3 +204,95 @@ func TestRGAMWDanglingDocProjectionAndSensitivity(t *testing.T) {
 		t.Fatalf("AP validator accepted the superseded MW heading: %v", err)
 	}
 }
+
+// Preserve AP/S6/S9/MW history; ON changes only feature-layout's GH #13
+// status sentence from future work to the shipped opt-in candidate stage.
+func rgaONExpectedDanglingSurfaces(previous map[string]string) (map[string]string, error) {
+	expected, err := rgaS6ExpectedDanglingSurfaces(s7APAcceptedDanglingSurfaces)
+	if err != nil {
+		return nil, err
+	}
+	expected, err = rocS9ExpectedDanglingSurfaces(expected)
+	if err != nil {
+		return nil, err
+	}
+	expected, err = rgaMWExpectedDanglingSurfaces(expected)
+	if err != nil {
+		return nil, err
+	}
+	if !reflect.DeepEqual(previous, expected) {
+		return nil, fmt.Errorf("ON dangling-doc projection refuses MW inventory or body drift")
+	}
+	expected["docs/feature-layout.md"] = "46e613caf4741ca95a6ffda66e9050ae0f7634383b5a3491f1b7cca65c35142a"
+	return expected, nil
+}
+
+func TestRGAONDanglingDocProjectionAndSensitivity(t *testing.T) {
+	before, err := rgaS6ExpectedDanglingSurfaces(s7APAcceptedDanglingSurfaces)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err = rocS9ExpectedDanglingSurfaces(before)
+	if err != nil {
+		t.Fatal(err)
+	}
+	before, err = rgaMWExpectedDanglingSurfaces(before)
+	if err != nil {
+		t.Fatal(err)
+	}
+	original := s7APCloneStringMap(before)
+	want := s7APCloneStringMap(before)
+	want["docs/feature-layout.md"] = "46e613caf4741ca95a6ffda66e9050ae0f7634383b5a3491f1b7cca65c35142a"
+	after, err := rgaONExpectedDanglingSurfaces(before)
+	if err != nil || !reflect.DeepEqual(after, want) {
+		t.Fatalf("ON projection differs from the single reviewed status change: got=%v want=%v err=%v", after, want, err)
+	}
+	if !reflect.DeepEqual(before, original) {
+		t.Fatal("ON projection mutated its historical input")
+	}
+	reject := func(t *testing.T, wrong map[string]string) {
+		t.Helper()
+		snapshot := s7APCloneStringMap(wrong)
+		if got, err := rgaONExpectedDanglingSurfaces(wrong); err == nil || got != nil {
+			t.Fatalf("ON projection accepted invalid input: got=%v err=%v", got, err)
+		}
+		if wrong != nil && !reflect.DeepEqual(wrong, snapshot) {
+			t.Fatal("rejected ON projection mutated its input")
+		}
+	}
+	extra := s7APCloneStringMap(before)
+	extra["docs/unowned.md"] = strings.Repeat("a", 64)
+	for name, wrong := range map[string]map[string]string{
+		"nil": nil, "empty": {}, "extra-path": extra, "already-projected": after,
+	} {
+		t.Run(name, func(t *testing.T) { reject(t, wrong) })
+	}
+	for path := range before {
+		t.Run("missing/"+path, func(t *testing.T) {
+			wrong := s7APCloneStringMap(before)
+			delete(wrong, path)
+			reject(t, wrong)
+		})
+		t.Run("drifted/"+path, func(t *testing.T) {
+			wrong := s7APCloneStringMap(before)
+			wrong[path] = strings.Repeat("a", 64)
+			reject(t, wrong)
+		})
+	}
+	surfaces := s7APDanglingOwnedSurfaces(t)
+	if err := validateS7APDanglingOwnedSurfaces(surfaces); err != nil {
+		t.Fatalf("ON current bodies failed the AP validator: %v", err)
+	}
+	path := "docs/feature-layout.md"
+	stale := s7APCloneStringMap(surfaces)
+	stale[path] = strings.Replace(stale[path],
+		"remain independent. GH #13 operation replay candidates",
+		"remain independent; GH #13 replay consumption is future,\nseparate-release work. GH #13 operation replay candidates", 1)
+	if stale[path] == surfaces[path] {
+		t.Fatal("ON stale-status mutation did not change feature layout")
+	}
+	if err := validateS7APDanglingOwnedSurfaces(stale); err == nil ||
+		!strings.Contains(err.Error(), "prose surface content drift") {
+		t.Fatalf("AP validator accepted the superseded GH #13 future-work sentence: %v", err)
+	}
+}

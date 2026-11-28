@@ -444,7 +444,7 @@ var rgaProducers = []struct {
 }{
 	{"P1", patchobs.ProducerRecord, []string{"tpatch record <slug>", "tpatch land <slug>", "--auto", "--from", "--to", "--staged", "--unstaged"}},
 	{"P2", patchobs.ProducerFeaturePatch, []string{"tpatch feature patch refresh <slug>", "tpatch feature patch fixup <slug>", "--reason"}},
-	{"P3", patchobs.ProducerReconcileAccept, []string{"tpatch reconcile --accept <slug>", "--resolve --apply"}},
+	{"P3", patchobs.ProducerReconcileAccept, []string{"tpatch reconcile --accept <slug>", "--resolve --apply", "tpatch reconcile --accept-candidate <slug>"}},
 	{"P4", patchobs.ProducerCycle, []string{"tpatch cycle <slug>", "P6"}},
 	{"P5", patchobs.ProducerApplyDone, []string{"tpatch apply <slug> --mode done"}},
 	{"P6", patchobs.ProducerImplement, []string{"tpatch implement <slug>", "tpatch implement <slug> --manual", "no-capture"}},
@@ -790,6 +790,50 @@ func TestRecipeAuthorityProducerSensitivity(t *testing.T) {
 			bad := strings.Replace(good, row, badRow, 1)
 			if err := validateRecipeAuthoritySurface(bad, true); err == nil || !strings.Contains(err.Error(), "alias") {
 				t.Fatalf("wrong command alias was accepted: %v", err)
+			}
+		})
+	}
+}
+
+// GH #13 candidate acceptance is the second P3 entry point; installed P3 rows
+// must name it beside, never instead of, resolver acceptance.
+func TestRecipeAuthorityCandidateAcceptAliasSensitivity(t *testing.T) {
+	const candidate = "tpatch reconcile --accept-candidate <slug>"
+	paths := []string{"templates/README.md"}
+	for _, sf := range skillFiles {
+		paths = append(paths, sf.path)
+	}
+	for _, path := range paths {
+		t.Run(path, func(t *testing.T) {
+			good := rgaEmbeddedSurface(t, path)
+			if err := validateRecipeAuthoritySurface(good, true); err != nil {
+				t.Fatal(err)
+			}
+			var row string
+			for _, line := range strings.Split(good, "\n") {
+				if strings.HasPrefix(line, "| P3 |") {
+					row = line
+					break
+				}
+			}
+			if !containsExactCommand(row, candidate) {
+				t.Fatalf("cannot locate the P3 candidate mutation target: %q", row)
+			}
+			for name, replacement := range map[string]string{
+				"resolver-alias": "tpatch reconcile --accept <slug>",
+				"invented-flag":  "tpatch reconcile --candidate-accept <slug>",
+				"positional":     "tpatch reconcile <slug> --accept-candidate",
+			} {
+				t.Run(name, func(t *testing.T) {
+					bad := strings.Replace(good, row, strings.ReplaceAll(row, candidate, replacement), 1)
+					if bad == good {
+						t.Fatal("P3 candidate mutation did not change the row")
+					}
+					if err := validateRecipeAuthoritySurface(bad, true); err == nil ||
+						!strings.Contains(err.Error(), "P3 missing command/event alias") {
+						t.Fatalf("P3 row without candidate acceptance was accepted: %v", err)
+					}
+				})
 			}
 		})
 	}

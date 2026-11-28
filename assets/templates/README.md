@@ -24,7 +24,7 @@ is proof by itself.
 |---|---|---|
 | P1 | `record` | `tpatch record <slug>` including `--auto`, `--from`/`--to`, `--staged`, `--unstaged`; `tpatch land <slug>` embeds P1, not a new producer. |
 | P2 | `feature-patch-amend` | `tpatch feature patch refresh <slug>` / `tpatch feature patch fixup <slug> --reason "..."`; non-empty same-patch checkpoint writes only E + C, not patch/recipe/provenance/generation/marker/state. Empty capture is no event. |
-| P3 | `reconcile-accept` | `tpatch reconcile --accept <slug>` (also `--resolve --apply` auto-accept) refreshes patch, preserves recipe and republishes the pair. |
+| P3 | `reconcile-accept` | Resolver `tpatch reconcile --accept <slug>` (also `--resolve --apply` auto-accept) refreshes patch, preserves recipe and republishes the pair. Operation `tpatch reconcile --accept-candidate <slug>` regenerates the complete residual recipe and publishes E then C under journaled acceptance. |
 | P4 | `cycle` | `tpatch cycle <slug>` patch-capture step; earlier implement is P6. Skipped/declined/empty patch steps owe no P4 event. |
 | P5 | `apply-done` | `tpatch apply <slug> --mode done` / auto apply's done step on patch write; state-selected canonical-patch reapply is separate, not a P5 write event. |
 | P6 | `implement` | `tpatch implement <slug>` provider/heuristic writes and successful `tpatch implement <slug> --manual` checkpoints; `no-capture`, including raw undecodable provider output as incomplete. |
@@ -76,8 +76,13 @@ behavior. All ten predicates must hold:
 
 `cross_base_status`: incomplete → `unsupported`; complete existing-file writes
 → `consumer-derivation-required`; complete exclusively empty-gated creations
-→ `reference-tree-only`. No GH #13 replay consumer or persisted anchors;
-broader operation coverage stays GH #24 work.
+→ `reference-tree-only`. GH #13 operation replay candidates (shipped in
+v0.18.0) are opt-in and default off; coverage alone grants neither eligibility
+nor replay authority. Opt in with `operation_candidate_enabled: true` in
+`.tpatch/config.yaml`; candidates are independently derived, no replay anchors
+are persisted, and acceptance is explicit through
+`tpatch reconcile --accept-candidate <slug>`. Broader operation coverage stays
+GH #24 work.
 
 **Readers:** verify's `recipe_generation_coverage` orders malformed C, then
 owner/raw-byte/reference/E binding failures (block/exit 2), then valid incomplete

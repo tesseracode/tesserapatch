@@ -178,8 +178,11 @@ A warn/exit0 coverage row is not eligibility and never grants replay permission.
 Legacy absent C/old stale markers stay verify-green absent other failures,
 but do not satisfy a hard-parent gate or replace landing/attestation.
 Doctor D10 stays warning-only/read-only even with `--fix`, and regeneration
-advice requires a truthful plan of the actual record command. GH #13's new
-reconcile replay consumer remains future separate-release work.
+advice requires a truthful plan of the actual record command. GH #13 operation
+replay candidates (shipped in v0.18.0) are opt-in and default off; coverage
+alone grants neither eligibility nor replay authority. Candidate eligibility
+also rechecks lifecycle, dependency and supersession constraints; see the
+[candidate contract](../SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 ADR-042's ordered no-write proof also retains existing dependency and
 `created_by` validation: a failed or unprovable prefix cannot establish a

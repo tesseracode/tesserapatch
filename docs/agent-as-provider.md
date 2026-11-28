@@ -210,8 +210,12 @@ before any manual `git apply`, or author a complete recipe and checkpoint
 with `implement --manual` (which moves state to `implementing`).
 The separate state-selected canonical-patch reapply branch is not a coverage
 grant; there is no `--reapply` flag or `--mode reapply`.
-GH #13's new replay consumer is future separate-release work, and landing/
-attestation remain independent.
+GH #13 operation replay candidates (shipped in v0.18.0) are opt-in and default
+off; coverage alone grants neither eligibility nor replay authority. Candidate
+acceptance uses `tpatch reconcile --accept-candidate <slug>`, not resolver
+`--accept`; see the
+[candidate contract](../SPEC.md#operation-replay-candidates-gh-13-v0180).
+Landing/attestation remain independent.
 
 ## The 3WayConflicts playbook
 

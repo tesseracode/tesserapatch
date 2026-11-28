@@ -175,8 +175,10 @@ Legacy absent C and old stale markers remain verify-green absent other
 failures. Doctor D10 only diagnoses, even under `--fix`; regeneration guidance
 is gated on a truthful current record plan. See
 [record recovery](./record.md#diagnose-before-regenerating). Landing trailers
-and attestation remain independent; GH #13 replay consumption is future,
-separate-release work.
+and attestation remain independent. GH #13 operation replay candidates
+(shipped in v0.18.0) are opt-in and default off; coverage alone grants neither
+eligibility nor replay authority. See the
+[candidate contract](../SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 ### `patches/NNN-<label>.patch` — audit trail, not replay input
 

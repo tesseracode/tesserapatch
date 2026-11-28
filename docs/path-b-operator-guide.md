@@ -169,8 +169,10 @@ the patch.
 Recipe coverage is necessary, not sufficient, for future replay eligibility; it is not cross-base safety.
 A warn/exit0 coverage row is not eligibility and never grants replay permission.
 Legacy missing coverage and pre-v0.17 stale markers remain verify-green
-absent other failures. Landing/attestation is separate, and GH #13 replay
-consumption remains future separate-release work.
+absent other failures. Landing/attestation is separate. GH #13 operation
+replay candidates (shipped in v0.18.0) are opt-in and default off; coverage
+alone grants neither eligibility nor replay authority. See the
+[candidate contract](../SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 Use `tpatch doctor --check D10` to diagnose. It is read-only and warning-only
 even under `--fix`. A regeneration suggestion appears only after a read-only

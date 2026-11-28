@@ -97,8 +97,24 @@ truthfully complete. See [recording and recovery](./docs/record.md).
 
 The evidence pair provides unkeyed consistency, not authentication or
 history. Readers reconstruct the proof; landing/attestation remain separate.
-GH #13's new reconcile operation-replay consumer is future work for a
-separate release, not enabled by this coverage publication.
+
+## Operation replay candidates (v0.18.0)
+
+GH #13 operation replay candidates (shipped in v0.18.0) are opt-in and
+default off; coverage alone grants neither eligibility nor replay authority.
+Set `operation_candidate_enabled: true` directly in `.tpatch/config.yaml`
+(`tpatch config set` does not expose it). Reconcile then independently
+reconstructs eligibility from the complete coverage/capture-event pair and
+immutable commits. Stored labels, confidence and hashes are not authority,
+and no replay anchors are persisted.
+
+A candidate is offered only for a single-slug `applied` or `blocked` feature
+after a phase-4 conflict. It returns `still_needed` and is never
+auto-accepted: review it with `tpatch reconcile --candidate-diff <slug>`,
+then run `tpatch reconcile --accept-candidate <slug>` or
+`tpatch reconcile --reject-candidate <slug>`. Provider fallback and
+`--resolve` keep working. Broader operation coverage stays GH #24 work. See the
+[operation replay candidate contract](./SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 ## LLM Provider
 

@@ -47,8 +47,11 @@ A warn/exit0 coverage row is not eligibility and never grants replay permission.
 Missing legacy coverage/old stale markers remain verify-green absent other
 failures. Doctor D10 is read-only and warning-only even `--fix`; it offers
 regeneration only when a truthful current record plan passes. Landing
-trailers and attestation are independent of coverage. GH #13's new replay
-consumer is future separate-release work.
+trailers and attestation are independent of coverage. GH #13 operation replay
+candidates (shipped in v0.18.0) are opt-in and default off; coverage alone
+grants neither eligibility nor replay authority. Candidate acceptance does not
+rewrite the live Git index, refs, reflogs or commit history. See the
+[candidate contract](../SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 ---
 

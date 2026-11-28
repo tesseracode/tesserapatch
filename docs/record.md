@@ -160,7 +160,10 @@ valid incomplete coverage with a decodable recipe warns and retains existing
 execution gates; bound absent/unreadable/undecodable recipes refuse with
 `recipe-generation-incomplete` (exit 2). See [SPEC's apply table](../SPEC.md#explicit-apply-and-ordered-no-write-success)
 for state-aware recovery and the separate state-selected canonical-patch
-reapply branch. No coverage row authorizes future GH #13 replay.
+reapply branch. GH #13 operation replay candidates (shipped in v0.18.0) are
+opt-in and default off; coverage alone grants neither eligibility nor replay
+authority. See the
+[candidate contract](../SPEC.md#operation-replay-candidates-gh-13-v0180).
 
 ## Related
 

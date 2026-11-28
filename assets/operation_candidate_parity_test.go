@@ -291,3 +291,185 @@ func TestROCS9SkillContractSensitivity(t *testing.T) {
 		})
 	}
 }
+
+// GH #13 shipped in v0.18.0 as an opt-in candidate stage. Current guides keep
+// that status separate from coverage, which never grants replay authority.
+const (
+	rocONShippedStatus = "GH #13 operation replay candidates (shipped in v0.18.0) are opt-in and default off; coverage alone grants neither eligibility nor replay authority."
+	rocONSpecHeading   = "#### Operation replay candidates (GH #13; v0.18.0)"
+	rocONSpecAnchor    = "SPEC.md#operation-replay-candidates-gh-13-v0180"
+	rocONTemplate      = "templates/README.md"
+)
+
+var rocONStatusSurfaces = []string{
+	"README.md", "docs/agent-as-provider.md", "docs/commits.md", "docs/dependencies.md",
+	"docs/faq.md", "docs/feature-layout.md", "docs/land.md", "docs/path-b-operator-guide.md",
+	"docs/reconcile.md", "docs/record.md", rocONTemplate,
+}
+
+var rocONStaleStatus = regexp.MustCompile(`\b(?:future|separate[- ]release|unreleased|planned|upcoming|not yet (?:shipped|released|implemented|enabled|available))\b`)
+var rocONNoConsumer = regexp.MustCompile(`\bno gh #13 (?:operation[- ])?replay consumer\b`)
+var rocONMarkdownHeading = regexp.MustCompile(`^#{1,6} `)
+
+func rocONSurface(t *testing.T, path string) string {
+	t.Helper()
+	if path == rocONTemplate {
+		return rgaEmbeddedSurface(t, path)
+	}
+	return string(rocS9ReadDocument(t, path))
+}
+
+// Installed surfaces cannot link repository documents; public guides link the
+// SPEC contract relative to their own directory.
+func rocONSpecLink(path string) string {
+	switch {
+	case path == rocONTemplate:
+		return ""
+	case strings.Contains(path, "/"):
+		return "](../" + rocONSpecAnchor + ")"
+	default:
+		return "](./" + rocONSpecAnchor + ")"
+	}
+}
+
+func validateROCONNoStaleStatus(body string) error {
+	if match := rocONNoConsumer.FindString(rgaPlain(body)); match != "" {
+		return fmt.Errorf("obsolete GH #13 claim contradicts the shipped candidate stage: %q", match)
+	}
+	for _, paragraph := range rgaParagraphBoundary.Split(body, -1) {
+		for _, sentence := range rgaSentenceBoundary.Split(rgaPlain(paragraph), -1) {
+			if strings.Contains(sentence, "gh #13") && rocONStaleStatus.MatchString(sentence) {
+				return fmt.Errorf("stale GH #13 release status: %q", sentence)
+			}
+		}
+	}
+	return nil
+}
+
+func validateROCONStatusSurface(path, body string) error {
+	if err := validateROCONNoStaleStatus(body); err != nil {
+		return err
+	}
+	if got := strings.Count(rgaPlain(body), rgaPlain(rocONShippedStatus)); got != 1 {
+		return fmt.Errorf("want one shipped opt-in GH #13 status sentence, got %d", got)
+	}
+	if link := rocONSpecLink(path); link != "" && strings.Count(body, link) != 1 {
+		return fmt.Errorf("want one GH #13 candidate contract link %q, got %d", link, strings.Count(body, link))
+	}
+	return nil
+}
+
+func rocONGitHubAnchor(heading string) string {
+	var anchor strings.Builder
+	for _, r := range strings.ToLower(strings.TrimSpace(strings.TrimLeft(heading, "#"))) {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '-', r == '_':
+			anchor.WriteRune(r)
+		case r == ' ':
+			anchor.WriteRune('-')
+		}
+	}
+	return anchor.String()
+}
+
+func validateROCONSpecAnchor(spec string) error {
+	var target, owners int
+	for _, line := range strings.Split(spec, "\n") {
+		if !rocONMarkdownHeading.MatchString(line) {
+			continue
+		}
+		if line == rocONSpecHeading {
+			target++
+		}
+		if "SPEC.md#"+rocONGitHubAnchor(line) == rocONSpecAnchor {
+			owners++
+		}
+	}
+	if target != 1 || owners != 1 {
+		return fmt.Errorf("want one SPEC heading owning %s, got heading=%d anchor-owners=%d", rocONSpecAnchor, target, owners)
+	}
+	return nil
+}
+
+func TestROCONCurrentStatusParity(t *testing.T) {
+	if err := validateROCONSpecAnchor(string(rocS9ReadDocument(t, "SPEC.md"))); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range rocONStatusSurfaces {
+		t.Run(path, func(t *testing.T) {
+			if err := validateROCONStatusSurface(path, rocONSurface(t, path)); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+	for _, sf := range skillFiles {
+		t.Run(sf.path, func(t *testing.T) {
+			if err := validateROCONNoStaleStatus(rgaEmbeddedSurface(t, sf.path)); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
+func TestROCONCurrentStatusSensitivity(t *testing.T) {
+	spec := string(rocS9ReadDocument(t, "SPEC.md"))
+	for name, wrong := range map[string]string{
+		"heading-renamed":   strings.Replace(spec, rocONSpecHeading, "#### Operation replay candidates (GH #13)", 1),
+		"heading-duplicate": strings.Replace(spec, rocONSpecHeading, rocONSpecHeading+"\n\n"+rocONSpecHeading, 1),
+	} {
+		t.Run("SPEC/"+name, func(t *testing.T) {
+			if wrong == spec {
+				t.Fatal("SPEC heading mutation did not change its target")
+			}
+			if err := validateROCONSpecAnchor(wrong); err == nil {
+				t.Fatal("SPEC anchor guard accepted a broken GH #13 contract target")
+			}
+		})
+	}
+	words := strings.Fields(rocONShippedStatus)
+	for i, word := range words {
+		words[i] = regexp.QuoteMeta(word)
+	}
+	status := regexp.MustCompile(strings.Join(words, `\s+`))
+	for _, path := range rocONStatusSurfaces {
+		t.Run(path, func(t *testing.T) {
+			good := rocONSurface(t, path)
+			if err := validateROCONStatusSurface(path, good); err != nil {
+				t.Fatalf("actual surface baseline: %v", err)
+			}
+			span := status.FindString(good)
+			if span == "" {
+				t.Fatal("cannot locate the shipped status mutation target")
+			}
+			// Wrapped spans are replaced whole so each mutant changes its target.
+			restate := func(from, to string) string {
+				return strings.Replace(good, span, strings.Replace(rocONShippedStatus, from, to, 1), 1)
+			}
+			mutants := map[string]string{
+				"removed":              strings.Replace(good, span, "", 1),
+				"future":               strings.Replace(good, span, "GH #13 operation replay consumption is future, separate-release work.", 1),
+				"default-on":           restate("default off", "default on"),
+				"not-shipped":          restate("shipped in v0.18.0", "planned for v0.18.0"),
+				"coverage-grants":      restate("neither eligibility nor replay authority", "eligibility and replay authority"),
+				"duplicate":            strings.Replace(good, span, span+" "+rocONShippedStatus, 1),
+				"stale-appended":       good + "\n\nGH #13's new reconcile replay consumer remains future separate-release work.\n",
+				"no-consumer-appended": good + "\n\nNo GH #13 replay consumer or persisted anchors.\n",
+			}
+			if link := rocONSpecLink(path); link != "" {
+				mutants["link-removed"] = strings.Replace(good, link, "](../SPEC.md)", 1)
+				mutants["link-duplicate"] = good + "\n\n[contract again" + link + "\n"
+				mutants["link-wrong-directory"] = strings.Replace(good, link, "]("+rocONSpecAnchor+")", 1)
+			}
+			for name, wrong := range mutants {
+				t.Run(name, func(t *testing.T) {
+					if wrong == good {
+						t.Fatal("status mutation did not change its target")
+					}
+					if err := validateROCONStatusSurface(path, wrong); err == nil {
+						t.Fatal("same status validator accepted a wrong GH #13 status")
+					}
+				})
+			}
+		})
+	}
+}
