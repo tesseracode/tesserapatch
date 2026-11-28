@@ -24,6 +24,9 @@ No lane retry. No release. No changes to downstream products or manifests.
 Scope: GH #13 current replay wording, GH #28 request convention/gaps, GH #29
 stale binding assessment, and an inventory-first GH #18–20 disposition.
 Measure natural contention; never manufacture memory pressure to hit a limit.
+Source triage is written in `bin/on-20261128/triage/`. GH #28 is manual only;
+GH #29 has no general same-byte repair. Synthetic executable examples await
+the candidate build; no downstream access or historical reproduction claimed.
 
 ## Files Changed
 
@@ -32,9 +35,10 @@ Dispatch: CURRENT, HISTORY, ROADMAP and supervisor LOG. Private run evidence:
 
 ## Test Results
 
-Source `8c28535` received NEEDS REVISION: four README/reconcile-guide
-wording points. Coordinator correcting them. No candidate Go result yet.
-Read-only host preflight succeeded; private runner implementation is separate.
+Source `8c28535` needed four prose corrections; `1e25da1` corrections are
+independently APPROVED. No candidate Go result yet. Private runner rev-1
+needs five safety/control-path repairs despite 38 passing fixtures and a
+two-command smoke; do not start a full run until repaired and reviewed.
 
 ## Next Steps
 

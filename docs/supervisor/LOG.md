@@ -1,3 +1,51 @@
+## Validation sequencing — ON — 2026-11-28T09:00Z
+
+**ON-D7:** Publish the reviewed documentation checkpoint for hosted CI
+while the private resource runner is repaired. This does not accept the
+window or substitute hosted CI for the full old-Mac gate. Do not start an
+old-Mac workload with the rejected runner, and do not cancel the checkpoint's
+CI by pushing another tracking revision before reading its result.
+
+## Decisions — ON triage — 2026-11-28T08:58Z
+
+**ON-D4:** GH #28 has a usable manual request/disposition convention, not
+conditional automation. The requested feature remains outside default replay,
+but `next` still returns analyze and no post-reconcile report evaluates its
+prose condition. Keep the issue open. A related slug belongs in request prose,
+not a hard or soft dependency that affects graph behavior.
+
+**ON-D5:** GH #29 has no general same-byte repair through plain record,
+refresh, fixup or doctor. The classifier declines a generation append before
+new recipe/dependency snapshots; ADR-051's exception requires an eligible
+candidate. Keep both issue cases separate and the issue open. Do not
+fabricate a diff or edit history. The follow-up reports that one range
+re-record generated different bytes and generation 2; that is not a
+same-byte repair. Fresh downstream bytes are unavailable. Prepare isolated,
+explicitly synthetic examples, not a claimed historical reproduction.
+
+**ON-D6:** Resolve the GH #18–20 planning questions conservatively without
+waiting on the operator: inventory first, strict verify unchanged, no inferred
+provenance or v1 backfill. Typed attestation/receipt vocabulary and bounded
+recovery belong in proposed ADR work before any writer; conversion-first
+assessment cannot infer intent or feature order. No current contract is
+amended tonight. Private findings, working dispositions and the inventory
+worksheet are in `bin/on-20261128/triage/`; runtime examples remain pending.
+
+## Review — ON resource runner rev-1 — 2026-11-28T08:55Z
+
+**NEEDS REVISION; no full gate authorized.** Independent review passed the
+38 fixtures and verified private/public delivery hashes, but found missing
+failure-path coverage: sequence-lock deadlock before cleanup; supervisor-loss
+or telemetry-failure orphan risk; stale launch/admission deadline races;
+baseline identity/owned-root gaps; inconsistent Git environment and relay
+invocation checks. Preserve the trial thresholds; fix the control paths and
+exercise live fake grandchildren and clock/identity failure fixtures.
+
+The same review **APPROVED** the four coordinator prose corrections in
+`1e25da1`. Runtime coverage remains pending. No remote workload was run by
+the reviewer. The existing two-command smoke at 78% free proves neither
+20%-free safety nor full-suite completion.
+
 ## Revision — ON guidance rev-2 — 2026-11-28T08:52Z
 
 Coordinator corrected all four review findings in README and reconcile guide:
