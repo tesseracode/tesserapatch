@@ -5,8 +5,8 @@
 **Cluster state**: IN PROGRESS
 
 ON: serial old-Mac validation under ordinary load and post-release
-documentation. **Mac gate reopened (ON-D14): rev2 delivered, pending
-independent review; ON is not ACCEPTED.** The GH #13
+documentation. **Mac gate reopened (ON-D14): rev2 NEEDS REVISION,
+rev3 repair authorized (ON-D16); ON is not ACCEPTED.** The GH #13
 guidance (`1e25da1`, pushed in `57a977c`) retains independent source approval.
 Frozen gate candidate `2fd0eea` is unchanged; its exact-head CI passed, and
 the full old-Mac serial gate is still required. This later tracking state
@@ -14,8 +14,8 @@ does not replace the frozen candidate.
 
 ## Active Task
 
-- **Task ID / status**: ON, source approved; candidate CI green; rev2
-  awaiting independent review under ON-D15.
+- **Task ID / status**: ON, source approved; candidate CI green; repairing
+  three independently reproduced rev2 findings under ON-D16.
   Dispatch 2026-11-28T08:28:13Z.
 - **WAVE_BASE**: `1f5e44bb18987a511fec12d618e6386974cc399a` (clean, fetched).
 - **Handoff / cutoff for new work**: 2026-11-28T23:28:13Z. An already
@@ -42,7 +42,7 @@ Independent review rejected runner delivery `bc4d3066`; its launch wrapper
 is disabled (ON-D12). No full gate started.
 The feasibility follow-up found no demonstrated compatible descendant
 ownership boundary within the authorized host constraints. Delivery
-`7a0bb95f` is refusal-only, not a repaired runner; H2/M1 remain deferred.
+`7a0bb95f` is refusal-only, not a repaired runner; H2/M1 were deferred there.
 Runner iteration stopped (ON-D13), with evidence under
 `bin/on-20261128/runner/on-d12-blocked/`. At 18:29Z the operator approved
 reopening under ON-D14: honest best-effort descendant handling matching the
@@ -51,6 +51,11 @@ Rev2 delivered at 19:23Z (`94465ff8`, `runner/rev2/`); the implementer reports
 H1/H2/M1 repairs and successful fixtures/smokes. ON-D15 dispatches a fresh
 independent review of the exact delivery, including the disclosed post-run
 resource-sampling gap. Neither delivery nor disclosure is gate approval.
+At 19:35Z the independent review returned NEEDS REVISION: resource/deadline
+enforcement ends before grace; unknown cwd can conceal an owned orphan;
+relay scan failure can remain a successful stage. H2/M1 are confirmed fixed.
+ON-D16 authorizes a separate rev3 repair, regressions, fixtures/smokes and a
+new independent review. Rev2 is preserved and may not run the full gate.
 
 ## Files Changed
 
@@ -75,12 +80,16 @@ Rev2 implementer results: 90/90 fixtures on each host, zero skips;
 smoke-09 2/2 PASS and smoke-10 real escaped-writer test PASS (64 s), observed
 via cwd and exited within grace without signals. Intermediate smoke-08
 returned `needs-inspection`; evidence is preserved, not counted as a pass.
+Independent rev2 rerun: 90/90 fixtures, zero skips (126.254 s); delivery,
+public/candidate and evidence pins match. Three extra fault probes reproduce
+the blocking defects above; passing the fixture suite is not approval.
 
 ## Next Steps
 
-1. Adjudicate the fresh independent review of rev2 `94465ff8` under ON-D14,
-   including the post-run monitoring gap. Repair any blocking findings
-   before launch. Any change of validation target still needs approval.
+1. Repair the three ON-D16 findings in a separate rev3 delivery and obtain
+   fresh independent approval after regressions and Mac smoke runs.
+   Keep ON-D14's accepted residual and all existing resource/time limits.
+   Any change of validation target still needs approval.
 2. Candidate CI 46134651619 passed; tracking pushes are allowed (ON-D10).
 3. Only after approval, prepare a new launcher pinned to the approved digest
    and run it over the pinned SSH route (fresh ambient baseline, prepare,
@@ -96,8 +105,10 @@ returned `needs-inspection`; evidence is preserved, not counted as a pass.
 
 ## Blockers
 
-ON-D13's all-descendant prerequisite is superseded by ON-D14; the gate waits
-only on the repaired runner's independent approval. A descendant that leaves
+ON-D13's all-descendant prerequisite is superseded by ON-D14. Three concrete
+rev2 defects require repair and independent approval (ON-D16); disclosure
+does not waive resource enforcement or incomplete-telemetry handling.
+A descendant that leaves
 the owned root and drops every link is an accepted, disclosed residual. The
 coordinator's battery is a separate continuity risk (ON-D11). No full gate
 is running.

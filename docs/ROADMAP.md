@@ -18,8 +18,9 @@ replay documentation is reviewed and pushed; GH #28/#29 synthetic triage is
 posted, and GH #18–20 inventory dispositions remain planning-only. The
 private serial runner failed independent review; ON-D13 blocked it on an
 all-descendant guarantee stricter than the MW/FW precedent, and ON-D14
-reopens it under honest best-effort cleanup with H2/M1 fixes, pending a new
-independent review. No full gate started. Candidate `2fd0eea` CI passed.
+reopens it under honest best-effort cleanup. Rev2 review confirms H2/M1
+fixed but requires three resource/telemetry repairs (ON-D16); rev3 must pass
+a new independent review. No full gate started. Candidate `2fd0eea` CI passed.
 Scope, evidence and resumption prerequisites: CURRENT and supervisor LOG.
 No default-policy change, substituted validation target, acceptance or release.
 

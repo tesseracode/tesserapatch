@@ -1,3 +1,47 @@
+## Review — ON rev2 runner — 2026-11-28T19:35Z
+
+**Reviewer:** fresh independent delegate `5e0f73db`.
+**Verdict: NEEDS REVISION. Full gate may launch: no.**
+Reviewed delivery `94465ff8` in `bin/on-20261128/runner/rev2/`.
+
+1. **HIGH:** resource monitoring ends before survivor grace. Grace does not
+   enforce resource stops or the deadline, and the final completion check
+   misses those rules (`run-gate-serial.py:415–434,234–253`,
+   `policy.py:731–739`). A fake-Go run with a clock fault in finalization
+   returned PASS at 03:28:14Z, after the 03:28:13Z tail cutoff.
+2. **HIGH:** missing cwd telemetry plus a known outside executable can
+   conceal an owned live orphan (`policy.py:164–171,507–515`). The reviewer
+   reproduced an unmarked detached sleep in owned cwd with only the cwd
+   lookup faulted: scan reported observed/empty with no inspection required,
+   while the child stayed alive. An unknown OR operand is not a negative.
+3. **MEDIUM:** relay group-scan failures are recorded but do not fail the
+   stage or trigger inspection (`gate-tool.py:238–250,346–365`,
+   `run-gate-serial.py:453,473–480`). Injected group telemetry failure
+   returned stage PASS and no stop despite `relay_unverifiable`.
+
+H2 and M1 are independently **fixed**. The original no-FD9 orphan case,
+actual-executable attribution, live-unlink handling with positive owned cwd,
+and per-signal TERM/CONT/KILL identity checks pass. H1 is not fully closed
+because incomplete ownership telemetry can still appear successful.
+The reviewer reran 90/90 fixtures with zero skips (126.254 s), verified the
+manifest, seven private and five public pins (also at the frozen candidate),
+both fixture logs and ambient/smoke evidence. All 827 earlier private/evidence
+files stayed byte-identical. No real Go, SSH or full gate ran.
+
+**ON-D16:** Accept all three findings and repair them in a separate rev3
+delivery, preserving rev2 and earlier evidence. Keep the existing resource
+sampler and policy history through grace; a stop, stale/failed telemetry or
+deadline must end grace promptly, retain bounded owned-only cleanup and
+forbid a late PASS. Any unsampled termination interval must be identified,
+not represented as monitored. Unknown cwd/executable data must require
+inspection unless the other operand independently establishes ownership;
+never signal an unresolved candidate. Propagate relay unverifiability into
+stage inspection, stop subsequent launches and final `needs-inspection`.
+Add regression coverage for all three reproductions and retest the repaired
+delivery before a new independent review. This is not a change to ON-D14,
+the accepted best-effort residual, resource thresholds, candidate or cutoffs.
+No full-gate attempt has been consumed; do not run rev2.
+
 ## Review dispatch — ON rev2 runner — 2026-11-28T19:24Z
 
 The implementer delivered `bin/on-20261128/runner/rev2/`, manifest SHA-256
