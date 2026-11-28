@@ -1,3 +1,20 @@
+## Review dispatch — ON rev4 runner — 2026-11-28T21:30Z
+
+Supervisor-built rev4 (`bin/on-20261128/runner/rev4/`, manifest SHA-256
+`b450446cd9279c17dabcf7db908ce62bdf01c365f95edc476e94521830d897ca`) changes
+only the two gate02 causes: `COMMAND_LIMIT` 75 min and a workload
+environment without injected `LC_ALL`/`GIT_TERMINAL_PROMPT`; regressions
+added for both. `capture-ambient.py`, `prepare.py` and `report-evidence.py`
+are byte-identical to rev3. Fixtures (fake Go): validation Mac 99/99, 0
+skipped, 210.4 s; coordinator rerun 99/99, 0 skipped, 236.6 s. The first
+coordinator run had one error in an unchanged fixture
+(`owned_go_niceness` None for an exiting grandchild, which policy permits);
+that log is preserved and disclosed, not counted. Remote ambient has
+`LANG=C.UTF-8` and no `LC_ALL`; the draft gate03 launcher refuses an ambient
+`LC_ALL`. A fresh independent review compares the diff, every FW/MW command
+duration with every runner bound, and the rev4 workload environment with
+FW's. Not yet gate approval.
+
 ## Gate — ON gate02 — 2026-11-28T21:15Z
 
 **Runner**: rev3 `55e8c0f7` (ON-D18), TAG 2030, frozen candidate `2fd0eea`

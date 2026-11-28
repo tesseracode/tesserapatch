@@ -78,6 +78,9 @@ Resources stayed healthy. ON-D19: supervisor-built rev4 (`runner/rev4/`)
 raises the bound to 75 min and drops the injected `LC_ALL`/
 `GIT_TERMINAL_PROMPT`; fixtures on both hosts and a fresh independent review
 precede one new-TAG launch before 23:28:13Z.
+Rev4 delivered at 21:28Z (`b450446c`): 99/99 fixtures on both hosts, zero
+skips (one disclosed fixture race on the first coordinator run). A fresh
+independent review was dispatched at 21:30Z.
 
 ## Files Changed
 
