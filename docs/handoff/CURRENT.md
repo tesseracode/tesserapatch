@@ -33,7 +33,10 @@ GH #13 wording shipped at `57a977c`. Synthetic GH #28/#29 examples ran on the
 coordinator (ON-D9) and confirm ON-D4/D5: GH #28 is manual only; GH #29 has no
 same-byte repair and doctor D2/D10 do not report either binding gap. Results:
 `bin/on-20261128/triage/findings.md`. No downstream access or historical
-reproduction claimed. The repaired private runner awaits a fresh review.
+reproduction claimed. GH #28/#29 comments (synthetic, pinned to `57a977c`)
+are posted; both issues stay open. The repaired private runner awaits a fresh
+review. The candidate clone is pre-staged on the validation host and the
+launch wrapper is ready (`bin/on-20261128/gate01-launch.sh`, ON-D11).
 
 ## Files Changed
 
@@ -54,16 +57,22 @@ review pending. Synthetic demos v1/v2 and the regenerate probe PASS on a clean
 1. Read the fresh runner review and log it; repair and re-review if needed.
 2. Read this candidate's exact-head CI before any further push; keep later
    tracking entries local until it completes (ON-D10).
-3. Capture a fresh ambient baseline, prepare, then run one unchanged full
-   serial gate on the old Mac, launched well before the 23:28:13Z cutoff.
-   Report min free memory, peak external Go and swap separately from fixtures.
-4. Post synthetic GH #28/#29 findings; keep both open. GH #18–20 dispositions
-   remain proposals.
+3. After runner approval, run `gate01-launch.sh` once over the pinned SSH
+   route (fresh ambient baseline, prepare, one unchanged full serial gate),
+   launched well before the 23:28:13Z cutoff. Report min free memory, peak
+   external Go and swap separately from fixtures. If the coordinator stops
+   mid-gate, the gate continues on the host (ON-D11): read its host-side
+   wrapper log, driver log and metrics (paths in
+   `bin/on-20261128/resume.json`); do not relaunch an existing TAG.
+4. GH #28/#29 synthetic findings are posted; both stay open. GH #18–20
+   dispositions remain proposals.
 5. After gate and CI pass: LOG acceptance, HISTORY, ROADMAP and CURRENT IDLE.
 
 ## Blockers
 
-None at dispatch. Missing evidence is reported, not fabricated.
+None at dispatch. Missing evidence is reported, not fabricated. Risk, not a
+blocker: the coordinator is on battery, so it may stop before the gate ends
+(ON-D11).
 
 ## Context for Next Agent
 

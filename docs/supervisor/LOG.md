@@ -1,3 +1,32 @@
+## Gate launch method — ON — 2026-11-28T10:26Z
+
+Correction: the entry below headed 10:30Z was written and committed at about
+10:19Z; candidate `2fd0eea` was pushed at 10:19:45Z. Its heading time is
+wrong, its content stands; pushed history is not rewritten. Separately, the
+private triage findings named `tpatch edit <slug> request`, which would fail
+because `edit` takes a file name (and defaults to `request.md` while
+requested); corrected privately at 10:21Z before the GH #28/#29 comments
+were posted, so no tracked file or public comment carried it. Both comments
+are posted, labelled synthetic, pinned to `57a977c`; both issues stay open.
+
+The coordinator is on battery (16%, about 2.5 h estimated) while a serial
+gate takes about 3.1–3.6 h, so the coordinator may stop before the gate ends.
+
+**ON-D11:** Launch through a private wrapper that runs the reviewed runbook
+steps on the validation host and writes every step, the gate driver output
+and the evidence report to host-side files, while the coordinator's SSH
+command stays attached and waits. Losing the coordinator then does not leave
+the gate without a result or skip its evidence report; the runner keeps its
+own resource stops, signal handlers and the 03:28:13Z hard cutoff. A probe at
+10:27Z killed the local SSH client 5 s into a 15 s remote script without a
+pty: the script still ran every remaining step, and nothing was left running.
+The candidate clone is pre-staged (git only, clean, contained in origin/main,
+cluster state APPROVED). Rejected: launching before the runner review
+approves (removes the safety review), detaching with nohup/setsid (changes the
+reviewed signal behavior), and waiting for mains power (no operator, no
+guarantee). If the coordinator stops, the next session reads the host-side
+evidence and consolidates; nothing on the host is retried automatically.
+
 ## Candidate — ON — 2026-11-28T10:30Z
 
 **ON-D10:** Make this tracking-only commit the gate candidate now, before
