@@ -5,8 +5,8 @@
 **Cluster state**: IN PROGRESS
 
 ON: serial old-Mac validation under ordinary load and post-release
-documentation. **Mac gate reopened (ON-D14): rev3 delivered, independent
-review running (ON-D17); ON is not ACCEPTED.** The GH #13
+documentation. **Rev3 runner APPROVED WITH NOTES (ON-D18); full serial gate
+gate02 (TAG 2030) running on the validation Mac; ON is not ACCEPTED.** The GH #13
 guidance (`1e25da1`, pushed in `57a977c`) retains independent source approval.
 Frozen gate candidate `2fd0eea` is unchanged; its exact-head CI passed, and
 the full old-Mac serial gate is still required. This later tracking state
@@ -15,7 +15,7 @@ does not replace the frozen candidate.
 ## Active Task
 
 - **Task ID / status**: ON, source approved; candidate CI green; rev3
-  (`55e8c0f7`) under fresh independent review (ON-D17).
+  (`55e8c0f7`) approved (ON-D18); full serial gate gate02 running.
   Dispatch 2026-11-28T08:28:13Z.
 - **WAVE_BASE**: `1f5e44bb18987a511fec12d618e6386974cc399a` (clean, fetched).
 - **Handoff / cutoff for new work**: 2026-11-28T23:28:13Z. An already
@@ -59,7 +59,15 @@ new independent review. Rev2 is preserved and may not run the full gate.
 Rev3 delivered at 20:00Z (`55e8c0f7`, `runner/rev3/`): implementer reports
 F1–F3 fixed, 97/97 fixtures on each host with zero skips, and normal plus
 real escaped-writer smokes passing at `2fd0eea`. ON-D17 dispatched a fresh
-independent review at 20:02Z.
+independent review at 20:02Z; at 20:22Z it returned APPROVED WITH NOTES
+(F1–F3 fixed, H2/M1 preserved, one LOW fail-closed mid-exit race deferred).
+ON-D18 launched gate02 via `bin/on-20261128/gate02-launch.sh` (SHA-256
+`ce0d9dce…`) at 20:23:50Z: fresh clone `on-20261128-2030-gate02-src` at
+`2fd0eea` (clean, origin URL and ancestry checked), fresh ambient baseline
+`ambient-gate02-2030`, then prepare and the unchanged serial gate. Host-side
+logs: `$ON/gate02-2030-{wrapper,driver}.log`, `gate02-2030-metrics.json`,
+evidence in the harness; coordinator log
+`bin/on-20261128/gate02-2030-local.log`.
 
 ## Files Changed
 
@@ -90,15 +98,12 @@ the blocking defects above; passing the fixture suite is not approval.
 
 ## Next Steps
 
-1. Adjudicate the ON-D17 independent review of rev3 `55e8c0f7`; repair any
-   blocking findings before launch.
-   Keep ON-D14's accepted residual and all existing resource/time limits.
-   Any change of validation target still needs approval.
+1. Await gate02's terminal result (exit 0 passed, 1 failed, 3
+   needs-inspection). Do not relaunch TAG 2030 or retry a stop
+   automatically. Deferred LOW (ON-D18): skip ps `E` rows in
+   `policy.py:503-516` with a fixture, after the gate only.
 2. Candidate CI 46134651619 passed; tracking pushes are allowed (ON-D10).
-3. Only after approval, prepare a new launcher pinned to the approved digest
-   and run it over the pinned SSH route (fresh ambient baseline, prepare,
-   one unchanged full serial gate),
-   launched well before the 23:28:13Z cutoff. Report min free memory, peak
+3. Gate02 is that launch (ON-D18). Report min free memory, peak
    external Go and swap separately from fixtures. If the coordinator stops
    mid-gate, inspect the host-side logs, metrics and terminal evidence before
    drawing a conclusion. A short SSH-drop probe was not a full-gate test.
@@ -110,12 +115,11 @@ the blocking defects above; passing the fixture suite is not approval.
 ## Blockers
 
 ON-D13's all-descendant prerequisite is superseded by ON-D14. Three concrete
-rev2 defects require repair and independent approval (ON-D16); disclosure
-does not waive resource enforcement or incomplete-telemetry handling.
+rev2 defects were repaired in rev3 and independently approved (ON-D18).
 A descendant that leaves
 the owned root and drops every link is an accepted, disclosed residual. The
-coordinator's battery is a separate continuity risk (ON-D11). No full gate
-is running.
+coordinator is on AC power with `caffeinate -i` around the SSH client;
+host-side logging covers a coordinator loss (ON-D11). Gate02 is running.
 
 ## Context for Next Agent
 
