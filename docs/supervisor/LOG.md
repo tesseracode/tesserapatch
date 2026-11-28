@@ -1,3 +1,23 @@
+## Review — ON private serial runner repair — 2026-11-28T10:31Z
+
+**Verdict: NEEDS REVISION.** The independent reviewer found that the runner
+could report PASS and empty cleanup while a child was still running (HIGH);
+that an interrupt after reaping the relay could signal a process group it no
+longer owned (HIGH); and that the backend could start after memory admission
+had already become false (MEDIUM). Baseline integrity, Git isolation and
+entry checks passed review. The reviewer's fixture run had 63 passes and six
+pressure-related skips, not 69 passes. Earlier smoke evidence stands but
+does not resolve these findings.
+
+**ON-D12:** Reject delivery `bc4d3066` and disable its gate launcher. Keep
+candidate `2fd0eea` frozen and its CI uninterrupted. Repair the private
+runner only: require verifiable ownership through cleanup, prevent signalling
+after ownership ends, and enforce fresh admission at actual backend start.
+If the Mac cannot supply reliable ownership without privileges or host
+changes, leave the gate blocked; do not broaden cleanup to other processes,
+wait for a quiet host, or weaken acceptance. A new delivery and independent
+approval are required before any full gate. No gate attempt has been used.
+
 ## Gate launch method — ON — 2026-11-28T10:26Z
 
 Correction: the entry below headed 10:30Z was written and committed at about
