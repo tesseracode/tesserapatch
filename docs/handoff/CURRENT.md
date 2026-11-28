@@ -5,8 +5,8 @@
 **Cluster state**: IN PROGRESS
 
 ON: serial old-Mac validation under ordinary load and post-release
-documentation. **Mac gate reopened (ON-D14): rev2 NEEDS REVISION,
-rev3 repair authorized (ON-D16); ON is not ACCEPTED.** The GH #13
+documentation. **Mac gate reopened (ON-D14): rev3 delivered, independent
+review running (ON-D17); ON is not ACCEPTED.** The GH #13
 guidance (`1e25da1`, pushed in `57a977c`) retains independent source approval.
 Frozen gate candidate `2fd0eea` is unchanged; its exact-head CI passed, and
 the full old-Mac serial gate is still required. This later tracking state
@@ -14,8 +14,8 @@ does not replace the frozen candidate.
 
 ## Active Task
 
-- **Task ID / status**: ON, source approved; candidate CI green; repairing
-  three independently reproduced rev2 findings under ON-D16.
+- **Task ID / status**: ON, source approved; candidate CI green; rev3
+  (`55e8c0f7`) under fresh independent review (ON-D17).
   Dispatch 2026-11-28T08:28:13Z.
 - **WAVE_BASE**: `1f5e44bb18987a511fec12d618e6386974cc399a` (clean, fetched).
 - **Handoff / cutoff for new work**: 2026-11-28T23:28:13Z. An already
@@ -56,6 +56,10 @@ enforcement ends before grace; unknown cwd can conceal an owned orphan;
 relay scan failure can remain a successful stage. H2/M1 are confirmed fixed.
 ON-D16 authorizes a separate rev3 repair, regressions, fixtures/smokes and a
 new independent review. Rev2 is preserved and may not run the full gate.
+Rev3 delivered at 20:00Z (`55e8c0f7`, `runner/rev3/`): implementer reports
+F1–F3 fixed, 97/97 fixtures on each host with zero skips, and normal plus
+real escaped-writer smokes passing at `2fd0eea`. ON-D17 dispatched a fresh
+independent review at 20:02Z.
 
 ## Files Changed
 
@@ -86,8 +90,8 @@ the blocking defects above; passing the fixture suite is not approval.
 
 ## Next Steps
 
-1. Repair the three ON-D16 findings in a separate rev3 delivery and obtain
-   fresh independent approval after regressions and Mac smoke runs.
+1. Adjudicate the ON-D17 independent review of rev3 `55e8c0f7`; repair any
+   blocking findings before launch.
    Keep ON-D14's accepted residual and all existing resource/time limits.
    Any change of validation target still needs approval.
 2. Candidate CI 46134651619 passed; tracking pushes are allowed (ON-D10).
