@@ -20,8 +20,10 @@ private serial runner failed independent review; ON-D13 blocked it on an
 all-descendant guarantee stricter than the MW/FW precedent, and ON-D14
 reopens it under honest best-effort cleanup. Rev2 review confirms H2/M1
 fixed but requires three resource/telemetry repairs (ON-D16); rev3 is
-independently APPROVED WITH NOTES (ON-D18) and full serial gate gate02 is
-running. Candidate `2fd0eea` CI passed.
+independently APPROVED WITH NOTES (ON-D18), but full serial gate gate02
+failed on two runner defects (45-min bound below shard 1; injected
+`LC_ALL=C`), not on the candidate; rev4 repair and review under ON-D19.
+Candidate `2fd0eea` CI passed.
 Scope, evidence and resumption prerequisites: CURRENT and supervisor LOG.
 No default-policy change, substituted validation target, acceptance or release.
 

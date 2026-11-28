@@ -1,3 +1,41 @@
+## Gate — ON gate02 — 2026-11-28T21:15Z
+
+**Runner**: rev3 `55e8c0f7` (ON-D18), TAG 2030, frozen candidate `2fd0eea`
+**Command**: unchanged `make wave-close-check WAVE_BASE=1f5e44bb…` with
+`WAVE_CLOSE_TEST_LANES=0` (39 commands, 36 tests, 8 checks)
+
+### Result: FAILED (exit 1) — runner defects, not candidate evidence
+
+- Started 20:28:56Z; checks [1/8]–[7/8] passed; [8/8] stopped in shard 1
+  (`go test -p=1 ./... -count=1 -timeout 40m -skip …`) at 21:15:25Z.
+- **Cause A — runner wall bound.** `policy.COMMAND_LIMIT = 45*60` killed
+  shard 1 at 45 min while `internal/workflow` was still running. The
+  unchanged shard took 2,916.38 s (FW) and 2,891.7 s (MW), so every healthy
+  run exceeds the bound. Earlier reviews (including the supervisor's) missed
+  it; the next-longest FW/MW commands are ~843 s, 763 s and 588 s.
+- **Cause B — runner environment.** rev3 `environment()` injected
+  `LC_ALL=C` and `GIT_TERMINAL_PROMPT=0` into the workload. FW/MW did not.
+  `internal/gitutil` `TestUnrelatedCallersKeepTheirEnvironment` counts
+  `LC_ALL=C` entries and failed 3/2. Reproduced at `2fd0eea` on the
+  coordinator: passes without `LC_ALL`, fails with `LC_ALL=C`.
+- Resources healthy throughout: free memory 76–78%, external Go 0/0/0, no
+  swap growth, 1,369 samples, largest gap 2.28 s, no post-run survivors.
+  Cleanup signalled only the owned `make` process.
+- The test's sensitivity to an ambient `LC_ALL=C` is a possible future
+  hermeticity follow-up; CI and FW/MW do not set it.
+
+### Action Taken
+**ON-D19:** Gate02 is recorded as a runner failure and is not retried.
+Authorize a minimal rev4 by the supervisor: `COMMAND_LIMIT` 75 min (54%
+over the measured maximum; go's `-timeout 40m` and the tail cutoff
+unchanged) and a workload environment without injected `LC_ALL` or
+`GIT_TERMINAL_PROMPT` (FW/MW parity; the runner's own git, ps and lsof
+calls keep `LC_ALL=C`). Add regressions, run fixtures on both hosts, obtain
+a fresh independent review of the rev3→rev4 diff that also compares every
+FW/MW command duration and environment variable with rev4's bounds, then
+launch one gate with a fresh TAG before 23:28:13Z. If that is not possible,
+ON closes incomplete with this evidence.
+
 ## Review — ON rev3 runner — 2026-11-28T20:22Z
 
 **Reviewer**: fresh independent delegate (read-only; no SSH, real Go or gate)
