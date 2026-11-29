@@ -4,19 +4,26 @@
 
 **Cluster state**: IN PROGRESS
 
-Investigating the November 28 evidence on #25. No new release or change
-to verify semantics. The prior ON acceptance still applies to `2fd0eea`
-only; the previous handoff is in HISTORY.
+#25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
+Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
+only if contract and code review, exact-head CI, the serial gate and
+`make release-check` all pass. No candidate, tag or Mac gate yet. ON
+acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
 
 ## Active Task
 
-- **Task ID:** post-ON #25 historical closure investigation
-- **Milestone:** Post-v0.22.0
-- **Description:** Reproduce the historical refusal, document a safe interim
-  procedure and identify a bounded release path. Record separately the
-  operator decisions on Mac admission and #18–20/#28/#29.
-- **Assigned:** 2026-11-29; WAVE_BASE `2c239e83e3322ae23da63bdc23230f1db17f08d5`.
-- **Status:** Research; no release candidate, tag or active Mac gate.
+- **Task ID:** #25 A3 — historical closure explained by recorded landings
+- **Milestone:** Post-v0.22.0 (target v0.23.0)
+- **Description:** Earlier: reproduce the refusal, document an interim
+  procedure, record operator decisions (done). Now: reviewed contract,
+  implementation, negative matrix, pinned downstream rerun and a gated
+  release. Fix stays inside D13 arbitration; E6, V8 current and #26
+  selection unchanged.
+- **Assigned:** 2026-11-29. Investigation WAVE_BASE
+  `2c239e83e3322ae23da63bdc23230f1db17f08d5`; fix-cluster WAVE_BASE
+  `f91e7e5bcc4898603b4598e3ad27591d95d124f4`.
+- **Status:** Contract drafting (delegated) and private old-Mac runner
+  rev6 window update (delegated) in parallel; non-overlapping files.
 
 ## Session Summary
 
