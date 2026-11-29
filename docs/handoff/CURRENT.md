@@ -66,12 +66,11 @@ CI 46134651619 and tracking-head CI 46192623809 passed.
 ## Next Steps
 
 1. Await operator direction; no task is authorized.
-2. Optional follow-ups for operator choice:
-   - Private runner LOWs: skip ps `E` rows in `policy.py` (ON-D18); make
-     the fixture niceness assertion tolerate an exited grandchild (ON-D20).
-   - Repository hermeticity: `internal/gitutil`
-     `TestUnrelatedCallersKeepTheirEnvironment` fails when the ambient
-     environment already sets `LC_ALL=C` (CI and gates do not).
+2. Done after ON (LOG "Follow-ups — post-ON LOWs"): both private-runner
+   LOWs in unreviewed rev5, and the `internal/gitutil` ambient-`LC_ALL`
+   test hermeticity fix.
+3. Optional follow-ups for operator choice:
+   - Before reusing the runner: new window constants and a review of rev5.
    - GH #28/#29 remain open; GH #18–20 proposals await decisions.
    - Lane retry and machine cleanup remain operator-owned.
 

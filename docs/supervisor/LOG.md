@@ -1,3 +1,25 @@
+## Follow-ups — post-ON LOWs and gitutil hermeticity — 2026-11-29
+
+Operator-requested after ON acceptance. Repository: `internal/gitutil`
+`TestUnrelatedCallersKeepTheirEnvironment` now pins ambient `LC_ALL` and
+`GIT_NO_LAZY_FETCH` to distinct values and asserts the explicit entries are
+appended last, so an inherited `LC_ALL=C` (the gate02 failure) no longer
+counts as an appended entry. Test-only; product code unchanged. Before the
+fix, the test fails with `LC_ALL=C GIT_NO_LAZY_FETCH=1`; after it, it passes,
+and the whole package passes with and without ambient `LC_ALL=C`; gofmt,
+vet and build clean. No full gate (test-only change); hosted CI covers it.
+
+Private runner rev5 (`bin/on-20261128/runner/rev5/`, not reviewed, not
+used by any gate): `policy.py` treats ps `E` (exiting) rows as exited
+(ON-D18 LOW) with two fixtures; the smoke niceness assertion tolerates an
+exited grandchild's missing or `None` niceness while requiring a measured
+value (ON-D20 LOW). The runner's window constants still name ON, so its
+fixtures now refuse to run; validation used scratch copies with only those
+literals shifted: rev5 101/101 on three of four runs, the other hitting a
+second shape of the same race, fixed before the last two; rev4 under the
+same shift reproduced the niceness LOW. A future window needs new constants
+and review.
+
 ## Consolidation — ON archived; IDLE — 2026-11-29
 
 The terminal ACCEPTED handoff was appended byte-for-byte to HISTORY at
