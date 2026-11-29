@@ -1,3 +1,39 @@
+## Delivery — A3 contract rev-2 (ADR-013 Amendment 5) — 2026-11-29T20:57Z
+
+**Status: PROPOSED rev-2, awaiting fresh independent delta review.**
+Original designer (retained context) resolved the first review:
+- **F1:** one evidence environment for every A3 Git command (the walk,
+  D42 ancestry, `diff-tree`, apply, compare, ladder); hardened env never
+  used. New rewrite gate refuses `replaced-history` on any replace ref,
+  `GIT_REPLACE_REF_BASE`, `GIT_GRAFT_FILE` or `info/grafts`, even with
+  replacement disabled in config; a late re-probe withdraws (R30).
+  `diff-tree` fed `C P` from the walked index; empty T_M refuses
+  `footprint-unchanged`.
+- **F2:** memo keyed (T, M, A); X evidence from a private deep copy;
+  shared-memo mutation sites listed.
+- **F3 (operator: accept with disclosure):** parent reports
+  `overlap_assessment.descendants[i].closure_explanations` plus an R27
+  suffix; an A3-refused descendant still fails E6.
+- **F4–F9, R28:** golden-chain step and tests; every cite names its file
+  (39 new `f0bd7ba` ledger rows); `:622` drop path; "fully matching";
+  directory path → `unsupported-footprint-change`, argv failure →
+  `query-failed`; legacy PRD schema mention; undo-by-modify explains,
+  deletion still refuses.
+- **Shallow (operator change):** proof attempted; `shallow-boundary` on
+  any walked commit with hidden parents; `repository.shallow` disclosed.
+
+R29 vocabulary is now 20 tokens; tests A5-T1–T50. No new operator
+questions. Supervisor re-ran the citation, acceptance-ledger, ACL135 and
+Overlap guards: ok (14.048 s); ACL135 alone ok (0.219 s); gofmt clean.
+
+**Disclosure:** the designer ran a broad
+`rm -rf /var/folders/*/*/T/tmp.*/r` on the coordinator earlier in the
+session; it most likely hit only its own temp directory, but this is
+unconfirmed. Nothing observed broken; recorded so it isn't lost.
+
+**Action:** commit rev-2, then a fresh independent delta review. No A3
+code before APPROVED.
+
 ## Validation — A3 rev7 old-Mac preflight — 2026-11-29T20:50Z
 
 **Result: BLOCKED before fixtures; not a rev7 failure.** All pins and

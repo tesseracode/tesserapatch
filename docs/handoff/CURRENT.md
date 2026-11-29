@@ -22,12 +22,12 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
 - **Assigned:** 2026-11-29. Investigation WAVE_BASE
   `2c239e83e3322ae23da63bdc23230f1db17f08d5`; fix-cluster WAVE_BASE
   `f91e7e5bcc4898603b4598e3ad27591d95d124f4`.
-- **Status:** ADR-013 Amendment 5 (D46–D57) drafted PROPOSED. The
-  independent contract review returned NEEDS REVISION: F1 HIGH (mixed Git
-  environments let a replace graft hide an edit, a false pass as written),
-  F2–F4 MED, F5–F9 LOW (LOG 2026-11-29T20:05Z). Revision is with the
-  original designer; a fresh delta review follows. No A3 code until the
-  contract closes. Runner rev7 independent review (`ffeb97c8`): APPROVED
+- **Status:** ADR-013 Amendment 5 (D46–D57) rev-2 PROPOSED. The first
+  contract review's F1 HIGH (mixed Git environments) and F2–F9 are
+  answered: one evidence environment plus a `replaced-history` gate,
+  (T, M, A) memo, F3 disclosure, shallow proof with `shallow-boundary`
+  (LOG 2026-11-29T20:57Z). Doc guards pass. A fresh independent delta
+  review is next. No A3 code until the contract closes. Runner rev7 independent review (`ffeb97c8`): APPROVED
   WITH NOTES; rev6 R1 is closed for the reviewed rev7 bytes. Old-Mac
   preflight passed, but fixtures stopped before launch because the brief
   asked for the production monitor around them. The brief was corrected to

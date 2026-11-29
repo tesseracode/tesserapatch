@@ -14,7 +14,8 @@ remain planning only.
 **2026-11-29:** the operator authorized drafting slice **A3** as ADR-013
 **Amendment 5** (D46–D57) and accepted explaining landings without a hard
 edge when fully proven (so N12's "red in v1" does not apply to A3); A3
-remains planning only until its design review approves it.
+remains planning only until its design review approves it. Amendment 5
+rev-2 (same day) answers the first contract review (F1–F9).
 **Date**: 2026-11-05
 **Owner**: Core
 **Issue**: [GH #25](https://github.com/tesseracode/tesserapatch/issues/25)

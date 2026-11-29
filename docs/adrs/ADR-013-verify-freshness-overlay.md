@@ -1,7 +1,7 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; planning only until design review)**
-**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft)
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-2 2026-11-29 resolves contract-review findings F1–F9 and records the operator's confirmations; planning only until design review)**
+**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
@@ -2307,26 +2307,54 @@ Each fixture must fail under the named mutation. T1–T4 also run under
 
 # Amendment 5 (2026-11-29, PROPOSED) — Historical closure: a landed hard parent's postimage explained by recorded linear landings — GH #25 A3
 
-**Status of this amendment**: PROPOSED 2026-11-29. Planning only until an
-independent design review approves it and the operator schedules the
-slice. On 2026-11-29 the operator authorized drafting slice A3
-(`docs/prds/PRD-overlap-verification-consolidation.md` §6.1) as this
-amendment, and the same day accepted one scope decision, recorded in
-`docs/handoff/CURRENT.md` and `docs/supervisor/LOG.md`: an explaining
-landing needs no hard edge to the member, provided its exact evidence and
-the ordered byte-and-mode proof below hold (D50). PRD §9.2 N12 ("red in
-v1, pending Q4") therefore does not apply to A3. A1 (Amendment 3) and
-E1–E6 (Amendment 2) are unchanged. No code has changed. Before this draft,
-the supervisor reported that the baseline A1, Amendment 4 and overlap tests
-passed uncached in 30.094 s at `f0bd7ba`. That is the supervisor's report;
-the drafting agent did not run them. Cites are to
-`f0bd7ba592ac1fcfb120c73b7c56204197c14b77`.
+**Status of this amendment**: PROPOSED 2026-11-29; **rev-2 2026-11-29**.
+Planning only until an independent design review approves it and the
+operator schedules the slice.
+- On 2026-11-29 the operator authorized drafting slice A3
+  (`docs/prds/PRD-overlap-verification-consolidation.md` §6.1) as this
+  amendment, and accepted explaining landings with or without a hard edge
+  to the member, provided exact evidence and the ordered byte-and-mode
+  proof hold (D50). PRD §9.2 N12 ("red in v1, pending Q4") therefore does
+  not apply to A3.
+- Rev-1 was committed as `1a8bbef`. An independent contract review the
+  same day returned NEEDS REVISION with findings F1–F9 and an R28
+  addition. Rev-2 resolves each one; A5.2 maps them.
+- The operator then confirmed the remaining choices, recorded in
+  `docs/handoff/CURRENT.md` ("Amendment 5 operator confirmations"):
+  - fixed bounds for v0.23.0 (D47–D50);
+  - schema 1.4 with `closure_explanations` and a mandatory warning, and
+    no migration or backfill (D52);
+  - a linear first-parent walk with one batched `diff-tree`, and no
+    bisection (D47, D49);
+  - shallow clones are attempted when the needed commits are present
+    (D47);
+  - a `HEAD` move withdraws the explanation (D54);
+  - an explaining feature must be applied or active, landed exactly once
+    and on its current generation (D50);
+  - A1/E6 may accept a descendant whose own verify passed only through
+    A3, provided the parent's overlap result discloses it (review F3,
+    D55).
+
+A1 (Amendment 3), E1–E6 (Amendment 2), D40–D43 (Amendment 4), member V10
+and the target's V7/V8 are unchanged, apart from D55's additive
+disclosure. No code has changed. Before rev-1, the supervisor reported
+that the baseline A1, Amendment 4 and overlap tests passed uncached in
+30.094 s at `f0bd7ba`; the drafting agent did not run them. Cites are to
+`f0bd7ba592ac1fcfb120c73b7c56204197c14b77`, and none of the cited files
+has changed since.
 
 **Issue**: [GH #25](https://github.com/tesseracode/tesserapatch/issues/25).
 
 **Numbering**: decisions D46–D57 (D38–D39 stay unused); remediations
-R28–R30 (the highest existing is R27, `internal/workflow/verify_overlap.go:715`);
-measurements A5-E1–A5-E10; tests A5-T1–A5-T40.
+R28–R30 (the highest existing is R27, `verify_overlap.go:715`);
+measurements A5-E1–A5-E12; tests A5-T1–A5-T50.
+
+**Cite convention (rev-2, review F5).** Every cite names its file. A bare
+file name is in `internal/workflow/`, except `trailers.go`,
+`patch_effects.go` and `hardened_env.go`, which are in `internal/gitutil/`;
+other directories are given. Every
+`verify_anchored.go` cite in this amendment has a ledger row pinned to
+`f0bd7ba` in `internal/workflow/verify_anchored_cites_test.go`.
 
 ## A5.0 Context
 
@@ -2390,30 +2418,50 @@ A5-T10) were inferred by reading the code. They were not run.
 | A5-E8 | Hard edges, read from each X's `.tpatch/features/<slug>/status.json`. All 4 of Fusion's explanations have a direct hard edge from X to the member. In the client, 6 of 13 have no direct edge, and `copilot-idle-agent-completion` has no hard-edge path at all to `copilot-sdk-runtime-upgrade`, whose footprint it changes at `28236c81`. | The operator's edge-less decision (D50) is load-bearing for the client: a hard-edge-path rule would refuse it. |
 | A5-E9 | Cost per member. One `diff-tree --stdin` over the walk takes 0.008–0.017 s, against 0.58–1.19 s for per-commit `read-tree` plus `diff-index`. The start ladder takes 0.05–0.09 s. On the 12,663-commit repository, one proof (`read-tree`, `apply`, `diff-index`) costs about 0.07–0.18 s per touching commit. One `diff-tree` over 1,024 first-parent commits with the 28-path footprint took 0.04–0.07 s and found 137 footprint changes. The first-parent chain from the downstream HEAD has 12,589 commits and 6 merges, none in any measured range. | Sets the bounds in D47–D49. |
 | A5-E10 | Two checks in a throwaway repository. First, `git apply --cached --include=<path the patch does not name>` exits 0 and changes nothing. Second, `git diff-tree --stdin -r --raw -z` prints a NUL-terminated commit header only for commits that change the pathspec, and reports a mode-only change as `M` with differing modes. | D50 applies the whole patch, not `--include`. D49 must check modes, not only status. |
+| A5-E11 | Rewritten history, in throwaway repositories (git 2.55.0, measured by the drafting agent). (a) After `git replace --graft A L`, `git log` shows L as A's parent and `git for-each-ref refs/replace/` lists the ref; with `GIT_REPLACE_REF_BASE=refs/other/` or `-c core.useReplaceRefs=false` the real parent shows again. (b) After a blob replacement, `git cat-file -p` prints the replacement unless `core.useReplaceRefs=false` or `GIT_NO_REPLACE_OBJECTS=1` is set. (c) With `GIT_GRAFT_FILE` set, `git log` honors the graft, `git rev-parse --git-path info/grafts` prints that file's path, and `git rev-parse --is-shallow-repository` stays `false`. (d) With `GIT_SHALLOW_FILE` pointing at another file, `git log` hides the listed commits' parents and `--is-shallow-repository` prints `true`, while `git rev-parse --git-path shallow` still prints `.git/shallow`. The contract reviewer reproduced, and the drafting agent did not re-run, rev-1's end-to-end false pass: under a replace graft the walk saw R = [A], the hardened `diff-tree` printed nothing, T_M was empty and M was skipped. | A3 runs every Git command in one environment and refuses any replaced or grafted history (D47). Shallow-boundary detection does not rely on `<git-dir>/shallow` alone (D47). |
+| A5-E12 | `git diff-tree --stdin` behavior (git 2.55.0, measured). (a) A stdin line `C P` compares C with P, and the output header is still `C` followed by NUL. (b) A commit with no change on the pathspec prints no header. (c) `--no-renames --no-abbrev` override `diff.renames` and `core.abbrev` set in config. (d) A mode-only change prints `:100644 100755 … M`. (e) When footprint path `a/b` becomes a directory containing `a/b/c`, the literal pathspec `a/b` prints `D a/b` and then `A a/b/c`. (f) `git diff-tree --pathspec-from-file=…` is a usage error (exit 129). | D49 feeds explicit parents, parses child paths of a footprint path, and passes paths on the command line. |
+
+## A5.2 Rev-2 resolution map
+
+| Finding | Resolution | Decisions | Tests |
+|---|---|---|---|
+| F1 (HIGH) mixed Git environments | Every A3 Git command uses the evidence environment that produced `ctx.commits` and D42's answer. A once-per-run rewrite gate refuses `replaced-history` when replace refs, a replace-ref base, or grafts are present. `diff-tree --stdin` receives `C P` lines with P from the run's commit index. An empty touching set refuses `footprint-unchanged`. | D47, D49, D54 | A5-T44, A5-T45–A5-T48 |
+| F2 (MED) memo key and shared evidence memo | The closure memo is keyed on (T, M, A). X's evidence comes from a private, deep-copied value memo, never from the mutable `ctx.evidenceMemo`. Every in-place mutation site is listed. | D50, D51 | A5-T12, A5-T13 |
+| F3 (MED, operator decision) A3 inside E6 | A descendant that passed only through A3 still satisfies E6, and the parent discloses its explanations in `overlap_assessment.descendants[i].closure_explanations` and in R27. A descendant that A3 refuses fails E6 as before. | D55 | A5-T3, A5-T49 |
+| F4 (MED) schema golden chain | A new `a3ExpectedVerifySchemaGolden` step, its own sensitivity test, and restructured A1 and OV golden tests. | D56 | A5-T50 |
+| F5 (LOW) unguarded cites | Every cite names its file; `verify_anchored.go` cites have rows pinned to `f0bd7ba`. | — | ledger |
+| F6 (LOW) dropped explanations | The `terminalEvidencePhase` return at `verify_anchored.go:622` is listed. | D52 | — |
+| F7 (LOW) "exactly one" wording | "exactly one fully matching single-parent commit". | D50 | A5-T37 |
+| F8 (LOW) parse and argument limits | A footprint path that becomes a directory refuses `unsupported-footprint-change`. Paths go on the command line; an exec failure, including an over-long argument list, is `query-failed`. | D49 | A5-T29, A5-T44 |
+| F9 (LOW) missed doc | `docs/prds/PRD-legacy-migration-adoption.md:549` is in D56's doc list. | D56 | — |
+| R28 addition | A recorded feature that modifies M's lines back, undoing M on the footprint, explains M's drift. This is stated, and tested as a positive. | D50, D52 | A5-T14 |
+| Shallow (operator) | The proof is attempted in a shallow clone. A walked commit with hidden parents refuses `shallow-boundary`, a missing object refuses `object-missing`, and the report discloses the shallow repository. | D47, D52 | A5-T11, A5-T31 |
 
 ## Decision (Amendment 5, D46–D57)
 
 ### D46. Trigger: one D13 row, landed mode, ancestry yes
 
-A3 runs inside `arbitrateClosure`
-(`internal/workflow/verify_anchored.go:667`) for a member M ≠ T exactly
-when all of the following hold. They are listed in the order the code
-already evaluates them:
+A3 runs inside `arbitrateClosure` (`verify_anchored.go:667`) for a member
+M ≠ T exactly when all of the following hold. They are listed in the order
+the code already evaluates them:
 
-1. M's state is `applied` or `active` (`:699-712`).
+1. M's state is `applied` or `active` (`verify_anchored.go:699-712`).
 2. M's evidence is not terminal and its artifacts are not absent
-   (`:717-724`). It is `Landed()`, meaning `exact` or
-   `duplicate-equivalent` (`:726`), and its patch is present and
-   non-empty (`:725-729`).
+   (`verify_anchored.go:716-723`). It is `Landed()`, meaning `exact` or
+   `duplicate-equivalent` (`verify_anchored.go:726`), and its patch is
+   present and non-empty (`verify_anchored.go:725-729`).
 3. `runLadder(A, patch)` reports neither `MissingObject` nor `Err`
-   (`:730-739`) and reports `Blocked` (`:740`).
-4. T is in landed mode: `replayAnchor != ""` (`:513-516`).
+   (`verify_anchored.go:730-739`) and reports `Blocked`
+   (`verify_anchored.go:740`).
+4. T is in landed mode: `replayAnchor != ""`
+   (`verify_anchored.go:513-516`).
 5. D42's aggregate over M's exact attestations is `ancestryInHistory`
-   (`:834-862`, `:874-883`).
+   (`verify_anchored.go:834-859`, `verify_anchored.go:872-883`).
 
 That is exactly where landed-mode R14 is returned today.
-`memberLandingDriftRemediation` (`:867-890`) is refactored to return its
-ancestry outcome along with its text; none of its decisions changes.
+`memberLandingDriftRemediation` (`verify_anchored.go:867-889`) is
+refactored to return its ancestry outcome and its attestation set along
+with its text; none of its decisions changes.
 
 Every other path is unchanged:
 - forward mode: R14, with no ancestry query (D42);
@@ -2421,9 +2469,9 @@ Every other path is unchanged:
 - `ancestryUndetermined`, including a shallow "no": R14b-undetermined;
 - `MissingObject`: R22; `Err`: R10; terminal evidence: R15; absent
   artifacts: R19;
-- context-drift: skip with its advisory;
-- a member V10 block (`:751-755`);
-- evidence `none` (`:768+`).
+- context drift: skip with its advisory;
+- a member V10 block (`verify_anchored.go:751-755`);
+- evidence `none` (`verify_anchored.go:768-800`).
 
 Every blocked member that meets the trigger runs A3. The closure loop
 continues past a member only if its proof succeeds, so the first refusal
@@ -2433,37 +2481,102 @@ fails fast on that member, as today.
 - Both reproductions and the downstream case are in landed mode.
 - A is a fixed commit chosen by D14/D40, so its first-parent history
   cannot move.
-- In forward mode the shadow root is the live `HEAD` (`:480-494`), there
-  is no landing of T to bound the walk, and D42 gives no ancestry answer
-  to build on. Forward mode is a non-goal (D57).
+- In forward mode the shadow root is the live `HEAD`
+  (`verify_anchored.go:481-495`), there is no landing of T to bound the
+  walk, and D42 gives no ancestry answer to build on. Forward mode is a
+  non-goal (D57).
 
-### D47. The walk and the choice of L
+### D47. One Git environment, the rewrite gate, and the walk
 
-Define the inputs:
+**One environment (review F1).** Every Git command A3 runs uses the
+verify evidence environment and nothing else: the rewrite probe below,
+the touch query (D49), the start ladder (D51), and each proof's
+`read-tree`, `apply` and compare (D50).
+- That environment is `evidenceCmd`/`runEvidenceGit`
+  (`trailers.go:67-86`). It inherits the process environment and adds
+  `GIT_NO_LAZY_FETCH=1` and `LC_ALL=C`. Commands run behind
+  `ctx.gitGate()` (`verify_gitgate.go:55-63`).
+- It is the environment that produced everything A3 builds on:
+  - the run's single enumeration `ctx.commits`
+    (`EnumerateCommitTrailersAt`, `trailers.go:301`) and every evidence
+    classification;
+  - D42's ancestry answer (`isAncestorChecked`, `verify_gitgate.go:74`,
+    through `IsAncestorOffline`, `trailers.go:865`);
+  - the D12 ladder (`verify_landed.go:1124`) and the D11 temporary index
+    (`verify_gitgate.go:147`).
+- A3 never uses the hardened environment (`hardened_env.go:18-29`).
+  Rev-1 ran `diff-tree` there while everything else honored replace refs,
+  and the reviewer showed that a replace graft then hides an unrecorded
+  edit (A5-E11).
+
+**The rewrite gate.** One environment is not enough on its own.
+Replace refs can substitute commits, trees and blobs, and grafts rewrite
+parents (A5-E11). A view that is consistent under replacement can
+therefore still differ from the content-addressed history that the
+trailers attest. A3 turns a failure into a skip, so it proves nothing
+about a rewritten view.
+
+Before its first member, A3 runs a probe once per run. The result is
+memoized on the run context and shared by nested and `--all` runs. It
+refuses `replaced-history` when any of these holds:
+1. `GIT_REPLACE_REF_BASE` or `GIT_GRAFT_FILE` is present in the process
+   environment, with any value, including empty;
+2. `git for-each-ref --count=1 --format=%(refname) refs/replace/` prints a
+   ref;
+3. the path printed by
+   `git rev-parse --path-format=absolute --git-path info/grafts` exists
+   (`os.Lstat`; `ENOENT` means absent).
+
+A non-zero exit, unparsable output, or an `Lstat` error other than
+`ENOENT` is `query-failed`. The probe costs two Git processes per run, and
+runs only when some member meets D46's trigger.
+
+Why refuse rather than switch replacement off:
+- Switching it off for A3 alone (`GIT_NO_REPLACE_OBJECTS=1` or
+  `core.useReplaceRefs=false`) recreates rev-1's mixed view, because
+  `ctx.commits` and D42 were computed with replacement on.
+- Switching it off for all of verify would change every existing report,
+  which is outside A3.
+- A repository whose replace refs are disabled by `core.useReplaceRefs`
+  or `GIT_NO_REPLACE_OBJECTS` is still refused. This over-refusal is
+  deliberate: the probe does not model which setting each command honors.
+- D42 and the existing ladder already honor replacement. That is
+  pre-existing and unchanged. A3 builds on them only after this probe has
+  passed, so no A3 result rests on a replaced view.
+- Like the rest of verify, A3 trusts the object database itself,
+  including alternates and commit-graph files. Shallow state is handled
+  by the walk below.
+
+A replace ref or grafts file that appears while the run is in progress is
+caught by D54's re-probe.
+
+**Other preconditions.** If `ctx.commitsErr` or `ctx.factsErr` is set,
+refuse `query-failed`. Rev-1's `shallow-repository` token is removed.
+
+**Inputs.**
 - **E** is M's set of exact attestations, computed as D42 computes it:
   `mev.wellFormed` filtered by `expectedAttestationTrailers(entry).exact`
-  (`:874-880`).
-- **The commit index** maps SHA to record over `ctx.commits`. It is built
-  once per run. `ctx.commits` is the run's single enumeration of every
-  commit reachable from the captured `HEAD`
-  (`internal/workflow/verify_landed.go:664`;
-  `internal/gitutil/trailers.go:301`).
+  (`verify_anchored.go:872-878`). Every member of E is a single-parent
+  commit (`verify_landed.go:855`).
+- **The commit index** maps SHA to record over `ctx.commits`, built once
+  per run. `ctx.commits` is the run's single enumeration of every commit
+  reachable from the captured `HEAD`.
 
-Two checks come before the walk:
-- If `ctx.facts.Shallow || ctx.factsErr != nil`, refuse
-  `shallow-repository`.
-- If `ctx.commitsErr != nil`, refuse `query-failed`.
-
-Then start with c = A and an empty list W, and repeat:
-
+**The walk.** Start with c = A and an empty list W, and repeat:
 1. If c ∈ E, then L = c. Stop.
-2. If c is not in the index, or has no parent, refuse `not-first-parent`.
-3. If c has two or more parents, refuse `merge-in-range`.
-4. Append c to W. If |W| > **1024**, refuse `walk-bound`.
-5. Set c to c's first parent and repeat.
+2. If c is not in the index, refuse `not-first-parent`.
+3. If c is in `ctx.facts.ShallowBoundary` (`trailers.go:150-157`), refuse
+   `shallow-boundary`.
+4. If c has no parent, refuse `shallow-boundary` when `ctx.facts.Shallow`
+   is true, and `not-first-parent` otherwise (c is a root).
+5. If c has two or more parents, refuse `merge-in-range`.
+6. Let p be c's first parent, read from the index. Append (c, p) to W. If
+   |W| > **1024**, refuse `walk-bound`.
+7. Set c to p and repeat.
 
 The range R is W reversed: oldest first, ending at A inclusive, with L
-excluded.
+excluded. Each entry carries its parent P from the index. D49 and D50 use
+that P and never ask Git for a parent again.
 
 **L is the newest exact attestation of M on A's first-parent chain.**
 - An older attestation lies beyond L and is never examined. Such an
@@ -2473,21 +2586,48 @@ excluded.
   (`self-landing`, D50). The newest attestation is therefore the only
   choice that can succeed, and it agrees with D40's preference for the
   newest qualifying attestation.
-- An attestation that answered D42's "yes" only through a merge's second
+- An attestation that answered D42's yes only through a merge's second
   parent is not on the chain. The walk meets the merge first and refuses.
-- If L = A, then R is empty, and D51's start check refuses
+- If L = A, R is empty, and D51's start check refuses
   (`start-not-clean`), because the ladder has already blocked at A.
 
-There is no wall-clock or byte budget: the counts are deterministic, and
+**Shallow clones (operator, 2026-11-29).** A3 attempts the proof in a
+shallow repository when every commit it needs is present.
+- L is never a boundary. E holds only single-parent commits, and a
+  zero-parent attestation in a shallow clone classifies as the terminal
+  `shallow-history` (`verify_landed.go:835-842`), so such a member never
+  reaches D46. L's tree is all the start check needs.
+- Steps 3 and 4 refuse any walked commit whose parents are hidden. Step 4
+  also catches a boundary missing from `ShallowBoundary`:
+  `ReadRepoFacts` (`trailers.go:163`) reads that set from
+  `<git-dir>/shallow`, while `GIT_SHALLOW_FILE` can point elsewhere
+  (A5-E11). Either way, `ctx.commits` reports such a commit with no
+  parents.
+- In a consistent repository, a hidden parent on A's first-parent chain
+  above L makes L unreachable along that chain, so D42 can say yes only
+  through a merge, which step 5 meets first. `shallow-boundary` is
+  therefore defensive. A5-T31 tests it on a synthetic index, and shows
+  with an integration fixture that A3 is not entered.
+- A missing object later on is `object-missing` (D49–D51).
+- D42's shallow "no" stays R14b-undetermined
+  (`verify_anchored.go:849-852`, `verify_anchored.go:879`), and A3 is not
+  entered.
+- Grafts are not shallow state: `--is-shallow-repository` stays false
+  under grafts (A5-E11). The rewrite gate covers them.
+- The report discloses the shallow repository. `repository.shallow`
+  already appears in every report (`verify_landed.go:156-163`,
+  `verify_landed.go:1675-1684`), and R28 gains a suffix (D52).
+
+There is no wall-clock or byte budget. The counts are deterministic, and
 the walk runs in memory.
 
 ### D48. The footprint
 
 The footprint F is `PathsAffectedByPatchStrict` of M's captured patch
-(`internal/gitutil/patch_effects.go:361`), sorted bytewise.
+(`patch_effects.go:361`), sorted bytewise.
 
 A3 refuses with `unsupported-member-patch` when:
-- `NormalizePatchEffects` (`:183`) fails;
+- `NormalizePatchEffects` (`patch_effects.go:183`) fails;
 - any effect is a rename or copy;
 - any effect's `ContentKind` is `binary`; or
 - F is empty.
@@ -2504,40 +2644,70 @@ unchanged entry is harmless.
 **The query.** One Git process per member runs
 
 ```
-git diff-tree --stdin -r --raw -z --no-renames --ignore-submodules=none -- <F…>
+git diff-tree --stdin -r --raw -z --no-renames --no-abbrev --ignore-submodules=none -- <F…>
 ```
 
-- It runs with `GIT_LITERAL_PATHSPECS=1` under the hardened evidence
-  environment, which includes `GIT_NO_LAZY_FETCH=1` and
-  `GIT_NO_REPLACE_OBJECTS=1` (`internal/gitutil/hardened_env.go:18-29`).
-- Stdin carries R's SHAs, one per line, oldest first. Each commit is
-  compared with its one parent; D47 has already refused merges.
-- A new gitutil helper runs it: a sibling of `runEvidenceGit`
-  (`internal/gitutil/trailers.go:86`) that takes stdin and uses the same
-  `evidenceCmd` (`:76`).
+- It runs in D47's evidence environment, plus `GIT_LITERAL_PATHSPECS=1`
+  (`LiteralPathspecsEnv`, `trailers.go:574`).
+- Stdin carries one line per entry of R, oldest first: `C P`, where P is
+  the parent D47 read from the commit index. Git then compares C's tree
+  with P's tree, and still prints `C` as the header (A5-E12a).
+- The paths of F go on the command line after `--`, in bytewise order.
+  `diff-tree` has no pathspec-from-file option (A5-E12f). An exec
+  failure, including an argument list over the system limit, is
+  `query-failed` naming `diff-tree`. At 512 paths that needs paths
+  averaging about 2 KiB against macOS's 1 MiB `ARG_MAX`; this is inferred,
+  not measured, and fails closed.
+- A new gitutil helper, `runEvidenceGitStdin`, runs it. It is a sibling
+  of `runEvidenceGit` (`trailers.go:86`) built on the same `evidenceCmd`
+  (`trailers.go:76`), with stdin.
 
-**Strict parse.** The output is a sequence of commit headers, each a
-NUL-terminated SHA. Each header is followed by one or more raw records of
-the form `:<old mode> <new mode> <old blob> <new blob> <status>` NUL
-`<path>` NUL.
-- Headers must name commits of R in strictly increasing R order.
-- Every path must be in F.
-- Anything else, or a non-zero exit, is `query-failed`. The one exception
-  is a missing local object (`IsMissingObjectError`,
-  `internal/gitutil/trailers.go:642`), which is `object-missing`.
+**Strict parse.** The whole output is parsed before anything is
+classified. It is a sequence of commit headers, each a SHA followed by
+NUL. Each header is followed by one or more raw records of the form
+`:<old mode> <new mode> <old object> <new object> <status>` NUL `<path>`
+NUL.
+- Every header is a full-length object name that names an entry of R.
+  Headers appear in strictly increasing R order, none twice, and each has
+  at least one record.
+- Object names are full length (`--no-abbrev`), modes are six octal
+  digits, and the status is one of Git's raw status letters.
+- Every path is either in F or begins with `f + "/"` for some f in F. The
+  second form is a child of a footprint path that became a directory
+  (A5-E12e). Any other path is `query-failed`, because Git returned
+  something the pathspec excludes.
+- A non-zero exit, or any other malformed output, is `query-failed`. The
+  one exception is a missing local object (`IsMissingObjectError`,
+  `trailers.go:642`), which is `object-missing`.
 
-The touching set T_M is the commits that have a header, in R order. A
-commit of R with no header has the same (path, mode, blob) entry on every
-footprint path as its first parent. Git's tree comparison proves this; it
-is never inferred from a missing trailer.
+**Allowed change.** Records are classified in R order, and within one
+commit in bytewise path order, so `diff.orderFile` cannot change which
+record a refusal names. The only allowed record is status `M`, on a path
+in F, with the old mode equal to the new mode and that mode 100644 or
+100755. Any other record refuses with `unsupported-footprint-change`,
+naming the commit, path, status and modes. That covers:
+- `A`, `D` and `T`, and any mode change;
+- a 120000 symlink entry and a 160000 gitlink entry;
+- a child path of a footprint path; the detail then says "footprint path
+  f became a directory at C" (review F8).
 
-**Allowed change.** Only status `M` with the old mode equal to the new
-mode, and that mode 100644 or 100755. Any other record refuses with
-`unsupported-footprint-change`, naming the commit, path, status and modes.
-That covers `A`, `D` and `T`, any mode change, a 120000 symlink entry and
-a 160000 gitlink entry. These checks run over all records in output order
-before any per-commit proof, followed by the count: |T_M| > **32**
-refuses with `landings-bound`.
+**The touching set.** T_M is the commits of R that have a header, in R
+order. A commit of R with no header has, on every footprint path, the same
+entry as its parent P: the same mode and object, or absent in both. Git's
+tree comparison proves this; it is never inferred from a missing trailer.
+
+**Empty touching set (review F1).** If T_M is empty, refuse
+`footprint-unchanged`, naming L and A. By then D51's start check has
+passed at L, the ladder has blocked at A, and every footprint entry is
+identical at L and at A. The block therefore lies outside F. One shape is
+a file/directory conflict: M deleted `a/b`, and a later commit added a
+file `a`. That shape is inferred from the ladder's apply semantics, not
+measured; A5-T48 uses a ladder shim if Git does not block in it. An empty
+set can also mean that the view is inconsistent. A3 refuses rather than
+explain a block it cannot locate; rev-1 would have skipped M.
+
+**Bound.** After classification, |T_M| > **32** refuses with
+`landings-bound`.
 
 Changes outside F are not examined, and A3 claims nothing about them
 (D55).
@@ -2545,13 +2715,15 @@ Changes outside F are not examined, and A3 claims nothing about them
 ### D50. An explained commit
 
 T_M is processed oldest first, and the first failure refuses. For each
-commit C, let C^ be its first parent.
+commit C, P is C's first parent as recorded in R (D47). It is never
+re-read from Git.
 
 1. **Cardinality.** Count C's parsed `Tpatch-Feature` values
    (`CommitRecord.TrailerValues`, `internal/gitutil/trailers.go:263-272`).
    Separately count its raw lines with that key, using a new helper,
-   `RawBodyTrailerKeyCount`, which applies `RawBodyHasTrailerLine`'s
-   case-insensitive key match (`:375-391`) to any value.
+   `RawBodyTrailerKeyCount`. It applies `RawBodyHasTrailerLine`'s
+   case-insensitive key match (`internal/gitutil/trailers.go:375-391`) to
+   any value.
    - No parsed value and no raw line: `unexplained-commit`, "carries no
      Tpatch-Feature trailer".
    - Either count above one: `multiple-attestations`.
@@ -2559,21 +2731,40 @@ commit C, let C^ be its first parent.
    - Otherwise X is the single value.
 2. **Self.** If X = M or X = T, refuse with `self-landing`.
 3. **Evidence.** X must be in the run's immutable inventory with a
-   readable status. `ctx.classifyEvidence(X)`
-   (`internal/workflow/verify_landed.go:744`) must give state `exact`,
-   with `AttestationCommit = C` and artifacts present. Otherwise refuse
-   with `explaining-evidence`, naming X's evidence state and, where it has
-   one, its attestation commit.
+   readable status. X's evidence is read through a new accessor,
+   `ctx.closureEvidence(X)`, and never through `ctx.classifyEvidence(X)`
+   (review F2):
+   - It keeps a private value memo, filled from
+     `ctx.classifyEvidenceUncached(X)` (`verify_landed.go:753`), which is
+     a pure function of the run's single enumeration and immutable
+     inventory. It returns a deep copy.
+   - `ctx.evidenceMemo` (`verify_landed.go:603`, `verify_landed.go:744-751`)
+     cannot be used, because it hands out pointers that verify mutates in
+     place (D51). An earlier `--all` entry for X, or a nested verify, could
+     otherwise turn X's `exact` into `history-incomplete`, `unavailable`
+     or a fail state for the rest of the run.
 
-   **What `exact` already guarantees** (`verify_landed.go:777-894`,
+   The result must be state `exact`, with `AttestationCommit = C` and
+   artifacts present. Otherwise refuse with `explaining-evidence`, naming
+   X's state and, where it has one, its attestation commit.
+
+   **What `exact` already guarantees** (`verify_landed.go:777-899`,
    D10/D18), across the run's single enumeration:
    - No commit carries an X line that Git does not parse as a trailer, or
      a duplicated or ill-formed `Tpatch-*` value.
-   - Exactly one single-parent commit carries X as its sole
-     `Tpatch-Feature` value with valid trailer grammar, with:
+   - Exactly one fully matching single-parent commit exists (review F7):
+     the only well-formed single-parent commit that carries X as its sole
+     `Tpatch-Feature` value with valid trailer grammar and all three of:
      - Patch-SHA = sha256 of X's captured canonical patch;
      - Recipe-SHA = X's expected recipe digest;
-     - Base-Commit = X's recorded apply base (`:1006-1027`).
+     - Base-Commit = X's recorded apply base
+       (`verify_landed.go:1006-1027`).
+
+     Other well-formed commits for X whose digests do not match may still
+     exist, and they do not stop X from being `exact`
+     (`verify_landed.go:874-899`). A C of that kind carries X's trailer,
+     but X's attestation commit is elsewhere, so the
+     `AttestationCommit = C` check refuses it (A5-T19).
    - X's patch is present and non-empty.
 
    It does **not** guarantee that C's tree contains X's patch. Trailers
@@ -2591,44 +2782,53 @@ commit C, let C^ be its first parent.
    - absent artifacts;
    - a C that carries X's old trailer block while X's exact landing is
      elsewhere.
-4. **State.** X's state must be `applied` or `active`. Otherwise refuse
-   with `explaining-state`, naming the state.
-   - A `rejected` (ADR-031) or `unapplied` (ADR-032) feature has been
-     withdrawn; its recorded patch is no longer a claim the repository
-     stands behind.
-   - `upstream_merged` and the in-progress states carry no stable
-     recorded claim either.
+4. **State (operator, 2026-11-29).** X's state must be `applied` or
+   `active`, read from the same immutable inventory. Otherwise refuse with
+   `explaining-state`, naming the state.
+   - `rejected` (ADR-031) and `unapplied` (ADR-032) refuse. The feature
+     has been withdrawn, and its recorded patch is no longer a claim the
+     repository stands behind, even though its landing commit still
+     exists.
+   - `upstream_merged` and every in-progress state refuse. Accepting an
+     `upstream_merged` X is an opt-in v0.23.1 follow-up (D57).
    - The E1–E6 overlap rules have no state check. A3 is stricter because
      it turns a failure into a skip.
-5. **Generation.** `overlapMemberBinding(ctx, X, nil)`
-   (`internal/workflow/verify_overlap.go:373-426`) must return "".
-   Otherwise refuse with `explaining-generation`, carrying the function's
-   detail. That function requires that X's ledger reads, decodes strictly,
-   validates, and has a latest generation whose `PatchSHA256` equals the
-   sha256 of X's captured patch. So a stale generation, a legacy X with no
-   ledger, or an unreadable ledger is refused. Edges are not checked
-   (`parents = nil`).
+5. **Generation (operator, 2026-11-29).**
+   `overlapMemberBinding(ctx, X, nil)` (`verify_overlap.go:373-426`) must
+   return "". Otherwise refuse with `explaining-generation`, carrying the
+   function's detail. That function requires that X's ledger reads,
+   decodes strictly and validates, and that its latest generation's
+   `PatchSHA256` equals the sha256 of X's captured patch. So a stale
+   generation, a legacy X with no ledger, or an unreadable ledger is
+   refused. Edges are not checked (`parents = nil`).
+
+   Steps 3 and 5 together mean X is landed exactly once, at C, with the
+   bytes of its current generation.
 6. **Byte-and-mode proof.** Let P_X be `PathsAffectedByPatchStrict` of X's
    patch. If it fails to parse, or |P_X| > **512**, refuse with
    `explaining-patch`. Then, in a fresh D11 temporary index
-   (`ctx.newTempIndex`, `internal/workflow/verify_gitgate.go:147`):
-   1. `ReadTree(C^)` (`internal/gitutil/trailers.go:448`).
+   (`ctx.newTempIndex`, `verify_gitgate.go:147`):
+   1. `ReadTree(P)` (`internal/gitutil/trailers.go:448`), with P from R.
    2. Stage X's captured bytes (`stageCapturedPatch`,
-      `internal/workflow/verify_gitgate.go:232`).
+      `verify_gitgate.go:232`).
    3. `ApplyCached(patch, no include)`
       (`internal/gitutil/trailers.go:540`): forward, the whole patch,
       Git's default full context, `--whitespace=nowarn`. Never `-C`,
       never the ladder's step 2, never `(0/0)`.
-   4. `DiffCachedQuiet(C, sorted F ∪ P_X)` (`:594`), with literal
-      pathspecs and gitlinks compared. Git compares mode, blob and
-      presence on each path.
+   4. `DiffCachedQuiet(C, sorted F ∪ P_X)`
+      (`internal/gitutil/trailers.go:594`), with literal pathspecs and
+      gitlinks compared. Git compares mode, blob and presence on each
+      path.
+
+   All four run in D47's evidence environment.
 
    Outcomes:
-   - The apply gives an answered failure (`ApplyProbeAnswered`, `:748`):
-     `unexplained-commit`, "X's recorded patch does not apply to C^".
+   - The apply gives an answered failure (`ApplyProbeAnswered`,
+     `internal/gitutil/trailers.go:748`): `unexplained-commit`, "X's
+     recorded patch does not apply to P".
    - The compare answers "not equal": `unexplained-commit`, "C differs
-     from C^ plus X's recorded patch on M's or X's paths". The detail
-     names the first footprint path C changes.
+     from P plus X's recorded patch on M's or X's paths". The detail names
+     the first footprint path that C changes.
    - A missing object in the read-tree, apply or compare:
      `object-missing`.
    - Any other failure, including failing to create the temporary index:
@@ -2637,7 +2837,7 @@ commit C, let C^ be its first parent.
    Applying the whole patch proves that C is X's landing on every path X
    names. The footprint compare proves that C made no other change to M's
    paths. Together they catch an unrecorded edit squashed into X's
-   landing. `--include` is not used because an include that names no hunk
+   landing. `--include` is not used, because an include that names no hunk
    applies nothing and exits 0 (A5-E10). Both proof forms reproduced every
    measured commit (A5-E7).
 
@@ -2648,6 +2848,16 @@ case (A5-E8), all of Fusion's explanations have direct edges. The client
 would be refused at `copilot-idle-agent-completion` →
 `copilot-sdk-runtime-upgrade` under a hard-edge-path rule, and at 6 of 13
 explanations under a direct-edge rule.
+
+**Undoing M counts as explaining it (R28 addition, review).** It follows
+from the edge-less decision that a recorded X may modify M's lines on F
+back towards, or exactly to, their state before M. If step 6 proves it,
+that commit explains M's drift like any other. A3's claim is only that
+every change to M's footprint after L is recorded and proven, not that M's
+content survives at A. So a recorded revert-by-modification passes, and
+R28's text says this explicitly. A recorded deletion of an F path still
+refuses at D49 (`unsupported-footprint-change`). A5-T14 is the positive
+case.
 
 **X's own verification is not run.** There is no nested verify of X,
 neither an E6 analogue nor a bounded one:
@@ -2666,25 +2876,26 @@ the current anchor's content as the child's work. A3's claim is one
 historical transition per commit, proven by bytes. Because X has exactly
 one exact attestation, X explains at most one commit.
 
-### D51. Start, end and order
+### D51. Start, end, order and memoization
 
-**Start.** `ctx.runLadder(L, M's patch)`
-(`internal/workflow/verify_landed.go:1124`) must return
-`CurrentMaterializedClean`: step 1, a plain reverse check with full
-context.
+**Start.** `ctx.runLadder(L, M's patch)` (`verify_landed.go:1124`), in
+D47's environment, must return `CurrentMaterializedClean`: step 1, a plain
+reverse check with full context.
 - `ContextDrift` or `Blocked`: `start-not-clean`.
 - `MissingObject`: `object-missing`.
 - `Err`: `query-failed`.
 
-The call is memoized by (L, patch digest), so it costs at most one
+The ladder is already memoized by (treeish, patch digest)
+(`verify_landed.go:1124-1132`), so the start costs at most one
 `read-tree` and two apply checks.
 
-**End.** There is no separate end check. D50 step 6 proves each touching
-commit's entries on F equal its first parent's with X's patch applied, and
-D49 proves every other commit in R leaves F unchanged. Both comparisons
-are against the real commit trees. By induction, A's entries on F are M's
-postimage entries at L with the explaining patches applied oldest first.
-There is nothing to compose separately.
+**End.** There is no separate end check. D50 step 6 proves that each
+touching commit's entries on F equal its parent P's entries with X's patch
+applied, and D49 proves that every other commit in R leaves F unchanged.
+Both comparisons are against the real commit trees, with P taken from R.
+By induction, A's entries on F are M's postimage entries at L with the
+explaining patches applied oldest first. There is nothing to compose
+separately.
 
 Recipe operation predicates stay diagnostics only (D13). A3 uses no recipe
 preimage cross-check; X's recipe enters only through its Recipe-SHA
@@ -2692,43 +2903,84 @@ trailer (D50 step 3).
 
 **Order per member.** The order is deterministic, and the first refusal
 wins:
-1. the shallow and enumeration checks (D47);
+1. the enumeration preconditions and the once-per-run rewrite gate (D47);
 2. the footprint (D48);
 3. the walk (D47);
 4. the start (D51);
-5. the touch query and change classes, then `landings-bound` (D49);
+5. the touch query and its strict parse, the change classes, then
+   `footprint-unchanged` and `landings-bound` (D49);
 6. for each touching commit, oldest first, D50 steps 1–6.
 
-The result is memoized per (M, A), refusals included, in a new
-`closureMemo`. Nested and `--all` runs share it, because every input is
-the run's captured state.
+**Memoization (review F2).**
+- The result, refusals included, is memoized in a new `closureMemo` keyed
+  on **(T, M, A)**. The key includes T because `self-landing` (D50 step 2)
+  depends on T. Values are immutable: a stored result is never modified,
+  and callers receive copies of its slices.
+- Nested and `--all` runs share the memo. Every input is the run's
+  captured state; the shared rewrite gate result is the only other
+  input.
+- X's evidence comes from `ctx.closureEvidence` (D50 step 3), a private
+  memo that nothing mutates. M's own evidence (`mev`,
+  `verify_anchored.go:714`) is read exactly as today, so A3 inherits the
+  existing behavior there unchanged.
+
+**The shared evidence memo is mutated in place today.** These are
+pre-existing behaviors, recorded here so the implementation does not rely
+on them:
+- `ctx.classifyEvidence` returns the memo's pointer
+  (`verify_landed.go:744-751`).
+- The landed phase receives that pointer for the target
+  (`verify.go:292`) and overwrites it with a terminal state on a
+  missing object, a probe error or an anchor fail state
+  (`verify_anchored.go:222-224`, `verify_anchored.go:230-232`,
+  `verify_anchored.go:238-240`), and on a historical apply check that
+  could not run (`verify_anchored.go:614-621`).
+- `verify --all` runs every entry on one context
+  (`verify_all.go:125`, `verify_all.go:185`), so an earlier entry's
+  mutation is visible to later entries.
+- Nested verifies work on a clone (`verify_overlap.go:644-661`), and their
+  mutations are discarded (`verify_overlap.go:623-639`).
+
+A3 reads neither M's nor X's evidence from a memo entry that one of these
+writes could have changed after classification. A5-T12 asserts that every
+`--all` entry's report equals the same slug's single run.
 
 ### D52. Success
 
 **M takes the D13 clean path.** `evaluateMemberV10` runs and M's baseline
-is recorded (`:751-764`), then `continue` (`:765`). M is skipped and never
-replayed; its V10 is unchanged.
+is recorded (`verify_anchored.go:749-763`), then `continue`
+(`verify_anchored.go:765`). M is skipped and never replayed; its V10 is
+unchanged.
 
 **The explanation is held separately until the run ends.**
 - The record {member M, `member_landing_commit` L, `commits_walked` |R|,
   `landings` [(X, C)… oldest first]} is appended to a new
   `ctx.pendingClosureExplanations`, never to `pendingAdvisories`, so
-  `fail()` (`:674-683`) never carries it.
-- The caller drains it with the rest of the pending state (`:518-521`),
-  before `if arb != nil` (`:522`). A later fail-fast in the same
+  `fail()` (`verify_anchored.go:674-683`) never carries it.
+- The caller drains it with the rest of the pending state
+  (`verify_anchored.go:518-521`), before `if arb != nil`
+  (`verify_anchored.go:522-523`). A later fail-fast in the same
   arbitration therefore discards it, as D37 requires.
-- Every `dynamicPhase` returned after a successful arbitration carries it
-  in a new `closureExplanations` field. That covers the snapshot error
-  path (`:526-538`) and the main path (`:540`).
-- `runNestedVerify` (`internal/workflow/verify_overlap.go:623-638`) saves,
-  clears and restores the new pending field the way it handles the other
-  pending fields.
+- The main path initializes `out` with it (`verify_anchored.go:539`), so
+  every later return carries it: `verify_anchored.go:578`,
+  `verify_anchored.go:594`, `verify_anchored.go:602`,
+  `verify_anchored.go:635` and `verify_anchored.go:638`. The
+  snapshot-error return (`verify_anchored.go:526-537`) sets the field
+  explicitly.
+- Two returns after a successful arbitration drop it (review F6), and the
+  verdict fails on both anyway:
+  - `return *arb` (`verify_anchored.go:522-523`) is a failed arbitration;
+  - `terminalEvidencePhase` (`verify_anchored.go:622`) is the historical
+    apply check that could not run.
+- `runNestedVerify` (`verify_overlap.go:623-639`) saves, clears and
+  restores the new pending field the way it handles the other pending
+  fields.
 
-**Finalize** (`internal/workflow/verify.go:342-355`): D54 decides whether
-the explanations survive. If they do, the report gets
-`closure_explanations` and one `warn` advisory per entry,
-`explained-by-recorded-landings` (slug M, path ""), with R28 text. The
-advisories are appended after the existing ones, in closure order.
+**Finalize** (`verify.go:340-355`): D54 decides whether the explanations
+survive. If they do, the report gets `closure_explanations` and one `warn`
+advisory per entry, `explained-by-recorded-landings` (slug M, path ""),
+with R28 text. The advisories are appended after the existing ones, in
+closure order.
 
 **D13's block row becomes two rows:**
 
@@ -2738,8 +2990,8 @@ advisories are appended after the existing ones, in closure order.
 | the same, otherwise | **fail-fast** `parent-landing-drift` (R14, R14b or R14b-undetermined; R14 + R29 when A3 refused) |
 
 **JSON.** `schema_version` moves `1.3` → `1.4`, additively (D32
-precedent). The new field is top-level, `omitempty`, after
-`overlap_assessment`:
+precedent). The operator confirmed this with no migration and no backfill.
+The new field is top-level, `omitempty`, after `overlap_assessment`:
 
 ```json
 "closure_explanations": [
@@ -2756,14 +3008,20 @@ precedent). The new field is top-level, `omitempty`, after
 - A is not repeated, because `baseline.historical_anchor` already carries
   it.
 - The human output needs no change: advisories already print as
-  `! [warn] <code> — <message>` (`internal/workflow/verify.go:443-444`).
+  `! [warn] <code> — <message>` (`verify.go:443-444`).
 
 **R28:** "hard parent %s's canonical patch is not present at the
 verification baseline %s, but every commit since its landing %s that
 changed its paths is the exact landing of a recorded feature whose
 recorded patch reproduces that commit's bytes and modes, in order: %s; %s
-was not replayed — this explains the drift and is not a verify of %s or of
-those features". The list is `slug@<full SHA>` entries, oldest first.
+was not replayed — this explains the drift, including any recorded change
+that undid it, and is not a verify of %s or of those features%s". The list
+is `slug@<full SHA>` entries, oldest first.
+- The final `%s` is empty, unless `repository.shallow` is true. Then it is
+  "; this repository is a shallow clone, and every commit from %s to %s
+  was present locally" (L, A).
+- `repository.shallow` itself is the existing field
+  (`verify_landed.go:156-163`).
 
 **The target still has to pass on its own.** T's V7 (recipe replay at A
 over the closure baseline), V8's historical half and V10 still run and
@@ -2771,39 +3029,42 @@ must pass; A3 changes nothing else about them. If they fail, the run fails
 as usual. The field and the advisory are still reported, because
 arbitration did succeed and they explain why M was skipped.
 
-**M3 holds.** `VerifyRecord` (`internal/workflow/verify.go:360-366`) is
-unchanged: it stores T's verdict, hashes and `ParentSnapshot` only.
-Nothing persisted records a member pass, the explanation or an
-acknowledgement, and the next verify recomputes the explanation. T's
-persisted record may pass and describes T only, which is the same position
-as a D13 clean skip.
+**M3 holds.** `VerifyRecord` (`verify.go:360-366`) is unchanged: it
+stores T's verdict, hashes and `ParentSnapshot` only. Nothing persisted
+records a member pass, the explanation or an acknowledgement, and the next
+verify recomputes the explanation. T's persisted record may pass and
+describes T only, which is the same position as a D13 clean skip.
 
 ### D53. Refusal
 
 **The failure keeps its current shape.**
 - `failed_at` stays `parent-landing-drift`, and `parent_slug` is M. The
   `failed_at` vocabulary is unchanged at 13 values
-  (`internal/workflow/verify_landed.go:71-93`).
+  (`verify_landed.go:70-97`).
 - V7's remediation is R14 followed by R29, "; historical closure
   (ADR-013 Amendment 5) could not explain it — <token>: <detail>".
 - There is no advisory and no new field. No `closure_explanations` entry
   is reported for any member of the run: an earlier member's pending
   explanation is discarded.
 
-**R29 tokens.** The vocabulary is closed, at 18 tokens.
+**R29 tokens.** The vocabulary is closed, at 20 tokens. Rev-2 removes
+`shallow-repository` and adds `replaced-history`, `shallow-boundary` and
+`footprint-unchanged`.
 
 | Token | Decision | Detail names |
 |---|---|---|
-| `shallow-repository` | D47 | "this is a shallow clone; run git fetch --unshallow and re-run verify" |
-| `query-failed` | D47, D49–D51 | the Git subcommand and its exit code |
+| `query-failed` | D47, D49–D51 | the Git subcommand and its exit code, or the probe or parse that failed |
+| `replaced-history` | D47 | the mechanism found (`refs/replace/`, `GIT_REPLACE_REF_BASE`, `GIT_GRAFT_FILE` or the grafts file), then "historical closure cannot prove anything about replaced or grafted history; re-run verify in a clone without replace refs or grafts" |
 | `object-missing` | D49–D51 | the commit being read; "run git fetch --refetch" |
-| `not-first-parent` | D47 | the commit reached with no parent, or the commit not enumerated |
+| `not-first-parent` | D47 | the root commit reached, or the commit not enumerated |
+| `shallow-boundary` | D47 | the commit whose parents are hidden; "run git fetch --deepen=<n> or git fetch --unshallow and re-run verify" |
 | `merge-in-range` | D47 | the merge commit and its parent count |
 | `walk-bound` | D47 | A, M and the limit 1024 |
 | `unsupported-member-patch` | D48 | the path and the effect (rename, copy, binary), or "cannot be parsed", or "names no path" |
 | `footprint-bound` | D48 | the path count and the limit 512 |
 | `start-not-clean` | D51 | L and the ladder result |
-| `unsupported-footprint-change` | D49 | the commit, path, status and modes |
+| `unsupported-footprint-change` | D49 | the commit, path, status and modes, or "footprint path <f> became a directory at <commit>" |
+| `footprint-unchanged` | D49 | L and A: "no commit from L to A changed M's paths, so the block is outside them" |
 | `landings-bound` | D49 | the touching-commit count and the limit 32 |
 | `unexplained-commit` | D50 | the commit, the first footprint path it changes and, when X exists, X |
 | `multiple-attestations` | D50 | the commit |
@@ -2814,9 +3075,9 @@ as a D13 clean skip.
 | `explaining-patch` | D50 | the commit, X, and "cannot be parsed" or the path count and the limit 512 |
 
 Details carry only slugs, full SHAs, paths, modes, counts, limits, the
-state names above, and, for `query-failed`, the Git subcommand and exit
-code. They are deterministic. R29 never suggests writing trailers or
-metadata by hand (M1/M2).
+state names above, mechanism names, and, for `query-failed`, the Git
+subcommand and exit code. They are deterministic. R29 never suggests
+writing trailers or metadata by hand, or deleting replace refs (M1/M2).
 
 ### D54. Invalidation during the run
 
@@ -2824,137 +3085,272 @@ A3 reads only captured state:
 - the `HEAD` captured at the start of the run, and its single enumeration
   (D36);
 - the immutable inventory;
-- objects named by SHA.
+- objects named by full SHA;
+- the once-per-run rewrite gate (D47).
 
 Its result can go stale only through the end-of-run checks. `RunVerify`'s
 finalize runs them in this order:
 
-1. **Inventory instability** (`internal/workflow/verify.go:346`, D17). If
-   any feature was added, removed or changed during the run, including an
-   X's or M's artifact, `markSnapshotUnstable`
-   (`internal/workflow/verify_landed.go:1750-1768`) rewrites V7, V8 and V10
-   with R20 and sets `snapshot-unstable`. The overlap assessment is
-   dropped, and the closure explanations are discarded: no field, no
-   advisory.
-2. **HEAD moved.** Otherwise, when the run holds an overlap assessment or
-   a closure explanation, `ctx.headStillCaptured()`
-   (`internal/workflow/verify_gitgate.go:122-131`) is called once. If
-   `HEAD` moved, the overlap assessment is dropped as today
-   (`dropOverlapAssessment`, `internal/workflow/verify.go:391`). If any
-   closure explanation exists, V7, V8 and V10 are also rewritten as failed
-   (not skipped) with R30, `failed_at` becomes `snapshot-unstable`, and
-   the explanations are discarded.
+1. **Inventory instability** (`verify.go:346-349`, D17). If any feature
+   was added, removed or changed during the run
+   (`inventoryInstability`, `verify_landed.go:479-545`, which compares
+   status, artifacts and `patch-generations.json`), `markSnapshotUnstable`
+   (`verify_landed.go:1750-1768`) rewrites V7, V8 and V10 with R20 and
+   sets `snapshot-unstable`. That includes:
+   - an X's or M's artifact;
+   - an X's status changing, for example to `rejected` or `unapplied`;
+   - a new generation recorded for X.
+
+   The overlap assessment is dropped, and the closure explanations are
+   discarded: no field, no advisory.
+2. **Captured history changed.** Otherwise, when the run holds an overlap
+   assessment or a closure explanation, `ctx.headStillCaptured()`
+   (`verify_gitgate.go:122-131`) is called once. When the run holds a
+   closure explanation, the rewrite gate's probe (D47) also runs once
+   more, unmemoized.
+   - If `HEAD` moved, the overlap assessment is dropped as today
+     (`dropOverlapAssessment`, `verify.go:391`).
+   - If any closure explanation exists and either `HEAD` moved or the
+     probe now reports a mechanism, or cannot run, then V7, V8 and V10 are
+     also rewritten as failed (not skipped) with R30, `failed_at` becomes
+     `snapshot-unstable`, and the explanations are discarded.
 3. **Otherwise** the explanations are attached (D52). Then Amendment 3's
-   promotion (`:355`) and the verdict run, as today.
+   promotion (`verify.go:355`) and the verdict run, as today.
 
-**R30:** "verify aborted: HEAD moved from %s while verify was running, so
-the historical closure explanation of %s is withdrawn; re-run tpatch
-verify %s with no concurrent commits".
+**R30**, one template with two detail forms: "verify aborted: %s while
+verify was running, so the historical closure explanation of %s is
+withdrawn; re-run tpatch verify %s with no concurrent commits or history
+rewrites". The detail is either "HEAD moved from <SHA>" or "replace refs
+or grafts appeared (<mechanism>)".
 
-**Why withdraw rather than keep.** A3 turns a failure into a skip on the
-strength of other features' evidence, classified against the captured
-`HEAD`. A moved `HEAD` can add a second attestation of X, or change what
-is reachable, so the report would describe a repository the run did not
-hold. This mirrors Amendment 3, where promotion is unavailable after a
-`HEAD` move (D21/D33, A3-T7).
+**Why withdraw rather than keep (operator-confirmed 2026-11-29).** A3
+turns a failure into a skip on the strength of other features' evidence,
+classified against the captured `HEAD` and an unrewritten view. A moved
+`HEAD` can add a second attestation of X, or change what is reachable, and
+a new replace ref can change what every later reader sees. The report
+would then describe a repository the run did not hold. This mirrors
+Amendment 3, where promotion is unavailable after a `HEAD` move
+(D21/D33, A3-T7).
 
 A move that returns (A→B→A) is not detected, and is harmless because
-nothing read the intermediate commit (D36). The rule applies to each
-`--all` entry and to nested runs. A withdrawn nested verify fails E6, and
-the outer assessment is dropped anyway.
+nothing read the intermediate commit (D36).
+
+The rule applies to each `--all` entry and to nested runs. A withdrawn
+nested verify fails E6 with today's detail, and the outer run's own
+check then drops its assessment anyway, so no disclosure survives (D55).
 
 ### D55. Interactions and determinism
 
-- **Overlap and A1 promotion.** E1–E6 and Amendment 3's promotion
-  (P1–P10) are unchanged. A3 changes a nested verify only through that
-  run's own arbitration. Synthetic F at the composed tip: F's E6
-  candidate D now passes its own same-run verify, because D's arbitration
-  explains `provider` (A5-E2), so A1 can promote. Nothing in E6 or
-  promotion changes.
-- **Amendment 4.** D40 and D41 selection, and D42–D43 (R14, R14b and the
-  undetermined form), are unchanged. A3 runs only after D42 answers yes.
-- **Freshness.** X is not a closure member, so `ParentSnapshot` does not
-  record it. A later change to X's artifacts therefore does not mark T's
-  record stale until the next verify recomputes the explanation; this is
-  the same position as E6's descendant (D34). R28 states that the
-  explanation is not a verify of X.
-- **Determinism.** A3 reads no clock and uses no randomness. Every list is
-  sorted, or in commit or closure order. For the same repository state,
-  the JSON is byte-identical apart from the existing `verified_at`
-  timestamp, which tests blank as `verify_anchor_selection_test.go:84`
-  does (A5-T8).
-- **Changes outside the footprint** are neither examined nor claimed. T's
-  own V7 replay and V8 at A judge every path T touches. X's other paths
-  enter step 6's compare only to attribute C to X.
+**Overlap and A1 promotion: additive disclosure (operator decision F3,
+2026-11-29).** E1–E6 and Amendment 3's promotion (P1–P10) keep every
+condition they have. A3 changes a nested verify only through that run's
+own arbitration. A descendant whose own same-run verify passed only
+because A3 explained one of its blocked members still satisfies E6, and
+may then be the single explaining child that A1 promotes. The parent's
+report must disclose this:
+1. `overlapNestedVerify` (`verify_overlap.go:86-93`) gains a field
+   `closure`. In the pass branch of `sameRunDescendantVerify`
+   (`verify_overlap.go:609-614`), it is set to a deep copy of the nested
+   report's `ClosureExplanations`. The failure branches
+   (`verify_overlap.go:603-608`) leave it empty. The value is memoized
+   with the rest of the struct, per descendant slug.
+2. `VerifyOverlapDescendant` (`verify_overlap.go:77-83`) gains
+   `ClosureExplanations []VerifyClosureExplanation` with the tag
+   `json:"closure_explanations,omitempty"`, after `detail`. In the E6
+   loop (`verify_overlap.go:208-215`), a candidate whose nested verify
+   passed has it set from `nested.closure`. Every `candidateOutputs` use
+   then reports it: on failure, ordering, replay and success
+   (`verify_overlap.go:220`, `verify_overlap.go:229`,
+   `verify_overlap.go:236`, `verify_overlap.go:247`). The JSON path is
+   `overlap_assessment.descendants[i].closure_explanations`, under schema
+   1.4.
+3. When R27 is built (`verify_anchored.go:336-337`) for a descendant that
+   carries explanations, R27 gains a suffix: "; %s's own same-run verify
+   passed only because historical closure (ADR-013 Amendment 5)
+   explained the drift of its hard parent(s) %s — see
+   overlap_assessment.descendants[0].closure_explanations". The first `%s`
+   is the child, and the list is its members in closure order. The R25
+   and R26 remediations are unchanged; the field carries the disclosure
+   there.
+
+The disclosure is additive only:
+- It weakens no other E6 condition, and no E1–E5, P1–P10, R25 or R26
+  rule.
+- Nested explanations are never merged into the parent's top-level
+  `closure_explanations` or advisories, which describe only the parent's
+  own arbitration.
+- A descendant that A3 refuses fails E6 exactly as before, with today's
+  `nestedFailureSuffix` detail (`verify_overlap.go:671-681`) and no
+  `closure_explanations` field.
+
+Synthetic F at the composed tip: F's E6 candidate D now passes its own
+same-run verify because D's arbitration explains `provider` (A5-E2). D's
+entry discloses that, and A1 can promote with R27's suffix (A5-T3).
+
+**Amendment 4.** D40 and D41 selection, and D42–D43 (R14, R14b and the
+undetermined form), are unchanged. A3 runs only after D42 answers yes.
+
+**Freshness.** X is not a closure member, so `ParentSnapshot` does not
+record it. A later change to X's artifacts therefore does not mark T's
+record stale until the next verify recomputes the explanation; this is
+the same position as E6's descendant (D34). R28 states that the
+explanation is not a verify of X.
+
+**Determinism.**
+- A3 reads no clock and uses no randomness.
+- Every list is sorted, or in commit or closure order.
+- For the same repository state, the JSON is byte-identical apart from the
+  existing `verified_at` timestamp. Tests blank it, as
+  `verify_anchor_selection_test.go:84` does (A5-T8).
+
+**Changes outside the footprint** are neither examined nor claimed. T's
+own V7 replay and V8 at A judge every path T touches. X's other paths
+enter step 6's compare only to attribute C to X.
 
 ### D56. Implementation surface and parity
 
 **Code (one slice):**
-- `internal/workflow/verify_anchored.go`: the trigger after `:740`;
-  `memberLandingDriftRemediation` returns its outcome; the drain and
-  `dynamicPhase.closureExplanations`.
-- New `internal/workflow/verify_closure_history.go`: the D47–D51 proof and
-  `closureMemo`.
+- `internal/workflow/verify_anchored.go`:
+  - the trigger after `verify_anchored.go:740`;
+  - `memberLandingDriftRemediation` returns its outcome and attestation
+    set;
+  - the drain, and `dynamicPhase.closureExplanations` initialized at
+    `verify_anchored.go:539`;
+  - R27's suffix at `verify_anchored.go:336-337`.
+- New `internal/workflow/verify_closure_history.go`: the D47–D51 proof,
+  the rewrite gate, the commit index, `closureMemo` keyed on (T, M, A),
+  and `ctx.closureEvidence`.
 - `internal/workflow/verify_landed.go`:
   - the constant `AdvisoryExplainedByRecordedLandings`, plus its
-    closed-set comment at `:98-102`;
+    closed-set comment at `verify_landed.go:98-113`;
   - R28–R30;
   - the `verifyRunContext` fields `pendingClosureExplanations`,
-    `closureMemo` and the commit index.
+    `closureMemo`, the closure evidence memo, the gate result and the
+    commit index.
 - `internal/workflow/verify.go`:
-  - `verifySchemaVersion` becomes "1.4" (`:82`);
+  - `verifySchemaVersion` becomes "1.4" (`verify.go:82`);
   - `VerifyClosureExplanation` and `VerifyClosureLanding`;
-  - the `ClosureExplanations` field after `OverlapAssessment` (`:176`);
-  - D54's finalize.
-- `internal/workflow/verify_overlap.go`: save and restore in
-  `runNestedVerify`.
-- `internal/gitutil/trailers.go`: the `diff-tree --stdin` helper and
-  `RawBodyTrailerKeyCount`.
+  - the `ClosureExplanations` field after `OverlapAssessment`
+    (`verify.go:176`);
+  - D54's finalize, with the re-probe (`verify.go:346-355`).
+- `internal/workflow/verify_overlap.go`:
+  - `overlapNestedVerify.closure` and its deep copy in the pass branch;
+  - `VerifyOverlapDescendant.ClosureExplanations`, set in the E6 loop;
+  - save and restore of the new pending field in `runNestedVerify`.
+- `internal/gitutil/trailers.go`:
+  - `runEvidenceGitStdin` and the `diff-tree --stdin` helper with its
+    strict parser;
+  - the rewrite probe: `refs/replace/`, the grafts path, and the two
+    environment variables;
+  - `RawBodyTrailerKeyCount`.
 
-**Tests:**
+**Schema golden chain (review F4)** (`internal/cli/verify_overlap_golden_test.go`):
+- Add `a3GoldenSchemaNew` (`"schema_version": "1.4"`) and
+  `a3ExpectedVerifySchemaGolden`. It rewrites exactly the A1 output's
+  `"1.3"` to `"1.4"`, and refuses any input that is not A1's output.
+- `verifySchemaGoldenChain` (`internal/cli/verify_overlap_golden_test.go:50-58`)
+  becomes ov → a1 → a3. Its six call sites do not change:
+  - `internal/cli/prepare_pib_golden_test.go:1524`;
+  - `internal/cli/recipe_authority_s4_golden_test.go:226`;
+  - `internal/cli/recipe_authority_s5_golden_test.go:325`, `:532` and
+    `:536`;
+  - `internal/cli/recipe_authority_s2_golden_test.go:193`.
+
+  A successful verify report carries no `closure_explanations` key
+  (`omitempty`), so the only golden delta is the version string.
+- New `TestA3VerifyGoldenSchemaDeltaAndSensitivities`, which must fail
+  under each of these mutations:
+  - the bump is missing (the chain stops at a1);
+  - the version is wrong ("1.5");
+  - a `"closure_explanations": null` key is emitted;
+  - the step is applied twice (already-applied input);
+  - an input that skipped A1, still at "1.2", is accepted;
+  - a non-verify fixture changes.
+- Restructure `TestA1VerifyGoldenSchemaDeltaAndSensitivities`
+  (`internal/cli/verify_overlap_golden_test.go:78-106`):
+  - its final comparison (`internal/cli/verify_overlap_golden_test.go:84-87`)
+    compares a3(a1(w2)) with the golden, because a1's own output is no
+    longer the committed fixture;
+  - its "wrong-version" mutation
+    (`internal/cli/verify_overlap_golden_test.go:91`) rewrites "1.3" to
+    "1.4", which becomes the correct value, and would leave the final
+    report unchanged. It must instead rewrite the final "1.4" to "1.5";
+  - "missing-bump" stays w2, and the already-applied and non-verify
+    checks (`internal/cli/verify_overlap_golden_test.go:99-105`) keep
+    testing the a1 adapter alone.
+- `TestOVVerifyGoldenSchemaDeltaAndSensitivities`
+  (`internal/cli/verify_overlap_golden_test.go:108-154`) composes through
+  a3 in its final comparison
+  (`internal/cli/verify_overlap_golden_test.go:129-132`), and its
+  "assessment-key" mutation inserts after `a3GoldenSchemaNew` instead of
+  `a1GoldenSchemaNew`
+  (`internal/cli/verify_overlap_golden_test.go:136`).
+
+**Other tests:**
 - new `internal/workflow/verify_closure_history_test.go` (A5-T*), plus
-  gitutil tests for both helpers;
+  gitutil tests for the three helpers;
 - the schema pins at `internal/cli/verify_landed_cli_test.go:186-187`,
   `internal/workflow/verify_landed_grouph_test.go:291-299` and
   `internal/workflow/verify_test.go:485-486`;
-- `internal/cli/verify_overlap_golden_test.go:36` and `:91`. The
-  "wrong-version" mutation at `:91` uses "1.4" today and must move to
-  "1.5".
 - `TestACL114_ClosedVocabularies`
   (`internal/workflow/verify_landed_grouph_test.go:333-349`): its advisory
-  map gains an eighth code, and the `failed_at` count stays 13.
+  map gains an eighth code. The `failed_at` count stays 13 and the
+  evidence-state count stays 10.
 
-**Docs:** `SPEC.md:362-365` (the 1.4 sentence) and a new A3 paragraph
-after `SPEC.md:416`. CHANGELOG at release.
+**Docs:**
+- `SPEC.md:362-365` (the 1.4 sentence), `SPEC.md:402` and `SPEC.md:647`,
+  which name schema 1.3;
+- a new A3 paragraph after `SPEC.md:416`, including D55's disclosure;
+- `docs/prds/PRD-legacy-migration-adoption.md:549`, "current verify
+  schema 1.3" (review F9);
+- CHANGELOG at release.
 
 **Skill assets: none.** `assets/` contains no verify advisory or
-`failed_at` vocabulary (a search for `parent-landing-drift`,
-`unattributed-materialized` and `explained-by-descendant` found no
-match), so `assets/assets_test.go` is unaffected.
+`failed_at` vocabulary. A search for `parent-landing-drift`,
+`unattributed-materialized` and `explained-by-descendant` found no match,
+so `assets/assets_test.go` is unaffected.
 
-### D57. Non-goals
+### D57. Non-goals and follow-ups
 
+**Non-goals:**
 - No new trailer key, no new writer of the four attestation trailers, and
   no artifact, ledger entry, sidecar or acknowledgement written by verify
   (M1, M2, M5).
-- No permutation search: R is the actual first-parent order, and one
+- No permutation search, and no bisection: R is the actual first-parent
+  order, one batched `diff-tree` finds the touching commits, and one
   commit is checked against one X.
-- No backfill of trailers, generations or edges.
+- No backfill of trailers, generations or edges, and no schema migration.
 - No A2 (chains at the current anchor), no forward-mode A3, no nested
   verify of X, and no duplicate-equivalent X.
-- No shallow repositories, no member patch that renames, copies or carries
-  binary content, no `A`/`D`/`T`/mode/symlink/gitlink change in range, no
-  merge in range, and no recipe cross-check.
+- No proof over replaced or grafted history, and no partial view that
+  switches replacement off for A3 alone (D47).
+- No member patch that renames, copies or carries binary content, no
+  `A`/`D`/`T`/mode/symlink/gitlink change or file-to-directory change in
+  range, no merge in range, and no recipe cross-check.
+- No walk past a shallow boundary. A shallow clone is otherwise attempted
+  (D47).
 - No claim that A3 makes the downstream stack verify (A5-T10).
+
+**v0.23.1 follow-ups.** These are future work, named so that v0.23.0 does
+not design them:
+- user-adjustable bounds; v0.23.0 fixes 1024, 512, 32 and 512;
+- an opt-in `upstream_merged` explaining feature, with the same exact
+  evidence and full proof, reported distinctly.
 
 ## Amendment 5 — tests (PRD §9, mutation-sensitive)
 
-Fixtures are built in Go through the normal producers (`record`, `land`),
-as the existing landed tests are, never by writing trailers or metadata by
-hand. The exceptions are A5-T11, A5-T12 and A5-T16, whose point is a
-forged or edited input. The limits are package constants, and the bound
-tests exercise each one at the limit and one past it. A5-T1–T9 also run
-under `verify --all`, where each entry must equal its single run.
+**How fixtures are built.** Fixtures are built in Go through the normal
+producers (`record`, `land`), as the existing landed tests are. Trailers
+and metadata are never written by hand, with these exceptions, whose
+point is a forged or edited input:
+- A5-T15, A5-T16, A5-T20, A5-T36 and A5-T37 forge or edit an input;
+- A5-T45–A5-T47 use `git replace` and grafts directly;
+- A5-T44 and the A5-T31 unit tests use a Git shim or a synthetic commit
+  index.
+
+The limits are package constants, and each bound test exercises the limit
+and one past it. A5-T1–A5-T9 and A5-T14 also run under `verify --all`,
+where each entry must equal its single run (A5-T12).
 
 **Positives.**
 
@@ -2962,14 +3358,18 @@ under `verify --all`, where each entry must equal its single run.
 |---|---|---|---|---|
 | A5-T1 | A5-E1: synthetic F at its own landing | Exit 0. V7 and V8 historical pass. One `explained-by-recorded-landings` advisory naming `provider`, L and `upgrade@C`. `closure_explanations` = [{provider, L, 3, [{upgrade, C}]}]. The persisted record passes and carries no member data. | A3 disabled (exit 2 `parent-landing-drift`); advisory omitted; field omitted; M replayed rather than skipped | D46, D52 |
 | A5-T2 | A5-E2: D at the tip | Exit 0, one explanation, `commits_walked` 4 | Walk stops at the first touching commit | D47 |
-| A5-T3 | Synthetic F at the composed tip D | Exit 0. V8 current `explained-by-descendant` naming D. Both advisories. | A3 disabled inside nested runs; nested pending state not restored | D52, D55 |
+| A5-T3 | Synthetic F at the composed tip D (review F3) | Exit 0. V8 current `explained-by-descendant` naming D, with R27's A3 suffix. `overlap_assessment.descendants[0].closure_explanations` equals D's own single-run `closure_explanations`. F's top-level `closure_explanations` and advisories hold only F's own arbitration. | A3 disabled inside nested runs; nested pending state not restored; disclosure omitted from the descendant entry or from R27; nested explanations merged into F's top level | D52, D55 |
 | A5-T4 | The last explaining landing is A itself (the A5-E6 shape) | Pass | R excludes A | D47 |
-| A5-T5 | Two ordered landings X1 then X2 rewrite the same footprint line | Pass; landings listed X1 then X2 | X2 proven against L's tree instead of C^; landings listed newest first | D50, D51 |
+| A5-T5 | Two ordered landings X1 then X2 rewrite the same footprint line | Pass; landings listed X1 then X2 | X2 proven against L's tree instead of its parent P; landings listed newest first | D50, D51 |
 | A5-T6 | X has no hard-edge path to M (the A5-E8 shape) | Pass | A hard-edge requirement added | D50 |
-| A5-T7 | A5-E3: disjoint control | Exit 0. No advisory, no field. No `diff-tree` spawned (Git process counter). | A3 run on a clean ladder | D46 |
-| A5-T8 | The same state verified twice | Byte-identical JSON with `verified_at` blanked; no write to the tree, index, `.tpatch/` or worktrees | Map-order iteration; a timestamp in any A3 field | D55 |
+| A5-T7 | A5-E3: disjoint control | Exit 0. No advisory, no field. No `diff-tree` and no rewrite probe spawned (Git process counter). | A3 or its gate run on a clean ladder | D46, D47 |
+| A5-T8 | The same state verified twice | Byte-identical JSON with `verified_at` blanked; no write to the tree, index, `.tpatch/`, refs or worktrees | Map-order iteration; a timestamp in any A3 field | D55 |
 | A5-T9 | Two blocked members, both explained (the A5-E5 shape) | Two entries in closure order; two advisories | Stopping after the first explained member | D46, D52 |
-| A5-T10 | Downstream pin (manual acceptance, outside `go test`): the built binary runs `verify --no-write --json` on `bin/gh25-downstream-20261129/src` for both targets | No `parent-landing-drift`. Fusion: provider [sdk-upgrade@`ee46bfa3`, idle@`28236c81`] and packaging-replay [sdk-upgrade@`ee46bfa3`, libatomic@`1679f8dc`]. Client: the four members of A5-E6. The exit code is **not** asserted: v0.22.0 never reached T's own checks, and the client already reports `unexplained-content-loss` at its current anchor, which A3 does not change. Record the verbatim reports and confirm `src/` is unchanged. | — | D52, D57 |
+| A5-T10 | Downstream pin (manual acceptance, outside `go test`): the built binary runs `verify --no-write --json` on `bin/gh25-downstream-20261129/src` for both targets | No `parent-landing-drift`. Fusion: provider [sdk-upgrade@`ee46bfa3`, idle@`28236c81`] and packaging-replay [sdk-upgrade@`ee46bfa3`, libatomic@`1679f8dc`]. Client: the four members of A5-E6. The exit code is **not** asserted: v0.22.0 never reached T's own checks, and the client already reports `unexplained-content-loss` at its current anchor, which A3 does not change. Record the verbatim reports, confirm that upgrading the binary alone removes the historical `parent-landing-drift` with no repository change, and confirm `src/` is unchanged. | — | D52, D57 |
+| A5-T11 | Shallow clone (`git clone --depth` over `file://`) whose boundary is below L, with L to A present | Exit 0 as A5-T1, `repository.shallow` true, R28 carries the shallow suffix | Refusing every shallow repository (rev-1); suffix omitted | D47, D52 |
+| A5-T12 | `--all` order and evidence isolation (review F2): `verify --all` over the A5-T1, A5-T3, A5-T9 and A5-T14 fixtures, in topological order and with X's entry before T's. A unit test also seeds `ctx.evidenceMemo[X]` with a terminal state before T's arbitration on the same context. | Every `--all` entry equals its single run (`verified_at` blanked). The unit test still explains, through `closureEvidence`. | X's evidence read through `ctx.classifyEvidence`; `closureEvidence` returning a shared pointer | D50, D51 |
+| A5-T13 | Memo key (review F2), as a unit test: the same (M, A) is proved for a target T = X and for a target T′ ≠ X on one context, in both orders | T = X gives `self-landing`, T′ is explained, and each result equals a fresh context's result | `closureMemo` keyed on (M, A); a cached result mutated by a caller | D51 |
+| A5-T14 | A recorded X modifies M's footprint line back to its pre-M content (an undo by modification, not a deletion) | Pass; R28 names X | X required to preserve M's content; undo treated as a delete | D50 |
 
 **Negatives.** Each expects exit 2, `failed_at` `parent-landing-drift`
 with parent M, R14 + R29 with the named token, no
@@ -2978,173 +3378,210 @@ unless the row says otherwise.
 
 | # | Fixture | Expected | Mutation that must fail it | Decision |
 |---|---|---|---|---|
-| A5-T11 | Forged trailer: C names `upgrade` with a wrong Patch-SHA | `explaining-evidence` | Trusting the trailer value without classification | D50.3 |
-| A5-T12 | C carries `upgrade`'s correct trailers (its only landing) but changes the footprint line differently | `unexplained-commit` | Step 6 skipped (trusting `exact`) | D50.6 |
-| A5-T13 | X's `post-apply.patch` removed after landing | `explaining-evidence` | Absent artifacts not checked | D50.3 |
-| A5-T14 | X's patch re-recorded with different bytes, not re-landed (stale) | `explaining-evidence` | Accepting `stale` | D50.3 |
-| A5-T15 | X re-recorded and re-landed later at C′ ≠ C; C keeps the old trailer block | `explaining-evidence` | Accepting `AttestationCommit ≠ C` | D50.3 |
-| A5-T16 | X's latest generation does not bind its current patch; separately, a legacy X with no ledger | `explaining-generation` | Step 5 removed | D50.5 |
-| A5-T17 | X `rejected`; X `unapplied`; X `upstream_merged` | `explaining-state` | State check removed | D50.4 |
-| A5-T18 | X landed twice with identical bytes (`duplicate-equivalent`) | `explaining-evidence` | `Landed()` used instead of `exact` | D50.3 |
-| A5-T19 | A recorded X makes the ladder block; separately, an unrecorded edit U1 of another footprint line, then an unrecorded revert U2 (net no change) | `unexplained-commit` at U1 | An end-state-only proof; skipping commits whose net effect cancels | D49, D50 |
-| A5-T20 | Unrecorded mode-only change (100644→100755) on a footprint path | `unsupported-footprint-change` | Checking status only | D49 |
-| A5-T21 | X's landing commit also edits a footprint line that X's patch does not contain | `unexplained-commit` at that commit | A compare restricted to X's paths; footprint-only `--include` | D50.6 |
-| A5-T22 | X's exact landing lies before L, and an untrailed copy of its change lies in R | `unexplained-commit` at the copy | Searching attestations anywhere instead of walking | D47, D50 |
-| A5-T23 | A cherry-pick without trailers of X's landing in R, while X's real landing is on another branch | `unexplained-commit` | Matching by patch identity rather than trailer | D50 |
-| A5-T24 | X's patch applies to C^ only with reduced context (`(0/0)` or `-C`) | `unexplained-commit` | Ladder step 2 or `-C0` used in step 6 | D50.6 |
-| A5-T25 | A recorded X renames a footprint path; separately, one deletes it | `unsupported-footprint-change` | `--find-renames`; allowing `D` | D49 |
-| A5-T26 | A merge commit in R; separately, L reachable only through a merge's second parent | `merge-in-range` | Following all parents; skipping merges | D47 |
-| A5-T27 | Shallow clone where D42's yes is decisive | `shallow-repository` (not `not-first-parent`) | Shallow check removed | D47 |
-| A5-T28 | Partial clone missing a blob of C^ (step 6), and separately a blob of L (start) | `object-missing` | Missing object read as unexplained or clean | D50, D51 |
-| A5-T29 | 1,025 non-touching commits between L and A; control with 1,024 | `walk-bound`; the control passes | Bound off by one, or absent | D47 |
-| A5-T30 | Member patch with 513 paths; control with 512 | `footprint-bound`; the control passes | As above | D48 |
-| A5-T31 | 33 touching commits, all explainable; control with 32 | `landings-bound`; the control passes | As above | D49 |
-| A5-T32 | C has two `Tpatch-Feature` values; separately, one parsed value plus a second raw unparsed line | `multiple-attestations` | Counting parsed values only | D50.1 |
-| A5-T33 | A commit in R carries M's slug with non-matching digests; separately, an earlier landing of T | `self-landing` | Step 2 removed (the token changes) | D50.2 |
-| A5-T34 | M's patch does not reverse-apply cleanly at L (context drift at its own landing) | `start-not-clean` | Start check skipped, or ladder step 2 accepted | D51 |
-| A5-T35 | M's patch renames a file; separately, it carries a binary stanza | `unsupported-member-patch` | Member patch not checked | D48 |
-| A5-T36 | Ancestry query fails (Git shim); M's landing not in A's history; T in forward mode | R14b-undetermined, R14b and R14 respectively, with no R29 and no `diff-tree` spawned | A3 entered outside the trigger | D46 |
-| A5-T37 | `HEAD` moves after arbitration (Git shim) | V7/V8/V10 failed with R30, `failed_at` `snapshot-unstable`, no advisory or field | Attaching before the `HEAD` check | D54 |
-| A5-T38 | An X status file changes during the run | R20, `snapshot-unstable`, no field | Explanation kept | D54 |
-| A5-T39 | The first member is explained, the second refused; also `--all` with that entry followed by a clean entry | No advisory and no field in the failing entry; the clean entry carries no foreign explanation | Explanations held in `pendingAdvisories`; not drained on fail-fast | D52, D37 |
-| A5-T40 | `diff-tree` shim: malformed output, an out-of-order header, a path outside F, exit 128; `RawBodyTrailerKeyCount` and walk unit tests (root reached; commit missing from the index) | `query-failed` / `not-first-parent` | Unparsable output read as "no touch" (which would explain) | D47, D49 |
+| A5-T15 | Forged trailer: C names `upgrade` with a wrong Patch-SHA | `explaining-evidence` | Trusting the trailer value without classification | D50.3 |
+| A5-T16 | C carries `upgrade`'s correct trailers (its only landing) but changes the footprint line differently | `unexplained-commit` | Step 6 skipped (trusting `exact`) | D50.6 |
+| A5-T17 | X's `post-apply.patch` removed after landing | `explaining-evidence` | Absent artifacts not checked | D50.3 |
+| A5-T18 | X's patch re-recorded with different bytes, not re-landed (stale) | `explaining-evidence` | Accepting `stale` | D50.3 |
+| A5-T19 | X re-recorded and re-landed later at C′ ≠ C; C keeps the old trailer block (non-matching digests, review F7) | `explaining-evidence`, naming attestation C′ | Accepting `AttestationCommit ≠ C` | D50.3 |
+| A5-T20 | X's latest generation does not bind its current patch; separately, a legacy X with no ledger; separately, an unreadable ledger | `explaining-generation` | Step 5 removed | D50.5 |
+| A5-T21 | X `rejected`; X `unapplied`; X `upstream_merged`; X in an in-progress state | `explaining-state`, naming the state | State check removed; `upstream_merged` accepted | D50.4 |
+| A5-T22 | X landed twice with identical bytes (`duplicate-equivalent`) | `explaining-evidence` | `Landed()` used instead of `exact` | D50.3 |
+| A5-T23 | A recorded X makes the ladder block; separately, an unrecorded edit U1 of another footprint line, then an unrecorded revert U2 (net no change) | `unexplained-commit` at U1 | An end-state-only proof; skipping commits whose net effect cancels | D49, D50 |
+| A5-T24 | Unrecorded mode-only change (100644→100755) on a footprint path | `unsupported-footprint-change` | Checking status only | D49 |
+| A5-T25 | X's landing commit also edits a footprint line that X's patch does not contain | `unexplained-commit` at that commit | A compare restricted to X's paths; footprint-only `--include` | D50.6 |
+| A5-T26 | X's exact landing lies before L, and an untrailed copy of its change lies in R | `unexplained-commit` at the copy | Searching attestations anywhere instead of walking | D47, D50 |
+| A5-T27 | A cherry-pick without trailers of X's landing in R, while X's real landing is on another branch | `unexplained-commit` | Matching by patch identity rather than trailer | D50 |
+| A5-T28 | X's patch applies to P only with reduced context (`(0/0)` or `-C`) | `unexplained-commit` | Ladder step 2 or `-C0` used in step 6 | D50.6 |
+| A5-T29 | A recorded X renames a footprint path; separately, one deletes it; separately, one replaces footprint file `a/b` with a directory containing `a/b/c` (review F8) | `unsupported-footprint-change`; the third detail says "became a directory" | `--find-renames`; allowing `D`; child paths read as `query-failed` or ignored | D49 |
+| A5-T30 | A merge commit in R; separately, L reachable only through a merge's second parent | `merge-in-range` | Following all parents; skipping merges | D47 |
+| A5-T31 | Shallow boundary. Unit tests on a synthetic commit index: a walked commit in `ShallowBoundary`; a zero-parent walked commit with `Shallow` true; the same with `Shallow` false. Integration: a clone whose depth cuts between L and A. | `shallow-boundary`, `shallow-boundary`, `not-first-parent`. In the integration fixture, today's result is unchanged and A3 is not entered (no `diff-tree`, no R29). | Boundary check removed; a zero-parent commit read as a root in a shallow clone | D47 |
+| A5-T32 | Partial clone missing a blob of P (step 6), and separately a blob of L (start) | `object-missing` | Missing object read as unexplained or clean | D50, D51 |
+| A5-T33 | 1,025 non-touching commits between L and A; control with 1,024 | `walk-bound`; the control passes | Bound off by one, or absent | D47 |
+| A5-T34 | Member patch with 513 paths; control with 512 | `footprint-bound`; the control passes | As above | D48 |
+| A5-T35 | 33 touching commits, all explainable; control with 32 | `landings-bound`; the control passes | As above | D49 |
+| A5-T36 | C has two `Tpatch-Feature` values; separately, one parsed value plus a second raw unparsed line | `multiple-attestations` | Counting parsed values only | D50.1 |
+| A5-T37 | A commit in R carries M's slug with non-matching digests (review F7); separately, an earlier landing of T | `self-landing` | Step 2 removed (the token changes) | D50.2 |
+| A5-T38 | M's patch does not reverse-apply cleanly at L (context drift at its own landing); separately, L = A | `start-not-clean` | Start check skipped, or ladder step 2 accepted | D51 |
+| A5-T39 | M's patch renames a file; separately, it carries a binary stanza | `unsupported-member-patch` | Member patch not checked | D48 |
+| A5-T40 | Ancestry query fails (Git shim); M's landing not in A's history; T in forward mode | R14b-undetermined, R14b and R14 respectively, with no R29 and no `diff-tree` or rewrite probe spawned | A3 entered outside the trigger | D46 |
+| A5-T41 | `HEAD` moves after arbitration (Git shim) | V7/V8/V10 failed with R30 ("HEAD moved"), `failed_at` `snapshot-unstable`, no advisory or field | Attaching before the `HEAD` check | D54 |
+| A5-T42 | During the run, X's status changes to `rejected`; separately, X's `patch-generations.json` changes | R20, `snapshot-unstable`, no field | Explanation kept | D54 |
+| A5-T43 | The first member is explained, the second refused; also `--all` with that entry followed by a clean entry | No advisory and no field in the failing entry; the clean entry carries no foreign explanation | Explanations held in `pendingAdvisories`; not drained on fail-fast | D52, D37 |
+| A5-T44 | `diff-tree` shim: malformed output, an abbreviated object name, an out-of-order or repeated header, a header with no record, a path outside F, exit 128, an exec failure (including an over-long argument list); unit tests for `RawBodyTrailerKeyCount` and for the walk (root reached; commit missing from the index) | `query-failed` / `not-first-parent`; a missing-object stderr gives `object-missing` | Unparsable output read as "no touch" (which would explain); parent re-read from Git instead of R | D47, D49 |
+| A5-T45 | The reviewer's repro (review F1): an unrecorded edit U on M's path between L and the explaining landing, hidden by `git replace --graft <X's landing> L` | `replaced-history`, naming `refs/replace/`; no `diff-tree` spawned | Rewrite gate removed (rev-1 skipped M); the hardened environment used for `diff-tree` | D47 |
+| A5-T46 | A replace ref for a blob, and one for a tree, of a commit in R; separately, a replace ref present while `core.useReplaceRefs=false` is configured | `replaced-history` in every case | Probing commits only; trusting the configuration switch | D47 |
+| A5-T47 | `GIT_REPLACE_REF_BASE` set to an empty namespace; a `GIT_GRAFT_FILE`; an `info/grafts` file; separately, a replace ref created after arbitration (Git shim) | `replaced-history` for the first three. For the last, R30 ("replace refs or grafts appeared"), `snapshot-unstable`, and no field | Environment variables not probed; no finalize re-probe | D47, D54 |
+| A5-T48 | The ladder blocks at A, the start is clean at L, and no commit in R changes F: M deletes `a/b` and a later recorded commit adds a file `a` (a ladder shim if Git does not block in that shape) | `footprint-unchanged`, naming L and A | An empty touching set read as explained (rev-1) | D49 |
+| A5-T49 | F at the composed tip where D's own A3 refuses (D's X has an unrecorded extra footprint change), as an F3 negative | F's E6 names D with today's `nestedFailureSuffix` detail; no `closure_explanations` on any descendant entry; no promotion | Disclosure-accept extended to refused descendants; the field set from a failed nested run | D55 |
+
+**Infrastructure.**
+
+| # | Fixture | Expected | Mutation that must fail it | Decision |
+|---|---|---|---|---|
+| A5-T50 | Schema golden chain (review F4): `TestA3VerifyGoldenSchemaDeltaAndSensitivities`, the restructured A1 and OV tests, the schema pins and `TestACL114` | The chain ends at "1.4"; every listed sensitivity fails as D56 lists; the advisory map has 8 codes | Each D56 mutation | D56 |
 
 ## Amendment 5 — consequences
 
 - **Synthetic reproductions.** By reading and measurement, the synthetic
   F at its own landing, D at the tip and F at the composed tip should pass
-  (A5-T1–T3), each with a mandatory warning. The disjoint control is
-  unchanged, and the unrecorded edit stays red with a specific commit.
+  (A5-T1–A5-T3), each with a mandatory warning. F at the composed tip
+  also discloses D's explanation in its overlap result (D55). The
+  disjoint control is unchanged, and the unrecorded edit stays red with a
+  specific commit.
 - **Downstream.** A3 alone is not claimed to make the downstream stack
   verify. It removes the `parent-landing-drift` fail-fast, which hid a
   second blocked member in Fusion (A5-E5), and exposes T's own checks,
-  which v0.22.0 never reached. A5-T10 records what actually happens.
+  which v0.22.0 never reached. Upgrading the binary is the only change
+  the repository needs for that. A5-T10 records what actually happens.
 - **Refused cases** gain an R29 reason naming the commit and path. Exit
   codes and `failed_at` are unchanged.
-- **Cost.** A3 adds no Git call when no member blocks. A blocked member
-  costs at most 1 (`diff-tree`) + 2 (start ladder) + 3 × 32 = 99 Git
-  processes. From the measured components, the estimate is about 1 s for
-  Fusion and 1.5–2.5 s for the client. This is an estimate, not measured
-  on an implementation.
-- **What stays red.** Absences that are not fully proven stay red: any
-  unrecorded footprint change (including one squashed into a recorded
-  landing), `A`/`D`/`T`/mode changes, merges, shallow clones,
-  duplicate-equivalent, stale, rejected or unapplied explaining features,
-  and walks past the bounds. The remedy for those is outside A3: record
-  the change through the normal producers, and never hand-write trailers
-  (M1/M2).
-- **What changes in the ADR.** Only D13's block row (D52). D12, D14,
-  D40–D43 and Amendments 2–3 are unchanged.
+- **Cost.**
+  - A3 adds no Git call when no member blocks.
+  - The rewrite gate adds two Git processes per run once a member meets
+    the trigger, plus a re-probe at finalize when an explanation exists.
+  - A blocked member costs at most 1 (`diff-tree`) + 2 (start ladder) +
+    3 × 32 = 99 Git processes.
+  - From the measured components, the estimate is about 1 s for Fusion and
+    1.5–2.5 s for the client. This is an estimate, not measured on an
+    implementation.
+- **What stays red.** Absences that are not fully proven stay red:
+  - any unrecorded footprint change, including one squashed into a
+    recorded landing;
+  - `A`/`D`/`T`/mode changes, and a footprint path that becomes a
+    directory;
+  - merges, and a walk past a shallow boundary;
+  - replaced or grafted history, even when replacement is switched off by
+    configuration;
+  - duplicate-equivalent, stale, rejected, unapplied, `upstream_merged`
+    and in-progress explaining features;
+  - walks past the bounds.
+
+  The remedy for those is outside A3: record the change through the
+  normal producers, fetch the missing history, or verify in a clone
+  without replace refs. Never hand-write trailers (M1/M2).
+- **What changes in the ADR.** D13's block row (D52), and the additive
+  disclosure in Amendment 2's E6 candidate output and Amendment 3's R27
+  (D55). D12, D14, D40–D43, every E1–E6 condition and P1–P10 are
+  unchanged.
 - **Freshness gap.** A later edit to X's artifacts leaves T's persisted
   record untouched until the next verify (D55). This is stated in R28.
 
 ## Amendment 5 — operator questions
 
-Each question confirms or adjusts a choice the draft already binds to its
-recommended answer. Edge-less X is no longer a question: it was accepted
-on 2026-11-29 (D50).
-
-1. **Bounds.** Walk 1,024 commits, footprint 512 paths, touching commits
-   32, explaining-patch paths 512. *Recommended: confirm.* These give
-   64×, 16× and 6× headroom over the largest measured case, while capping
-   a member at 99 Git processes, about 6 s at the downstream per-commit
-   cost.
-2. **Report shape.** Schema `1.4` with a top-level `closure_explanations`
-   field, plus the advisory. *Recommended: confirm.* The alternative,
-   advisory text only, would make machine consumers parse prose.
-3. **Shallow clones.** Refuse them even when D42's yes is decisive.
-   *Recommended: confirm.* Parents at a graft boundary cannot bound the
-   walk; the remedy is to unshallow.
-4. **HEAD moves during the run.** Withdraw the explanation with R30 and
-   `snapshot-unstable`, rather than only dropping it. *Recommended:
-   confirm*, for consistency with D21/D33.
-5. **Explaining feature states.** Allow only `applied` and `active`;
-   refuse `upstream_merged`, duplicate-equivalent and legacy (no ledger)
-   X. *Recommended: confirm.* Widening any of them needs its own
-   evidence.
+None are open. Every choice the rev-1 draft bound to a recommended answer
+was confirmed or decided by the operator on 2026-11-29 (status block),
+and edge-less X was accepted the same day (D50). The v0.23.1 follow-ups
+in D57 are future work, not questions for this amendment.
 
 ## Amendment 5 — references
 
 All cites are at `f0bd7ba592ac1fcfb120c73b7c56204197c14b77` and were
-re-validated for this draft.
+re-validated for rev-2. Every `verify_anchored.go` cite has a ledger row
+pinned to `f0bd7ba` (`internal/workflow/verify_anchored_cites_test.go`).
 
 - `internal/workflow/verify_anchored.go`:
-  - `dynamicPhase` `:30-52`;
-  - shadow root `:480-494`;
-  - `replayAnchor` `:513-516`;
-  - `arbitrateClosure` call `:517`, drain `:518-521`, fail-fast return
-    `:522-524`, snapshot error `:526-538`, main phase `:540`;
-  - `arbitrateClosure` `:667`, anchor default `:670-672`, `fail()`
-    `:674-683`, member loop `:685`, state switch `:699-712`, evidence
-    `:714-729`, ladder `:730-739`, **block** `:740-743`, context drift
-    `:744-748`, member V10 `:751-765`, evidence none `:768+`;
-  - `ancestryOutcome` `:820-826`;
-  - `memberLandingInAnchorHistory` `:834-862`;
-  - `memberLandingDriftRemediation` `:867-890`.
+  - target evidence overwrites `verify_anchored.go:222-224`,
+    `verify_anchored.go:230-232`, `verify_anchored.go:238-240`;
+  - shadow root `verify_anchored.go:481-495`;
+  - promotion block and R27 `verify_anchored.go:336-337`;
+  - `replayAnchor` `verify_anchored.go:513-516`;
+  - drain `verify_anchored.go:518-521`, fail-fast return
+    `verify_anchored.go:522-523`, snapshot error
+    `verify_anchored.go:526-537`, main phase `verify_anchored.go:539`;
+  - later returns `verify_anchored.go:578`, `verify_anchored.go:594`,
+    `verify_anchored.go:602`, `verify_anchored.go:635`,
+    `verify_anchored.go:638`;
+  - historical apply check that could not run
+    `verify_anchored.go:614-621`, `terminalEvidencePhase` return
+    `verify_anchored.go:622`;
+  - `arbitrateClosure` `verify_anchored.go:667`, `fail()`
+    `verify_anchored.go:674-683`, state switch
+    `verify_anchored.go:699-712`, M's evidence `verify_anchored.go:714`,
+    `verify_anchored.go:716-723`, `verify_anchored.go:725-729`,
+    `verify_anchored.go:726`;
+  - ladder `verify_anchored.go:730-739`, **block**
+    `verify_anchored.go:740`;
+  - member V10 and baseline `verify_anchored.go:749-763`, `continue`
+    `verify_anchored.go:765`, evidence none `verify_anchored.go:768-800`;
+  - `memberLandingInAnchorHistory` `verify_anchored.go:834-859`;
+  - `memberLandingDriftRemediation` `verify_anchored.go:867-889`, its
+    exact filter and query `verify_anchored.go:872-883`.
 - `internal/workflow/verify_landed.go`:
-  - `failed_at` constants and vocabulary `:71-93`;
-  - advisory codes `:98-114`;
-  - `warnAdvisory` `:219`;
-  - `inventoryInstability` `:479`;
-  - `verifyRunContext` `:577-616`;
-  - `headRev` `:626`;
-  - enumeration `:664`;
-  - `classifyEvidence` `:744`, uncached `:753-971`, exact `:893-899`;
-  - `expectedAttestationTrailers`, `compare` and `exact` `:1006-1027`;
-  - `recordBySHA` `:1028`;
-  - `ladderOutcome` `:1102-1117`;
-  - `runLadder` `:1124`, uncached `:1134`;
-  - R14 `:1584-1586`, R14b `:1591`, R14b-undetermined `:1598`, R20
-    `:1623`;
-  - `markSnapshotUnstable` `:1750-1768`.
+  - `failed_at` constants and vocabulary `verify_landed.go:70-97`;
+  - advisory codes `verify_landed.go:98-113`;
+  - `VerifyRepositoryInfo` `verify_landed.go:156-163`;
+  - `inventoryInstability` `verify_landed.go:479-545`;
+  - `evidenceMemo` `verify_landed.go:603`;
+  - `classifyEvidence` `verify_landed.go:744-751`, uncached
+    `verify_landed.go:753`, shallow history `verify_landed.go:835-842`,
+    `wellFormed` `verify_landed.go:855`, digests and exact
+    `verify_landed.go:874-899`;
+  - `expectedAttestationTrailers` `verify_landed.go:1006-1027`;
+  - `runLadder` `verify_landed.go:1124-1132`;
+  - `repositoryInfo` `verify_landed.go:1675-1684`;
+  - `markSnapshotUnstable` `verify_landed.go:1750-1768`.
 - `internal/workflow/verify.go`:
-  - schema `:82`;
-  - `OverlapAssessment` field `:176`;
-  - finalize `:342-366`;
-  - `dropOverlapAssessment` `:391`;
-  - human advisories `:443-444`;
-  - `computeVerdict` `:669`.
+  - schema `verify.go:82`;
+  - `OverlapAssessment` field `verify.go:176`;
+  - target evidence `verify.go:292`;
+  - finalize `verify.go:340-366`;
+  - `dropOverlapAssessment` `verify.go:391`;
+  - human advisories `verify.go:443-444`.
 - `internal/workflow/verify_overlap.go`:
-  - `overlapMemberBinding` `:373-426`;
-  - `sameRunDescendantVerify` `:592`;
-  - `runNestedVerify` `:623-638`;
-  - `cloneEvidenceMemo` `:644`;
-  - R25 `:709`, R27 `:715`;
-  - `promoteExplainedCurrentAnchor` `:782`.
+  - `VerifyOverlapDescendant` `verify_overlap.go:77-83`;
+  - `overlapNestedVerify` `verify_overlap.go:86-93`;
+  - E6 loop `verify_overlap.go:208-215`; `candidateOutputs` uses
+    `verify_overlap.go:220`, `verify_overlap.go:229`,
+    `verify_overlap.go:236`, `verify_overlap.go:247`;
+  - `overlapMemberBinding` `verify_overlap.go:373-426`;
+  - `sameRunDescendantVerify` branches `verify_overlap.go:603-614`;
+  - `runNestedVerify` `verify_overlap.go:623-639`;
+  - `cloneEvidenceMemo` `verify_overlap.go:644-661`;
+  - `nestedFailureSuffix` `verify_overlap.go:671-681`;
+  - R27 `verify_overlap.go:715`.
+- `internal/workflow/verify_all.go`: one context `verify_all.go:125`, loop
+  `verify_all.go:185`.
 - `internal/workflow/verify_gitgate.go`:
-  - `isAncestorChecked` `:74`;
-  - `headStillCaptured` `:122-131`;
-  - `newTempIndex` `:147`;
-  - `stageCapturedPatch` `:232`.
+  - `gitGate` `verify_gitgate.go:55-63`;
+  - `isAncestorChecked` `verify_gitgate.go:74`;
+  - `headStillCaptured` `verify_gitgate.go:122-131`;
+  - `newTempIndex` `verify_gitgate.go:147`;
+  - `stageCapturedPatch` `verify_gitgate.go:232`.
 - `internal/gitutil/trailers.go`:
-  - `evidenceCmd` `:76`;
-  - `runEvidenceGit` `:86`;
-  - `CommitRecord` `:263-272`;
-  - `EnumerateCommitTrailersAt` `:301`;
-  - `RawBodyHasTrailerLine` `:375-391`;
-  - `NewTempIndex` `:406`;
-  - `ReadTree` `:448`;
-  - `ApplyCached` `:540`;
-  - `LiteralPathspecsEnv` `:574`;
-  - `DiffCachedQuiet` `:594`;
-  - `IsMissingObjectError` `:642`;
-  - `ApplyProbeAnswered` `:748`;
-  - `HeadCommitOffline` `:902`.
-- `internal/gitutil/patch_effects.go`:
-  - change and content kinds `:53-72`;
-  - modes `:87-94`;
-  - `NormalizePatchEffects` `:183`;
-  - `PathsAffectedByPatchStrict` `:361`.
-- `internal/gitutil/hardened_env.go:18-29`.
+  - `evidenceEnv`, `evidenceCmd` and `runEvidenceGit`
+    `internal/gitutil/trailers.go:67-86`;
+  - `RepoFacts` `internal/gitutil/trailers.go:150-157`, `ReadRepoFacts`
+    `internal/gitutil/trailers.go:163`;
+  - `CommitRecord` `internal/gitutil/trailers.go:263-272`;
+  - `EnumerateCommitTrailersAt` `internal/gitutil/trailers.go:301`;
+  - `RawBodyHasTrailerLine` `internal/gitutil/trailers.go:375-391`;
+  - `ReadTree` `internal/gitutil/trailers.go:448`, `ApplyCached`
+    `internal/gitutil/trailers.go:540`, `LiteralPathspecsEnv`
+    `internal/gitutil/trailers.go:574`, `DiffCachedQuiet`
+    `internal/gitutil/trailers.go:594`;
+  - `IsMissingObjectError` `internal/gitutil/trailers.go:642`,
+    `ApplyProbeAnswered` `internal/gitutil/trailers.go:748`;
+  - `IsAncestorOffline` `internal/gitutil/trailers.go:865`.
+- `internal/gitutil/patch_effects.go`: `NormalizePatchEffects`
+  `internal/gitutil/patch_effects.go:183`, `PathsAffectedByPatchStrict`
+  `internal/gitutil/patch_effects.go:361`.
+- `internal/gitutil/hardened_env.go:18-29` (not used by verify or A3).
 - Tests:
   - `internal/workflow/verify_landed_grouph_test.go:291-299` (schema
-    pin), `:333-349` (`TestACL114`);
+    pin), `internal/workflow/verify_landed_grouph_test.go:333-349`
+    (`TestACL114`);
   - `internal/cli/verify_landed_cli_test.go:186-187`;
-  - `internal/cli/verify_overlap_golden_test.go:36`, `:91`;
-  - `internal/workflow/verify_test.go:485-486`.
-- `SPEC.md`: `:362-365` (schema) and `:402-416` (A1 promotion).
-- PRD: `docs/prds/PRD-overlap-verification-consolidation.md` §2.6, §6.1,
-  §9.2 N12 and §9.3 M1–M5.
+  - `internal/cli/verify_overlap_golden_test.go:36-58`, `:78-106`,
+    `:108-154`;
+  - `internal/workflow/verify_test.go:485-486`;
+  - `internal/workflow/verify_anchor_selection_test.go:84`.
+- Docs: `SPEC.md:362-365`, `SPEC.md:402-416`, `SPEC.md:647`;
+  `docs/prds/PRD-legacy-migration-adoption.md:549`;
+  `docs/prds/PRD-overlap-verification-consolidation.md` §2.6, §6.1, §9.2
+  N12 and §9.3 M1–M5.
+- Review and decisions: the rev-1 contract review,
+  `bin/a3-contract-review-20261129/REVIEW-NOTES.md` (private), and
+  `docs/handoff/CURRENT.md`, "Amendment 5 operator confirmations".
 - Evidence, private and git-ignored:
   - `bin/gh25-20261129/RESULTS.md` and `run-01/`;
   - `bin/gh25-downstream-20261129/scoped-result.json` and `src/`;
