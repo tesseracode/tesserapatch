@@ -36,6 +36,32 @@ exact evidence and an ordered byte/mode proof. This only sets the A3
 historical-closure candidate boundary; A1/E1–E6 current-anchor rules are
 unchanged.
 
+**Amendment 5 operator confirmations (2026-11-29T10:30Z).**
+1. **Bounds:** accept 1024 walk / 512 footprint / 32 touching / 512 X
+   paths as v0.23.0's fixed values. Follow-up: user-adjustable bounds.
+2. **Walk start (follow-up):** the user may choose which of M's recorded
+   exact landings starts the walk; every later commit must still be
+   proven. No trusted or skipped history.
+3. **Report:** schema 1.4 with `closure_explanations` plus the mandatory
+   warning. No migration or backfill command: confirm on the pinned case
+   that upgrading alone clears the historical `parent-landing-drift`.
+   1.3 readers keep working (additive field).
+4. **Walk algorithm:** linear first-parent walk with one batched
+   `diff-tree`; no bisection (it cannot prove every touching commit).
+5. **Shallow clones — changes the draft:** attempt the proof when the
+   needed commits are present. Proposed soundness condition for the
+   revision: refuse (`shallow-boundary`) if any walked commit after L is a
+   shallow boundary commit; L's own tree suffices; D42's shallow "no"
+   stays R14b-undetermined; the report discloses the shallow repository.
+6. **HEAD moves:** withdraw the explanation, R30 and `snapshot-unstable`.
+7. **Explaining X:** applied/active, exactly once landed, current
+   generation for v0.23.0. Follow-up: opt-in flag admitting
+   `upstream_merged` X, still with exact evidence and the full byte proof,
+   reported distinctly.
+8. **Release plan:** ship core A3 as v0.23.0. While its candidate is in
+   CI, contract, review and implement the three follow-ups in the same
+   window; if everything passes, release v0.23.1 including any CI fixes.
+
 ## Session Summary
 
 - #25 takes release priority. The reported parent's landing precedes the

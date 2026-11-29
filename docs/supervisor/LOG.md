@@ -1,3 +1,18 @@
+## Operator decisions — A3 Amendment 5 confirmations and release plan — 2026-11-29T10:30Z
+
+Recorded in CURRENT. Accepted as drafted: bounds 1024/512/32/512 (fixed
+for v0.23.0), schema 1.4 `closure_explanations` plus warning, R30
+withdrawal on HEAD movement, applied/active exactly-once generation-bound
+X, linear walk (bisection declined: cannot prove every touching commit),
+no migration command (upgrade alone must clear the pinned case's
+historical failure). **Changed:** shallow clones attempt the proof when
+the needed commits are present; the revision must refuse at a shallow
+boundary inside the walk. **Follow-ups for v0.23.1 in the same window:**
+adjustable bounds, user-chosen starting landing of M (later commits still
+proven), opt-in `upstream_merged` X. Core A3 ships as v0.23.0 first. The
+running contract review covers `1a8bbef`; a revision plus fresh delta
+review follows its verdict.
+
 ## Delivery — A3 contract draft (ADR-013 Amendment 5, PROPOSED) — 2026-11-29T10:15Z
 
 The design delegate delivered Amendment 5, D46–D57, PROPOSED, plus the
