@@ -112,6 +112,7 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeADR013, "918-922", 1, "severity = SeverityWarn", ""},
 	{citeADR013, "969-972", 1, "// ADR-029 D4 legacy path: pass, no re-warn.", ""},
 	{citeADR013, "1011-1015", 1, "downgraded to warn: superseded by %q", ""},
+	{citeADR013, "1087", 2, "", "f0bd7ba"},
 	// ADR-036-recipe-coverage-authority.md
 	{citeADR036, "910-1129", 1, "func evaluateV10(", ""},
 	{citeADR036, "938-962", 1, "if refTree == \"\" && needsProvenance(in.recipe) {", ""},

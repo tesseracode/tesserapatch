@@ -1,3 +1,32 @@
+## Delivery — A3 contract rev-3 (ADR-013 Amendment 5) — 2026-11-29T22:10Z
+
+**Designer:** original Amendment 5 author, revising in place. Still
+PROPOSED; no production code changed. Files: ADR-013, one PRD status
+sentence, and one cite-ledger row (two occurrences of ADR-013 line 1087,
+pinned to `f0bd7ba`).
+
+| Finding | Rev-3 answer |
+|---|---|
+| N1 | Shared helpers add `-c core.precomposeUnicode=false` to path-argument commands. Includes mixed-normalization analysis, the released E-series correction, a list of deferred call sites, and structural plus macOS behavioral tests. |
+| N2 | New R29 token `repository-selection` refuses 13 inherited selector names, including empty values, plus selection-changing config keys. The test pin's gc/maintenance keys are a control. #30 stays excluded. |
+| N3 | Admission before capture, transitive provenance, revalidation at the publishing parent, withdrawal on a positive or failed probe, and an explicit concurrent-rewrite limitation. |
+| N4 | T33/T44 repaired; T51–T61 added without renumbering T1–T50 (61 rows). |
+| N5 | D51 isolation is limited to X and the closure result; nested slices are deep-copied. |
+| N6 | Uniqueness is limited to captured, reachable local history, with a paired shallow/deeper test. |
+
+The vocabulary is now 21 tokens. Probes A5-E13–E15 are Git-level only,
+not native A3 or end-to-end E-series runs (log
+`bin/gh25-a3-20261129/rev3-probes.log`,
+`a2f367664c4d0001eb3f7527611b233c990e22b75dd488b55c27b3c70d5b19e6`).
+
+**Supervisor checks:** the doc guards passed (13.986 s package,
+14.95 s wall), and `gofmt -l` and `git diff --check` were clean. I
+counted 61 `A5-T` rows and one 21-token statement.
+
+**Action:** commit and push, then a fresh independent delta review. It
+must be a new reviewer, not `c060ed67` or `eee1cce5`. No A3 code until
+it approves.
+
 ## Decision — A3 Git repository selectors (N2) — 2026-11-29T21:40Z
 
 **Operator:** A3 refuses with a new reason whenever a repository-selection

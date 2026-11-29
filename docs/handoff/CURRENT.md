@@ -26,9 +26,10 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
   answered review 1 (F1–F9), but the fresh delta review returned NEEDS
   REVISION (LOG 2026-11-29T21:35Z): N1 HIGH macOS Unicode path
   arguments, N2 MED inherited Git repository selectors, N3 MED
-  invalidation of inherited explanations, N4–N6 LOW. Rev-3 goes to the
-  original designer; then a fresh independent delta review. No A3 code
-  until the contract closes.
+  invalidation of inherited explanations, N4–N6 LOW. Rev-3 from the
+  original designer (LOG 2026-11-29T22:10Z) answers N1–N6. It adds the
+  `repository-selection` token (21 tokens) and T51–T61. It awaits a fresh
+  independent delta review. No A3 code until the contract closes.
   Runner rev7 passed independent review with notes and old-Mac readiness:
   116/116 fixtures, fresh baseline and both smokes passed (LOG
   2026-11-29T21:09Z). This validates the runner, not a product candidate.
@@ -162,8 +163,13 @@ Integrated contract commit `1a8bbef` passed hosted CI 46251399864,
 including the ADR-index repair. Tracking CI 46304287145 at `491de52`,
 46304509435 at `2a24817` and 46305309385 at `84e9d39` were cancelled.
 Subsequent tracking runs at `7cbc95f`, `b8acaba` and `3b4b17c` were
-also cancelled. Rev-2 CI 46309363431 at `16a8df1` was in progress at
-the 21:09Z readiness handback; it is not candidate CI.
+also cancelled. Rev-2 CI 46309363431 at `16a8df1` and readiness CI
+46310637230 at `164f202` were cancelled by later pushes. Tracking CI
+46314649183 at `ba472d0` was in progress at the rev-3 delivery. None of
+these is candidate CI.
+
+Rev-3 contract guards (supervisor): the doc guard command passed
+(13.986 s); `gofmt -l` and `git diff --check` were clean.
 
 Pre-change regression baseline: `GOMAXPROCS=1 go test -p=1 -count=1
 ./internal/workflow -run '^(TestA1|TestA4|TestOverlap)' -timeout 10m`
@@ -218,9 +224,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-3 of Amendment 5 (original designer) answers N1–N6 per LOG
-   2026-11-29T21:35Z and confirmation 10; then a fresh independent delta
-   review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
+2. Rev-3 of Amendment 5 (original designer, LOG 2026-11-29T22:10Z)
+   answers N1–N6 per LOG 2026-11-29T21:35Z and confirmation 10. Next is
+   a fresh independent delta review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Old-Mac runner readiness is complete; do not repeat it
    or launch a full gate on the smoke pin.
    A documentation-only release must not be presented as fixing the native
@@ -234,8 +240,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-A3 contract rev-2 needs revision (N1 HIGH, N2 and N3 MED); no A3 code
-until a fresh delta review approves rev-3.
+A3 contract rev-3 awaits a fresh independent delta review; no A3 code
+until it approves.
 Full gate blocked pending a reviewed product candidate with passing
 exact-head CI and fresh guarded admission. Independent review closed
 rev6 R1 on rev7. The earlier attempt-02 fixture failure did not recur,
