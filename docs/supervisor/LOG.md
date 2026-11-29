@@ -1,3 +1,48 @@
+## CI repair — ADR-052 index placement — 2026-11-29
+
+Baseline CI 46247014004 (`f0bd7ba`) failed macOS/Linux in
+`TestS7Rev16PendingOwnerErratumGuardAndSensitivities/baseline` and
+`TestS7Rev16CurrentADRIndexRemainsSensitive`: the ADR-052 link added in
+`3c7c1ca` changed the frozen Locked-In section. Windows and both observer
+jobs passed. Move the entry into the actual Index and refresh only that
+region's exact current hash; retain the historical baseline and all
+negative guards. The correction must pass the implicated guards before
+the A3 release candidate is considered clean.
+
+Correction completed: both implicated tests including their sensitivity
+cases passed uncached (0.597 s), gofmt and CLI build passed. Independent
+byte comparison confirms the document outside Index equals the historical
+baseline. The test changes only the exact current Index hash and its
+descriptive comment; no guard, historical hash or workload is relaxed.
+
+## Delivery and review dispatch — A3 old-Mac runner rev6 — 2026-11-29T10:07Z
+
+The runner implementer delivered rev6, **unreviewed; no full gate
+authorized**. Delivery SHA-256
+`0b9bc2084bfb178e258db61341cf22e4932acae5a7b8f4f3e9f7831bb189a805`;
+evidence manifest
+`3a5760d66cb2b51bf0f576b8f59ac5fc0811a223f22fececcc879657d7b1a6ef`.
+Local runs 02/03 and old-Mac run 01 each passed 101/101 with zero skips.
+The first local run remains failed/incomplete evidence (one attribution
+error, 12 skips under pressure), not a pass erased by retries. Both real
+smokes passed at `f0bd7ba`; no signals, one writer observed exiting in grace.
+
+Dispatch independent review of rev4-to-rev6 behavior, including the
+previously unreviewed rev5 LOW fixes, restored prepare-compatible manifest,
+derived fixture dates, unchanged serial partition and protected files.
+The fresh launch lock must not be mistaken for mutual exclusion against
+older runs; verify the competing-owned workload rule rather than relying
+on the baseline-plus-three external-Go allowance. Review only: no full
+gate, release or change to the resource limits.
+
+## Operator decision — A3 edge-less explaining landings — 2026-11-29
+
+The operator explicitly allows fully proven recorded edits with or without
+a hard edge to the affected parent. Exact evidence and ordered byte/mode
+proof remain mandatory; this does not change A1/E1–E6 current-anchor
+eligibility. The pre-change A1/A4/Overlap suite passed uncached (30.094 s).
+Contract and runner work remain in progress; no release gate has started.
+
 ## Dispatch — #25 A3 overnight fix window — 2026-11-29T09:20Z
 
 The operator authorized the overnight #25 window and a release only if it

@@ -22,8 +22,17 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
 - **Assigned:** 2026-11-29. Investigation WAVE_BASE
   `2c239e83e3322ae23da63bdc23230f1db17f08d5`; fix-cluster WAVE_BASE
   `f91e7e5bcc4898603b4598e3ad27591d95d124f4`.
-- **Status:** Contract drafting (delegated) and private old-Mac runner
-  rev6 window update (delegated) in parallel; non-overlapping files.
+- **Status:** Contract drafting (delegated); private old-Mac runner rev6
+  delivered and entering independent gate-readiness review. No full gate
+  is authorized from the delivery alone.
+
+## Operator Decision — A3 explaining features
+
+On 2026-11-29 the operator selected **allow fully proven recorded edits,
+with or without a hard edge**. Every touching landing must still have
+exact evidence and an ordered byte/mode proof. This only sets the A3
+historical-closure candidate boundary; A1/E1–E6 current-anchor rules are
+unchanged.
 
 ## Session Summary
 
@@ -36,6 +45,12 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
 - #28 remains open: the manual procedure and typed-condition backlog item
   are in ROADMAP. #29's proposed separate receipt is in ADR-024; #18–20
   inventory and ADR drafting are authorized, not migration writers.
+- Rev6 delivery `0b9bc208` and evidence manifest `3a5760d6` are private in
+  `bin/on-20261128/runner/rev6/`. The new window ends new admission at
+  2026-11-30T12:00:00Z and has a hard tail at 16:00:00Z. The delivery
+  restores the prepare-compatible manifest schema and pins its launcher
+  separately to avoid a digest cycle. Both carried-forward rev5 LOW fixes
+  remain part of the independent review.
 
 ## Current State
 
@@ -50,12 +65,36 @@ assessment, or proof of historical authorship. No downstream writes.
 
 AGENTS, ADR-052 and ADR index; ADR-024 proposal; legacy migration PRD §10;
 overlap PRD §2.6; ROADMAP, CURRENT, HISTORY and supervisor LOG.
+Current baseline repair: `docs/adrs/README.md` and the exact Index-region
+pin in `internal/cli/prepare_s7_rev16_test.go`.
 
 ## Test Results
 
 Pre-investigation head `2c239e8` passed hosted CI 46225847513. Product code
 and shipped verify semantics have not changed. The accepted ON gate is not
 evidence for a future release candidate.
+
+CI 46247014004 at `f0bd7ba` failed two S7 document guards on macOS/Linux:
+the earlier ADR-052 index link was placed in the frozen Locked-In section,
+outside the permitted Index region. Corrected by moving the link into Index
+and updating only its exact current-region hash; all bytes outside Index
+match the historical baseline. Both implicated tests and their negative
+sensitivities passed uncached (0.597 s); formatting and the CLI build passed.
+This is a documentation integration defect, not evidence that the new runner
+failed or that A3 is implemented. Full candidate CI/gate remain required.
+
+Pre-change regression baseline: `GOMAXPROCS=1 go test -p=1 -count=1
+./internal/workflow -run '^(TestA1|TestA4|TestOverlap)' -timeout 10m`
+passed (30.094 s). No tests, product code or verification assertions were
+changed for this check.
+
+Rev6 implementer evidence (not independent approval): local runs 02/03
+passed 101/101 with zero skips (187.3/187.0 s); the old Mac passed 101/101
+(209.6 s). Preserve local run 01 as failed/incomplete evidence: 88 passed,
+12 skipped and one attribution error under pressure. At `f0bd7ba` both
+real smokes passed (28.6/61.7 s); the escaped writer exited during monitored
+grace and no signals were sent. A fresh independent review must confirm
+the hashes, fixes, window/launcher refusals and competing-run exclusion.
 
 On public downstream pin `2e458960` the installed Go module v0.22.0
 refused Fusion and its split client with exit 2, `parent-landing-drift`.

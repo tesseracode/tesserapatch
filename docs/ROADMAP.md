@@ -17,7 +17,7 @@
 
 | Priority | Deliverable | Boundary |
 |---|---|---|
-| First: #25 | Reproduce the November 28 historical closure refusal on v0.22.0. Assess linear recorded transformations at the dependent's historical base; keep the current-anchor E6 result separate. | The [overlap PRD](prds/PRD-overlap-verification-consolidation.md) calls this A3, not shipped A1. No verdict change or release until the contract, negative controls and release gates hold. |
+| First: #25 — 🚧 A3 | Refusal reproduced on released v0.22.0, with native downstream and synthetic controls. Draft ADR-013 Amendment 5; independently review the current-window serial runner. | Fix-cluster WAVE_BASE `f91e7e5`; conditional v0.23.0. Proven recorded landings may explain changes with or without hard edges. A1/E1–E6 remain unchanged; no release before reviewed contract, implementation, controls and gates. |
 | #19, #20 + #29, #18 | Read-only legacy inventory and ADR drafting in [PRD §10](prds/PRD-legacy-migration-adoption.md#10-operator-questions); draft ADR-024 amendment for same-byte corrections. | No migration writer, history rewrite, downstream write or implicit verification pass. Not a dependency of #25. |
 | Backlog: #28 | Represent an upstream condition on a requested feature, have `next` respect it, and list requests for explicit review after reconciliation. | Routine case: a maintained provider needs a parity check after an upstream release. No hard edge, automatic approval or replay. Use the manual procedure below until implemented. |
 

@@ -29,10 +29,9 @@
 - [ADR-042: Ordered Recipe No-op Proof](ADR-042-ordered-recipe-noop-proof.md) — Accepted (2026-09-09, GH #15 S5 independent rev-1 clarification/correction review), implemented and shipped in v0.17.0. Initial-tree write permission is separate from ordered no-write witnesses; bounded prefix materialization does not cap streaming exact equality. Alias containment, gate-input dependencies and existing refusal/supersession semantics remain enforced.
 - [ADR-043: Operation-candidate Capture-evidence Identity Binding](ADR-043-operation-candidate-capture-evidence.md) — Accepted (2026-09-22 independent planning review), operator-selected canonical capture-event digest in candidate identity. Companion amendment to ADR-037/PRD rev-7 addressing ADR-041 §7; no runtime implementation authority.
 
-## Locked-In Decisions (from review process)
+- [ADR-052: Guarded serial admission on the old validation Mac](ADR-052-old-mac-serial-admission.md) — Accepted (2026-11-29), a reversible host-specific serial validation policy, not a product decision or authorization for lane mode.
 
-[ADR-052: Guarded serial admission on the old validation Mac](ADR-052-old-mac-serial-admission.md)
-is an accepted, host-specific validation policy, not a product decision.
+## Locked-In Decisions (from review process)
 
 These decisions were made during the three-team review and are pre-approved. They do not need individual ADRs unless they are revisited:
 
