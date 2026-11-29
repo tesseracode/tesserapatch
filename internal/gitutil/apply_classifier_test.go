@@ -375,11 +375,15 @@ func TestEvidenceEnvOrdering(t *testing.T) {
 // not leak into helpers that deliberately inherit the ambient
 // environment (a nil extra means "unchanged").
 func TestUnrelatedCallersKeepTheirEnvironment(t *testing.T) {
+	// Pin the ambient values so an inherited LC_ALL=C or
+	// GIT_NO_LAZY_FETCH=1 cannot be mistaken for an appended entry.
+	t.Setenv("LC_ALL", "fr_FR.UTF-8")
+	t.Setenv("GIT_NO_LAZY_FETCH", "0")
 	if env := shadowEnv(nil); env != nil {
 		t.Fatalf("a nil extra must leave the environment untouched, got %d entries", len(env))
 	}
 	env := shadowEnv([]string{NoLazyFetchEnv, CLocaleEnv})
-	if len(env) == 0 {
+	if len(env) < 2 {
 		t.Fatalf("an explicit extra must produce a concrete environment")
 	}
 	found := 0
@@ -389,7 +393,10 @@ func TestUnrelatedCallersKeepTheirEnvironment(t *testing.T) {
 		}
 	}
 	if found != 2 {
-		t.Errorf("the explicit entries were not appended: %d/2", found)
+		t.Errorf("the explicit entries were not appended exactly once: %d/2", found)
+	}
+	if tail := env[len(env)-2:]; tail[0] != NoLazyFetchEnv || tail[1] != CLocaleEnv {
+		t.Errorf("the explicit entries must be appended last, got %q", tail)
 	}
 }
 
