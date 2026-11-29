@@ -27,10 +27,9 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
   environments let a replace graft hide an edit, a false pass as written),
   F2–F4 MED, F5–F9 LOW (LOG 2026-11-29T20:05Z). Revision is with the
   original designer; a fresh delta review follows. No A3 code until the
-  contract closes. Runner rev6 remains NEEDS REVISION (R1 HIGH, prior-run
-  exclusion); private rev7 repair delivered with local-only validation,
-  in fresh independent exact-byte review (`ffeb97c8`). Old-Mac validation
-  remains pending.
+  contract closes. Runner rev7 independent review (`ffeb97c8`): APPROVED
+  WITH NOTES; rev6 R1 is closed for the reviewed rev7 bytes. Old-Mac
+  validation dispatched (`85f7da24`); no remote results yet.
   No full gate is authorized.
 
 ## Operator Decision — A3 explaining features
@@ -89,12 +88,12 @@ unchanged.
   restores the prepare-compatible manifest schema and pins its launcher
   separately to avoid a digest cycle. Both carried-forward rev5 LOW fixes
   passed independent review. R1 nevertheless blocks rev6.
-- Private rev7 is delivered, not approved: stable base lock plus both
+- Private rev7 passed independent review: stable base lock plus both
   deployed legacy locks held together; cwd OR executable prior-run
   exclusion including non-Go survivors; no cleanup authority conferred.
   Exact manifests and preserved failed attempts are in LOG 2026-11-29T20:26Z.
-  Fresh independent review precedes remote fixtures, a fresh baseline
-  and normal/escaped-writer smokes. Window and resource policy unchanged.
+  Approval is limited to remote fixtures, a fresh baseline and
+  normal/escaped-writer smokes. Window and resource policy unchanged.
 - Amendment 5 draft: trigger only D13's landed-member block row with D42
   ancestry yes; first-parent walk A→L (≤1024, no merges/shallow);
   footprint ≤512 paths, no renames/copies/binary; one `diff-tree` per
@@ -146,9 +145,9 @@ This is a documentation integration defect, not evidence that the new runner
 failed or that A3 is implemented. Full candidate CI/gate remain required.
 
 Integrated contract commit `1a8bbef` passed hosted CI 46251399864,
-including the ADR-index repair. Tracking CI 46304287145 at `491de52` and
-46304509435 at `2a24817` were cancelled by subsequent pushes; CI 46305309385
-at `84e9d39` was in progress when checked at 2026-11-29T20:26Z.
+including the ADR-index repair. Tracking CI 46304287145 at `491de52`,
+46304509435 at `2a24817` and 46305309385 at `84e9d39` were cancelled.
+Tracking CI 46306594211 at `7cbc95f` was in progress at the review handoff.
 
 Pre-change regression baseline: `GOMAXPROCS=1 go test -p=1 -count=1
 ./internal/workflow -run '^(TestA1|TestA4|TestOverlap)' -timeout 10m`
@@ -173,8 +172,11 @@ repair; attempt 02 passed 115/116 with a missing detached-outsider child
 note, whose cause remains unresolved. All original 101 cases reportedly
 retained. Real scratch probes refused five prior-root cases and admitted
 the disjoint-Go control; zero kill/killpg calls, six natural exits.
-Cross-delivery locking and prepare digest controls passed. Independent
-review and all rev7 remote evidence remain pending.
+Cross-delivery locking and prepare digest controls passed. Separately,
+the independent reviewer passed 116/116 (246.762 s, no skips/errors) and
+four lifecycle probes. All pins matched; zero signal calls on instrumented
+refusals. Attempt 02 remains an unexplained LOW note, not a closed cause.
+No rev7 remote results yet.
 
 On public downstream pin `2e458960` the installed Go module v0.22.0
 refused Fusion and its split client with exit 2, `parent-landing-drift`.
@@ -198,8 +200,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 2. Amendment 5 review returned NEEDS REVISION (F1–F9). The designer's
    revision must cover those findings, the shallow-history change and the
    F3 decision; then a fresh independent delta review. No A3 code before
-   APPROVED. Independently review the delivered rev7 runner R1 repair in
-   parallel, then obtain old-Mac fixtures and smokes before gate readiness.
+   APPROVED. In parallel, obtain old-Mac evidence with reviewed rev7:
+   remote fixtures, fresh baseline and both guarded smokes.
    A documentation-only release must not be presented as fixing the native
    verdict.
 3. Before release, include CHANGELOG and release pin in gated source,
@@ -211,11 +213,11 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-Full gate blocked pending independent review and remote validation of
-rev7's repair for rev6 R1 HIGH (prior-run exclusion). Rev7's attempt-02
-fixture cause is unresolved and is an explicit review item. A native
-release also needs the reviewed contract, implementation, evidence and
-candidate gates. No dates or resource limits are extended by this repair.
+Full gate blocked pending rev7 remote validation and a reviewed product
+candidate with exact-head CI. Independent review closed rev6 R1 on rev7;
+the unresolved attempt-02 fixture cause is nonblocking for remote
+validation only. Preserve raw evidence and stop on recurrence. No dates
+or resource limits are extended by this repair.
 
 ## Context for Next Agent
 

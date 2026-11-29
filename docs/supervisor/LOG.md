@@ -1,3 +1,31 @@
+## Dispatch — A3 rev7 old-Mac validation only — 2026-11-29T20:41Z
+
+Delegate `85f7da24` has the exact reviewed pins for preflight, one full
+remote fixture run, a fresh baseline and two guarded smokes, in that order.
+`f0bd7ba` is the smoke reference only. A refusal or unexplained fixture
+failure stops progression; preserve evidence rather than retrying. Remote
+results are pending; no full gate, machine cleanup or policy change.
+
+## Review — A3 runner rev7 — 2026-11-29T20:40Z
+
+**Reviewer:** independent reviewer `ffeb97c8`. **Verdict: APPROVED WITH
+NOTES.** Rev6 R1 is closed for the exact rev7 delivery `52f135e9…68a4b64`.
+All pins matched. Independently, 116/116 fixtures passed in 246.762 s
+without skips or errors; four additional lifecycle probes passed. The
+instrumented refusal paths made zero signal calls. The tests confirmed
+that prior-run exclusion does not grant cleanup authority.
+
+**Open note (LOW):** attempt 02's missing detached-child note is still
+unexplained. The reordered assertion preserves coverage. Preserve raw
+evidence on recurrence; do not retry until green. Full review:
+`bin/a3-rev7-review-20261129/review-result.txt`.
+
+**Decision:** proceed only to old-Mac runner validation on these bytes:
+preflight the existing lock authorities, complete the remote fake suite,
+capture a fresh same-host/boot baseline, then run normal and escaped-writer
+smokes. No full gate or release candidate is approved. The product
+contract revision, independent review and exact-head CI remain separate.
+
 ## Dispatch — A3 runner rev7 independent review — 2026-11-29T20:29Z
 
 Fresh reviewer `ffeb97c8` dispatched against the three exact hashes below.
