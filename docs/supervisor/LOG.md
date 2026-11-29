@@ -1,3 +1,54 @@
+## Dispatch — A3 runner rev7 independent review — 2026-11-29T20:29Z
+
+Fresh reviewer `ffeb97c8` dispatched against the three exact hashes below.
+Scope: original R1 reproductions, all three lock authorities and lifetimes,
+cwd/executable exclusion during admission and monitoring, separation from
+cleanup authority, original 101 assertions plus 15 new fixtures, and the
+unresolved attempt-02 child-note failure. Local fake-tool suite and owned
+scratch probes only; no tracked edits, remote access or real gate tools.
+
+The verdict must distinguish permission to begin remote validation from
+permission to launch a full gate. The latter remains blocked by missing
+rev7 remote evidence and the unapproved product candidate.
+
+## Delivery — A3 runner rev7 — 2026-11-29T20:26Z
+
+**Status: UNREVIEWED, local validation only. Full gate may launch: no.**
+
+The repair delegate reports stable `$BASE/admission.lock` plus both
+deployed legacy locks held together, nonblocking acquisition with partial
+release on contention, and inspection rather than recreation for a missing
+legacy lock. Admission and continuous monitoring now use cwd OR actual
+executable for same-user processes, including non-Go survivors, with
+PID/start-time rechecks. Historical exclusion does not grant cleanup
+authority; ambiguous live operands require inspection.
+
+Final local fixtures: 116/116, zero skips/errors, 245.849 s. Preserve
+attempt 01 (113/114, null post-run record; diagnostics repaired) and attempt
+02 (115/116, detached-outsider child note absent; cause unresolved, existing
+result assertion moved earlier). The final pass does not establish the
+cause of attempt 02. Delegate real-process probes refused all five
+prior-root cases, admitted disjoint Go at 1 against ceiling 3, and recorded
+zero kill/killpg calls; all six sleepers exited naturally. Bidirectional
+legacy-lock exclusion and prepare digest acceptance/refusal were exercised.
+
+Private exact-byte delivery:
+- `bin/on-20261128/runner/rev7/delivery.json`:
+  `52f135e9c3f2a61ed4d5803672f148354e6fa7308ea9e9c2126b862af68a4b64`
+- `validation.json`:
+  `d091935676811b3387e2f1c0cbfb9693dfc95446ca909f2b00789ed05618012a`
+- `gate-launch.template`:
+  `74a322c7f7246dbb51d05fb7135d3e35c1485927403879b62dcf3e6d9fc25104`
+
+Delegate reports all five protected public files unchanged; prepare,
+gate-tool and report-evidence unchanged; same 39-command/36-test partition,
+serial policy and window. None of this is independent approval.
+
+**Action:** fresh independent exact-byte review next, explicitly including
+attempt 02 and preservation of the original 101 assertions. Remote
+fixtures, fresh baseline and normal/escaped-writer smokes remain pending.
+No SSH, full gate, new candidate approval or deadline extension here.
+
 ## Supervisor decision — A3 contract revision dispatch — 2026-11-29T20:15Z
 
 **Operator answer to F3:** A1/E6 promotion may accept a descendant whose
