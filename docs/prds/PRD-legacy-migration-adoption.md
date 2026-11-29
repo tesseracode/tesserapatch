@@ -1,6 +1,6 @@
 # PRD - Truthful Legacy Feature Migration and Adoption
 
-**Status**: Draft — PROPOSED, pending operator decisions
+**Status**: Draft — inventory and ADR drafting approved 2026-11-29; no migration writer authorized
 **Date**: 2026-11-15
 **Issues**: #18 (cumulative stacks), #19 (manual recipe provenance), #20 (legacy patch generations)
 **Related**: `SPEC.md`; `CHANGELOG.md`; `docs/ROADMAP.md`;
@@ -597,6 +597,17 @@ authorizing this proposal. No runtime tests are claimed for this design.
 ## 10. Operator Questions
 
 Each answer is a decision, not consent implied by reading this draft.
+
+**Operator disposition (2026-11-29):** Adopt the ten recommendations
+below for planning. Start with a procedure-only read-only inventory at
+the issue pin and a separately pinned newer commit. Keep verify strict:
+attestation alone never passes V10. Use separate typed receipts, no v1
+backfill or inferred provenance, and publish validated acceptance only.
+Draft compatibility and bounded recovery before tightening manual
+implementation; defer native cumulative verify and require operator-supplied
+order. Sequence **#19, then #20 together with #29, then #18**. No
+downstream writes. The [proposed ADR-024 amendment](../adrs/ADR-024-patch-generation-manifest-boundary.md#proposed-amendment-legacy-adoption-and-same-byte-binding-correction-20--29)
+starts the joint receipt design; #25 takes release priority independently.
 
 1. **First deliverable:** procedure-only evidence inventory, or a new read-only
    assessment command? Recommendation: approve inventory first, then a small

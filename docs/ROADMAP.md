@@ -13,6 +13,25 @@
 
 ## Current Backlog — Post-v0.18.0 (2026-11-04)
 
+**2026-11-29 operator priorities (after ON)**
+
+| Priority | Deliverable | Boundary |
+|---|---|---|
+| First: #25 | Reproduce the November 28 historical closure refusal on v0.22.0. Assess linear recorded transformations at the dependent's historical base; keep the current-anchor E6 result separate. | The [overlap PRD](prds/PRD-overlap-verification-consolidation.md) calls this A3, not shipped A1. No verdict change or release until the contract, negative controls and release gates hold. |
+| #19, #20 + #29, #18 | Read-only legacy inventory and ADR drafting in [PRD §10](prds/PRD-legacy-migration-adoption.md#10-operator-questions); draft ADR-024 amendment for same-byte corrections. | No migration writer, history rewrite, downstream write or implicit verification pass. Not a dependency of #25. |
+| Backlog: #28 | Represent an upstream condition on a requested feature, have `next` respect it, and list requests for explicit review after reconciliation. | Routine case: a maintained provider needs a parity check after an upstream release. No hard edge, automatic approval or replay. Use the manual procedure below until implemented. |
+
+**#28 today:** `tpatch add --slug parity-native-resume "<request text>"`.
+In the request text put `DEFERRED`, the upstream release and immutable
+reference, the related slug **as prose**, and what gap to check. Leave the
+feature `requested`; keep it on a manual post-reconcile checklist rather
+than feeding it to `tpatch next`, which still says `analyze`. After the
+specified release, use `tpatch status --json` and read the request. Start
+assessment with `tpatch analyze <slug>`, defer again with `tpatch edit
+<slug>`, or document that it is already covered with `tpatch reject <slug>
+--reason obsolete --note "..." --evidence <repo-path>`. Registration is
+not approval. See the [worked example on #28](https://github.com/tesseracode/tesserapatch/issues/28#issuecomment-7237844827).
+
 **ON, 2026-11-28: ✅ ACCEPTED.** Gated commit `2fd0eea` (source range
 `1f5e44b..2fd0eea`): GH #13 replay guidance corrected with guards
 (`57a977c`), GH #28/#29 synthetic triage posted (both open), GH #18–20

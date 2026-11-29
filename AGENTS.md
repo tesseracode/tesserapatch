@@ -239,6 +239,16 @@ families are now shards 28-30. The earlier 39-shard/42-command measurements
 above describe the pre-merge partition, not the current one. CI, the
 profiler and mutation-sensitive guards must move with any partition change.
 
+**Old validation Mac exception (current default, 2026-11-29).** Use one
+guarded serial job at +10 niceness, explicitly exporting
+`WAVE_CLOSE_TEST_LANES=0`. On this host the admission rules in
+[ADR-052](docs/adrs/ADR-052-old-mac-serial-admission.md) replace the
+60-second quiet window, load ceiling and zero-external-Go requirement
+above. They do not relax any test or authorize lane mode. A reviewed
+runner for the **current** window must enforce the policy; if it is
+unavailable, defer the run rather than invoking unguarded `make`.
+Other hosts and hosted CI retain their existing defaults.
+
 ### Parallel-Implementer Discipline
 
 **Codified 2026-08-02 after the v0.12.1 cross-implementer entanglement postmortem** (`docs/handoff/HISTORY.md` → 2026-07-31 → v0.12.1 archive). During v0.12.1, three implementers ran in parallel against overlapping surfaces (all three touched `internal/cli/cobra.go`). One implementer (PRD-#3 Slice 1+2 at `d930963`) used `git commit -a` which swept in another implementer's uncommitted PRD-#4 production code, mis-attributing it. A second implementer (GH #5) independently caught it and split the commit — but the risk of undetected entanglement in a future parallel dispatch is unacceptable.

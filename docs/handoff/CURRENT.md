@@ -2,89 +2,85 @@
 
 ## Status
 
-**Cluster state**: IDLE
+**Cluster state**: IN PROGRESS
 
-**ON ACCEPTED at `2fd0eea`; no new release.** GH #13 replay guidance and
-GH #28/#29 synthetic triage are done, GH #18–20 dispositions are proposed;
-the full guarded serial gate passed on the old validation Mac under ordinary
-load, and exact-candidate hosted CI passed. v0.22.0 remains current. No next
-implementation task is authorized.
+Investigating the November 28 evidence on #25. No new release or change
+to verify semantics. The prior ON acceptance still applies to `2fd0eea`
+only; the previous handoff is in HISTORY.
 
 ## Active Task
 
-- **Task ID**: ON complete; IDLE
-- **Milestone**: Post-v0.22 documentation, triage and old-Mac validation
-- **Description**: Corrected stale GH #13 replay wording with guards;
-  posted synthetic GH #28/#29 findings; proposed GH #18–20 dispositions;
-  validated the frozen candidate with the full serial gate.
-- **Status**: Complete; tracking-only consolidation after gated acceptance
-- **Window**: 2026-11-28T08:28:13Z, new-work cutoff 23:28:13Z, tail
-  2026-11-29T03:28:13Z
-- **WAVE_BASE**: `1f5e44bb18987a511fec12d618e6386974cc399a`
-- **Gated commit**: `2fd0eea440f9f14c3dac188eae1bf37fb1f967fb`
+- **Task ID:** post-ON #25 historical closure investigation
+- **Milestone:** Post-v0.22.0
+- **Description:** Reproduce the historical refusal, document a safe interim
+  procedure and identify a bounded release path. Record separately the
+  operator decisions on Mac admission and #18–20/#28/#29.
+- **Assigned:** 2026-11-29; WAVE_BASE `2c239e83e3322ae23da63bdc23230f1db17f08d5`.
+- **Status:** Research; no release candidate, tag or active Mac gate.
 
 ## Session Summary
 
-- `8c28535` and `1e25da1` describe the shipped opt-in GH #13 replay
-  candidates in the current guides, with guard coverage; independently
-  APPROVED and pushed in `57a977c`; CI 46128309611 passed.
-- GH #28/#29 synthetic findings (pinned to `57a977c`) are posted; both
-  issues stay open. GH #18–20 dispositions remain proposals.
-- The private serial runner went through rejected, blocked (ON-D13) and
-  reopened (ON-D14) states, then rev2 NEEDS REVISION, rev3 APPROVED WITH
-  NOTES. Gate02 (rev3) failed on two runner defects: a 45-minute
-  per-command bound below the 2,916 s shard 1, and an injected workload
-  `LC_ALL=C`. Supervisor-built rev4 fixed both and was independently
-  APPROVED WITH NOTES (ON-D20).
-- Gate03 (rev4, TAG 2137) PASSED: 39/39 commands, 36 uncached test
-  commands, 8/8 mechanical checks, 10,188.8 s, completed
-  2026-11-29T00:32:15Z, with normal pressure, no swap growth and no
-  external Go. Candidate CI 46134651619 passed.
-- The accepted handoff was archived byte-for-byte at 2026-11-29T00:34:21Z
-  in HISTORY; its 9,189-byte body SHA-256 is
-  `7b39bb23797076bd0657026ed1e58212b045b42bf7418e7b66d4d6b647860948`.
-  The previous 1,434,392-byte HISTORY prefix is unchanged.
+- #25 takes release priority. The reported parent's landing precedes the
+  dependent's historical base. The question is whether *intervening recorded
+  transformations* explain the missing parent postimage, not whether an
+  older or newer landing should be chosen. See the overlap PRD §2.6.
+- The operator adopted ON's guarded **serial** policy on the old Mac.
+  ADR-052 and AGENTS describe admission, continuous stops and scope.
+- #28 remains open: the manual procedure and typed-condition backlog item
+  are in ROADMAP. #29's proposed separate receipt is in ADR-024; #18–20
+  inventory and ADR drafting are authorized, not migration writers.
 
 ## Current State
 
-Nothing is running. The validation Mac's gate process exited with no
-survivors; its checkouts and harnesses remain under the private validation
-base. Repository defaults (lane mode, partition, admission policy) are
-unchanged; the ON resource envelope was a window-specific trial.
+Read-only Git tree inventory started for `tesseracode/copilot-api`.
+At `e2d7ce457f11ba077f508c360adac03a4db0e8ad`, 24 of 53 features with a
+canonical patch lacked a generation manifest. At
+`4e4531910a913af52bda2a693a2ea17a437f8035`, 24 of 57 did.
+These are artifact-presence counts only, not a verify result, compatibility
+assessment, or proof of historical authorship. No downstream writes.
 
 ## Files Changed
 
-Consolidation: CURRENT, HISTORY, LOG and ROADMAP only. Private evidence:
-`bin/on-20261128/` (ignored), including `gate03-evidence/`, runner
-deliveries `runner/rev{2,3,4}/` and `archive-receipt.txt`.
+AGENTS, ADR-052 and ADR index; ADR-024 proposal; legacy migration PRD §10;
+overlap PRD §2.6; ROADMAP, CURRENT, HISTORY and supervisor LOG.
 
 ## Test Results
 
-Gate03 PASS at `2fd0eea` (see LOG "Acceptance — ON `2fd0eea`"). Candidate
-CI 46134651619 and tracking-head CI 46192623809 passed.
+Pre-investigation head `2c239e8` passed hosted CI 46225847513. Product code
+and shipped verify semantics have not changed. The accepted ON gate is not
+evidence for a future release candidate.
+
+On public downstream pin `2e458960` the installed Go module v0.22.0
+refused Fusion and its split client with exit 2, `parent-landing-drift`.
+Fusion also reported seven E6 failures. A 14-commit scoped proof at its
+actual historical base matched byte/mode entries and recipe contents on
+all 28 provider paths. See overlap PRD §2.6. Raw JSON and the independent
+proof script are private in `bin/gh25-downstream-20261129/`.
 
 ## Next Steps
 
-1. Await operator direction; no task is authorized.
-2. Done after ON (LOG "Follow-ups — post-ON LOWs"): both private-runner
-   LOWs in unreviewed rev5, and the `internal/gitutil` ambient-`LC_ALL`
-   test hermeticity fix.
-3. Optional follow-ups for operator choice:
-   - Before reusing the runner: new window constants and a review of rev5.
-   - GH #28/#29 remain open; GH #18–20 proposals await decisions.
-   - Lane retry and machine cleanup remain operator-owned.
+1. Capture the released CLI's synthetic #25 result and its no-overlap
+   control. Obtain immutable downstream inputs for the **new** 34-commit
+   case before calling that specific incident independently reproduced.
+2. Before widening verify, review a narrowly bounded ADR-013 A3 contract,
+   negative controls and resource limits. A documentation-only release must
+   not be presented as fixing the native verdict.
+3. Before release, include CHANGELOG and release pin in gated source,
+   get independent review, exact-head CI and the unchanged full serial
+   gate, then run `make release-check RELEASE=<version> GATED=<sha>`.
+   Gate time alone was about three hours in recent runs.
+4. Separately: continue #19 inventory and compatibility/recovery design,
+   then #20 + #29 joint receipt design, then #18 conversion assessment.
 
 ## Blockers
 
-None.
+No blocker to investigation. A native release needs a reviewed contract,
+evidence and gates. A new old-Mac run requires a current, independently
+reviewed runner/window; expired ON dates and unreviewed rev5 do not qualify.
 
 ## Context for Next Agent
 
-- Full ON handoff and decisions are archived in HISTORY; reviews, the
-  gate02 failure and acceptance are in supervisor LOG.
-- Private evidence: `bin/on-20261128/` (ignored). Never reuse gate TAGs
-  2030 or 2137.
-- Validation uses the inherited pinned-host-key SSH route; keep connection
-  details private.
-- Stage explicit file paths; every commit includes the Copilot trailer.
-- A new wave needs a fresh fetched WAVE_BASE and explicit scope.
+Keep the #25 downstream report, independent synthetic reproduction and
+native acceptance distinct. Use only disposable evidence workspaces and
+never rewrite downstream metadata. Do not retry lanes, signal external
+processes, or clean the validation Mac under this assignment.

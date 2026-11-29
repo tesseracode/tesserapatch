@@ -1,3 +1,28 @@
+## Evidence — #25 native downstream refusal reproduced — 2026-11-29
+
+Released v0.22.0 on clean public pin `tesseracode/t3code@2e458960` exited
+2 for Fusion and its split client, naming `copilot-cli-provider` at
+historical closure. Fusion also reported E6 for seven descendants. On
+Fusion's 14-commit public prefix, three exact touching landings explained
+all 28 parent paths at each step (canonical patch bytes/modes and independent
+recipe reconstruction). This narrower, independently executed proof is not
+the reporter's 34-commit proof or a native pass. No downstream scripts,
+history rewrites or verify writes. See overlap PRD §2.6.
+
+## Operator decisions and dispatch — post-ON — 2026-11-29
+
+At fetched `2c239e8` (hosted CI 46225847513 passed), prioritize #25's
+November 28 historical-closure report. The initial assignment is a native
+v0.22.0 synthetic reproduction with controls, an interim read-only
+procedure and release prerequisites. No passing downstream verdict or
+release is implied. The old-Mac guarded serial policy is now the default
+on that host (ADR-052), not an authorization to reuse expired ON launchers.
+
+Keep #28's typed conditional request on the backlog; the manual substitute
+is documented in ROADMAP. Start the #18–20 read-only inventory and ADR
+drafts; sequence #19, #20 jointly with #29, then #18. Draft the #29
+amendment to ADR-024, not a same-byte writer or historical backfill.
+
 ## Follow-ups — post-ON LOWs and gitutil hermeticity — 2026-11-29
 
 Operator-requested after ON acceptance. Repository: `internal/gitutil`

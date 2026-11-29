@@ -31,6 +31,9 @@
 
 ## Locked-In Decisions (from review process)
 
+[ADR-052: Guarded serial admission on the old validation Mac](ADR-052-old-mac-serial-admission.md)
+is an accepted, host-specific validation policy, not a product decision.
+
 These decisions were made during the three-team review and are pre-approved. They do not need individual ADRs unless they are revisited:
 
 1. ~~Go with zero external dependencies~~ → Amended by ADR-001: minimal deps (cobra/pflag only)

@@ -143,6 +143,82 @@ behavior check passes. Both features now record with
 with `parent-landing-drift` on the provider feature
 (`docs/handoff/HISTORY.md:17770-17772`).
 
+### 2.6 Historical closure at an evolved parent (2026-11-28 report, v0.22.0)
+
+The [new report](https://github.com/tesseracode/tesserapatch/issues/25#issuecomment-7243746601)
+and [scoped replay](https://github.com/tesseracode/tesserapatch/issues/25#issuecomment-7243846677)
+describe a parent whose exact landing **is already an ancestor** of the
+dependent's historical base. Other recorded features changed its files before
+that base. During historical recipe verification, `arbitrateClosure` checks
+the parent's patch at the dependent's fixed base, finds the old postimage
+absent, and returns `parent-landing-drift` before executing the dependent.
+The separate current-anchor explanation can fail E6 when its candidate
+descendant fails its own verify. Changing the current-anchor rule (A1/A2)
+or finding a newer landing as in #26 does not by itself resolve this case.
+
+The reporter checked 34 first-parent commits: the provider and 15 subsequent
+recorded landings accounted for every touch in the original 28-path footprint.
+They compared intermediate bytes and modes and independently reconstructed
+recipe contents with preimages. This is strong evidence about those paths at
+that base, **not** a native verify pass, full runtime qualification, or proof
+that the same recipes may be run against another base.
+
+**Independent native check (2026-11-29).** On a clean disposable copy of
+[`tesseracode/t3code@2e458960`](https://github.com/tesseracode/t3code/commit/2e4589609bf1ddcec7813cbd6152d81ed5ab2af5),
+released v0.22.0 `verify --json --no-write` exited **2** for
+`copilot-fusion-model-selection` and `copilot-fusion-client-presentation`.
+Both named hard parent `copilot-cli-provider`; historical patch replay was
+skipped after recipe arbitration failed. Fusion's current assessment named
+seven descendants failing E6; the client's current assessment instead
+reported unexplained content loss. The checkout remained clean.
+
+For Fusion, the historical base was `a31da72b`, the parent of landing
+`464f7cfd`. In a separate index, walking from before the provider landing
+`000eba5b` through that base covered 14 first-parent commits. Exactly three
+touched the 28-path footprint: the original provider, the SDK upgrade
+(nine paths), and idle-agent completion (two). For each we matched the
+parent and artifact digests to the trailers, applied the canonical patch on
+the footprint, and checked the recipe preimages and resulting bytes. The
+Git entries including modes matched at **every** commit. This reproduces
+the refusal and demonstrates the procedure below on a public pin; it is
+not an independent rerun of the reporter's longer 34-commit range.
+
+**Interim procedure (diagnostic, not a bypass).**
+
+1. In a disposable clone pin the maintained tip. Save `tpatch verify <slug>
+   --json --no-write`, its exit status, the selected replay landing and its
+   parent (the historical base). Keep the historical failure and the current
+   assessment as separate results.
+2. Check that the exact parent landing is in that base's ancestry. Starting
+   before the parent landing, enumerate first-parent commits to the base,
+   including ordinary commits, not just commits with trailers. In a
+   throwaway Git index account for **every** touch to the parent's paths.
+   At each touching commit verify its recorded artifact/landing bindings,
+   apply the full-context canonical delta on the footprint, and compare
+   exact Git tree entries (path, type/mode, blob) with the actual commit.
+   Independently compare recipe preimages/postimages where evidence exists.
+   Stop on an unexplained touch, missing evidence, unsupported path change,
+   ambiguous ordering or mismatch; a final matching hash alone is insufficient.
+3. If all checks match, retain a manual proof **scoped to that base and
+   footprint**. Native verify remains red and unattended reconciliation
+   remains blocked. Never re-run old whole-file recipes on the composed tip,
+   drop a hard edge, edit manifests, or write a passing verification record.
+   If a green native gate is mandatory, hold the upgrade or keep the last
+   independently verified baseline. The genuine isolated replay/consolidation
+   described in §2.4 is a separately reviewed migration, not an automatic fix.
+
+**Overnight release boundary.** Start with a pinned CLI reproducer plus an
+unchanged-parent control. For a verifier fix, first review an ADR-013
+amendment to D13 (slice A3): define exactly which recorded touching landings
+qualify, including those without hard edges, how changes outside the footprint
+are bounded, and which linear history, path and resource limits apply.
+Exercise missing/forged bindings, an unrecorded edit then revert, changed
+modes, bad order, missing objects and merge ambiguity. None may produce a
+historical pass. Keep #26's anchor selection, independent V8 current checks
+and E6 intact. Test against a pinned downstream case before claiming it
+fixed. A documentation/diagnostics-only release may instead explain the
+refusal; it must not be presented as making the stack verify.
+
 ## 3. Current behavior
 
 ### 3.1 What each landed-path check proves

@@ -354,6 +354,32 @@ history (PRD §5.2); a repair surface for malformed manifests.
 
 ## Open questions deferred
 
+### Proposed amendment: legacy adoption and same-byte binding correction (#20 / #29)
+
+**Draft authorized 2026-11-29; not an accepted reader or writer contract.**
+Keep two cases distinct. In #20 the manifest is absent; the existing base
+is a candidate, not a generation. In #29 the manifest exists and binds
+the wrong recipe bytes or parent snapshot even though the canonical patch
+bytes are unchanged. Neither case warrants inventing a capture event,
+editing generation 1, or relaxing the ordinary same-byte no-op.
+
+Design a separate, typed receipt that identifies which case it attests
+to. For a correction, bind the original manifest/generation and raw patch
+digest, the independently verified landing, raw recipe and exact parent
+snapshots; show old and proposed values and all affected dependents before
+any write. A child inheriting a stale hash is not independent proof of
+that hash. Refuse ambiguous or missing evidence, a changed input, or a
+conflict with an existing receipt. Preserve original bytes, modes and IDs;
+a second identical operation must make no change. For adoption, distinguish
+recorded candidate facts from independently validated facts; unavailable
+capture selectors, time and authorship stay unknown.
+
+Before accepting this amendment, specify the receipt identity, eligibility,
+reader precedence for verify/doctor/dependencies, partial-publication
+recovery and refusal fixtures for both cases. Read-only inventory and ADR
+drafting are approved; this proposal does not authorize publication,
+downstream migration or a changed verify verdict.
+
 - **Versioned-extension policy for v2**. v1 refuses unknown fields
   (D9); v2 needs an explicit "accept unknown under prefix X" or
   "additive-only" policy. Owned by whichever PRD first needs to
