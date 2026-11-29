@@ -1,3 +1,69 @@
+## Decision — A3 Git repository selectors (N2) — 2026-11-29T21:40Z
+
+**Operator:** A3 refuses with a new reason whenever a repository-selection
+variable (`GIT_DIR`, `GIT_COMMON_DIR`, `GIT_INDEX_FILE` and similar) is
+set, so the result stays today's `parent-landing-drift`. The existing
+shadow-index defect is a separate issue, not v0.23.0 or v0.23.1 scope.
+Filed as #30 with the Git-level evidence, the affected code and a
+workaround; not yet reproduced through the CLI. The v0.22.0 production
+code is unchanged on `main`.
+
+**Action:** rev-3 request to the original designer (N1–N6, this
+decision and the N1 supervisor direction below). Fresh independent delta
+review afterwards.
+
+## Review — A3 contract rev-2 delta (ADR-013 Amendment 5) — 2026-11-29T21:35Z
+
+**Reviewer:** fresh independent reviewer `c060ed67`. **Verdict: NEEDS
+REVISION.** No A3 implementation is authorized. Subject `16a8df1`.
+Result: `bin/a3-contract-delta-review-20261129/review-result.txt`
+(`d74c3fb441f181bfc853d63abd5406c6b93cfc9088f8ac27451444b60efb110b`).
+The reviewer re-ran the targeted guards (ok, 14.088 s) and confirmed
+exactly 20 R29 tokens and 50 test rows.
+
+| Finding | Severity | Summary |
+|---|---|---|
+| N1 | HIGH | macOS `core.precomposeUnicode=true` rewrites NFD path arguments to NFC, even with `GIT_LITERAL_PATHSPECS`. The D49 `diff-tree` filter and the D50 compare then miss an unrecorded edit to an NFD-named footprint path, so A3 would explain falsely. Git-level reproduction, not a native A3 pass. Fix: byte-preserving `-c core.precomposeUnicode=false` on path-argument commands, NFD fixtures and a flag-removal sensitivity. |
+| N2 | MED | Evidence commands inherit `GIT_DIR`, `GIT_COMMON_DIR` and similar selectors, so later shadow commands select the caller's repository. With an absolute `GIT_DIR`, the shadow snapshot's `git add -A -f` changed the caller's real index (reproduced). With a relative `GIT_COMMON_DIR`, root and shadow can read different stores. Pre-existing helper behavior, but A3 newly sends `parent-landing-drift` cases into replay. Needs an operator scope decision. |
+| N3 | MED | D54 re-probes for rewrites only when the run holds its own explanation; a parent publishing a descendant's A3 explanation (D55) is not re-probed. Needs transitive closure evidence, a re-probe at the publishing parent, withdrawal on a positive or failed probe, truthful R30 failure text and an explicit concurrent-rewrite limitation. Ordering inferred, not executed. |
+| N4 | LOW | T33's passing control is impossible as written; rows missing for `explaining-patch`, the trailer-count mismatch, empty F, copy effects and other footprint changes. |
+| N5 | LOW | D51 overstates memo isolation and purity; limit the promise to X and the closure result. |
+| N6 | LOW | "Landed exactly once" means once in the local history reachable from captured HEAD. |
+
+Prior findings: F2 and F4–F9 closed. F1's replace-graft reproduction is
+closed, but F1 stays open through N1–N3. F3's disclosure is closed; its
+invalidation is N3.
+
+**Correction to the 20:57Z entry:** the cite-ledger change is 35 new
+`f0bd7ba` rows plus one count change (rev-2 has 38 rows covering 75
+occurrences), not "39 new rows".
+
+**Supervisor probes** (Git level, git 2.55.0, throwaway repositories, no
+native tpatch run):
+- The released E-series replay (`verify_overlap.go:557-580`) uses the same
+  `ApplyCached` and `DiffCachedQuiet` helpers. On an NFD-named path,
+  `apply --cached --include=<NFD>` exited 0 without applying the hunk,
+  and `diff-index --cached --quiet` answered "equal" against a differing
+  blob. With `-c core.precomposeUnicode=false` both were correct. So the
+  v0.22.0 overlap replay can likely false-pass on NFD-named paths on
+  macOS. Log `bin/a3-supervisor-20261129/nfd-existing-helpers.log`
+  (`564fcfffb48b0f4538cea6aeeb2ca4763730a8f8b6001228d72d6e1240eeac5d`).
+- The `-c` flag also overrides `core.precomposeUnicode=true` injected
+  through `GIT_CONFIG_COUNT` or `GIT_CONFIG_PARAMETERS`. Log
+  `nfd-config-precedence.log`
+  (`c065870234279d5cde270aec1c561c3748cf02476ca2286e80a0fccb8fcbe342`).
+
+**Supervisor direction on N1:** fix the shared helpers, not only A3's
+calls, because A3 and the released E-series both use them. Expected effect
+on the E-series: a false "equal" becomes "differs" or an apply failure;
+rev-3 must show this, including recorded and stored paths in different
+normalization forms. Worktree-reading commands are excluded. Rev-3 must
+list every path-argument command it covers and any other verify call site
+found (listed, not fixed). To be disclosed as a fix in the CHANGELOG.
+
+**Action:** N2 scope question to the operator, then rev-3 from the
+original designer and a fresh independent delta review.
+
 ## Validation — A3 rev7 old-Mac readiness — 2026-11-29T21:09Z
 
 **PASS for the runner, not the product.** After the 20:50Z clarification,

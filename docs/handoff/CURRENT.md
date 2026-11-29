@@ -22,12 +22,13 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
 - **Assigned:** 2026-11-29. Investigation WAVE_BASE
   `2c239e83e3322ae23da63bdc23230f1db17f08d5`; fix-cluster WAVE_BASE
   `f91e7e5bcc4898603b4598e3ad27591d95d124f4`.
-- **Status:** ADR-013 Amendment 5 (D46–D57) rev-2 PROPOSED. The first
-  contract review's F1 HIGH (mixed Git environments) and F2–F9 are
-  answered: one evidence environment plus a `replaced-history` gate,
-  (T, M, A) memo, F3 disclosure, shallow proof with `shallow-boundary`
-  (LOG 2026-11-29T20:57Z). Doc guards pass. A fresh independent delta
-  review is underway at `16a8df1`. No A3 code until the contract closes.
+- **Status:** ADR-013 Amendment 5 (D46–D57) rev-2 PROPOSED at `16a8df1`
+  answered review 1 (F1–F9), but the fresh delta review returned NEEDS
+  REVISION (LOG 2026-11-29T21:35Z): N1 HIGH macOS Unicode path
+  arguments, N2 MED inherited Git repository selectors, N3 MED
+  invalidation of inherited explanations, N4–N6 LOW. Rev-3 goes to the
+  original designer; then a fresh independent delta review. No A3 code
+  until the contract closes.
   Runner rev7 passed independent review with notes and old-Mac readiness:
   116/116 fixtures, fresh baseline and both smokes passed (LOG
   2026-11-29T21:09Z). This validates the runner, not a product candidate.
@@ -71,6 +72,17 @@ unchanged.
    explanation, but the parent's overlap result must disclose the
    descendant's explanations. Other E6 conditions are unchanged; a
    descendant that A3 refuses still fails E6 as before.
+10. **Git repository selectors (2026-11-29T21:40Z, delta review N2):**
+    A3 refuses with a new reason whenever a repository-selection
+    variable (`GIT_DIR`, `GIT_COMMON_DIR`, `GIT_INDEX_FILE` and similar)
+    is set, so the result stays today's `parent-landing-drift`. The
+    existing shadow-index defect is filed as #30 and is outside v0.23.0
+    and v0.23.1.
+
+**Supervisor direction (N1):** the byte-preserving Unicode fix goes in
+the shared Git helpers, so it also corrects the released overlap replay;
+this is expected only to turn false passes into failures and will be
+listed as a fix in the CHANGELOG.
 
 ## Session Summary
 
@@ -206,9 +218,11 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Await independent contract review of rev-2 (`16a8df1`); address any
-   blocking findings before implementing A3. Old-Mac runner readiness
-   is complete; do not repeat it or launch a full gate on the smoke pin.
+2. Rev-3 of Amendment 5 (original designer) answers N1–N6 per LOG
+   2026-11-29T21:35Z and confirmation 10; then a fresh independent delta
+   review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
+   only LOW notes. Old-Mac runner readiness is complete; do not repeat it
+   or launch a full gate on the smoke pin.
    A documentation-only release must not be presented as fixing the native
    verdict.
 3. Before release, include CHANGELOG and release pin in gated source,
@@ -220,6 +234,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
+A3 contract rev-2 needs revision (N1 HIGH, N2 and N3 MED); no A3 code
+until a fresh delta review approves rev-3.
 Full gate blocked pending a reviewed product candidate with passing
 exact-head CI and fresh guarded admission. Independent review closed
 rev6 R1 on rev7. The earlier attempt-02 fixture failure did not recur,
