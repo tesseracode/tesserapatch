@@ -1,3 +1,14 @@
+## Dispatch — #25 A3 overnight fix window — 2026-11-29T09:20Z
+
+The operator authorized the overnight #25 window and a release only if it
+passes every gate. A3 stays planning-only until an ADR-013 Amendment 5
+contract is independently reviewed. Two delegates start in parallel. A
+design delegate edits only the ADR and the PRD cross-reference. A runner
+delegate edits only private `bin/` files: rev6 copies rev5 with a new
+window. Neither stages, commits or pushes. Fix-cluster WAVE_BASE
+`f91e7e5`. Target v0.23.0; the CHANGELOG entry and release pin go in the
+gated source commit.
+
 ## Evidence — #25 synthetic CLI reproduction — 2026-11-29
 
 A delegated run built one linear history with released v0.22.0 commands
