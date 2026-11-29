@@ -1,3 +1,32 @@
+## Validation — A3 rev7 old-Mac readiness — 2026-11-29T21:09Z
+
+**PASS for the runner, not the product.** After the 20:50Z clarification,
+the validator ran the fixtures directly, once: 116/116 passed in 265.5 s
+wall, zero failures, skips or errors. The detached-child case passed;
+this does not explain the earlier local failure. The post-fixture census
+found no competing or owned work.
+
+| Stage | Result on the smoke reference `f0bd7ba` |
+|---|---|
+| Ambient capture | 61 samples in 300.2 s, 5.07 s maximum gap; external Go median 0, admission ceiling 3. |
+| Normal smoke | Admitted 1.7 s after capture; both commands passed at the expected settings (owned Go at +10). Maximum sampling gap 2.54 s; no survivors or signals. |
+| Escaped-writer smoke | Admitted 31.7 s after capture; the escaped writer exited naturally within grace. Maximum gap 2.56 s; no signals. |
+| Final census | No same-user process with cwd or executable in the shared base, and no same-user `escaping-dolt`. This does not measure other users or descendants that shed every attribution link. |
+
+The validator confirmed the delivery, validation and template pins, all
+three lock inodes and the permitted driver diff. The template was hashed,
+not executed. Supervisor verified all 106 local evidence-manifest entries.
+Private receipts: `bin/a3-rev7-remote-20261129/handback-02.txt`
+(`89410ec37480f27319baab5973340bd00dccc7e529b2618f5d5b549d19c1f00d`)
+and `evidence-sha256-02.txt`
+(`b508fd2f1fc42246327e83676b121c5fab7d0819acc392fd6558edeaa81548f6`).
+
+**Decision:** runner readiness is complete for the reviewed rev7 bytes.
+No candidate or gate range was approved; no gate or release was run.
+A future gate needs its own fresh admission for a reviewed product
+candidate with passing exact-head CI. The contract delta review is
+underway on `16a8df1`; no product implementation before its verdict.
+
 ## Delivery — A3 contract rev-2 (ADR-013 Amendment 5) — 2026-11-29T20:57Z
 
 **Status: PROPOSED rev-2, awaiting fresh independent delta review.**

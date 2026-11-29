@@ -27,13 +27,10 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
   answered: one evidence environment plus a `replaced-history` gate,
   (T, M, A) memo, F3 disclosure, shallow proof with `shallow-boundary`
   (LOG 2026-11-29T20:57Z). Doc guards pass. A fresh independent delta
-  review is next. No A3 code until the contract closes. Runner rev7 independent review (`ffeb97c8`): APPROVED
-  WITH NOTES; rev6 R1 is closed for the reviewed rev7 bytes. Old-Mac
-  preflight passed, but fixtures stopped before launch because the brief
-  asked for the production monitor around them. The brief was corrected to
-  the rev3/rev6 direct fixture procedure (LOG 2026-11-29T20:50Z); the same
-  validator (`85f7da24`) is continuing. No remote fixture or smoke results
-  yet.
+  review is underway at `16a8df1`. No A3 code until the contract closes.
+  Runner rev7 passed independent review with notes and old-Mac readiness:
+  116/116 fixtures, fresh baseline and both smokes passed (LOG
+  2026-11-29T21:09Z). This validates the runner, not a product candidate.
   No full gate is authorized.
 
 ## Operator Decision — A3 explaining features
@@ -96,10 +93,11 @@ unchanged.
   deployed legacy locks held together; cwd OR executable prior-run
   exclusion including non-Go survivors; no cleanup authority conferred.
   Exact manifests and preserved failed attempts are in LOG 2026-11-29T20:26Z.
-  Approval is limited to remote fixtures, a fresh baseline and
-  normal/escaped-writer smokes. Window and resource policy unchanged.
+  Remote readiness passed on the smoke reference only. Window and
+  resource policy unchanged.
 - Amendment 5 draft: trigger only D13's landed-member block row with D42
-  ancestry yes; first-parent walk A→L (≤1024, no merges/shallow);
+  ancestry yes; first-parent walk A→L (≤1024, no merges or hidden
+  parents in the walked range after L);
   footprint ≤512 paths, no renames/copies/binary; one `diff-tree` per
   member allowing only same-mode regular-file `M`; ≤32 touching commits,
   each needing exactly one `Tpatch-Feature` X (≠M,T) with `exact`
@@ -129,9 +127,9 @@ Current baseline repair: `docs/adrs/README.md` and the exact Index-region
 pin in `internal/cli/prepare_s7_rev16_test.go`.
 A3 contract draft: `docs/adrs/ADR-013-verify-freshness-overlay.md`
 (Amendment 5, PROPOSED), `docs/prds/PRD-overlap-verification-consolidation.md`
-(status sentence), and three `f0bd7ba` historical cite rows in
-`internal/workflow/verify_anchored_cites_test.go`. Citation, acceptance
-ledger, docs-totality and overlap guards passed uncached (13.994 s).
+(status sentence), and the `f0bd7ba` historical cite ledger in
+`internal/workflow/verify_anchored_cites_test.go`. On rev-2, citation,
+acceptance ledger, docs-totality and overlap guards passed uncached (14.048 s).
 
 ## Test Results
 
@@ -151,7 +149,9 @@ failed or that A3 is implemented. Full candidate CI/gate remain required.
 Integrated contract commit `1a8bbef` passed hosted CI 46251399864,
 including the ADR-index repair. Tracking CI 46304287145 at `491de52`,
 46304509435 at `2a24817` and 46305309385 at `84e9d39` were cancelled.
-Tracking CI 46306594211 at `7cbc95f` was in progress at the review handoff.
+Subsequent tracking runs at `7cbc95f`, `b8acaba` and `3b4b17c` were
+also cancelled. Rev-2 CI 46309363431 at `16a8df1` was in progress at
+the 21:09Z readiness handback; it is not candidate CI.
 
 Pre-change regression baseline: `GOMAXPROCS=1 go test -p=1 -count=1
 ./internal/workflow -run '^(TestA1|TestA4|TestOverlap)' -timeout 10m`
@@ -180,7 +180,12 @@ Cross-delivery locking and prepare digest controls passed. Separately,
 the independent reviewer passed 116/116 (246.762 s, no skips/errors) and
 four lifecycle probes. All pins matched; zero signal calls on instrumented
 refusals. Attempt 02 remains an unexplained LOW note, not a closed cause.
-No rev7 remote results yet.
+Old-Mac rev7 readiness passed on the first actual fixture/smoke attempt:
+116/116 fixtures in 265.5 s wall with no skips/errors; clean post-fixture
+census; 61 ambient samples in 300.2 s; normal and escaped-writer smokes
+passed. The escaped writer exited within grace without a signal. Final
+same-user census was clear within its attribution limits. All 106 local
+evidence hashes verified. `f0bd7ba` was a smoke reference only.
 
 On public downstream pin `2e458960` the installed Go module v0.22.0
 refused Fusion and its split client with exit 2, `parent-landing-drift`.
@@ -201,11 +206,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Amendment 5 review returned NEEDS REVISION (F1–F9). The designer's
-   revision must cover those findings, the shallow-history change and the
-   F3 decision; then a fresh independent delta review. No A3 code before
-   APPROVED. In parallel, obtain old-Mac evidence with reviewed rev7:
-   remote fixtures, fresh baseline and both guarded smokes.
+2. Await independent contract review of rev-2 (`16a8df1`); address any
+   blocking findings before implementing A3. Old-Mac runner readiness
+   is complete; do not repeat it or launch a full gate on the smoke pin.
    A documentation-only release must not be presented as fixing the native
    verdict.
 3. Before release, include CHANGELOG and release pin in gated source,
@@ -217,11 +220,11 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-Full gate blocked pending rev7 remote validation and a reviewed product
-candidate with exact-head CI. Independent review closed rev6 R1 on rev7;
-the unresolved attempt-02 fixture cause is nonblocking for remote
-validation only. Preserve raw evidence and stop on recurrence. No dates
-or resource limits are extended by this repair.
+Full gate blocked pending a reviewed product candidate with passing
+exact-head CI and fresh guarded admission. Independent review closed
+rev6 R1 on rev7. The earlier attempt-02 fixture failure did not recur,
+but its cause remains unknown; preserve evidence and stop on recurrence.
+No dates or resource limits are extended.
 
 ## Context for Next Agent
 
