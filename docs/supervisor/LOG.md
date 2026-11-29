@@ -1,3 +1,28 @@
+## Validation — A3 rev7 old-Mac preflight — 2026-11-29T20:50Z
+
+**Result: BLOCKED before fixtures; not a rev7 failure.** All pins and
+destination inputs matched. The designated host matched the earlier
+receipt. Both legacy locks were safe; reviewed policy created the
+permanent lock, and all three were acquired and released. One preflight
+sample showed normal pressure, 76% available memory, zero external Go and
+no competing validation work. Fixtures 0/116 (not attempted); baseline
+and smokes not run. No signals, cleanup or tracked edits. The validator
+stopped because the dispatch asked for the fixture suite to run under the
+real admission authority and monitor; the suite's synthetic ownership
+markers would be refused as prior work. It did not execute or bypass
+anything. Handback: `bin/a3-rev7-remote-20261129/handback.txt`.
+
+**Supervisor decision:** the brief was wrong. The fixture suite uses fake
+tools and a redirected policy copy; it is not a production admission
+workload. Run it directly as in rev3 and rev6 (`ON_FIXTURE_REPO` set to
+a fresh clean clone of `f0bd7ba`), one attempt, after a read-only
+preflight sample. Then a read-only census, a fresh capture and both
+smokes through a mechanical rev7 adaptation of the rev6 smoke driver
+(delivery path, `$BASE/admission.lock`, fresh IDs and roots only), with
+its diff recorded first. Any failure, skip, refusal or needs-inspection
+stops the run with evidence kept. Same validator, same pins and limits;
+full gate still blocked.
+
 ## Dispatch — A3 rev7 old-Mac validation only — 2026-11-29T20:41Z
 
 Delegate `85f7da24` has the exact reviewed pins for preflight, one full

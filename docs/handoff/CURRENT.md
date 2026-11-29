@@ -29,7 +29,11 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
   original designer; a fresh delta review follows. No A3 code until the
   contract closes. Runner rev7 independent review (`ffeb97c8`): APPROVED
   WITH NOTES; rev6 R1 is closed for the reviewed rev7 bytes. Old-Mac
-  validation dispatched (`85f7da24`); no remote results yet.
+  preflight passed, but fixtures stopped before launch because the brief
+  asked for the production monitor around them. The brief was corrected to
+  the rev3/rev6 direct fixture procedure (LOG 2026-11-29T20:50Z); the same
+  validator (`85f7da24`) is continuing. No remote fixture or smoke results
+  yet.
   No full gate is authorized.
 
 ## Operator Decision — A3 explaining features
