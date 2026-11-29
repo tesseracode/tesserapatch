@@ -21412,3 +21412,164 @@ explicit operator choices; it is not an unfinished implementation.
 - A new wave needs a fresh fetched WAVE_BASE and explicit scope.
 - The PRD uses function names for ledger-governed anchored-verifier cites,
   headings for newest-first LOG and table rows for moving ROADMAP content.
+
+## Archived 2026-11-29T00:34:21Z — ON accepted handoff
+
+# Current Handoff
+
+## Status
+
+**Cluster state**: ACCEPTED
+
+**ON ACCEPTED at frozen candidate `2fd0eea`; no new release.** Full serial
+gate gate03 (rev4 runner, TAG 2137) PASSED on the old validation Mac under
+ordinary load: 39/39 commands (36 uncached test commands), all 8 mechanical
+checks, 10,188.8 s, completed 2026-11-29T00:32:15Z. Exact-head CI
+46134651619 passed. The GH #13 guidance (`1e25da1`, pushed in `57a977c`)
+retains independent source approval; GH #28/#29 synthetic triage is posted.
+Gate02 (rev3) failed earlier on two runner defects, not on the candidate.
+
+## Active Task
+
+- **Task ID / status**: ON complete; ACCEPTED (gate03 PASS, candidate CI
+  green). Dispatch 2026-11-28T08:28:13Z.
+- **Gated commit**: `2fd0eea440f9f14c3dac188eae1bf37fb1f967fb`; source
+  range `1f5e44b..2fd0eea`, later commits tracking-only.
+- **WAVE_BASE**: `1f5e44bb18987a511fec12d618e6386974cc399a` (clean, fetched).
+- **Handoff / cutoff for new work**: 2026-11-28T23:28:13Z. An already
+  admitted validation may finish by 2026-11-29T03:28:13Z; no new run in the tail.
+
+## Session Summary
+
+Operator authorized starting the November 24 plan now, replacing its quiet
+admission requirement with an instrumented serial trial under ordinary load.
+No lane retry. No release. No changes to downstream products or manifests.
+
+## Current State
+
+Scope: GH #13 current replay wording, GH #28 request convention/gaps, GH #29
+stale binding assessment, and an inventory-first GH #18–20 disposition.
+Measure natural contention; never manufacture memory pressure to hit a limit.
+GH #13 wording shipped at `57a977c`. Synthetic GH #28/#29 examples ran on the
+coordinator (ON-D9) and confirm ON-D4/D5: GH #28 is manual only; GH #29 has no
+same-byte repair and doctor D2/D10 do not report either binding gap. Results:
+`bin/on-20261128/triage/findings.md`. No downstream access or historical
+reproduction claimed. GH #28/#29 comments (synthetic, pinned to `57a977c`)
+are posted; both issues stay open. The candidate clone is pre-staged.
+Independent review rejected runner delivery `bc4d3066`; its launch wrapper
+is disabled (ON-D12). No full gate started.
+The feasibility follow-up found no demonstrated compatible descendant
+ownership boundary within the authorized host constraints. Delivery
+`7a0bb95f` is refusal-only, not a repaired runner; H2/M1 were deferred there.
+Runner iteration stopped (ON-D13), with evidence under
+`bin/on-20261128/runner/on-d12-blocked/`. At 18:29Z the operator approved
+reopening under ON-D14: honest best-effort descendant handling matching the
+MW/FW precedent, plus H2/M1 fixes; a new delivery needs independent review.
+Rev2 delivered at 19:23Z (`94465ff8`, `runner/rev2/`); the implementer reports
+H1/H2/M1 repairs and successful fixtures/smokes. ON-D15 dispatches a fresh
+independent review of the exact delivery, including the disclosed post-run
+resource-sampling gap. Neither delivery nor disclosure is gate approval.
+At 19:35Z the independent review returned NEEDS REVISION: resource/deadline
+enforcement ends before grace; unknown cwd can conceal an owned orphan;
+relay scan failure can remain a successful stage. H2/M1 are confirmed fixed.
+ON-D16 authorizes a separate rev3 repair, regressions, fixtures/smokes and a
+new independent review. Rev2 is preserved and may not run the full gate.
+Rev3 delivered at 20:00Z (`55e8c0f7`, `runner/rev3/`): implementer reports
+F1–F3 fixed, 97/97 fixtures on each host with zero skips, and normal plus
+real escaped-writer smokes passing at `2fd0eea`. ON-D17 dispatched a fresh
+independent review at 20:02Z; at 20:22Z it returned APPROVED WITH NOTES
+(F1–F3 fixed, H2/M1 preserved, one LOW fail-closed mid-exit race deferred).
+ON-D18 launched gate02 via `bin/on-20261128/gate02-launch.sh` (SHA-256
+`ce0d9dce…`) at 20:23:50Z: fresh clone `on-20261128-2030-gate02-src` at
+`2fd0eea` (clean, origin URL and ancestry checked), fresh ambient baseline
+`ambient-gate02-2030`, then prepare and the unchanged serial gate. Host-side
+logs: `$ON/gate02-2030-{wrapper,driver}.log`, `gate02-2030-metrics.json`,
+evidence in the harness; coordinator log
+`bin/on-20261128/gate02-2030-local.log`.
+Gate02 FAILED (exit 1) at 21:15:25Z in [8/8] shard 1 after [1/8]–[7/8]
+passed. Both causes are runner defects (LOG "Gate — ON gate02"): the 45-min
+per-command bound is below the measured 2,916 s shard 1, and the injected
+workload `LC_ALL=C` fails `internal/gitutil`
+`TestUnrelatedCallersKeepTheirEnvironment` (FW/MW did not inject it).
+Resources stayed healthy. ON-D19: supervisor-built rev4 (`runner/rev4/`)
+raises the bound to 75 min and drops the injected `LC_ALL`/
+`GIT_TERMINAL_PROMPT`; fixtures on both hosts and a fresh independent review
+precede one new-TAG launch before 23:28:13Z.
+Rev4 delivered at 21:28Z (`b450446c`): 99/99 fixtures on both hosts, zero
+skips (one disclosed fixture race on the first coordinator run). A fresh
+independent review was dispatched at 21:30Z; it returned APPROVED WITH NOTES
+at 21:37Z. ON-D20 launched gate03 (TAG 2137, `gate03-launch.sh` `6f657c43…`)
+at 21:37:21Z; source checks passed. Host-side logs
+`$ON/gate03-2137-{wrapper,driver}.log`, `gate03-2137-metrics.json`;
+coordinator log `bin/on-20261128/gate03-2137-local.log`.
+Gate03 PASSED (exit 0): admitted 21:42:27Z, completed 2026-11-29T00:32:15Z.
+Supervisor check of the raw evidence: all 39 command records `passed` with
+tool, validation and relay exit 0; tool and arguments identical, in order,
+to the FW and MW evidence; no overlap; no survivors or signals. Evidence:
+`bin/on-20261128/gate03-evidence/` (private).
+
+## Files Changed
+
+Dispatch: CURRENT, HISTORY, ROADMAP and supervisor LOG. Docs and guards:
+`8c28535`, `1e25da1` (15 files: README, template README, nine guides, three
+guard tests and one chain call). Private run evidence: `bin/on-20261128/`.
+
+## Test Results
+
+`1e25da1` corrections are independently APPROVED and pushed as `57a977c`;
+exact-source CI 46128309611 passed all five test jobs (ON-D8). Runner repair:
+69/69 fixtures on both hosts and smoke-04 PASS on the validation host in the
+implementer's run. Independent review: 63 passed, six skipped for pressure;
+separate checks identified two HIGH findings and one MEDIUM. Synthetic demos
+v1/v2 and the regenerate probe PASS on a clean
+`57a977c` binary. Full old-Mac gate not yet run.
+Refusal-only follow-up: six tests passed, zero skipped; supervisor rerun also
+passed (0.316 s), with all eight artifact hashes matching. This is not evidence
+of working containment or a runnable gate. Candidate CI 46134651619 passed at
+exact head `2fd0eea` (all five test jobs).
+Rev2 implementer results: 90/90 fixtures on each host, zero skips;
+smoke-09 2/2 PASS and smoke-10 real escaped-writer test PASS (64 s), observed
+via cwd and exited within grace without signals. Intermediate smoke-08
+returned `needs-inspection`; evidence is preserved, not counted as a pass.
+Independent rev2 rerun: 90/90 fixtures, zero skips (126.254 s); delivery,
+public/candidate and evidence pins match. Three extra fault probes reproduce
+the blocking defects above; passing the fixture suite is not approval.
+Gate02 (rev3, TAG 2030): [1/8]–[7/8] PASS; [8/8] stopped by the runner at
+45 min in shard 1 — FAILED, not candidate evidence. Free memory 76–78%,
+external Go 0/0/0, no swap growth, 1,369 samples, largest gap 2.28 s.
+Rev4: 99/99 fixtures on both hosts, zero skips; independent rerun 99/99
+(231.1 s) plus five targeted real tests under rev4's environment.
+**Gate03 (rev4, TAG 2137): PASS.** 39/39 commands, 8/8 checks, 10,188.8 s
+(commands sum 10,178.4 s vs FW 10,977.0 s; shard 1 2,770.8 s vs 2,916.4 s).
+5,049 samples (5,045 in execution), largest gap 2.42 s; free memory 75–78%,
+pressure level 1 throughout, external Go 0/0/0, swap growth 0, swap-outs 0,
+load1 1.12–3.84, owned Go peak 5 at niceness +10, owned process-tree RSS
+sum peak ~5.25 GB, disk free ≥ 45.0 GB. Post-run: no survivors, no signals,
+unsampled finalization 0.068 s. CI 46192623809 also passed on tracking head
+`b71151d`.
+
+## Next Steps
+
+1. ON is closed; no release. Deferred private-runner LOWs (not repository
+   code): skip ps `E` rows in `policy.py` (ON-D18); make the fixture
+   niceness assertion `test-runner.py:2063` tolerate an exited grandchild
+   (ON-D20). Never relaunch TAG 2030 or 2137.
+2. Possible repository hermeticity follow-up (operator choice):
+   `internal/gitutil` `TestUnrelatedCallersKeepTheirEnvironment` fails when
+   the ambient environment already has `LC_ALL=C`. CI, FW, MW and gate03 do
+   not set it; not a candidate defect.
+3. GH #28/#29 stay open with synthetic findings; GH #18–20 dispositions
+   remain proposals awaiting operator decisions. Lane retry and machine
+   cleanup remain operator-owned.
+
+## Blockers
+
+None for the accepted ON deliverables. ON-D13's all-descendant prerequisite
+was superseded by ON-D14; a descendant that leaves the owned root and drops
+every link is an accepted, disclosed residual of the best-effort runner.
+
+## Context for Next Agent
+
+Use the established pinned SSH connection. No host configuration changes,
+terminating unrelated processes, or loosening test assertions/partition.
+The experimental resource envelope does not change repository defaults.

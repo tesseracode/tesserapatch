@@ -1,3 +1,46 @@
+## Consolidation — ON archived; IDLE — 2026-11-29
+
+The terminal ACCEPTED handoff was appended byte-for-byte to HISTORY at
+2026-11-29T00:34:21Z. The prior 1,434,392-byte prefix is unchanged.
+Archived body: 9,189 bytes, SHA-256
+`7b39bb23797076bd0657026ed1e58212b045b42bf7418e7b66d4d6b647860948`.
+CURRENT is IDLE; ROADMAP marks ON ACCEPTED. All consolidation changes are
+confined to CURRENT, HISTORY, LOG and ROADMAP; gated source `2fd0eea` is
+unchanged. No release, tag, lane retry or machine cleanup.
+
+## Acceptance — ON `2fd0eea` — 2026-11-29T00:33Z
+
+**Verdict: ACCEPTED.** Gated commit
+`2fd0eea440f9f14c3dac188eae1bf37fb1f967fb`, source range
+`1f5e44b..2fd0eea`, passed the guarded serial wave-close gate on the old
+validation Mac under ordinary load: **39/39 commands, 36 uncached test
+commands, all 8 mechanical checks** (`=== Mechanical gate: PASS ===`),
+10,188.8 s (2 h 50 min), admitted 2026-11-28T21:42:27Z before the new-work
+cutoff and completed 2026-11-29T00:32:15Z inside the tail. Runner rev4
+`b450446c` (ON-D20), TAG 2137, fresh clone, ambient baseline and harness.
+Exact-head CI **46134651619** passed all five test jobs; tracking-head CI
+46192623809 (`b71151d`) also passed.
+
+Supervisor examination of the raw evidence: all 39 command records
+`passed` with tool, validation and relay exit 0; tool and arguments
+identical, in order, to the FW and MW evidence; no overlap between
+commands; source clean at `2fd0eea` before and after; public files and tags
+unchanged. 5,049 samples, largest gap 2.42 s; pressure level 1 throughout,
+minimum free memory 75%, external Go 0, no swap growth or swap-outs, peak
+load1 3.84, owned Go at +10 niceness. Shard 1 took 2,770.8 s (FW 2,916.4 s);
+command total 10,178.4 s (FW 10,977.0 s). Post-run scan observed no
+survivors and sent no signals. Evidence stays private in
+`bin/on-20261128/gate03-evidence/`.
+
+Review scoreboard: GH #13 guidance APPROVED (ON-D8); runner rev1 rejected,
+ON-D13 block, ON-D14 reopen, rev2 NEEDS REVISION (ON-D16), rev3 APPROVED
+WITH NOTES (ON-D18), rev4 APPROVED WITH NOTES (ON-D20). Gate02 failed on
+runner defects only and is not candidate evidence.
+
+Close ON. Deferred, operator-owned: the two private-runner LOWs, a possible
+`internal/gitutil` hermeticity follow-up for an ambient `LC_ALL=C`, open
+GH #28/#29, GH #18–20 proposals, lane retry and machine cleanup.
+
 ## Review — ON rev4 runner — 2026-11-28T21:37Z
 
 **Reviewer**: fresh independent delegate (read-only; targeted real Go

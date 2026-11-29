@@ -13,20 +13,13 @@
 
 ## Current Backlog — Post-v0.18.0 (2026-11-04)
 
-**ON, 2026-11-28: 🚧 Mac gate reopened (ON-D14); window incomplete.** GH #13
-replay documentation is reviewed and pushed; GH #28/#29 synthetic triage is
-posted, and GH #18–20 inventory dispositions remain planning-only. The
-private serial runner failed independent review; ON-D13 blocked it on an
-all-descendant guarantee stricter than the MW/FW precedent, and ON-D14
-reopens it under honest best-effort cleanup. Rev2 review confirms H2/M1
-fixed but requires three resource/telemetry repairs (ON-D16); rev3 is
-independently APPROVED WITH NOTES (ON-D18), but full serial gate gate02
-failed on two runner defects (45-min bound below shard 1; injected
-`LC_ALL=C`), not on the candidate; rev4 repair approved (ON-D20) and full
-serial gate gate03 is running.
-Candidate `2fd0eea` CI passed.
-Scope, evidence and resumption prerequisites: CURRENT and supervisor LOG.
-No default-policy change, substituted validation target, acceptance or release.
+**ON, 2026-11-28: ✅ ACCEPTED.** Gated commit `2fd0eea` (source range
+`1f5e44b..2fd0eea`): GH #13 replay guidance corrected with guards
+(`57a977c`), GH #28/#29 synthetic triage posted (both open), GH #18–20
+dispositions proposed. The full guarded serial gate passed on the old
+validation Mac under ordinary load (gate03, rev4 runner: 39/39 commands,
+8/8 checks, 10,189 s) after gate02 failed on two runner defects; exact-head
+CI 46134651619 passed. No release, default-policy change or lane retry.
 
 **MW window, 2026-11-15: ✅ ACCEPTED.** Source range
 `f61e2b6..efc3660`: nine GH #15 shipped labels and the FAQ SPEC link are
