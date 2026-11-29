@@ -1,3 +1,57 @@
+## Supervisor decision — A3 contract revision dispatch — 2026-11-29T20:15Z
+
+**Operator answer to F3:** A1/E6 promotion may accept a descendant whose
+own verify passed only through an A3 explanation, **provided the parent's
+overlap result discloses the descendant's explanations** (E6 candidate
+detail and/or R27 text), with positive and negative tests. All other E6
+conditions stay as they are.
+
+**Action:** revision sent to the original designer (retained context) for
+F1–F9, the R28 undo note, the recorded shallow-history change and the F3
+answer. Designer edits only the amendment, the PRD status sentence and
+cite-ledger rows, runs the doc guards, and does not commit. A fresh
+independent delta review follows. No A3 code before APPROVED.
+
+## Review — A3 contract (ADR-013 Amendment 5 @ `1a8bbef`) — 2026-11-29T20:05Z
+
+**Reviewer**: fresh independent delegate (eee1cce5).
+**Verdict: NEEDS REVISION. Implementation may start: no.**
+
+Core proof judged sound when every Git command sees one history: D49
+tree entries, D50 whole-patch apply plus exact compare, D51 induction;
+squashed edits, mode/symlink/gitlink/add/delete/type, renames, case
+changes, merges, L = A, older attestations, duplicate-equivalent, X = M
+and double-explaining all refuse. `--include` rejection correct.
+
+- **F1 HIGH** (D49): the draft mixes environments. `diff-tree` with
+  replace refs off vs. the walk/apply/compare honoring them. Reproduced
+  in Git: `git replace --graft A L` hides an unrecorded edit; empty T_M
+  then skips M — a false pass as written. Fix: one environment for every
+  A3 command, feed `C P` pairs from the commit index, refuse an empty
+  T_M, add a replace-graft test.
+- **F2 MED**: memo key (M, A) omits T (`self-landing`); shared evidence
+  memo mutation can make `--all` order-dependent. Key on (T, M, A) or
+  hoist the X = T check; add an `--all`-order test.
+- **F3 MED**: A1/E6 promotion can accept a descendant that passed only
+  via an A3 skip; nested explanations never reach the outer report.
+  Missing operator question.
+- **F4 MED**: schema bump needs a new golden-chain step, its sensitivity
+  test and a restructured A1 golden test.
+- **F5–F9 LOW**: ~95 unguarded bare cites (60 spot-checked accurate);
+  `terminalEvidencePhase` drop path; "exactly one fully matching" wording;
+  directory-at-F-path token; stale "schema 1.3" in legacy PRD. R28 should
+  state that a recorded X undoing M's content counts as explaining.
+
+Ran: cite ledger test (ok), throwaway Git experiments (replace graft,
+grafts, `diff-tree --stdin` `C P` format). Only read: the amendment, the
+cited sources, the SPEC, the golden chain, and `assets/` (no verify
+vocabulary there). Notes:
+`bin/a3-contract-review-20261129/REVIEW-NOTES.md`.
+
+**Action:** ask the operator the F3 question; revise the amendment for
+F1–F9 plus the recorded shallow-history decision; then a fresh delta
+review. No A3 code before approval.
+
 ## Review — A3 runner rev6 — 2026-11-29T20:03Z
 
 **Verdict: NEEDS REVISION. Full gate may launch: no.**

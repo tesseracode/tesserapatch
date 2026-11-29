@@ -22,10 +22,12 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
 - **Assigned:** 2026-11-29. Investigation WAVE_BASE
   `2c239e83e3322ae23da63bdc23230f1db17f08d5`; fix-cluster WAVE_BASE
   `f91e7e5bcc4898603b4598e3ad27591d95d124f4`.
-- **Status:** ADR-013 Amendment 5 (D46–D57) drafted PROPOSED and
-  committed for independent review. Operator confirmations are recorded
-  below; the shallow-history change still requires a reviewed revision.
-  No A3 code until the contract closes. Runner rev6 review returned
+- **Status:** ADR-013 Amendment 5 (D46–D57) drafted PROPOSED. The
+  independent contract review returned NEEDS REVISION: F1 HIGH (mixed Git
+  environments let a replace graft hide an edit, a false pass as written),
+  F2–F4 MED, F5–F9 LOW (LOG 2026-11-29T20:05Z). Revision is with the
+  original designer; a fresh delta review follows. No A3 code until the
+  contract closes. Runner rev6 review returned
   NEEDS REVISION (R1 HIGH, prior-run exclusion); separate rev7 repair
   delegated with local-only validation. No full gate is authorized.
 
@@ -62,6 +64,11 @@ unchanged.
 8. **Release plan:** ship core A3 as v0.23.0. While its candidate is in
    CI, contract, review and implement the three follow-ups in the same
    window; if everything passes, release v0.23.1 including any CI fixes.
+9. **A3 and E6 (2026-11-29T20:15Z, review F3):** A1/E6 promotion may
+   accept a descendant whose own verify passed only through an A3
+   explanation, but the parent's overlap result must disclose the
+   descendant's explanations. Other E6 conditions are unchanged; a
+   descendant that A3 refuses still fails E6 as before.
 
 ## Session Summary
 
@@ -133,8 +140,9 @@ This is a documentation integration defect, not evidence that the new runner
 failed or that A3 is implemented. Full candidate CI/gate remain required.
 
 Integrated contract commit `1a8bbef` passed hosted CI 46251399864,
-including the ADR-index repair. Tracking CI 46304287145 at `491de52`
-was still in progress when checked after the rev6 review notification.
+including the ADR-index repair. Tracking CI 46304287145 at `491de52` was
+cancelled by the next push; CI 46304509435 at `2a24817` was in progress
+when checked at 2026-11-29T20:15Z.
 
 Pre-change regression baseline: `GOMAXPROCS=1 go test -p=1 -count=1
 ./internal/workflow -run '^(TestA1|TestA4|TestOverlap)' -timeout 10m`
@@ -172,9 +180,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Amendment 5 is drafted PROPOSED. Close its independent review and
-   review the revision incorporating the recorded shallow-history decision
-   before any A3 code. Repair and independently review runner R1 in
+2. Amendment 5 review returned NEEDS REVISION (F1–F9). The designer's
+   revision must cover those findings, the shallow-history change and the
+   F3 decision; then a fresh independent delta review. No A3 code before
+   APPROVED. Repair and independently review runner R1 in
    parallel. A documentation-only release must not be presented as fixing
    the native verdict.
 3. Before release, include CHANGELOG and release pin in gated source,
