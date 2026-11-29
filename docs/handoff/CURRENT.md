@@ -22,9 +22,11 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
 - **Assigned:** 2026-11-29. Investigation WAVE_BASE
   `2c239e83e3322ae23da63bdc23230f1db17f08d5`; fix-cluster WAVE_BASE
   `f91e7e5bcc4898603b4598e3ad27591d95d124f4`.
-- **Status:** Contract drafting (delegated); private old-Mac runner rev6
-  delivered and entering independent gate-readiness review. No full gate
-  is authorized from the delivery alone.
+- **Status:** ADR-013 Amendment 5 (D46–D57) drafted PROPOSED and
+  committed for review; a fresh independent contract review and five
+  operator confirmations are pending. No A3 code until both close. Private
+  old-Mac runner rev6 is in independent gate-readiness review. No full
+  gate is authorized from the delivery alone.
 
 ## Operator Decision — A3 explaining features
 
@@ -51,6 +53,19 @@ unchanged.
   restores the prepare-compatible manifest schema and pins its launcher
   separately to avoid a digest cycle. Both carried-forward rev5 LOW fixes
   remain part of the independent review.
+- Amendment 5 draft: trigger only D13's landed-member block row with D42
+  ancestry yes; first-parent walk A→L (≤1024, no merges/shallow);
+  footprint ≤512 paths, no renames/copies/binary; one `diff-tree` per
+  member allowing only same-mode regular-file `M`; ≤32 touching commits,
+  each needing exactly one `Tpatch-Feature` X (≠M,T) with `exact`
+  evidence at that commit, applied/active state, a latest generation
+  binding its patch, and a whole-patch byte/mode reproduction on M's and
+  X's paths. Success skips M like a clean ladder with mandatory advisory
+  and schema 1.4 `closure_explanations`; refusal stays
+  `parent-landing-drift` plus R29 reason. E1–E6, A1, D40–D43 unchanged.
+  Prototype measurement: synthetic and all 17 downstream explanations
+  hold; downstream Fusion has two blocked members, client four. Draft
+  does not claim the downstream stack turns green.
 
 ## Current State
 
@@ -67,6 +82,11 @@ AGENTS, ADR-052 and ADR index; ADR-024 proposal; legacy migration PRD §10;
 overlap PRD §2.6; ROADMAP, CURRENT, HISTORY and supervisor LOG.
 Current baseline repair: `docs/adrs/README.md` and the exact Index-region
 pin in `internal/cli/prepare_s7_rev16_test.go`.
+A3 contract draft: `docs/adrs/ADR-013-verify-freshness-overlay.md`
+(Amendment 5, PROPOSED), `docs/prds/PRD-overlap-verification-consolidation.md`
+(status sentence), and three `f0bd7ba` historical cite rows in
+`internal/workflow/verify_anchored_cites_test.go`. Citation, acceptance
+ledger, docs-totality and overlap guards passed uncached (13.994 s).
 
 ## Test Results
 
@@ -115,9 +135,11 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Before widening verify, review a narrowly bounded ADR-013 A3 contract,
-   negative controls and resource limits. A documentation-only release must
-   not be presented as fixing the native verdict.
+2. Amendment 5 is drafted PROPOSED. Close its fresh independent contract
+   review and the five operator confirmations (bounds, schema 1.4,
+   shallow refusal, HEAD-move withdrawal, applied/active-only X) before
+   any A3 code. A documentation-only release must not be presented as
+   fixing the native verdict.
 3. Before release, include CHANGELOG and release pin in gated source,
    get independent review, exact-head CI and the unchanged full serial
    gate, then run `make release-check RELEASE=<version> GATED=<sha>`.

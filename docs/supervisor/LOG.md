@@ -1,3 +1,23 @@
+## Delivery — A3 contract draft (ADR-013 Amendment 5, PROPOSED) — 2026-11-29T10:15Z
+
+The design delegate delivered Amendment 5, D46–D57, PROPOSED, plus the
+overlap PRD status sentence. It bounds the proof to D13's landed-member
+block row with D42 ancestry yes, walks A's first-parent chain to M's
+newest exact attestation, and requires each footprint-touching commit to
+be the sole exact landing of an applied/active, generation-bound X whose
+whole recorded patch reproduces that commit's bytes and modes. Refusals
+stay `parent-landing-drift` with a closed R29 reason; success is a
+mandatory warning plus schema 1.4 `closure_explanations`, never
+persisted. The operator's edge-less decision is incorporated. Prototype
+measurement only; tpatch verdicts after A3 are inferred, not run.
+
+Supervisor checks: the three new `verify_anchored.go` cites were
+unclassified; added as `f0bd7ba` historical rows (the amendment pins all
+cites there). Citation, acceptance-ledger, docs-totality and overlap
+guards then passed uncached. Committed as planning only for a fixed review
+target. Next: a fresh independent contract review and the five operator
+confirmations. No implementation is authorized until both close.
+
 ## CI repair — ADR-052 index placement — 2026-11-29
 
 Baseline CI 46247014004 (`f0bd7ba`) failed macOS/Linux in

@@ -11,6 +11,10 @@ ancestry) authorized; its semantics are ADR-013 **Amendment 3** (D28–D37,
 P1–P10). Merge topologies are refused (Q2), and the explaining child must
 pass its own verify with a full-context current anchor. A2, A3, B and C3
 remain planning only.
+**2026-11-29:** the operator authorized drafting slice **A3** as ADR-013
+**Amendment 5** (D46–D57) and accepted explaining landings without a hard
+edge when fully proven (so N12's "red in v1" does not apply to A3); A3
+remains planning only until its design review approves it.
 **Date**: 2026-11-05
 **Owner**: Core
 **Issue**: [GH #25](https://github.com/tesseracode/tesserapatch/issues/25)
