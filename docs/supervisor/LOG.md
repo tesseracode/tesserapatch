@@ -1,3 +1,34 @@
+## Review — A3 runner rev6 — 2026-11-29T20:03Z
+
+**Verdict: NEEDS REVISION. Full gate may launch: no.**
+
+The independent reviewer reproduced R1 HIGH: separate delivery locks can
+both be held, a prior-root non-Go survivor with positive cwd/executable
+ownership is omitted from admission exclusion, and a Go process whose
+executable is inside a prior root but cwd is outside is counted as ordinary
+external Go. These retain observable ownership links; they are not the
+accepted lost-all-links residual.
+
+Independent fixtures passed 101/101 (zero skips/errors, 185.826 s);
+all executable/public/evidence pins and eleven launcher cases matched.
+Prior fixes and resource limits remain intact, but those passing results
+do not override R1. Preserve rev6 and its failed/incomplete local run01.
+Full report: `bin/a3-rev6-review-20261129/review-result.txt`.
+
+**Action:** rev7 repair dispatched to a new implementation delegate,
+limited to `bin/on-20261128/runner/rev7/` and `rev7-evidence/`.
+Require shared cross-delivery admission authority (including legacy lock
+bridging) and cwd OR executable exclusion of prior validation work,
+including non-Go survivors. Unknown ownership requires inspection, not
+signals; exclusion must not grant cleanup authority over prior work.
+Local fixtures/probes only, then fresh independent review and old-Mac
+validation. No full gate, remote run or deadline extension authorized.
+
+**CI:** hosted run 46251399864 passed at contract commit `1a8bbef`,
+confirming the ADR-index repair in the integrated source. Tracking run
+46304287145 at `491de52` was still in progress at this check. This is
+baseline evidence only; no A3 implementation exists yet.
+
 ## Operator decisions — A3 Amendment 5 confirmations and release plan — 2026-11-29T10:30Z
 
 Recorded in CURRENT. Accepted as drafted: bounds 1024/512/32/512 (fixed
