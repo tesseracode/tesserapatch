@@ -1,3 +1,18 @@
+## Evidence — #25 synthetic CLI reproduction — 2026-11-29
+
+A delegated run built one linear history with released v0.22.0 commands
+only (`record --files`, `land --no-record`; nothing fabricated). P landed
+and verified; recorded hard child I of P then changed P's path; F (hard on P
+only) landed after I. `verify F --no-write` exited 2 with V7
+`parent-landing-drift` on P. At a later tip where F's hard child D changed
+F's path, F still exited 2 and named D under E6. Disjoint-I control exited
+0; recorded I plus an unrecorded edit to P's path exited 2. An independent
+scoped proof matched bytes and modes at all four first-parent commits
+through F's base and refused the unexplained edit; that is not a native
+pass. No-write receipts showed unchanged HEAD, index and tracked files.
+The private, offline reproducer can seed the A3 regression and negative
+tests.
+
 ## Evidence — #25 native downstream refusal reproduced — 2026-11-29
 
 Released v0.22.0 on clean public pin `tesseracode/t3code@2e458960` exited

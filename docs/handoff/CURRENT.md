@@ -57,11 +57,18 @@ actual historical base matched byte/mode entries and recipe contents on
 all 28 provider paths. See overlap PRD §2.6. Raw JSON and the independent
 proof script are private in `bin/gh25-downstream-20261129/`.
 
+A synthetic history built with released v0.22.0 commands reproduced
+the refusal (exit 2) and the E6 cascade to an overlapping child. Its
+disjoint control passed (exit 0), and an unrecorded edit to the parent's
+path still failed (exit 2). An independent scoped proof matched all four
+first-parent commits and refused that edit; it is not a native pass. The
+offline reproducer and proof are private in `bin/gh25-20261129/`.
+
 ## Next Steps
 
-1. Capture the released CLI's synthetic #25 result and its no-overlap
-   control. Obtain immutable downstream inputs for the **new** 34-commit
-   case before calling that specific incident independently reproduced.
+1. Synthetic result and controls are captured. Obtain immutable
+   downstream inputs for the **new** 34-commit case before calling that
+   specific incident independently reproduced.
 2. Before widening verify, review a narrowly bounded ADR-013 A3 contract,
    negative controls and resource limits. A documentation-only release must
    not be presented as fixing the native verdict.
