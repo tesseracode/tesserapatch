@@ -1,4 +1,18 @@
-## Review and decision — #25 A3 contract rev-10 needs revision — 2026-11-30T12:22Z
+## Dispatch — A3 contract rev-11 to original designer — 2026-11-30T12:17Z
+
+Designer continuation `7b622a0e` received the rev-10 report (SHA-256
+`a50af5d7…05ca`) and U16-33–U16-40, with scope limited to R10-1–R10-8.
+The request kept R9-1, R9-4 and both accepted rev-10 deviations, and
+directed new rows to start at T139. It permits edits only to the ADR,
+the PRD status sentence and, if cite counts change, the ledger, with no
+staging. Draft by 12:50Z, hard handback 13:00Z. Then the supervisor
+verifies and pins the draft, and a fresh independent reviewer reviews it.
+
+Correction: the decision entry below was first committed in `701f3ac`
+with heading time 12:22Z. The decisions were recorded at about 12:15Z;
+the heading and the CURRENT and ROADMAP references now say 12:15Z.
+
+## Review and decision — #25 A3 contract rev-10 needs revision — 2026-11-30T12:15Z
 
 Independent reviewer `b492105a` returned **NEEDS REVISION** on `9479633`.
 Supervisor verified the SHA-256 of `bin/a3-contract-rev10-review-20261130/review-result.txt`:

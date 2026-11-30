@@ -83,10 +83,11 @@ rollback without the operator's later permission.
   bounded rev-10, with a 13:45Z approval checkpoint for any gate.
   The original designer delivered rev-10, pinned at `9479633`
   (A5-T1–A5-T138). Reviewer `b492105a` returned **NEEDS REVISION**
-  (LOG 12:22Z). The Windows ID source and W1 recheck are sound. Blocking:
+  (LOG 12:15Z). The Windows ID source and W1 recheck are sound. Blocking:
   cleanup can remove a known replacement at A's path (HIGH), and final
   D47 revalidation can accept answers from another worktree at that path
-  (HIGH). U16-33–U16-40 direct a bounded rev-11.
+  (HIGH). U16-33–U16-40 direct a bounded rev-11; the original designer
+  has that assignment (`7b622a0e`, LOG 12:17Z).
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -248,7 +249,7 @@ unchanged.
   captured path, never a newer same-owner allocation. Restore W1's
   pre-read pathname check (at most ten observations). Make T127
   adapter-sensitive. Approval after 13:45Z means no gate this window.
-- **U16-33–U16-40 — contract rev-11 direction (LOG 12:22Z):** Cleanup
+- **U16-33–U16-40 — contract rev-11 direction (LOG 12:15Z):** Cleanup
   removes only with positive ownership evidence: valid allocation tuple,
   no observed loss, and a fresh Equal check right before the unchanged
   pruner. Otherwise it removes nothing. The leftover cost and the
