@@ -1,7 +1,7 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 PROPOSED 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; planning only until independent design review)**
-**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-16)
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 PROPOSED 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; planning only until independent design review)**
+**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-17)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
@@ -2307,7 +2307,7 @@ Each fixture must fail under the named mutation. T1–T4 also run under
 
 # Amendment 5 (2026-11-29, PROPOSED) — Historical closure: a landed hard parent's postimage explained by recorded linear landings — GH #25 A3
 
-**Status of this amendment**: PROPOSED 2026-11-29; **rev-16 PROPOSED 2026-11-30**.
+**Status of this amendment**: PROPOSED 2026-11-29; **rev-17 PROPOSED 2026-11-30**.
 Planning only until an independent design review approves it and the
 operator schedules the slice.
 - On 2026-11-29 the operator authorized drafting slice A3
@@ -2433,6 +2433,14 @@ and CR/LF framing. Rev-16 fixes the m9 oracle, distinguishes a frozen
 establishment refusal from a later run-level failure, and specifies the
 renderer, reader bounds, raw Windows operand rules and sampling limits
 for that distinction. See the rev-16 closure map (U16-61–U16-66).
+
+Rev-16 (`ff6e9b3`) closed R15-1–R15-7. Rev-17 implements U16-67–U16-69
+(U16-70 is the supervisor's dispatch decision): m10's oracle is its
+first bracket divergence only; the real stable-ID T144(c) arm again
+asserts B's dispatched cleanup and absent directory; the step-6a cost is
+priced in caller metadata file reads and resolutions; and a Consequences
+sentence is limited to the step-6 registration read. No rule, row
+number, R29 token or sub-reason changes. See the rev-17 closure map.
 
 Fresh independent review and pinned approval still precede
 implementation (U16-10).
@@ -2757,6 +2765,18 @@ production mutation run. This revision remains PROPOSED.
 | R15-5 (2818–2829, 2940–2951, 3020–3023, 3060–3073, 4618–4628) | U16-63: establish once in the eligible root constructor immediately after successful root admission and before capture, not at first allocation. | D47 admission; AE9 cost | A5-T144(f) ordered trace |
 | R15-6 (3190–3195, 5891, 6259) | U16-65: isolate comparison (ii) with two canonical common directories; test read error, changed form and framing bounds separately. No new mutation number. | D47 step 6a; D56 | A5-T144(h)–(j) |
 | R15-7 (3068–3073, 3196–3208, 3224–3236, 5546–5553, 6463–6467) | U16-65: 6a samples caller metadata; step 7 does not. A change after the sample may escape this bracket without restoration. | D47 bracket; D54 concurrency limitation; Consequences | A5-T144(k) |
+
+Rev-17 closure map for the independent review of `ff6e9b3`
+(NEEDS REVISION; `bin/a3-contract-rev16-review-20261130/review-result.txt`,
+SHA-256 `8d8f7f13…16f9`). Coordinates below are at that pin. All R15
+findings were closed. This revision remains PROPOSED.
+
+| Finding (lines at `ff6e9b3`) | Decision and resolution | Normative anchor | Tests |
+|---|---|---|---|
+| R16-1 MED (5933, 5943–5944; 6310; 6317, 6323–6346) | U16-67: m10's oracle is its first bracket divergence only. In (a)/(b) the mutated admission passes 6a to the closing Equal and stores B's binding; in (c) the retained publishing bracket passes 6a to its step-8 byte comparison; neither stops with root instability. "Publish (R25/R27 appear)" is removed. Public outcomes stay in (c)'s mandatory unmutated renderer test. D31/D32, m9 and 6a unchanged; T137's wording did not repeat the phrase and is unchanged. | D56 m10 | A5-T144(a)–(c) bracket trace |
+| R16-2 MED (base 6259; 6339–6348, 6362–6366) | U16-68: in the real stable-ID (c) arm, at context close after cache invalidation, assert B's own fresh Equal, dispatch on the captured path, private receipt `prune-completed`, and separately that B's directory is absent. No claim that every registration was pruned; the foreign-entry exception in (a)/(b) stays; the injected renderer-only arm has no physical cleanup test. | D53 cleanup; D47 ownership | A5-T144(c) |
+| R16-3 LOW (3053–3063, 3256–3258, 4660–4671, 6638–6641) | U16-69: per reached bracket, at most two caller metadata file reads (bytes proportional to their lengths) and two uncleaned resolutions, plus the constructor's one-time reads. `commondir` is not capped and no refusal class is added. | D47 bracket price; AE9; Consequences | Disclosure only |
+| R16-4 LOW (6605–6608) | U16-69: the rev-12 sentence now says a foreign `commondir` or backlink **present at the step-6 registration read** latches. | Consequences (rev-12 bullet) | Disclosure only |
 
 ## Decision (Amendment 5, D46–D57)
 
@@ -3254,8 +3274,14 @@ clean root answers or rerun a W phase. The caller root still runs only
 its original probes. No step reads dependency data or fills a record.
 Rev-11's admission bracket around the query alone is widened to enclose
 the admission probes and the registration reads, at the same price: two
-observations and one Git process (AE9); rev-15's step 6a adds at most
-two small reads and two `EvalSymlinks` per bracket, no Git process. Trust Git's registration
+observations and one Git process (AE9); rev-15's step 6a adds, per
+reached bracket, at most two caller metadata file reads (the gitfile and
+`commondir`; bytes proportional to their lengths, including bytes later
+stripped) and two uncleaned `EvalSymlinks` resolutions, no Git process
+(priced rev-17, U16-69); establishment's reads happen once, in the root
+constructor. Only the gitfile has a fixed ceiling; Git reads `commondir`
+to EOF ([`setup.c:307-309`](https://github.com/git/git/blob/v2.36.0/setup.c#L307-L309)),
+and A3 adds no cap and no refusal class. Trust Git's registration
 metadata to the same extent as D47 trusts other linked-worktree metadata.
 
 | Binding observation (at admission or publication) | Disposition |
@@ -4658,12 +4684,14 @@ lexically admitted execution set and C the effective closure size:
   volume root and none extra for `<root-common>` in the standard
   layout; a miss reads its parent to EOF; all before the first Equal,
   none inside a bracket, no Git process). At run start, establishing
-  `<root-common>` adds rev-14's one or two uncleaned `EvalSymlinks`
+  `<root-common>` adds, once, the caller's gitfile and `commondir` reads
+  and rev-14's one or two uncleaned `EvalSymlinks`
   calls (one `Lstat` per component plus one `Readlink` per link met; on
   Windows also one `FindFirstFile` per component), no Git process. Then **one Git process + two path
-  observations**, plus step 6a's at most two small reads (the caller's
-  gitfile and `commondir`) and two uncleaned `EvalSymlinks`, no Git
-  process (rev-15, U16-57); the same increment per retained
+  observations**, plus step 6a's at most two caller metadata file reads
+  (the gitfile and `commondir`; bytes proportional to their lengths, with
+  no fixed `commondir` ceiling) and two uncleaned `EvalSymlinks`
+  resolutions, no Git process (rev-15, U16-57; priced rev-17, U16-69); the same increment per retained
   context **per publishing consumer**, even on cache hits. The one
   establishment cost belongs to the eligible root constructor after
   clean ordinary root admission and before inventory/facts/HEAD/enumeration,
@@ -5941,7 +5969,7 @@ path-targeted gitutil gateway delegate, in the same slice:
   | m7 (rev-12, U16-41): perform a step-6 registration read (`commondir` or `gitdir`) after the last Equal | `a3BindContext`, shared bracket ordering, above seam | T141(g)'s real operation trace has a registration read after the closing observation, and T141(e′)'s foreign `commondir` restored after the last Equal is accepted (rev-13, U16-48). Static T141(e) and (f) remain independent controls. |
   | m8 (rev-13, U16-47): skip the entry stage, or compare names after case folding or Unicode normalization | `a3SpellingPreflight`, shared preflight, above seam | T142(a′)'s injected case and normalization inputs admit, and T142(c)'s real case alias reaches step 5 and latches (receipt `not-owned`). |
   | m9 (U16-51/U16-61): skip only the uncleaned comparison at establishment | `a3EstablishRootCommon`, shared preflight, above seam | T142(b′) foreign reaches the first Equal instead of refusing locally before the bracket. Steps 5/6 accept the candidate; **intact 6a** refuses and latches root instability, no binding stored or published. The expected zero bracket observations and clear latch are red. Healthy b′ instead reaches step 5 first: affirmative loss, `not-owned`. Do not mutate 6a with m9. |
-  | m10 (rev-15, U16-57): omit step 6a's root-common freshness check, or replace it by the positive establishment result | `a3BindContext`, shared bracket ordering, above seam | A5-T144: (a) the between-allocation transition and (b) its same-bytes variant admit allocation B against `main`'s foreign registration and publish (R25/R27 appear); (c) the retained consumer publishes after the root metadata changed. |
+  | m10 (rev-15, U16-57; oracle U16-67): omit step 6a's root-common freshness check, or replace it by the positive establishment result | `a3BindContext`, shared bracket ordering, above seam | A5-T144, first bracket divergence only, after a genuine positive establishment: in (a) the between-allocation transition and (b) its same-bytes variant, B's admission bracket proceeds past 6a to the closing Equal and stores B's binding against `main`'s foreign registration; in (c) the retained publishing bracket proceeds past 6a to its step-8 byte comparison. Each is red because the expected trace stops at 6a with root instability. No public R25/R27/R28 symptom is part of m10's oracle; (c)'s public outcome is asserted by its mandatory renderer test on the unmutated path. Do not mutate establishment with m10. |
 
   T136 and T138 additionally run the real wrappers positively on each
   native OS. The parser cannot stand in for any behavioral leaf.
@@ -6314,7 +6342,7 @@ separately rather than changing ordinary verify to reach D46.
 | A5-T141 | Bind initial admission and per-consumer publication, with real registered A and a completed-phase cached child. Two independent consumers of the same cache entry; count actual cwd/argv and both endpoint samples each time. After child's last W, before parent finalize, keep the pathname present: (a) substitute ordinary directory under main repo, (b) keep A's directory and ID but remove its `.git` file, (c) substitute another live linked worktree. Independent fixture queries show clean config/replace/grafts despite wrong discovery; no production query after known ID mismatch. (d) Inject local ID failure separately at each bracket endpoint. Also cover nonzero query exit, malformed/changed stdout, wrong `commondir` or backlink, and clean admission with main and linked caller roots. Rev-12 (U16-41), each at admission and at a cached-child publication: (e) static wrong `commondir` naming another valid repository's common dir, in place before the first Equal; (f) static wrong `gitdir` backlink; in both, a fixture-side assertion shows the binding query's stdout byte-identical to the healthy bytes and clean config/replace/grafts answers; (e′) as (e) but restored by an injected hook after the last Equal. (g) Record one ordered trace of real operations (Equal endpoints, probes, query, parse, each `commondir`/`gitdir` read and resolution, commit) for admission and publication. | Store initial binding only after both Equals and registration checks. (a)–(c) set this allocation's loss flag and D54, no disclosure, promotion, rebind or W refill; (b) catches wrong Git bytes despite Equal IDs, finalizer vetoes on flag. Later independent attempt sees sticky cause. (d) local-only: no publication/latch/R30/cache poisoning. Bad initial bracket leaves no binding; on a **publishing** Local a different consumer with clean bracket succeeds. Own-only publishing Local restores frozen first skip; inherited-only vetoes E6. Failed query latches, affirmative changed bytes/foreign registration flag A too. Assert no W call at publication; +1 Git/+2 observations per successful admission/revalidation in addition to original probes. (e), (e′) and (f) set this allocation's loss flag and D54 via step 6, never through the bytes; no binding stored, no publication, finalizer `not-owned`. (g) trace order is exactly D47's steps 2–8; every registration read precedes the closing Equal and nothing but pure comparison follows it; a refusal stops the trace. | Trusting enclosing discovery, directory alone, or a stale binding; accepting foreign registration; caching brackets; poisoning independent consumers; m7 (registration read after the last Equal) turns (g) and (e′) red | D47, D54, D56 |
 | A5-T142 | Caller-spelling preflight (U16-42, U16-47, U16-51, U16-54, U16-59). (a) Injected on every OS: the link-stage seam returns a different spelling for a healthy, canonical, real linked allocation; separately it returns an error. (a′) Injected raw case on every OS (rev-13; seam rev-14): the link stage returns the input unchanged and the injected listing seam returns, for one ancestor, a stored name differing only in ASCII case; separately only in Unicode normalization (NFC vs NFD); separately a listing error; plus Windows-shaped inputs run through `a3VolumeKind` and the Windows separator model on every OS (lower-case drive letter at the link stage, an 8.3 component absent from the listing, UNC, `\\?\` and `\\.\` volumes), each asserting that the seam was consulted (no vacuous pass); a parent needing two names is opened and closed once. (a″) Native Windows only: `a3VolumeKind` agrees with `filepath.VolumeName` on the same inputs. (b) Real symlink alias where the platform provides one: a caller root under macOS `/var` (physical `/private/var`), or on Linux a test-created directory symlink above a real root; optional on Windows. (b′) Real linked-worktree caller (rev-14), reviewer layout `rev13_common_review_test.go:12-61`: caller root R is a worktree of `other`; R's gitfile reads `gitdir: <d>/main/.git/wl/<name>`, with test-created symlink `<d>/main/.git/wl` → `<d>/other/.git/worktrees` and `commondir` `../..`; Git works in R. Healthy variant: the shadow is created from R and registered under `other`. Foreign variant: before admission the shadow keeps its directory ID and its `.git` is repointed to a registration of `main` (`main/.git/worktrees/foreign`, `commondir` `../..`, backlink to the shadow's `.git`). (c) Real case alias on a case-insensitive volume (macOS default APFS; D56 partition): repository created as `PhysicalRoot`, caller root spelled `physicalroot`, nested-nonce owner `alpha.overlap-1234abcdef56` as in review probe `rev12_review_test.go:12-43`; the leaf first asserts that `EvalSymlinks` returns the alias byte for byte. (d) Canonical positive controls: the same fixture spelled `PhysicalRoot`, and a canonical root containing a mixed-case and an NFD-named stored component; the NFD positive is asserted at the CI Git version, not at the 2.36 floor. Positive fixtures elsewhere keep canonical roots. | (a)–(c) and (b′): admission refuses locally before the first Equal, any shadow probe or the binding query (zero binding Git processes, zero bracket observations): V7 is the released failure plus `; historical closure (ADR-013 Amendment 5) could not explain it — query-failed: context-cwd@shadow:<slug>:1: noncanonical-root` (error, listing-error and UNC variants: `identity-unavailable`). `lost` clear, no D54 latch, no R30; a later independent A3 attempt is not sticky-refused. The finalizer runs its own fresh Equal: private receipt `prune-completed`; external postconditions asserted separately (directory absent, registration gone; in (c) no nested-nonce leftover). In (b′) both variants refuse at the run-start uncleaned root-common establishment check with `noncanonical-root`: no binding is stored or published, and the allocation yields no R25, R27 or R28. Cleanup follows the existing finalizer and D53 rules: `lost` is clear and the fresh Equal holds (the directory ID is unchanged in both variants), the unchanged path delegate returns nil, receipt `prune-completed`; external postconditions asserted separately (allocation directory absent; in the foreign variant `main`'s foreign entry `main/.git/worktrees/foreign` stays in place, its directory identity and every file name and byte unchanged, and is not removed by A3 — the generic “registration gone” postcondition does not apply to it). (d) passes both stages and admits; the binding proceeds. A real foreign `commondir` (T141(e)) under a canonical root still sets loss. | Treating the spelling as loss (receipt `not-owned`, leftover); dropping the entry stage or comparing folded or normalized names (m8: (a′) and (c) red); skipping the uncleaned root-common comparison (m9 alone: foreign (b′) reaches the first Equal and intact 6a latches `query-failed/context-cwd@root`, without storing or publishing a binding; red for reaching the bracket and setting the latch instead of a pre-Equal Local with zero observations. Healthy (b′) independently loses at step 5, receipt `not-owned`); authorizing, repairing, case-folding or following a candidate; storing or passing the resolved spelling; running the preflight after the first Equal; reusing it at publication | D47, D53, D56 |
 | A5-T143 | Publishing-Local report goldens (U16-43), JSON and human, real renderer: (a) ordinary parent, inherited A3 child D (cached pass with disclosure) plus ordinary sibling S; S's publishing bracket returns an injected local ID failure at its last Equal, while D's passes. (b) The same with the parent P's own retained context (`self`, `shadow:P:1`) failing its bracket and D's and S's passing. (c) A subsequent clean consumer in the same `--all` run consuming the same cached D and S entries. | (a) `S` is the first failing context in D54 order: assessment `invalid-or-missing-evidence`/`eligibility`, S's row `failed_rule` `E6` with detail `its own same-run verify passed, but historical closure (ADR-013 Amendment 5) cannot rely on it — query-failed: child:S context-cwd@shadow:S:1: identity-unavailable`; D's row has no `closure_explanations` and no failed rule; no R25/R27/R28/R30; V8 remediation from the released builder; `schema_version` 1.4. (b) Report-wide detail `historical closure (ADR-013 Amendment 5) cannot rely on this run's evidence for descendants D, S — query-failed: self context-cwd@shadow:P:1: identity-unavailable`; no row gains a failed rule, none carries `closure_explanations`. (c) Brackets pass; publishes D's disclosure and R25/R27 as released + D55. In all three: memo/cache entries unchanged byte-for-byte, no second verify of D or S, no latch. | Keeping R25 or a stale disclosure; failing D for S's context; naming a non-candidate; R30, cache mutation or rerun; a contradictory D55 disclosure | D54, D55, AE8 |
-| A5-T144 | Caller root-common: transitions (a)–(c), relative/CRLF and reader controls (d)–(e), constructor order (f), raw operands (g), independent comparison (ii) (h), I/O/form and reader bounds (i)–(j), last sample (k). Fixtures and assertions below are part of this row. | A class frozen before capture renders locally per allocation; 6a after positive establishment latches at root. Assert the detecting admission's R29, the dependent publisher's D54/R30 renderer and memo state, then later `context-invalidated`; no rebinding or allocation loss from 6a alone. | m10 → (a)–(c); a byte cache misses (b); omitting only comparison (ii) misses (h); lazy establishment, prefixing an ambiguous operand, or substituting the U16-43 Local renderer each fails its own leaf. | D47, D53, D54, D56 |
+| A5-T144 | Caller root-common: transitions (a)–(c), relative/CRLF and reader controls (d)–(e), constructor order (f), raw operands (g), independent comparison (ii) (h), I/O/form and reader bounds (i)–(j), last sample (k). Fixtures and assertions below are part of this row. | A class frozen before capture renders locally per allocation; 6a after positive establishment latches at root. Assert the detecting admission's R29, the dependent publisher's D54/R30 renderer and memo state, then later `context-invalidated`; no rebinding or allocation loss from 6a alone. | m10 → (a)–(c) at its first bracket divergence (past 6a to the closing Equal and store, or to the step-8 byte comparison); a byte cache misses (b); omitting only comparison (ii) misses (h); lazy establishment, prefixing an ambiguous operand, or substituting the U16-43 Local renderer each fails its own leaf. | D47, D53, D54, D56 |
 
 **T144 fixtures and oracles** (one test row; real Git except at the
 named seams). Each negative arm starts a fresh run unless a later
@@ -6331,8 +6359,8 @@ consumer of that *same* run is specified.
   lexical `main/.git` are unchanged. B keeps its allocation ID and has
   a `main/.git/worktrees/foreign` registration with a matching backlink.
   Assert steps 5 and 6 pass,
-  comparison (i) at 6a refuses `noncanonical-root`, and neither step 7
-  nor store is reached. At the detecting D46 trigger with no pending
+  comparison (i) at 6a refuses `noncanonical-root`, and the bracket
+  operation trace shows neither step 7 nor store (m10's divergence). At the detecting D46 trigger with no pending
   dependent result, expect exit 2, `failed_at = parent-landing-drift`,
   V7's R29 `query-failed: context-cwd@root: noncanonical-root`, V8/V10
   skipped, no R30 or assessment. First cause `query-failed/context-cwd@root`
@@ -6343,7 +6371,8 @@ consumer of that *same* run is specified.
   healthy `main` registration, cache the child's A3-dependent pass, then
   change R as in (a) before an inherited-only parent publishes using
   that child. Keep inventory and HEAD stable; earlier probes pass. The
-  retained bracket refuses at 6a. The old binding is not updated, no
+  retained bracket refuses at 6a; its operation trace shows neither the
+  step-7 Equal nor the step-8 byte comparison (m10's divergence). The old binding is not updated, no
   new result is accepted, and B's `lost` stays clear. Render the
   **detecting parent** using production JSON and human renderers:
   exit 2, `failed_at = snapshot-unstable`; V7/V8/V10 each failed,
@@ -6359,10 +6388,15 @@ consumer of that *same* run is specified.
   next D46 attempt in the same process, even with clean probes, exercise
   both a cache hit and a fresh path: exit 2, `parent-landing-drift`,
   R29 `context-invalidated` naming `query-failed/context-cwd@root`, no
-  A3 admission/publication. No second verify or partial promotion;
-  B's cleanup independently requires its own fresh Equal.
+  A3 admission/publication. No second verify or partial promotion.
+  At context close, after the cache invalidation, B's cleanup takes its
+  own fresh Equal, dispatches on B's captured path and records the
+  private receipt `prune-completed`; separately assert B's directory is
+  absent. Do not assert that every registration was pruned; the
+  foreign-entry exception of (a)/(b) is unchanged.
   Repeat the renderer/memo assertions on every OS by injecting the
-  caller-reader mismatch at 6a, not a prebuilt report or latch. T143's
+  caller-reader mismatch at 6a, not a prebuilt report or latch; that
+  injected renderer-only arm has no physical cleanup assertion. T143's
   unchanged-memo Local renderer is the contrasting control.
 - **(d) Relative; (e) framing.** Use a relative gitfile (hand-written
   on every Git version; also Git-written with `worktree.useRelativePaths`
@@ -6604,7 +6638,8 @@ consumer of that *same* run is specified.
   extra admission calls versus release. No native A3 run is claimed.
 - **Bracket, spelling and late Local (rev-12).** Registration reads now
   decide inside the Equal bracket, so a foreign `commondir` or backlink
-  that persists across either endpoint latches; a replace-and-restore
+  present at the step-6 registration read latches (a difference first
+  present after step 6 is not sampled by that bracket); a replace-and-restore
   wholly inside the bracket remains the accepted residual. A3 is
   unavailable when the caller root is spelled through a symlink,
   junction, short name, non-canonical case or other alias (for example
@@ -6635,9 +6670,12 @@ consumer of that *same* run is specified.
   metadata reaches its common directory through a non-Git symlink
   cancelled by `..` now refuses locally (`noncanonical-root`) instead of
   binding against a lexical neighbour repository; establishing
-  `<root-common>` costs one or two extra `EvalSymlinks` at run start,
-  after successful ordinary root admission, before capture. Each reached
-  6a rechecks it (at most two small reads and two `EvalSymlinks`); an
+  `<root-common>` costs the caller's two metadata reads and one or two
+  extra `EvalSymlinks` once at run start, after successful ordinary root
+  admission, before capture. Each reached 6a rechecks it (at most two
+  caller metadata file reads, bytes proportional to their lengths, and
+  two uncleaned resolutions; `commondir` has no fixed ceiling, though
+  normal repository metadata is typically small); an
   observed change to the common directory latches root instability.
   Change-and-restore between samples may escape detection. A change after
   the last 6a in a bracket is not sampled there, even without restoration;

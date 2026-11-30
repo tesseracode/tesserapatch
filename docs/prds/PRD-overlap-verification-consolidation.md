@@ -41,11 +41,13 @@ directory-entry spelling stage under U16-47–U16-49. Rev-14
 `EvalSymlinks` check of the trusted root-common so a non-Git symlink
 cancelled by `..` refuses locally, fixed wording, disclosed undetected
 mount/firmlink aliases, and pinned a host-independent volume classifier
-and one listing per parent. Amendment 5 is **rev-16 PROPOSED**
-(2026-11-30): U16-61–U16-65 pin root-common establishment before
-capture, bound and classify both metadata operands, and distinguish a
-local establishment refusal from run instability at a later binding
-sample; T142 and T144 specify the mutation, reporting and timing oracles.
+and one listing per parent. Rev-16 (2026-11-30), under U16-61–U16-65,
+pinned root-common establishment before capture, bounded and classified
+both metadata operands, and distinguished a local establishment refusal
+from run instability at a later binding sample. Amendment 5 is
+**rev-17 PROPOSED** (2026-11-30): U16-67–U16-69 state m10's first
+bracket divergence, restore T144(c)'s cleanup assertions and price the
+step-6a reads by file length.
 A fresh independent review and pinned approval are
 required before implementation (U16-10).
 **Date**: 2026-11-05
