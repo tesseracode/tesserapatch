@@ -1,3 +1,25 @@
+## Delivery and dispatch — #25 A3 contract rev-17 pinned for independent review — 2026-11-30T14:37Z
+
+Rev-17 is **PROPOSED**, pinned and pushed at
+`262949c1520a9816f7d7ad6bd6d250c7239eceb1`. Designer continuation
+`2c20d5fb` delivered at 14:36Z; only ADR-013 (+59/−21) and the PRD status
+sentence changed, and the ledger is unchanged. The closure map addresses
+R16-1–R16-4 under U16-67–U16-69; no new deviations.
+
+All five delivered SHA-256 values match: ADR `b1f67413…d8e2`, PRD
+`0f112f62…dcb`, ledger `41a27344…4552`, `rev17-final-doc-guards.log`
+`24055290…861a`, `rev17-consistency-source.log` `8aad9d58…5891`. My
+standing guard rerun passed (13.887 s package, 15.11 s wall); whitespace is
+clean; D46–D57 present; A5-T1–T144 sequential; "exactly ten" absent. The
+phrases "small reads" and "R25/R27 appear" survive once each, only inside
+historical closure-map rows (2748, 2776). This verifies delivery, not
+approval.
+
+Fresh independent reviewer `1e3a547c` is reviewing `262949c` against
+`ff6e9b3` in `bin/a3-contract-rev17-review-20261130/`. Due 14:52Z, hard
+handback 14:57Z. Implementation remains blocked until approval is recorded
+and pinned. No v0.23.0 gate this window (U16-55).
+
 ## Review and decision — #25 A3 contract rev-16 needs revision — 2026-11-30T14:32Z
 
 **Reviewer:** fresh independent reviewer `4876b444` (no prior A3 role).

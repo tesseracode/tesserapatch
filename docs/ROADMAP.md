@@ -56,7 +56,8 @@ check survives a between-allocation metadata change. U16-56–U16-60
 direct a bounded rev-15, pinned at `f31f96f`, which returned NEEDS
 REVISION (LOG 14:15Z; five MED). Rev-16, pinned at `ff6e9b3` under
 U16-61–U16-66, returned NEEDS REVISION (LOG 14:32Z; two MED test-contract
-fixes). U16-67–U16-70 direct a bounded rev-17. The 13:45Z
+fixes). Rev-17, pinned at `262949c` under U16-67–U16-70, is in fresh
+independent review (LOG 14:37Z). The 13:45Z
 checkpoint passed without approval, so no v0.23.0 gate runs this window. No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.

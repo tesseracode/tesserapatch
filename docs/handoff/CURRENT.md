@@ -115,7 +115,8 @@ rollback without the operator's later permission.
   at `ff6e9b3`; fresh reviewer `4876b444` returned **NEEDS REVISION** (LOG
   14:32Z): R15 closed; two MED test-contract fixes (m10 oracle, T144(c)
   cleanup postconditions) and two LOW. U16-67–U16-70 direct a bounded
-  rev-17 (`2c20d5fb`, draft by 14:42Z, hard limit 14:48Z).
+  rev-17, delivered by `2c20d5fb`, pinned at `262949c` and under fresh
+  independent review (`1e3a547c`, LOG 14:37Z).
   **No v0.23.0 gate this window** (the 13:45Z approval checkpoint passed);
   contract and candidate work
   continue toward an unreleased, CI-green candidate.
@@ -559,8 +560,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    report `bin/a3-contract-rev15b-review-20261130/review-result.txt`).
    Rev-16 (`ff6e9b3`) returned NEEDS REVISION (`4876b444`, LOG 14:32Z;
    report `bin/a3-contract-rev16-review-20261130/review-result.txt`).
-   Await the rev-17 draft (`2c20d5fb`), verify, pin and send to a fresh
-   reviewer. No v0.23.0 gate this
+   Rev-17 is pinned at `262949c`. Await fresh reviewer `1e3a547c`
+   (`bin/a3-contract-rev17-review-20261130/`, due 14:52Z, hard 14:57Z) and
+   verify its checksum. No v0.23.0 gate this
    window; after approval, build an unreleased reviewed, CI-green
    candidate. Rev-14 report:
    `bin/a3-contract-rev14-review-20261130/review-result.txt`. Rev-13 report:
@@ -599,7 +601,7 @@ NEEDS REVISION: a lexical root-common can bind a foreign registration
 (HIGH). Rev-14 (`f486d0f`) returned NEEDS REVISION: a frozen positive
 root-common check permits foreign binding after a metadata change (HIGH);
 rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z).
-Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 is being drafted under U16-67–U16-70. No A3 implementation
+Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 (`262949c`) is under independent review. No A3 implementation
 until approval is recorded and pinned; no v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
