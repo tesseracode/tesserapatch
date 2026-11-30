@@ -1,7 +1,7 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; planning only until independent design review)**
-**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4, rev-5, rev-6, rev-7, rev-8 and rev-9)
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; planning only until independent design review)**
+**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4, rev-5, rev-6, rev-7, rev-8, rev-9 and rev-10)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
@@ -2307,7 +2307,7 @@ Each fixture must fail under the named mutation. T1–T4 also run under
 
 # Amendment 5 (2026-11-29, PROPOSED) — Historical closure: a landed hard parent's postimage explained by recorded linear landings — GH #25 A3
 
-**Status of this amendment**: PROPOSED 2026-11-29; **rev-9 PROPOSED 2026-11-30**.
+**Status of this amendment**: PROPOSED 2026-11-29; **rev-10 PROPOSED 2026-11-30**.
 Planning only until an independent design review approves it and the
 operator schedules the slice.
 - On 2026-11-29 the operator authorized drafting slice A3
@@ -2369,6 +2369,21 @@ test-oracle splits. All earlier closed proof rules remain unchanged.
 Fresh independent review and pinned approval still precede
 implementation (U16-10).
 
+Rev-9 (`5b8e256`) received NEEDS REVISION on R9-1–R9-5. Rev-10
+implements U16-27–U16-31 (U16-32 is the supervisor's process decision):
+- Equal is authorized only by a distinguishing `FileIdInfo` (Windows) or
+  `Stat_t` (Unix) ID read from the same no-follow object.
+- One AE3 root outcome table governs root failures: only affirmative
+  loss or change latches D54, and every other failure refuses locally.
+- A captured-path finalizer removes only the allocation it captured.
+- W1's post-open pathname recheck is restored, priced at most ten
+  identity observations per allocation.
+- The deterministic seam sits below raw metadata acquisition, with an
+  adapter source guard and named mutations.
+
+Fresh independent review and pinned approval still precede
+implementation (U16-10).
+
 A1 (Amendment 3), E1–E6 (Amendment 2), D40–D43 (Amendment 4), member V10
 and the target's V7/V8 keep their conditions. D55 adds disclosure and
 withdrawal; D49 corrects the shared E-series path filters. No production
@@ -2382,7 +2397,7 @@ remain unchanged since that pin.
 
 **Numbering**: decisions D46–D57 (D38–D39 stay unused); remediations
 R28–R30 (the highest existing is R27, `verify_overlap.go:715`);
-measurements A5-E1–A5-E22; tests A5-T1–A5-T131.
+measurements A5-E1–A5-E22; tests A5-T1–A5-T138.
 
 **Cite convention (rev-2, review F5).** Every cite names its file. A bare
 file name is in `internal/workflow/`, except `trailers.go`,
@@ -2565,10 +2580,25 @@ reasoned from Go 1.26.5 source; nothing was executed on Windows.
 
 | Finding | Decision and resolution | ADR anchors (this revision) | Tests |
 |---|---|---|---|
-| R8-1 (HIGH) | U16-23: every root check is one resolved no-follow identity observation (Unix `Lstat` `Stat_t`; Windows metadata handle + `GetFileInformationByHandle`, closed before return); W1 observes before `os.OpenRoot` and retains only the equal handle tuple; tuples compared without `os.SameFile`; equal / observed change or loss (D54) / identity unavailable (local `evidence-unavailable`); nine identity observations per allocation priced. | AE3 Root identity (3587–3655); AE3 Root loss (3702–3713); D47 Windows contention (2864–2888); AE9 (3905–3945); D56 code surface (5013–5048) | A5-T124, A5-T126, A5-T127, A5-T128 |
+| R8-1 (HIGH) | U16-23: every root check is one resolved no-follow identity observation (Unix `Lstat` `Stat_t`; Windows metadata handle + `GetFileInformationByHandle`, closed before return); W1 observes before `os.OpenRoot` and retains only the equal handle tuple; tuples compared without `os.SameFile`; equal / observed change or loss (D54) / identity unavailable (local `evidence-unavailable`); nine identity observations per allocation priced. *Rev-10 supersedes the Windows identity source (R9-1: `FileIdInfo`, legacy fields classify only) and the count (R9-4: at most ten, with W1's pre-read recheck); see the rev-10 map.* | AE3 Root identity (3587–3655); AE3 Root loss (3702–3713); D47 Windows contention (2864–2888); AE9 (3905–3945); D56 code surface (5013–5048) | A5-T124, A5-T126, A5-T127, A5-T128 |
 | R8-2 (MED) | U16-24: private cleanup-owner outcome for verify's own final prune (never `removed` on error, no retry, primary error/panic preserved); released single/nested/`--all` report, persistence, error and exit unchanged; prior prune in `CreateShadowEnv` keeps its V7 failure path; close faults are distinct. | D47 cleanup-owner outcome (2831–2851); AE3 Handle lifetime (3656–3668); D56 code surface and seams (5013–5048, 5039–5048) | A5-T123, A5-T124, A5-T129, A5-T130 |
 | R8-3 (LOW) | U16-25: T101 is the post-skip B11 leaf with the advisory snapshot; the W1 pre-skip refusal (no saved `fail()`, no read, AE6 B1 + R29) is A5-T126. | AE6 (unchanged rule); test matrix | A5-T101, A5-T126 |
 | R8-4 (LOW) | U16-25: T95 faults only dependency-prefix `Root.Lstat` with successful root checks/close and asserts equality only for ordinary non-consuming runs; triggered sensitivity is A5-T131. | Test matrix; D56 manifest (5066–5086) | A5-T95, A5-T131 |
+
+Rev-10 closure map (U16-27–U16-31; narrow corrections only, still
+PROPOSED). Anchors are line ranges in this revision. Rev-9 closed R8-1's
+lazy W1 comparison. Rev-10 completes identity admission: rev-9's Windows
+tuple was the legacy 64-bit index, which R9-1 found non-distinguishing.
+Feasibility is reasoned from Go 1.26.5 source; nothing was executed on
+Windows. A compile-only `GOOS=windows` probe of the binding (amd64 and arm64, `go vet` clean) built but was never run; it is test-side scratch, not native A3 evidence.
+
+| Finding | Decision and resolution | ADR anchors (this revision) | Tests |
+|---|---|---|---|
+| R9-1 (HIGH) | U16-27: Equal only from a supported, distinguishing ID from the same no-follow object. Windows uses `GetFileInformationByHandleEx(FileIdInfo=0x12)` through `syscall.NewLazyDLL("kernel32.dll")`, with a 24-byte `FILE_ID_INFO` and `Find` before `Call`. Failure, unsupported class, or an all-zero (and conservatively all-0xFF) ID is local. Legacy fields classify only. The path handle is closed once with `CloseHandle`; the dot `*os.File` is closed once with `Close` and never `CloseHandle`d. Unix keeps `Stat_t`. Comparison is within one allocation; ID reuse is a disclosed residual. AE9 repriced. | AE3 Root identity (3701–3787); AE9 (4129–4152); D47 Windows contention (2975–3002); D56 seams (5277–5317) | A5-T132, A5-T137, A5-T138 |
+| R9-2 (MED) | U16-28: one AE3 root outcome table. Only affirmative not-found, classified wrong type or reparse, or valid-tuple mismatch latches. Every other failure is local, and its phase's reads are discarded. Independent D47 failure stays D54. No retries. AE3 Root loss, AE8, D47 contention and D54 refer to it. | AE3 root outcome table (3812–3849); AE3 Root loss (3896–3909); AE8 (4063–4064); D47 Windows contention (2975–3002); D54 (4850–4859) | A5-T99, A5-T100, A5-T133, A5-T134 |
+| R9-3 (HIGH) | U16-29: a captured-path finalizer freezes the owner and exact path and goes through `ctx.pruneShadowAt` (gate plus offline env) into an additive exported path-targeted helper that reuses the unchanged `pruneShadowPath`. Outcomes are `absent`/`not-owned`/`failed`, never `removed` for a gone path. No owner-to-newest lookup in an A3-extended lifetime. The released defer remains only on the A3-disabled comparator. Git-count parity holds. The microsecond recreation residual is disclosed. | D47 captured-path finalizer, cleanup-owner outcome and recreation residual (2861–2962); D56 code surface and seams (5250–5276) | A5-T95, A5-T123, A5-T129, A5-T136 |
+| R9-4 (MED) | U16-30: W1's post-open, pre-read no-follow pathname recheck is restored. At most ten identity observations (4+3+3), exactly 10 only on full success. | AE3 Order (3788–3811); AE9 (4129–4152) | A5-T127, A5-T128, A5-T135 |
+| R9-5 (LOW) | U16-31: the deterministic seam sits below raw metadata acquisition. A `go/parser` adapter guard runs on every OS. Named mutations m1–m5 each turn a specific leaf red. | D56 raw-metadata seam and adapter source guard (5277–5317) | A5-T137 (with A5-T127, A5-T132, A5-T135, A5-T136) |
 
 ## Decision (Amendment 5, D46–D57)
 
@@ -2828,27 +2858,108 @@ cleanup path (early V7, snapshot/reset/terminal errors, withdrawal,
 nested unwind and context close) runs only after phase-local close.
 No stronger `git clean`, changed `CreateShadowEnv`, owner/nonce policy,
 retry or recreation is authorized.
-**Cleanup-owner outcome (rev-9, R8-2/U16-24).** Each allocation's
-final-prune call returns its error to a **private** cleanup-owner
-outcome attached to that allocation's ownership record (`attempted`,
-`removed` or `failed` with the error); it is never set to `removed`
-unless `pruneShadow` returned nil (`gitutil/shadow.go:317-332` returns
-the authoritative `RemoveAll` error). This outcome is test-observable
-only: verify's **own final prune** keeps released public behavior, as
-`verify_anchored.go:507` discards it today. It changes no single,
-nested-E6 or aggregate `--all` report, persisted record, Go error or
-CLI exit; it does not mask or replace a primary error or panic (the
-prune runs in the deferred cleanup after phase close, and a panic still
-propagates); and it is not retried. A failed final prune never counts
-as a successful removal in any A3 bookkeeping, and a context whose
-retained allocation then vanishes still revalidates as inconclusive.
-A **prior** same-owner prune inside `CreateShadowEnv`
-(`gitutil/shadow.go:72-74`) keeps its released failure path: the
-allocation error becomes the existing V7 "cannot allocate shadow
-worktree" block (`verify_anchored.go:496`). Publicly propagating a final
-prune error would be a compatibility change and is **not** proposed.
-A phase-close failure (AE3) is a separate outcome and never stands in
-for either prune fault.
+**Captured-path finalizer (rev-10, R9-3/U16-29; replaces rev-9's
+owner-slug final prune for every lifetime A3 extends).** A finalizer
+whose lifetime A3 extends may remove **only the allocation it
+captured**. Released `ctx.pruneShadow(slug)`
+(`verify_gitgate.go:169-174`) recomputes the owner and calls
+`PruneShadowEnv`, which reaches `ResolveShadow` and picks the **newest**
+same-owner shadow (`gitutil/shadow.go:115-126`, `:138-147`). A retained,
+delayed finalizer could therefore delete a newer allocation B of the
+same owner. The rev-9 review (R9-3) demonstrated this.
+- *Capture.* When `ctx.createShadow` returns, the allocation's ownership
+  record freezes two values:
+  - the owner, which is `ctx.shadowOwner(slug)` evaluated once at
+    allocation (`verify_gitgate.go:182-195`) and includes the nested
+    `<slug>.overlap-<nonce>` form;
+  - the **exact absolute path** that `createShadow` returned
+    (`verify_gitgate.go:159-164`).
+
+  Neither value is recomputed later.
+- *Gateway.* A new private `ctx.pruneShadowAt(alloc)` in
+  `verify_gitgate.go` runs the pure `ctx.gitGate()` check, which spawns
+  no Git (`verify_gitgate.go:55-63`). On a gate error it records
+  `gate-refused` and runs nothing. Otherwise it calls an **additive
+  exported** gitutil helper, for example
+  `gitutil.PruneShadowPathEnv(repoRoot, owner, path, extraEnv)`, with
+  `ctx.offlineEnv()`.
+- *Helper.* The helper runs these steps:
+  1. It checks that `path` is absolute, that its parent is
+     `<abs repoRoot>/.tpatch/shadow`, and that its base is
+     `<owner>-<ts>` where `ts` parses with `shadowTimestampLayout`. A
+     violation records `not-owned` and removes nothing.
+  2. It runs one `os.Lstat(path)`:
+     - `fs.ErrNotExist` records `absent`, runs no Git and removes
+       nothing;
+     - a non-directory or link records `not-owned` and removes nothing;
+     - any other error records `failed`.
+  3. Otherwise it calls the **unchanged** `pruneShadowPath`
+     (`gitutil/shadow.go:309-333`). A nil return records `removed`, and
+     the authoritative `RemoveAll` error (`gitutil/shadow.go:324-326`)
+     records `failed`.
+
+  The outcome is never `removed` unless the captured path was present
+  and `pruneShadowPath` returned nil.
+- *Unchanged.* No finalizer whose lifetime A3 extends calls
+  `ResolveShadow` or `PruneShadowEnv` (no owner-to-newest lookup). These
+  stay byte-unchanged: `CreateShadowEnv` (including its prior same-owner
+  prune, `gitutil/shadow.go:72-74`), `PruneShadowEnv`, `ResolveShadow`,
+  `pruneShadowPath`, owner naming and nonce policy. The one-attempt
+  rule, error and panic handling, and public compatibility below are
+  also unchanged.
+- *Where each finalizer applies.*
+  - Every floor-eligible run with an allocation runs D47 admission, so
+    it is A3-capable (AE1). In production, therefore, the captured-path
+    finalizer is verify's **final prune for every allocation**,
+    including ordinary runs, nested E6 allocations and `--all` entries.
+  - The released `defer func() { _ = ctx.pruneShadow(slug) }()` at
+    verify_anchored.go:507 remains only on the **A3-disabled comparator
+    path** used by tests (A5-T95 "off", A5-T118), a lifetime A3 does
+    not extend.
+  - Non-verify callers of `PruneShadow` (`internal/cli/cobra.go:3471`,
+    `internal/workflow/accept.go:133`) are untouched.
+- *Git-count parity on ordinary runs.* Released: one `ReadDir` plus
+  `pruneShadowPath`'s two Git commands (`worktree remove --force`,
+  `worktree prune`). New: one `Lstat` plus the same two. With nothing
+  present, both run zero Git commands. A5-T95 asserts equal report,
+  exit and Git count.
+
+**Cleanup-owner outcome (rev-9, R8-2/U16-24; outcome vocabulary updated
+in rev-10).**
+- Each allocation's finalizer records a **private** cleanup-owner outcome
+  on that allocation's ownership record: `attempted`, `removed`,
+  `absent`, `not-owned`, `gate-refused`, or `failed` with the error.
+  This outcome is test-observable only.
+- Verify's **own final prune** keeps released public behavior, as
+  verify_anchored.go:507 discards it today. It changes no single,
+  nested-E6 or aggregate `--all` report, persisted record, Go error or
+  CLI exit.
+- It does not mask or replace a primary error or panic: the prune runs
+  in the deferred cleanup after phase close, and a panic still
+  propagates. It is not retried.
+- A failed final prune never counts as a successful removal in any A3
+  bookkeeping, and a context whose retained allocation then vanishes
+  still revalidates as inconclusive.
+- A **prior** same-owner prune inside `CreateShadowEnv`
+  (`gitutil/shadow.go:72-74`) keeps its released failure path: the
+  allocation error becomes the existing V7 "cannot allocate shadow
+  worktree" block (verify_anchored.go:496).
+- Publicly propagating a final-prune error would be a compatibility
+  change and is **not** proposed.
+- A phase-close failure (AE3) is a separate outcome and never stands in
+  for either prune fault.
+
+**Same-path recreation residual (disclosed).** A captured path is
+`<owner>-<ts>` with
+`shadowTimestampLayout = "2006-01-02T15-04-05.000000Z"`
+(`gitutil/shadow.go:41`). `CreateShadowEnv` computes `ts` after its
+prior prune (`gitutil/shadow.go:72-74`, `:85-87`) and refuses an existing
+path (`gitutil/shadow.go:91-93`). A later allocation can therefore
+reuse A's exact path only with the same owner and a wall clock that
+repeats A's microsecond, for example after a backward clock step or
+across processes or hosts with skewed clocks sharing the checkout. A's
+finalizer would then remove the recreated directory. This is disclosed,
+not prevented. No nonce or naming change is authorized.
 Do not substitute a query in a different cwd for a pruned context; a
 missing retained context is inconclusive revalidation, not clean.
 Retaining a shadow retains a full worktree checkout and its index; peak
@@ -2877,15 +2988,18 @@ intervals in the allocation, **not** identical Windows sharing behavior,
 duration or contention rates. No native Windows comparison was executed.
 Capture adds a bounded potential prune-obstruction interval even on
 ordinary paths; full concurrent ordinary-path parity is not promised.
-Rev-9 adds, per phase on Windows, two short metadata handles (the
-pre-open path observation and the post-open `Root.Open(".")`) plus the
-phase-end path observation, each closed before its observation returns.
-They request delete sharing where stdlib's own stat handle requests none
-(`os/stat_windows.go:75`); whether a zero-access handle still delays a
-concurrent removal is not established here and is disclosed as part of
-the same bounded interval. Conversely a concurrent holder can make one
-of these opens fail: before a type read that takes rev-8's instability
-path, after it local `evidence-unavailable` (AE3); never success.
+Rev-10 (AE9): per allocation on Windows, at most seven short path
+metadata handles (W1: pre-open, pre-read recheck and phase end; W2 and
+W3: pre-open and phase end) and three `Root.Open(".")` dot files. Each
+closes before its observation returns. Path handles request
+`FILE_READ_ATTRIBUTES` with delete sharing, where stdlib's own stat
+handle requests none (`os/stat_windows.go:75`). Whether such a handle
+still delays a concurrent removal is not established here; it is
+disclosed as part of the same bounded interval. Conversely, a concurrent
+holder can make one of these opens fail. The outcome then follows AE3's
+root outcome table: an affirmative not-found latches, and a sharing,
+access or other inconclusive error is local `evidence-unavailable`.
+Neither is success, and neither is retried.
 T95 covers isolated/no-concurrent-prune report/exit/Git-count parity;
 T122/T123 require real between-phase and cleanup positives.
 
@@ -3584,75 +3698,155 @@ A form that is empty is ignored.
   physical observation is made for that execution (`lexical-veto`); every
   A3 claim that depends on it is already vetoed. No inadmissible path is
   ever joined to a filesystem location.
-- **Root identity (rev-9, R8-1/U16-23; supersedes rev-8's W1 order).**
-  Every root check is a private, error-returning **identity observation**
-  yielding the root's type, non-link/non-reparse status and a resolved
-  identity tuple **from one no-follow read**, or an explicit error. It
-  never returns a lazily resolved path identity, and identities are
-  compared as tuples, never with `os.SameFile` (which also returns false
-  when loading an ID fails: `os/types_windows.go:353-362`). Supported
-  stdlib-only sources (Go 1.26.5; feasibility from source, not executed
-  on Windows):
-  - *Path observation, Unix:* one `os.Lstat(rootPath)`; mode, `Dev` and
-    `Ino` come from the same `lstat(2)` result in
+- **Root identity (rev-10, R9-1/R9-2/R9-4 under U16-27, U16-28 and
+  U16-30; supersedes rev-9's identity source, outcome rules and W1
+  order).** Every root check is a private, error-returning **identity
+  observation**. From one no-follow object it yields the root's type,
+  its non-link/non-reparse status and a **distinguishing** identity
+  tuple, or an explicit error. It never returns a lazily resolved path
+  identity. Identities are compared as tuples, never with `os.SameFile`
+  (which also returns false when loading an ID fails:
+  `os/types_windows.go:353-362`) and never through a lazy `FileInfo`.
+  **Equal is authorized only by a supported, distinguishing ID read from
+  the same no-follow object** that supplied the type. Sources are
+  stdlib-only (Go 1.26.5, no `x/sys`). Feasibility is reasoned from
+  source; nothing was executed on Windows.
+  - *Path observation, Unix (unchanged):* one `os.Lstat(rootPath)`.
+    Mode, `Dev` and `Ino` come from the same `lstat(2)` result in
     `Sys().(*syscall.Stat_t)` (`os/stat_unix.go:41-50`). A different
     `Sys()` type is identity-unavailable.
   - *Path observation, Windows:* `os.Lstat` is insufficient, because a
-    plain directory's `FileInfo` defers its volume/index to a later
+    plain directory's `FileInfo` defers its volume and index to a later
     path reopen (`os/stat_windows.go:34-49`;
-    `os/types_windows.go:287-336`). Instead open one **metadata handle**
-    with `syscall.CreateFile(path, 0, FILE_SHARE_READ|FILE_SHARE_WRITE|
-    FILE_SHARE_DELETE, nil, OPEN_EXISTING,
-    FILE_FLAG_BACKUP_SEMANTICS|FILE_FLAG_OPEN_REPARSE_POINT, 0)` (the
-    no-follow flags and zero access stdlib itself uses at
-    `os/stat_windows.go:74-75` and `os/types_windows.go:319-321`), call
-    `syscall.GetFileInformationByHandle` once, then `CloseHandle`
-    (deferred, also on panic) before the observation returns. Type
-    (`FILE_ATTRIBUTE_DIRECTORY`), reparse status
-    (`FILE_ATTRIBUTE_REPARSE_POINT`) and `VolumeSerialNumber`/
-    `FileIndexHigh`/`FileIndexLow` all come from that one call
-    (`os/types_windows.go:46-78` reads the same structure).
-  - *Handle observation (post-open):* Unix `Root.Stat(".")`, which stats
-    relative to the root descriptor, using the same `Stat_t` fields.
-    Windows: `Root.Open(".")` (root-relative, `os/root.go:102`;
-    `os/root_windows.go:132-144`), one `GetFileInformationByHandle` on
-    its handle, then close it before the observation returns. No
-    auxiliary metadata handle outlives its observation.
+    `os/types_windows.go:287-336`). Open one short **metadata handle**
+    with `syscall.CreateFile(path, FILE_READ_ATTRIBUTES,
+    FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_SHARE_DELETE, nil,
+    OPEN_EXISTING, FILE_FLAG_BACKUP_SEMANTICS|
+    FILE_FLAG_OPEN_REPARSE_POINT, 0)`. These are the no-follow flags
+    stdlib uses at `os/stat_windows.go:74-75` and
+    `os/types_windows.go:319-321`. `FILE_READ_ATTRIBUTES` is a private
+    constant `0x80`, because package `syscall` exports none. The adapter
+    requests it rather than stdlib's zero access, because the
+    implementation must not rely on a zero-access handle answering the
+    `FileIdInfo` class. This choice is reasoned, not executed. On that
+    handle:
+    1. Legacy `syscall.GetFileInformationByHandle` may classify type
+       (`FILE_ATTRIBUTE_DIRECTORY`) and reparse status
+       (`FILE_ATTRIBUTE_REPARSE_POINT`) only. Its
+       `VolumeSerialNumber`/`FileIndexHigh`/`FileIndexLow` never enter a
+       tuple and never authorize Equal. The 64-bit index is not unique
+       on every file system (rev-9 review R9-1).
+    2. The identity is one `GetFileInformationByHandleEx(h, FileIdInfo,
+       &info, 24)` call. It is bound with `kernel32 :=
+       syscall.NewLazyDLL("kernel32.dll")` (repository precedent
+       `internal/candidatelock/lock_windows.go:38`) and
+       `proc := kernel32.NewProc("GetFileInformationByHandleEx")`.
+       - The adapter calls `proc.Find()` first and treats an error as
+         identity-unavailable. It never lets `proc.Call` reach `mustFind`,
+         which panics (`syscall/dll_windows.go:332`, `:356-361`,
+         `:373-377`).
+       - The class constant is `FileIdInfo = 0x12`. It is a private
+         constant mirroring the non-importable
+         `internal/syscall/windows/symlink_windows.go:33`.
+       - The buffer is
+         `type fileIDInfo struct { VolumeSerialNumber uint64; FileID [16]byte }`,
+         24 bytes with no padding (FILE_ID_INFO: a 64-bit volume serial
+         and a 128-bit file ID).
+       - A zero `r1` is a call failure. So are an unsupported class, an
+         all-zero `FileID`, and conservatively an all-0xFF `FileID`.
+         Each is identity-unavailable.
+       - The tuple is `(VolumeSerialNumber, FileID)`.
+    3. `syscall.CloseHandle(h)` exactly once (deferred, also on panic),
+       before the observation returns.
 
-  **Order, at every phase (W1, W2 and W3 alike).** (1) Path observation
-  before `os.OpenRoot`; never open a root whose path observation is not
-  an equal plain directory (W1: plain directory with available identity;
-  W2/W3: plain directory whose tuple equals W1's retained tuple). Never
-  open a known replacement, link or reparse entry. (2) `os.OpenRoot`.
-  (3) Handle observation; it must equal the step-(1) tuple, and at W2/W3
-  also W1's retained tuple, before any dependency read. (4) Dependency
-  reads. (5) At phase end, a path observation must again equal the
-  retained tuple, before the phase handle closes. W1 retains **only**
-  the handle-observed tuple, after it has equalled its own pre-open
-  tuple; it is never first resolved after `OpenRoot`. These are
-  observations at these instants, not a filesystem transaction, and do
-  not detect a change undone between two observations.
+    Capability is never inferred from `GOOS`, OS version or volume
+    type. Only a successful, nonzero `FileIdInfo` read on this object
+    establishes it.
+  - *Handle observation, after open:*
+    - Unix: `Root.Stat(".")`, which stats relative to the root
+      descriptor, using the same `Stat_t` fields.
+    - Windows: `f, err := root.Open(".")`, which is root-relative
+      (`os/root.go:102`; `os/root_windows.go:132-144`). Then
+      `h := syscall.Handle(f.Fd())` while `f` stays reachable, followed by
+      the same legacy classify and `FileIdInfo` calls on `h`, then
+      `f.Close()` exactly once. A file-owned handle is **never** passed
+      to `CloseHandle`. The repository precedent for this pattern is
+      `internal/candidate/acceptance_identity_windows.go:12-26` (its `os.SameFile` use is not adopted). That
+      `Fd` disassociates the handle from the I/O completion port
+      (`os/file.go:715-722`) is harmless for a handle that is only
+      queried and closed.
+    - No auxiliary metadata handle or dot file outlives its observation.
+  - *Identity lifetime.* Tuples are compared only across samples taken
+    within one allocation (W1's retained tuple against later samples of
+    the same allocation). They are never stored across allocations,
+    runs or processes. A file system may reuse a file ID after deletion,
+    so a root that is changed away and then back to a new directory with
+    a reused ID between two samples can compare Equal. That is a
+    disclosed residual, not a proof. No handle spans phases, and the
+    samples are observations at instants, not a filesystem transaction.
 
-  **Three outcomes per identity observation.** *Equal*: continue.
-  *Observed change or loss*: not found (`errors.Is(err, fs.ErrNotExist)`
-  on the path open/`Lstat`), a non-directory, a link/reparse entry, or
-  two available tuples that differ: this is **Root loss** below (D54
-  latch, never absence, never rebinding). *Identity unavailable*: the
-  type read succeeded and showed a plain non-reparse directory, but no
-  identity was obtained (unsupported `Sys()` type, or after a successful
-  path observation `Root.Open(".")`, `Root.Stat(".")` or the handle's
-  information call failing): local `evidence-unavailable` (AE8),
-  **no** dependency read, no latch, no R30. Any other path-observation
-  error, where neither type nor identity was observed, keeps rev-8's
-  rule: an actual root check error takes the instability path. An error
-  never fills an earlier phase from a later one, and adds no phase and
-  no Git call. The Windows tuple is the same 64-bit volume/index pair
-  `os.SameFile` compares; a file system on which it is not unique is a
-  disclosed residual, not a claimed proof.
-  Every dependency observation is
-  `Root.Lstat(filepath.FromSlash(prefix))`; `os.Root` confines resolution.
-  Unsupported classification on a stable root remains local
-  `evidence-unavailable`; it never authorizes an open or a read.
+  **Order (rev-10, U16-30; restores rev-8's W1 post-open pathname
+  comparison).**
+  - *W1:* (1) path observation, which must be a plain directory with an
+    available identity; (2) `os.OpenRoot`; (3) handle observation, equal
+    to (1); (4) a fresh no-follow **pathname recheck** (a second path
+    observation), equal to (3), **before any dependency read**; (5)
+    dependency reads; (6) a phase-end path observation, equal to the
+    retained tuple; (7) close.
+  - *W2 and W3:* (1) path observation, equal to W1's retained tuple;
+    (2) `os.OpenRoot`; (3) handle observation, equal to W1's retained
+    tuple; (4) dependency reads; (5) phase-end path observation, equal
+    to the retained tuple; (6) close.
+  - W1 retains **only** the handle-observed tuple, after it has equalled
+    its own pre-open tuple. It is never first resolved after `OpenRoot`.
+    A root whose path observation is not an Equal plain directory is
+    never opened, and a known replacement, link or reparse entry is
+    never opened.
+  - That is **at most ten** logical identity observations per
+    allocation: at most four at W1 and at most three at each of W2 and
+    W3, for each phase reached. **Exactly 10** (4 + 3 + 3) happen only on the full
+    success path through W3. Observations do not detect a change that is
+    undone between two samples. No fourth phase and no Git call is
+    added.
+
+  **Root outcome table (rev-10, U16-28; the single normative rule).**
+  Every root-identity operation has exactly one outcome from this table.
+  AE3 Root loss, AE8, D47 and D54 refer to it; no other text sets a
+  root outcome. **Only affirmative loss or change latches D54.**
+
+  | Operation | Result | Outcome |
+  |---|---|---|
+  | Path observation (pre-open, W1 recheck, phase end): Unix `Lstat`, Windows `CreateFile` | `errors.Is(err, fs.ErrNotExist)` | **Latch** (loss) |
+  | Path observation | any other error (access, sharing violation, name too long, other inconclusive errors) | **Local** |
+  | Classification (Unix mode bits; Windows legacy information call) | the query fails | **Local** |
+  | Classification | classified non-directory, symlink, junction or other reparse point | **Latch** (change); never opened, never read through |
+  | Identity read (Unix `Stat_t`; Windows `FileIdInfo`) | unsupported `Sys()`, `Find` or call failure, unsupported class, all-zero or all-0xFF ID | **Local** |
+  | Identity comparison | two valid tuples differ (W1 handle against W1 path, W1 recheck against handle, or any later sample against W1's retained tuple) | **Latch** (change) |
+  | `os.OpenRoot` after an Equal pre-open tuple | `errors.Is(err, fs.ErrNotExist)` | **Latch** (loss) |
+  | `os.OpenRoot` after an Equal pre-open tuple | any other error, including Go's unexported `"not a directory"` (`os/root_unix.go:46`; `os/root_windows.go:109`), access and sharing errors | **Local** |
+  | Handle observation (`Root.Stat(".")`; `Root.Open(".")` with information calls) | open, stat, classification-query or ID failure | **Local** |
+  | Handle observation | classified wrong type or reparse point; valid tuple differs | **Latch** |
+  | Dependency `Root.Lstat` | the traversal classes below | never a root outcome |
+  | `Close` of a metadata handle, dot file or `os.Root` | error | **Local**: the phase is incomplete |
+  | Independent D47 admission or revalidation | failure | D54 (unchanged, already authorized) |
+
+  - **Latch** is **Root loss** below: D54's latch with the existing
+    cause `query-failed/context-cwd@shadow:<slug>:<ordinal>`. It is
+    never absence and never rebinding.
+  - **Local** means that phase's dependent A3 claims refuse
+    `evidence-unavailable` (AE8). There is no latch and no R30, and a
+    later independent A3 attempt (a later trigger in the same run, or a
+    later `--all` entry) is unaffected.
+  - Either non-continue outcome stops the phase. The phase closes only
+    what it has open. **Any dependency reads the phase already made are
+    discarded**: nothing is published or consumed, and an earlier phase
+    is never filled from a later one.
+  - Nothing is retried.
+  - Every dependency observation is
+    `Root.Lstat(filepath.FromSlash(prefix))`; `os.Root` confines
+    resolution. Unsupported classification of a dependency prefix on a
+    stable root remains local `evidence-unavailable` and never
+    authorizes a read through it.
 - **Handle lifetime.** W1, W2 and W3 each own a separate, synchronous
   observation scope. Register close immediately after a successful open;
   close all its observation handles at phase end and on every error or
@@ -3697,20 +3891,22 @@ A form that is empty is ignored.
   tree-present with the wrong class → `execution-type`; `inconclusive`
   → `execution-inconclusive`; a required prefix with no observation, a
   `not-observed` class, an observation from another allocation or phase,
-  or an unsupported observation (for example `os.OpenRoot` failing) →
-  `evidence-unavailable`.
-- **Root loss.** A failed root check (vanished, replaced, not a plain
-  directory, or an `Lstat` error) is **observed instability** of that
-  D47 context. It sets D54's latch with the existing cause
-  `query-failed/context-cwd@shadow:<slug>:<ordinal>`; it is never
+  or an unsupported observation (for example a root outcome table
+  **Local** result) → `evidence-unavailable`.
+- **Root loss.** A root outcome table **Latch** (rev-10, U16-28) is
+  **observed instability** of that D47 context. It covers an affirmative
+  not-found, a classified wrong type or reparse point, and a mismatch
+  between valid tuples. It sets D54's latch with the existing cause
+  `query-failed/context-cwd@shadow:<slug>:<ordinal>`. It is never
   absence, and all `ENOENT` results inside a lost root are discarded.
-  An available, identity-stable root with unsupported native
-  classification is instead local `evidence-unavailable`: unsupported
-  observation machinery is not an observed root change. An actual
-  root `Lstat` error still takes the instability path. Rev-9: an
-  identity observation's *identity-unavailable* outcome (Root identity
-  above) is local `evidence-unavailable`, not root loss; only an
-  observed change or loss latches.
+  Every other root-check failure is the table's **Local** outcome:
+  `evidence-unavailable` for that phase's dependent claims, with no
+  latch and no R30. This includes access, sharing, unsupported-class,
+  inconclusive and non-portable `OpenRoot` errors, handle-ID failures,
+  and phase-end ID failures. Rev-7's "an actual root `Lstat` error takes
+  the instability path" and rev-9's equivalent are withdrawn; the table
+  replaces them. An available, identity-stable root with unsupported
+  native classification of a dependency prefix is also local.
 - **Guarantee.** For each relied-on path and strict prefix, in that
   allocation and phase, the name resolved component by component from
   the identified root without following links was absent, or was an
@@ -3864,7 +4060,8 @@ report's own A3, "E6" a consumer veto in the parent's candidate entry.
 | listing exec/parse failure | actual uncached listing read at G1/G2/consumer; never G3 | `query-failed` | `ls-tree` and exit code or parse | no successful result cached | no |
 | execution-present/-missing/-type/-inconclusive | G1/G2/G3/E6 | `path-alias-hazard` | evidence class, role@phase | never reused | no |
 | missing/partial/foreign/unsupported observation, or missing/mismatched retained G2 expectations at G3 | any applicable gate (AE5) | `path-alias-hazard` | `evidence-unavailable`, role@phase | no permission reused; no late physical sampling or G3 tree read | no |
-| root loss | phase boundary | `context-invalidated` (later uses) | D54 first cause `query-failed/context-cwd@<label>` | record invalid | **yes**; R30 only if D54 withdraws published evidence |
+| root loss: AE3 root outcome table **Latch** (affirmative not-found, classified wrong type or reparse, valid-tuple mismatch) | any root-identity operation (AE3 table) | `context-invalidated` (later uses) | D54 first cause `query-failed/context-cwd@<label>` | record invalid | **yes**; R30 only if D54 withdraws published evidence |
+| root check AE3 table **Local** (access/sharing/inconclusive path error, unsupported or failed classification or ID read, non-portable `OpenRoot` error, handle-ID failure, phase-end ID failure, close error) | that phase (rev-10, U16-28) | `path-alias-hazard` | `evidence-unavailable`, root@phase; that phase's reads discarded | none; a later independent A3 attempt is unaffected | no |
 | snapshot / reset / terminal apply error | B3/B7/B9 | none | existing remediation | pending dropped | no |
 | child's own report failed (incl. its own A3 refusal) | E6 | none in parent | today's `nestedFailureSuffix` only | memo as today | no |
 | child passed, record fails consumer gate | E6 | the record's token | consumer-veto detail | memo unchanged | no |
@@ -3929,14 +4126,30 @@ lexically admitted execution set and C the effective closure size:
   at most **three root opens and closes per allocation** (one per
   executed phase), each with the identity observations counted below.
   These fixed per-phase costs are separate from the 3K prefix reads.
-  Rev-9 (R8-1): each executed phase makes exactly three identity
-  observations (pre-open path, post-open handle, phase-end path), so at
-  most nine per allocation; on Unix each is one `lstat`/`fstatat`, on
-  Windows each is one metadata-handle open, one
-  `GetFileInformationByHandle` and one close (at most nine short
-  auxiliary handles per allocation, none outliving its observation).
-  W1's former extra post-open path check is subsumed by these three. No
-  Git process, phase or retry is added; Windows contention is D47's.
+  Rev-10 (R9-4/U16-30, R9-1/U16-27): **at most ten** logical identity
+  observations per allocation: at most four at W1 (pre-open path,
+  post-open handle, pre-read pathname recheck, phase-end path) and at
+  most three at each of W2 and W3 (pre-open path, post-open handle,
+  phase-end path). Counts are "at most" for each phase reached and
+  **exactly 10** (4 + 3 + 3) only on the full success path through W3.
+  - On Unix this is at most seven `lstat` and three `fstatat`
+    (`Root.Stat(".")`), plus at most three `os.OpenRoot` opens.
+  - On Windows each path observation is one short metadata-handle
+    `CreateFile`, one legacy `GetFileInformationByHandle` (classification
+    only), one `GetFileInformationByHandleEx(FileIdInfo)` and one
+    `CloseHandle`. Each handle observation is one `Root.Open(".")`, the
+    same two information calls on its handle, and one `File.Close`.
+  - So a Windows allocation makes at most seven short metadata handles
+    and three dot files, at most ten legacy and ten `FileIdInfo`
+    information calls, and at most ten closes, besides `os.OpenRoot`'s
+    own `GetFileInformationByHandle` (`os/root_windows.go:100-109`). The
+    `kernel32` procedure lookup is resolved once per process
+    (`LazyProc.Find`).
+  - None of these handles outlives its observation. Each is a short
+    additional window in which a concurrent same-owner prune can meet an
+    open handle (D47).
+  - No Git process, phase or retry is added. Rev-9's statement that "W1's
+    former extra post-open path check is subsumed" is withdrawn.
 - **Memory:** listings retained per run by OID (total bytes read) and at
   most 3K observations plus K retained G2 prefix expectations per
   allocation, with operand/role bindings, kept until context close.
@@ -4634,6 +4847,16 @@ else in AE1–AE9 latches: a snapshot, reset or terminal apply error
 (B3, B7, B9), a G1, G2 or G3 refusal (B1, B4, B8), `evidence-unavailable`,
 a lexical veto and a consumer veto are local results that discard or
 refuse without latching or R30.
+Rev-10 (R9-2/U16-28): "lost or replaced" means exactly a **Latch** row
+of AE3's root outcome table (an affirmative not-found from a path
+observation or from `os.OpenRoot` after an Equal pre-open tuple, a
+classified wrong type or reparse point, or a mismatch between valid
+tuples). Every **Local** row (access, sharing, unsupported-class and
+other inconclusive errors, non-portable `OpenRoot` errors, handle-ID and
+phase-end ID failures, close errors) is local `evidence-unavailable`
+and never latches. An independently failed D47 admission or
+revalidation keeps its D54 latch as already authorized. Nothing is
+retried.
 
 **Local discard is not withdrawal.** If the member loop's `fail()`
 (`verify_anchored.go:674-683`) returns an ordinary D13 block or R29
@@ -5023,9 +5246,13 @@ enter step 6's compare to attribute C to X.
   handle against W1's saved handle-backed identity. Rev-9: W1 too makes
   a resolved pre-open path observation before `os.OpenRoot` and retains
   the equal handle tuple (AE3); a private platform file implements the
-  identity observation (Unix `Stat_t`, Windows metadata handle). The
-  deferred own final prune records the private cleanup-owner outcome
-  (D47) instead of `_ =`, with released public results. Each phase closes
+  identity observation (Unix `Stat_t`, Windows metadata handle). Rev-10:
+  W1 adds the pre-read pathname recheck, and the Windows identity is
+  `FileIdInfo` (AE3). The deferred own final prune is D47's captured-path
+  finalizer (`ctx.pruneShadowAt` with the additive exported
+  path-targeted gitutil helper that reuses the unchanged
+  `pruneShadowPath`), recording the private cleanup-owner outcome
+  instead of `_ =`, with released public results. Each phase closes
   its handles on success/error/panic before any next operation; owner
   cleanup is ordered after close on every early return and nested unwind.
   AE6's first-skip failure snapshot is separate from pending output.
@@ -5042,10 +5269,52 @@ enter step 6's compare to attribute C to X.
   the real implementation, not this injected seam. Rev-9: the observer
   also injects identity-observation outcomes (equal, changed, lost,
   unavailable) per W phase, and a private cleanup-owner seam
-  (production: `ctx.pruneShadow`) injects a final-prune error; the
+  (production, rev-10: the captured-path gateway `ctx.pruneShadowAt`,
+  never `ctx.pruneShadow`) injects a final-prune error; the
   prior-prune fault is injected at the `ctx.createShadow` gateway as the
   `shadow: prune prior: …` error `CreateShadowEnv` returns
   (`gitutil/shadow.go:72-74`), never by changing `CreateShadowEnv`.
+- **Raw-metadata seam (rev-10, R9-5/U16-31).** The deterministic
+  identity seam sits **below** raw metadata acquisition, not above the
+  adapter. A private `rootMeta` interface has one method per raw call:
+  - `pathOpen`/`pathLstat`;
+  - `classify` (Unix mode bits; Windows legacy information call);
+  - `fileID` (Unix `Stat_t`; Windows `FileIdInfo`);
+  - `openRoot`;
+  - `rootDotOpen`/`rootStat`;
+  - `close`.
+
+  The production adapters (one Unix file, one Windows file) are thin
+  wrappers that make exactly the authorized calls and return raw results
+  and errors. Tuple construction, comparison, ordering and the AE3 root
+  outcome table live **above** the seam in shared code that runs
+  unchanged under test. Tests inject raw results (errors, zero or
+  0xFF IDs, equal legacy fields with different `FileIdInfo`) and record
+  the raw call trace.
+- **Adapter source guard (rev-10, R9-5/U16-31).** A new test parses the
+  adapter files with `go/parser`. It is independent of build tags, so it
+  runs on every OS. It fails if:
+  - an adapter calls anything outside the authorized list: `os.Lstat`,
+    `Sys().(*syscall.Stat_t)`, `os.OpenRoot`, `Root.Stat(".")`,
+    `Root.Open(".")`, `File.Fd`, `File.Close`, `Root.Close`,
+    `syscall.CreateFile`, `syscall.GetFileInformationByHandle`,
+    `syscall.CloseHandle`, and the
+    `syscall.NewLazyDLL("kernel32.dll")`/`NewProc("GetFileInformationByHandleEx")`/`Find`/`Call`
+    binding;
+  - an adapter calls `os.SameFile`, `os.Stat`, `File.Stat`, or
+    `Root.Lstat` on the root, or compares any `FileInfo`;
+  - `syscall.Win32FileAttributeData` appears;
+  - a legacy `VolumeSerialNumber`, `FileIndexHigh` or `FileIndexLow`
+    field flows into a returned tuple;
+  - a file-owned handle from `File.Fd` reaches `CloseHandle`.
+
+  Named production mutations each turn a specific leaf red (A5-T137):
+  - legacy index used as the tuple: A5-T132 and the guard;
+  - `os.SameFile` or lazy `FileInfo` comparison substituted: the guard
+    and A5-T127's raw trace;
+  - W1 pre-read recheck dropped: A5-T135;
+  - finalizer resolving owner to newest (`ctx.pruneShadow`/
+    `PruneShadowEnv`): A5-T136.
 
 **Native Windows evidence (R6-9/R7-3, U16-17/U16-19; future CI step, not edited
 now).** The implementing change adds one **blocking** step to the
@@ -5072,16 +5341,25 @@ suite is untouched.
   cost (A5-T90, A5-T117), clean controls (A5-T81, A5-T82, A5-T95's
   comparator, A5-T118), phase lifecycle (A5-T122–A5-T124), B2's own
   member failure (A5-T125), rev-9's W1 identity, cleanup-owner and
-  comparator leaves (A5-T126–A5-T131) and mutation rows (A5-T92,
+  comparator leaves (A5-T126–A5-T131), rev-10's identity-capability,
+  outcome-table, recheck, stale-finalizer, adapter-guard and native
+  identity leaves (A5-T132–A5-T138) and mutation rows (A5-T92,
   A5-T120).
 - **Mandatory on every OS:** injected root-loss, directory replacement,
   initial non-link/non-reparse admission and confinement leaves in
   A5-T98/A5-T101/A5-T124, and the injected W1 identity, prune-fault and
-  triggered-comparator leaves A5-T126–A5-T131. Real sparse/Git/no-link controls remain
+  triggered-comparator leaves A5-T126–A5-T131. Rev-10: the injected
+  A5-T132–A5-T135 leaves and the A5-T137 source guard are also
+  mandatory. Real sparse/Git/no-link controls remain
   mandatory. A5-T122's **real between-phase ordinary-directory removal
   and replacement**, and A5-T123's **real handle-release positives**
   (own cleanup, then separately same-owner allocation after a finished
   phase), are also required native leaves, including on Windows.
+  Rev-10 adds two required real leaves on every OS, including native
+  Windows: A5-T136's stale-finalizer control (real Git, real
+  same-owner allocations) and A5-T138's native identity positive (real
+  adapters, Equal across W1–W3 on the CI volume). A failing call there
+  FAILs and never SKIPs.
   They need no symlink/junction privilege or case-insensitivity probe
   and cannot skip or substitute an injected observer.
 - **Optional physical evidence only:** A5-T88's volume-alias evidence,
@@ -5099,7 +5377,8 @@ suite is untouched.
   wave-close shard partition. Each must still fail on the mutations it
   fails today, and a new guard must fail if the A5 step is removed, made
   non-blocking, loses its manifest check, skips a required leaf, or
-  replaces a required native T122/T123 leaf with an injected/optional one.
+  replaces a required native T122/T123/T136/T138 leaf with an
+  injected/optional one.
 - Ubuntu and macOS run the same `TestA5Windows` leaves in their
   existing blocking package shards; the name records the Windows gate,
   not a GOOS restriction. Release requires this step to have passed on
@@ -5171,8 +5450,9 @@ point is a forged or edited input:
   filesystem witness) must pass without skip on the ubuntu, macos and
   windows CI jobs; on windows through D56's future blocking per-leaf
   manifest step (rev-7, R6-9).
-- A5-T96–A5-T131 inject the physical observer (and, for A5-T129/
-  A5-T130, the private cleanup-owner and `ctx.createShadow` seams) for
+- A5-T96–A5-T135 and A5-T137 inject the physical observer (rev-10:
+  at the raw-metadata seam; and, for A5-T129/A5-T130, the private
+  cleanup-owner and `ctx.createShadow` seams) for
   deterministic class, error, root-identity, prune-fault and lifecycle
   cases. Real sparse checkouts,
   nested repositories and ordinary-directory removal/replacement need
@@ -5321,12 +5601,12 @@ separately rather than changing ordinary verify to reach D46.
 | A5-T92 | Mutation sensitivity: remove one check at a time: (a)'s separator-prefix rule, (a), (b), each (c) class, (d)'s three rules, (e), W1, W2, the per-path precedence, and the E6 re-check. For Deviation 2, now redundant with Deviation 3's prefix forms, use T84's explicitly combined mutation rather than claiming either removal alone changes the outcome. | Each listed mutation turns at least one of A5-T78–A5-T91 red, as named in that row. The combined suffix/prefix mutation has its own executed model control (A5-E22). Rev-7 mutations are in A5-T120. | A check with no failing test; claiming a redundant single-rule removal changes admission | D48 |
 | A5-T93 | Glob controls: `a*b`, `a?b`, `a[b]` and `a]b` as recipe and patch paths, plus the rev-5 D18 widening controls (A5-T75). | Admitted by the lexical stage and the tree checks on every platform (injected witness). On a host where probing shows such names cannot be created, the real witness may report `execution-inconclusive`, which is logged and fails closed. | Refusing glob bytes; branching on GOOS | D48 |
 | A5-T94 | CI determinism guard. | The deterministic refusal tests above contain no GOOS branch, and skip only in the probe-gated real-filesystem helpers. A source guard fails on any other `t.Skip` or `runtime.GOOS` in them. All three CI platforms run them. Rev-7 (R6-9): the source guard is supplementary, not evidence. Windows evidence is D56's future blocking step: every required manifest leaf prints `--- PASS:` exactly once, none prints `--- SKIP:` or `--- FAIL:`, and the leaf count equals the manifest (A5-T119). | Skipping a deterministic refusal on one platform; counting a source scan or an allowed-failure run as Windows evidence | D48, D56 |
-| A5-T95 | Eager capture invisibility (rev-9 R8-4/U16-25 scope): **ordinary non-consuming** verify only (no D46 trigger, forward mode, and landed mode without a block) with the capture enabled, disabled and faulted. Rev-7 comparator (R6-8, deviation disposition): run each case with capture **on**, **off** and **faulted**, where *faulted* means the observer returns an injected non-ENOENT error for **dependency-prefix `Root.Lstat` calls only**; root identity observations, `os.OpenRoot` and close succeed (root faults are A5-T101/A5-T124/A5-T126–A5-T128). Run in standalone, nested E6 and `--all` runs in both entry orders, covering forward mode, landed clean, an earlier ordinary fail-fast, and both nested-memo orders (child first, parent first). Pin the clock or blank `verified_at`; no concurrent prune in this parity comparator (D47's residual). Triggered sensitivity is the separate A5-T131. | For every case and order, the JSON and human reports are byte-identical, exit codes equal, and Git process counts (counting shim) equal across on/off/faulted; capture adds **zero** Git processes. Assert actual forward-mode lexical and phase-capture calls, not a vacuous mode bypass. No case here consumes the capture. | Letting the capture change a report, exit code or Git process count; faulting root checks/open/close in this comparator; asserting equality for a triggered or consuming run; comparing only verdicts; bypassing forward capture | D48 |
+| A5-T95 | Eager capture invisibility (rev-9 R8-4/U16-25 scope): **ordinary non-consuming** verify only (no D46 trigger, forward mode, and landed mode without a block) with the capture enabled, disabled and faulted. Rev-7 comparator (R6-8, deviation disposition): run each case with capture **on**, **off** and **faulted**, where *faulted* means the observer returns an injected non-ENOENT error for **dependency-prefix `Root.Lstat` calls only**; root identity observations, `os.OpenRoot` and close succeed (root faults are A5-T101/A5-T124/A5-T126–A5-T128). Run in standalone, nested E6 and `--all` runs in both entry orders, covering forward mode, landed clean, an earlier ordinary fail-fast, and both nested-memo orders (child first, parent first). Pin the clock or blank `verified_at`; no concurrent prune in this parity comparator (D47's residual). Rev-10 (R9-3/U16-29): *on* and *faulted* finalize through D47's captured-path finalizer, while *off* keeps the released owner-slug defer at verify_anchored.go:507. Triggered sensitivity is the separate A5-T131. | For every case and order, the JSON and human reports are byte-identical, exit codes equal, and Git process counts (counting shim) equal across on/off/faulted; capture adds **zero** Git processes, and the captured-path final prune runs the same two Git commands as the released owner-slug prune (zero when nothing is present). Assert actual forward-mode lexical and phase-capture calls, not a vacuous mode bypass. No case here consumes the capture. | Letting the capture change a report, exit code or Git process count; faulting root checks/open/close in this comparator; asserting equality for a triggered or consuming run; comparing only verdicts; bypassing forward capture | D48 |
 | A5-T96 | Sparse shadow (R6-1), as in the rev-6 review's fixture: the repository's sparse-checkout configuration omits `src/`, so `createShadow` materializes no tree-present M preimage. Control: the same fixture fully materialized. | Sparse: G1 refuses `path-alias-hazard`/`execution-missing` at `shadow-base@W1`, prefix `"src"`; B1 shape; no latch. Fully materialized: admitted and explained. Sparse mode, the caller's index and V10 are unchanged; with A3 not triggered, released output is identical. | One-way (absence-only) witness; consulting sparse config; materializing missing files | D48 |
 | A5-T97 | Wrong physical type, injected on every platform: tree blob observed as `dir`, as a symlink, as an irregular/reparse class; tree directory observed as `file`; a junction class injected. Also inject metadata whose reparse status cannot be established despite directory-like Go mode bits. Real no-link variants are mandatory; real symlink/junction variants belong only to optional T121. | Known mismatches refuse `execution-type` with the tree type and observed class; unsupported classification refuses `evidence-unavailable`. No read below either prefix. | Accepting any present entry for a blob; following the link; treating Go directory bits alone as non-reparse proof | D48 |
 | A5-T98 | Confinement (R6-5/R7-3): mandatory recording-observer variants on every OS make `src` a link/reparse entry pointing outside, and inject initial root non-link/non-reparse admission failures. Lexically bad paths: `a/../b`, `:x`, `a\b`. The real symlink/junction version is optional T121, not a required leaf. | The observer sees only root-relative, lexically admitted prefixes, never `..`, an absolute path or a name below `src`; `src` refuses `execution-type`. A known linked/reparse root is never opened; unsupported stable-root classification refuses locally. A lexically vetoed envelope records `lexical-veto` with **zero** observer calls. No `os.Lstat` of a joined path occurs. | Unconfined `os.Lstat`; traversing a link; observing before lexical admission; substituting an optional real-link case for injected admission | D48 |
-| A5-T99 | Ancestor-derived absence: `gen/` absent at W1 with `gen/fresh.go` relied on; variant with `gen` inconclusive; variant with the root check failing at phase end. | One read for `gen`, `gen/fresh.go` recorded `absent-by-ancestor` and admitted. Inconclusive `gen` refuses `execution-inconclusive` at `"gen"`; the child is `not-observed`. Failed root check: never absence (A5-T101). | Deriving absence under a non-directory or unverified root; reading the child anyway | D48 |
-| A5-T100 | Missing or partial evidence: a record lacking W2; a prefix missing from W1's map; an observation from another allocation or phase substituted; `os.OpenRoot` failing (injected). | Each refuses `evidence-unavailable` naming role@phase; no latch, no R30. | Treating a gap as absence or as a pass; reusing another allocation's map | D48, D54 |
+| A5-T99 | Ancestor-derived absence: `gen/` absent at W1 with `gen/fresh.go` relied on; variant with `gen` inconclusive; variants with the phase-end path observation failing as an AE3 **Latch** (not found) and as an AE3 **Local** result (rev-10: an ID-read failure). | One read for `gen`, `gen/fresh.go` recorded `absent-by-ancestor` and admitted. Inconclusive `gen` refuses `execution-inconclusive` at `"gen"`; the child is `not-observed`. Failed phase-end root check: never absence. The phase's reads (including the `gen` read already made) are discarded and nothing is published; the Latch variant latches D54 (A5-T101), the Local variant is `evidence-unavailable` with no latch. | Deriving absence under a non-directory or unverified root; reading the child anyway | D48 |
+| A5-T100 | Missing or partial evidence: a record lacking W2; a prefix missing from W1's map; an observation from another allocation or phase substituted; `os.OpenRoot` failing (injected) with a **non-portable** error after an Equal pre-open tuple (rev-10: an access error or Go's unexported `"not a directory"`; a genuine not-found `OpenRoot` latches and is A5-T134). | Each refuses `evidence-unavailable` naming role@phase; no latch, no R30 (AE3 root outcome table **Local**). | Treating a gap as absence or as a pass; reusing another allocation's map | D48, D54 |
 | A5-T101 | Root loss **after the first provisional skip** (post-skip B11; rev-9 R8-3/U16-25 split: the pre-skip initial-root refusal is A5-T126): mandatory injected cases on every OS remove the allocation between W1 and W2 (or W2 and W3), replace its identity at the same path, or substitute a link/reparse entry, after G1 provisionally skipped the first member. Record opens and dependency reads. Include a warning before the first provisional skip and distinguishable warnings appended by M and later members. Real ordinary-directory cases are mandatory T122; real symlink/junction cases are optional T121. | D54 latch with first cause `query-failed/context-cwd@shadow:<slug>:<n>`; B11 shape; later triggers refuse `context-invalidated`; no `ENOENT` under the lost root is absence. Known replacements/links are not opened or read. Compare the B11 advisory list byte-for-byte with the same fixture under A3-off: only the first-skip saved advisories, no M/later additions, no member baselines, released `fail()` value plus R29 (AE6). | Interpreting root loss as absence or local unavailability; skipping identity; opening a known replacement/link; using drained advisories or baselines; exercising only a pre-skip root fault | D48, D54 |
 | A5-T102 | Nested save/restore (R6-2, R6-5): a parent execution's allocation is live while a nested E6 run allocates its own shadow; a nested panic variant. | The parent's current-record pointer is restored on return and after the panic; the child's record is attached only to its memo pass entry; no observation crosses records. Parent allocation retention holds no observation handle during nesting; any child's phase handle closes before pointer restore and owner cleanup on panic (T124). | Not restoring the pointer; sharing a record; retaining an observation handle across nesting | D48, D55 |
 | A5-T103 | E6, A3 parent + ordinary child (fresh): the child's own execution passes, and its record has the **sole** fault (W1 `execution-present` in the child's own envelope). Clean positive: the same with a clean child record. | Fault: the candidate fails E6 with the consumer-veto detail naming `child:<D>`; the parent's own explanation stands; running D standalone still passes. Positive: E6 passes, R27 promotion allowed. | Consuming an ordinary child's pass without its record; changing D's standalone verdict | D55 |
@@ -5349,15 +5629,22 @@ separately rather than changing ordinary verify to reach D46.
 | A5-T120 | Rev-7 mutations, one at a time: absence-only observation; no W3; no root identity check; following links; observing before lexical admission; publishing on snapshot or reset error; one-direction consumer gate; Boolean/OID stand-in; no non-ASCII-run prefix (Deviation 3); listing-order precedence. | Each turns a named row of A5-T96–A5-T117 red. | A rev-7 check with no failing test | D48 |
 | A5-T121 | Probe-gated real-volume controls (optional, D56): real case-insensitive volume alias, real junction/symlink variants of T97/T98/T101, including a linked root and replacement by a link between phases. | Logged capability probe; when available, refusal matches the injected row; when unavailable, a logged skip never counted as a required leaf. Plain directory removal/replacement and handle-release controls T122/T123 are not probe-gated. | Counting a skip as evidence; GOOS branching; putting mandatory native positives in the optional section | D48, D56 |
 | A5-T122 | Real between-phase root loss (required on every OS, including native Windows): after W1 and a successful snapshot, immediately before W2; separately after W2 and a successful reset, immediately before W3. At that boundary remove the real allocation root, or replace it with a different ordinary directory at the same pathname. No forced-close test workaround, injected observer, link privilege or capability skip. | Removal/replacement actually succeeds before the next observation; earlier snapshot/reset success is asserted, not demanded on a root already removed. W1's resolved handle identity is retained without a handle. Next phase latches D54 `query-failed/context-cwd`, never opens the known replacement or reads dependencies, and B11 uses AE6's saved failure. An impossible replacement is a failed test, not PASS/optional evidence. | Holding a root across phases; rebinding identity; skipping native Windows removal/replacement | D47, D48, D56 |
-| A5-T123 | Benign native handle-release positives (required on every OS): use real `os.Root` capture and real Git allocation/cleanup, in separate fixtures after each reached W1/W2/W3. (i) Invoke own allocation-owner cleanup after the finished phase. (ii) Retain the allocation/records, then invoke unchanged `CreateShadowEnv` for the same owner after the finished phase. No manual forced close, injected observer, retry or nonce alteration. | (i) Cleanup returns success, the private cleanup-owner outcome is `removed` (D47) and the allocation directory is gone. (ii) Prior same-owner prune and new allocation succeed, with a usable new shadow and old directory gone. Both are native blocking Windows leaves; immutable records hold no open directory handle. This tests completed phases, not concurrent in-phase prune parity. | Retaining handles until prune/context close; ignoring cleanup failure; replacing the real positive with an injected/optional control | D47, D48, D56 |
-| A5-T124 | Phase scope and identity (mandatory injected on all OSes): trace W1/W2/W3 open/stat/read/close versus replay, snapshot, reset, consumer, prune and nested pointer restore. Inject observation error, close error and panic in each phase; cover early V7, snapshot/reset/terminal errors and nested unwind. At W2/W3, swap root identity between pre-open check and open; make a path-only identity lazily resolve to the replacement (W1's own ordering, mismatch and unavailable-ID leaves are A5-T126–A5-T128). Stable unsupported classification is the control. | Close is attempted once for each successful open, before every later operation/owner cleanup even on error/panic. No handle enters retained/nested/cache records. W1 retains resolved handle-backed identity; later mismatched opened handle latches before dependency reads. Known pre-open replacement/link is never opened. Unsupported classification or failed close is local `evidence-unavailable`, incomplete phase, never success or a local latch. A close fault is not a prune fault: prune faults are A5-T129/A5-T130 and are never simulated by a close failure. | Deferring close to prune; path-only W1 identity; omitting pre/post-open checks; no close on panic; treating close error as completed evidence | D47, D48, D56 |
+| A5-T123 | Benign native handle-release positives (required on every OS): use real `os.Root` capture and real Git allocation/cleanup, in separate fixtures after each reached W1/W2/W3. (i) Invoke own allocation-owner cleanup after the finished phase. (ii) Retain the allocation/records, then invoke unchanged `CreateShadowEnv` for the same owner after the finished phase. No manual forced close, injected observer, retry or nonce alteration. | (i) Cleanup returns success through D47's captured-path finalizer (rev-10), the private cleanup-owner outcome is `removed` and the allocation directory is gone. (ii) Prior same-owner prune and new allocation succeed, with a usable new shadow and old directory gone. Both are native blocking Windows leaves; immutable records hold no open directory handle. This tests completed phases, not concurrent in-phase prune parity. | Retaining handles until prune/context close; ignoring cleanup failure; replacing the real positive with an injected/optional control | D47, D48, D56 |
+| A5-T124 | Phase scope and identity (mandatory injected on all OSes): trace W1/W2/W3 open/stat/read/close versus replay, snapshot, reset, consumer, prune and nested pointer restore. Inject observation error, close error and panic in each phase; cover early V7, snapshot/reset/terminal errors and nested unwind. At W2/W3, swap root identity between pre-open check and open; make a path-only identity lazily resolve to the replacement (W1's own ordering, mismatch and unavailable-ID leaves are A5-T126–A5-T128). Stable unsupported classification is the control. | Close is attempted once for each successful open, before every later operation/owner cleanup even on error/panic. No handle enters retained/nested/cache records. W1 retains resolved handle-backed identity; later mismatched opened handle latches before dependency reads. Known pre-open replacement/link is never opened. Unsupported classification or failed close is local `evidence-unavailable` (AE3 root outcome table **Local**; full table coverage is A5-T133), incomplete phase, never success or a local latch. A close fault is not a prune fault: prune faults are A5-T129/A5-T130 and are never simulated by a close failure. | Deferring close to prune; path-only W1 identity; omitting pre/post-open checks; no close on panic; treating close error as completed evidence | D47, D48, D56 |
 | A5-T125 | B2 own-member V10 failure: G1 provisionally explains M, then M's unchanged member V10 blocks; separately a later member's V10 blocks. | Pending explanations discarded. Return the actual failing member's ordinary `fail()` result, not B4/B8/B11's saved first-skip value; no field, R28, R29 or local latch. | Restricting B2 to another member; publishing before member V10; using rollback snapshot for B2 | D48, D52 |
 | A5-T126 | W1 initial-root refusal, **before any provisional skip** (rev-9 R8-3/U16-25, split from A5-T101): mandatory injected on every OS, the W1 pre-open path observation reports the allocation missing, a non-directory, a link/reparse entry, or a plain directory whose tuple differs from the post-open handle tuple; a warning precedes M's trigger. | No dependency read; a known link/reparse/non-directory root is never opened. Observed loss/change latches D54 (`query-failed/context-cwd@shadow:<slug>:<n>`). At M's trigger G1 refuses through the existing D46 refusal path: AE6 B1, the released `fail()` at M plus R29 `context-invalidated` (AE8), with no provisional skip, no saved snapshot and no invented advisory list. | Inventing a first-skip snapshot; reading dependencies after a failed W1 root check; treating W1 loss as absence | D48, D54 |
-| A5-T127 | W1 identity ordering and mismatch (rev-9 R8-1/U16-23), mandatory injected on every OS and distinct from W2/W3's A5-T124: trace path observation, `os.OpenRoot`, handle observation, dependency reads and phase-end observation at W1. Variant: the pre-open observation resolves plain directory A, then the pathname denotes a distinct plain directory B at open (a *lazy-prestat swap*: a stub that would resolve A's identity only on later comparison must not be accepted). Control: A stable throughout. | Order is exactly path observation → open → handle observation → reads → phase-end observation → close; the pre-open tuple is resolved before open and never fetched after it; no `os.SameFile` call on a path-derived value. Swap: the tuples differ before any dependency read, D54 latches, nothing is read, W1 retains no identity. Control: W1 retains exactly the handle tuple equal to the pre-open tuple. | Resolving W1's first identity after open; comparing with `os.SameFile`; retaining B's identity as W1's; a dependency read before the comparison | D48, D54 |
-| A5-T128 | W1 unavailable identity (rev-9 R8-1/U16-23), mandatory injected on every OS: the type read succeeds (plain non-reparse directory) but the identity cannot be obtained, separately (i) pre-open (unsupported `Sys()` type) and (ii) post-open (`Root.Stat(".")`/`Root.Open(".")` or its information call fails). Contrast: an injected *different* tuple. | (i)/(ii) local `evidence-unavailable` for every A3 claim that depends on this allocation, no dependency read, no D54 latch, no R30, and the ordinary verify is unchanged; (ii) closes the opened root and any auxiliary handle before returning. Contrast latches (A5-T127). Every auxiliary metadata handle closes before its observation returns. | Treating unavailable identity as equal or as instability; treating a differing tuple as unavailable; leaking an auxiliary handle | D47, D48 |
-| A5-T129 | Would-pass final-prune fault (rev-9 R8-2/U16-24), mandatory injected on every OS: an otherwise passing ordinary verify (and separately a nested E6 child pass and an `--all` entry in both orders) whose own deferred final prune returns an injected error through the private cleanup-owner seam; separately with a primary error and with a panic in the same run. Every phase handle has closed successfully. | Reports (JSON and human), persisted records, Go errors and CLI exits are byte-identical to the same fixture with a successful prune; nested E6 and aggregate treatment are unchanged. The private cleanup-owner outcome is `failed` with the injected error, never `removed`; exactly one prune attempt (no retry). A primary error is returned unchanged and a panic still propagates. A retained context whose allocation is then missing revalidates as inconclusive. | Publicly propagating the final-prune error; marking a failed prune removed; retrying; masking the primary error or panic; simulating it by a close failure | D47, D56 |
+| A5-T127 | W1 identity ordering and mismatch (rev-9 R8-1/U16-23), mandatory injected on every OS and distinct from W2/W3's A5-T124: trace path observation, `os.OpenRoot`, handle observation, the rev-10 pre-read pathname recheck, dependency reads and phase-end observation at W1 (recheck-specific variants are A5-T135). Variant: the pre-open observation resolves plain directory A, then the pathname denotes a distinct plain directory B at open (a *lazy-prestat swap*: a stub that would resolve A's identity only on later comparison must not be accepted). Control: A stable throughout. | Order is exactly path observation → open → handle observation → pathname recheck → reads → phase-end observation → close (rev-10, U16-30); the pre-open tuple is resolved before open and never fetched after it; no `os.SameFile` call on a path-derived value. Swap: the tuples differ before any dependency read, D54 latches, nothing is read, W1 retains no identity. Control: W1 retains exactly the handle tuple equal to the pre-open tuple. | Resolving W1's first identity after open; comparing with `os.SameFile`; retaining B's identity as W1's; a dependency read before the comparison | D48, D54 |
+| A5-T128 | W1 unavailable identity (rev-9 R8-1/U16-23), mandatory injected on every OS: the type read succeeds (plain non-reparse directory) but the identity cannot be obtained, separately (i) pre-open (unsupported `Sys()` type; on Windows a `FileIdInfo` `Find`/call failure or an all-zero ID, rev-10) and (ii) post-open (`Root.Stat(".")`/`Root.Open(".")` or its information call fails) and (iii) at the rev-10 pre-read pathname recheck. Contrast: an injected *different* valid tuple. | (i)/(ii)/(iii) local `evidence-unavailable` for every A3 claim that depends on this allocation, no dependency read, no D54 latch, no R30, and the ordinary verify is unchanged; (ii) closes the opened root and any auxiliary handle before returning. Contrast latches (A5-T127). Every auxiliary metadata handle closes before its observation returns. | Treating unavailable identity as equal or as instability; treating a differing tuple as unavailable; leaking an auxiliary handle | D47, D48 |
+| A5-T129 | Would-pass final-prune fault (rev-9 R8-2/U16-24), mandatory injected on every OS: an otherwise passing ordinary verify (and separately a nested E6 child pass and an `--all` entry in both orders) whose own deferred final prune returns an injected error through the captured-path prune seam (rev-10: below `ctx.pruneShadowAt`, at the helper's `pruneShadowPath` result, after a successful `Lstat` of the present captured path); separately with a primary error and with a panic in the same run. Every phase handle has closed successfully. | Reports (JSON and human), persisted records, Go errors and CLI exits are byte-identical to the same fixture with a successful prune; nested E6 and aggregate treatment are unchanged. The private cleanup-owner outcome is `failed` with the injected error, never `removed`; exactly one prune attempt (no retry). A primary error is returned unchanged and a panic still propagates. A retained context whose allocation is then missing revalidates as inconclusive. | Publicly propagating the final-prune error; marking a failed prune removed; retrying; masking the primary error or panic; simulating it by a close failure | D47, D56 |
 | A5-T130 | Prior-prune fault (rev-9 R8-2/U16-24), mandatory injected on every OS: the `ctx.createShadow` gateway returns `CreateShadowEnv`'s `shadow: prune prior: …` error (`gitutil/shadow.go:72-74`) for a verify with an earlier same-owner allocation. | The released failure path is unchanged: V7 "cannot allocate shadow worktree" block, V8/V10 skipped, exit as released; no W phase opens, no cleanup-owner outcome is created for an allocation that does not exist. Distinct from A5-T129 and from any close fault. | Converting it into a private-only outcome; opening a root; changing `CreateShadowEnv` | D47, D56 |
 | A5-T131 | Triggered capture sensitivity (rev-9 R8-4/U16-25, separated from A5-T95): an earlier evidence-`none` member creates a base-tree-absent path before a later member's D46 trigger, as measured at helper level in A5-E21; variants with the late-capture mutation and with dependency-prefix `Root.Lstat` faulted (root checks/close successful). | Saved W1 absence admits the earlier legitimate creation; the late-capture mutation refuses `execution-present`; the faulted prefix refuses `execution-inconclusive` at the consuming gate. No byte-equality with an unfaulted run is asserted. | Capturing after earlier replay; asserting T95 equality for a consuming run; mapping a prefix fault to root loss | D48 |
+| A5-T132 | Identity capability (rev-10 R9-1/U16-27), mandatory injected at the raw-metadata seam on every OS, at each identity observation of W1, W2 and W3: (a) legacy `GetFileInformationByHandle` volume/index fields equal while `FileIdInfo` tuples differ; (b) legacy fields equal while `FileIdInfo` `Find` fails, the call fails, the class is unsupported, or the `FileID` is all zero or all 0xFF; (c) equal valid `FileIdInfo` tuples with **different** legacy indexes; (d) Unix `Stat_t` equal and different. Trace handle closes. | (a) Valid-tuple mismatch latches D54 before any later read (equal legacy fields are not sufficient). (b) Local `evidence-unavailable`, no latch, no R30, never Equal. (c) Equal: legacy fields never enter the tuple. (d) Unix as rev-9. Each metadata handle is closed exactly once by `CloseHandle` before its observation returns; each dot file is closed exactly once by `File.Close`, and its `Fd` value never reaches `CloseHandle`. | Authorizing Equal from legacy fields; inferring capability from `GOOS`; treating a zero or 0xFF ID as valid; double close or `CloseHandle` on a file-owned handle | D48, D54, D56 |
+| A5-T133 | Root outcome table coverage (rev-10 R9-2/U16-28), mandatory injected on every OS: for each phase W1/W2/W3 and each AE3 table row (path not-found; path access, sharing and name-too-long errors; classification query failure; classified file, symlink, junction and other reparse point; ID unavailable; valid-tuple mismatch; `OpenRoot` not-found after an Equal tuple; `OpenRoot` access and `"not a directory"` errors; handle open, stat and ID failures; handle wrong type and mismatch; W1 recheck outcomes; phase-end not-found, wrong type, mismatch, error and ID failure; close error). Separately an independently failed D47 revalidation. | Exactly the table's outcome per row: **Latch** rows set D54 with `query-failed/context-cwd@shadow:<slug>:<n>`, **Local** rows refuse `evidence-unavailable` with no latch and no R30. A failed D47 revalidation latches as authorized. Phase-end failures after reads discard those reads: nothing is published or consumed, and no earlier phase is refilled. No call is retried (raw trace shows one attempt). | Latching on an access, sharing, unsupported or ID failure; treating not-found as local; publishing reads after a phase-end failure; retrying | D48, D54 |
+| A5-T134 | Local versus sticky (rev-10 R9-2/U16-28), injected at the raw-metadata seam on every OS, three separate fixtures: (i) genuine `fs.ErrNotExist` from `os.OpenRoot` after an Equal pre-open tuple; (ii) an inaccessible, `"not a directory"` or unsupported open; (iii) a post-open handle ID failure. Each is followed by a **later independent A3 attempt** in the same process: a later D46 trigger in the same run, and separately a later `--all` entry. | (i) Latches D54; the later attempt refuses `context-invalidated` (R29) and never regains A3. (ii) and (iii) are local `evidence-unavailable` for that allocation only; the later independent attempt, with its own successful allocation, admits and publishes normally (no R29 `context-invalidated`, no R30). | Making a local failure sticky; letting a latched run regain A3; conflating (i) with (ii) | D48, D54 |
+| A5-T135 | W1 pathname recheck (rev-10 R9-4/U16-30), mandatory injected on every OS: after `os.OpenRoot` and an Equal handle observation, the pathname is (a) swapped to a distinct directory, (b) renamed away, (c) replaced by a link or junction; (d) swapped and restored before phase end; control: stable. Count identity observations per reached phase. | (a)–(c) The recheck latches D54 (mismatch, not-found or classified link) **before any dependency read**; (d) is still latched and never published. Control: exact raw order path observation → `OpenRoot` → handle observation → recheck → reads → phase end → close. Full success makes **exactly 10** observations (four at W1, three each at W2 and W3); a stop makes **at most** the per-phase counts for each phase reached. | Dropping or reordering the recheck after a read; counting more than ten; claiming exactly 10 on a failure path | D48, D54, D56 |
+| A5-T136 | Stale-finalizer control (rev-10 R9-3/U16-29), **required real Git on every OS including native Windows**, same owner (and separately a nested `<slug>.overlap-<nonce>` owner): (i) allocation A retained; a same-owner `CreateShadowEnv` then creates B (its prior prune removes A); A's finalizer runs. (ii) A and B both present (B created by a test-side `git worktree add` with a later timestamp, modeling the race in which B's prior prune ran before A existed); A's finalizer runs. (iii) A's captured path replaced by a regular file. Mutation: the finalizer calls `ctx.pruneShadow`/`PruneShadowEnv`. | (i) A's outcome `absent`, zero Git commands from A's finalizer, B present, registered (`git worktree list`) and usable (a `git status` in B succeeds). (ii) Only A is removed; B present, registered and usable; A's outcome `removed`. (iii) `not-owned`, nothing removed. Never `removed` for a path that was absent. The mutation removes B and turns this leaf red. | Owner-to-newest lookup in a retained finalizer; reporting `removed` for an absent path; replacing this real leaf with an injected one | D47, D56 |
+| A5-T137 | Adapter source guard and named mutations (rev-10 R9-5/U16-31), every OS, `go/parser` over both adapter files regardless of build tags. Mutations applied to production adapters or shared code: (m1) legacy index used as the tuple; (m2) `os.SameFile` or a lazy `FileInfo` comparison; (m3) W1 recheck dropped; (m4) finalizer owner-to-newest; (m5) `CloseHandle` on `File.Fd`. | Unmutated: guard passes; only authorized calls appear. Each mutation turns its named leaf red: m1 → guard and A5-T132; m2 → guard and A5-T127's raw trace; m3 → A5-T135; m4 → A5-T136; m5 → guard and A5-T132. | An allow-list that admits `os.SameFile`, `os.Stat` or legacy index fields; a guard skipped on non-Windows builds | D56 |
+| A5-T138 | Native identity positive (rev-10 R9-1/U16-27), **required real on every OS including native Windows** on the CI job's own volume: real adapters, a clean landed fixture whose A3 closure succeeds. | Every identity observation in W1–W3 returns a valid tuple from the authorized source (Windows `FileIdInfo`, nonzero; Unix `Stat_t`), all compare Equal, exactly 10 observations occur, and the fixture publishes as in the clean controls. A failing call **FAILs** and never SKIPs; a volume that refuses `FileIdInfo` is a failed required leaf, not optional evidence. | Skipping on an unsupported volume; inferring Equal from legacy fields; substituting an injected observer | D48, D56 |
 
 ## Amendment 5 — consequences
 
@@ -5485,13 +5772,34 @@ separately rather than changing ordinary verify to reach D46.
   claimed here. T122/T123 require real between-phase replacement and
   cleanup/allocation positives in the future blocking step.
 - **Resolved identity and private cleanup outcome (rev-9).** Each W
-  phase makes three short identity observations (on Windows, metadata
-  handles closed before return), adding fixed per-allocation work but no
+  phase makes three short identity observations (rev-10: four at W1;
+  on Windows, metadata handles closed before return), adding fixed per-allocation work but no
   Git process. Mismatch latches, unavailable identity refuses locally, and
   neither is detected between observations. A failed own final prune is
   recorded privately and never reported as removal; public verify output,
   persistence and exits stay as released. The Windows API feasibility is
   reasoned from Go 1.26.5 source, not executed.
+- **Distinguishing identity, one outcome table and captured-path cleanup
+  (rev-10).**
+  - Equal now needs a `FileIdInfo` (Windows) or `Stat_t` (Unix) ID from
+    the same no-follow object. Legacy 64-bit indexes never authorize
+    Equal.
+  - W1 regains its pre-read pathname recheck, so an allocation makes at
+    most ten identity observations (exactly 10 on full success). On
+    Windows, that means up to seven short metadata handles and three dot
+    files, each closed before its observation returns.
+  - Only affirmative root loss or change latches; access, sharing,
+    unsupported and ID failures refuse locally, and a later independent
+    A3 attempt is unaffected.
+  - Verify's final prune removes only the exact path it allocated
+    (`absent` or `not-owned` when that path is gone or replaced), so a
+    delayed finalizer cannot delete a newer same-owner allocation. A
+    same-microsecond recreation of that exact path remains a disclosed
+    residual.
+  - ID reuse after deletion is disclosed, not proved absent.
+  - All Windows behavior is reasoned from Go 1.26.5 source, not
+    executed. The A5-T136 and A5-T138 native leaves are required in the
+    future blocking step.
 - **Residual outside A3.** Released verify without an A3 trigger keeps
   the alias false pass the rev-5 review measured: V10's exact-case
   absence plus shadow replay. Confirmation 11 and U16-11 keep shared

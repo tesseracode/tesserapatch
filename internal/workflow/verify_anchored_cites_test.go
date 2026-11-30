@@ -60,7 +60,7 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeADR013, "481-495", 2, "", "f0bd7ba"},
 	{citeADR013, "496", 4, "", "f0bd7ba"},
 	{citeADR013, "481-495", 1, "shadowRoot := anchorCommit", ""},
-	{citeADR013, "507", 2, "", "f0bd7ba"},
+	{citeADR013, "507", 4, "", "f0bd7ba"},
 	{citeADR013, "513-516", 2, "", "f0bd7ba"},
 	{citeADR013, "513-519", 1, "", "2354df9"},
 	{citeADR013, "518-521", 2, "", "f0bd7ba"},
