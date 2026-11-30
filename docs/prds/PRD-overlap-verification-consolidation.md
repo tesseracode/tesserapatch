@@ -31,11 +31,14 @@ addressed R8-1–R8-4 under U16-23–U16-26 with a resolved pre-open W1 root
 identity, a private cleanup-owner outcome and split T101/T95 test
 oracles. Rev-11 (2026-11-30) addressed R10-1–R10-8 under U16-33–U16-39 with
 positive ownership before cleanup and per-consumer linked-worktree
-binding. Amendment 5 is **rev-12 PROPOSED** (2026-11-30): U16-41–U16-45
-put registration reads inside one ordered identity bracket, refuse a
-noncanonical caller spelling locally, withdraw a whole multi-descendant
-assessment on a publishing Local, pin T118's schema lift and scope
-acquisition outside W.
+binding. Rev-12 (2026-11-30) addressed R11-1–R11-5 under U16-41–U16-45:
+it put registration reads inside one ordered identity bracket, refused a
+noncanonical caller spelling locally, withdrew a whole multi-descendant
+assessment on a publishing Local, pinned T118's schema lift and scoped
+acquisition outside W. Amendment 5 is **rev-13 PROPOSED** (2026-11-30):
+U16-47–U16-49 add a refusal-only directory-entry spelling stage so case
+and Unicode-normalization aliases refuse locally, correct m7's oracle to
+T141(e′) plus (g), and keep rev-12's accepted deviations.
 A fresh independent review and pinned approval are
 required before implementation (U16-10).
 **Date**: 2026-11-05
