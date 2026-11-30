@@ -1,3 +1,40 @@
+## Authorization — A3 unattended 16-hour window — 2026-11-30T07:40:52Z
+
+**Operator:** continue unattended for 16 hours starting at the message
+timestamp, `2026-11-30T07:40:52.483Z`, ending at
+`2026-11-30T23:40:52.483Z`. Continue implementation/review rounds and
+validation toward release when prerequisites succeed. Resolve questions
+autonomously, recording each question, chosen answer and rationale for
+the operator's return; do not block waiting for an answer. At window end,
+pause unfinished work. Do not discard or roll back changes without later
+operator permission.
+
+This supersedes the earlier schedule-based "no release this window"
+decision, not any correctness or resource gate. Contract approval remains
+required before implementation; code review, native controls, exact-head
+CI, the full unchanged serial gate and release-check remain required before
+tagging. Core v0.23.0 is first; v0.23.1 options remain conditional on time
+and their own reviews and gates. No deadline extension is implied.
+
+**Autonomous decision U16-1**
+- **Question:** what validation launch bounds fit the new window?
+- **Answer:** prepare a new immutable private runner delivery for this
+  window. Earliest start `07:40:53Z`, latest new workload admission
+  `19:25:52Z`, hard workload tail `23:25:52Z`, all on 2026-11-30.
+  Pause all task work by `23:40:52Z` (conservatively before the exact
+  operator deadline). Keep four hours between admission cutoff and hard
+  tail and reserve the last 15 minutes for owned-process shutdown,
+  evidence preservation and handoff.
+- **Rationale:** preserve the existing four-hour tail and all ADR-052
+  protections rather than admitting a gate that cannot finish safely.
+  Rev7's reviewed bounds cannot be silently edited or treated as covering
+  this new window. A fresh delivery needs independent review and fresh
+  readiness evidence before any full gate. No candidate is approved yet.
+
+**Action:** record the authorization in CURRENT and ROADMAP; prepare the
+window-only runner update while rev-4's independent design review finishes.
+Keep existing deliveries, failed attempts, worktree changes and evidence.
+
 ## Delivery — A3 contract rev-4 (ADR-013 Amendment 5) — 2026-11-30T07:35Z
 
 **Designer:** the original Amendment 5 author, revising in place. Still

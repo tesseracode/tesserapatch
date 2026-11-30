@@ -9,10 +9,14 @@ Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
 only if contract and code review, exact-head CI, the serial gate and
 `make release-check` all pass. No candidate, tag or Mac gate yet. ON
 acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
-**v0.23.0 will not be released in this window** (LOG
-2026-11-30T07:25Z): no reviewed candidate can reach exact-head CI and
-gate admission before 12:00Z. Contract work continues until 16:00Z;
-the rest is handed back.
+**New unattended authorization:** 2026-11-30T07:40:52.483Z through
+2026-11-30T23:40:52.483Z (16 hours from the operator's message).
+This supersedes the old schedule-based release deferral. Continue design,
+implementation, review and release validation within the new window,
+without waiting for operator decisions; record each question and decision
+for review on return. Release remains conditional on every gate. Pause by
+23:40:52Z and preserve unfinished changes and evidence: no discard or
+rollback without the operator's later permission.
 
 ## Active Task
 
@@ -43,7 +47,8 @@ the rest is handed back.
   Runner rev7 passed independent review with notes and old-Mac readiness:
   116/116 fixtures, fresh baseline and both smokes passed (LOG
   2026-11-29T21:09Z). This validates the runner, not a product candidate.
-  No full gate is authorized.
+  A new window-bound runner delivery must be reviewed and validated before
+  use. No full gate is authorized until the product prerequisites pass.
 
 ## Operator Decision — A3 explaining features
 
@@ -94,6 +99,21 @@ unchanged.
     those features keep today's `parent-landing-drift`. Shared D18
     identity and V10 lookups are not made byte-exact. The pinned
     downstream footprint is ASCII-only.
+12. **Unattended continuation (2026-11-30T07:40:52.483Z):** authorize
+    16 hours of continued implementation/review rounds and release
+    validation, through 23:40:52.483Z. Decide questions autonomously and
+    record question, answer and rationale instead of waiting. Earlier
+    product choices and all release/resource gates still apply. Pause at
+    the deadline, preserving all work; no discard or rollback.
+
+### Autonomous decisions for operator review
+
+- **U16-1 — validation bounds:** use a separately reviewed immutable
+  window-only runner revision: start 07:40:53Z, admission cutoff
+  19:25:52Z, workload hard tail 23:25:52Z on 2026-11-30, reserving
+  15 minutes for shutdown, evidence and handoff before the overall pause.
+  Preserve the four-hour tail and ADR-052 guards. Question, alternatives
+  and rationale are recorded in LOG's 07:40:52Z authorization entry.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -114,7 +134,7 @@ CHANGELOG must describe both directions.
   are in ROADMAP. #29's proposed separate receipt is in ADR-024; #18–20
   inventory and ADR drafting are authorized, not migration writers.
 - Rev6 delivery `0b9bc208` and evidence manifest `3a5760d6` are private in
-  `bin/on-20261128/runner/rev6/`. The new window ends new admission at
+  `bin/on-20261128/runner/rev6/`. Its original window ends new admission at
   2026-11-30T12:00:00Z and has a hard tail at 16:00:00Z. The delivery
   restores the prepare-compatible manifest schema and pins its launcher
   separately to avoid a digest cycle. Both carried-forward rev5 LOW fixes
@@ -123,8 +143,9 @@ CHANGELOG must describe both directions.
   deployed legacy locks held together; cwd OR executable prior-run
   exclusion including non-Go survivors; no cleanup authority conferred.
   Exact manifests and preserved failed attempts are in LOG 2026-11-29T20:26Z.
-  Remote readiness passed on the smoke reference only. Window and
-  resource policy unchanged.
+  Remote readiness passed on the smoke reference only. Its pinned window
+  is unchanged; the newly authorized window needs a separate reviewed
+  delivery. Resource policy remains unchanged.
 - Amendment 5 draft: trigger only D13's landed-member block row with D42
   ancestry yes; first-parent walk A→L (≤1024, no merges or hidden
   parents in the walked range after L);
@@ -187,6 +208,9 @@ also cancelled. Rev-2 CI 46309363431 at `16a8df1` and readiness CI
 
 Rev-3 contract guards (supervisor): the doc guard command passed
 (13.986 s); `gofmt -l` and `git diff --check` were clean.
+Rev-4 contract guards (supervisor): the same command passed
+(24.510 s package / 26.06 s wall), with clean formatting and diff checks.
+These guard checks do not execute the proposed A3 behavior.
 
 Pre-change regression baseline: `GOMAXPROCS=1 go test -p=1 -count=1
 ./internal/workflow -run '^(TestA1|TestA4|TestOverlap)' -timeout 10m`
@@ -244,8 +268,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 2. Rev-4 of Amendment 5 (LOG 2026-11-30T07:35Z) answers R3-1–R3-4 per
    confirmation 11 and the 07:25Z direction. Next: a fresh independent
    delta review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
-   only LOW notes. Old-Mac runner readiness is complete; do not repeat it
-   or launch a full gate on the smoke pin.
+   only LOW notes. Rev7 readiness is complete for its original bounds;
+   preserve that delivery and prepare, independently review and validate
+   a new window-only delivery. Never launch a full gate on the smoke pin.
    A documentation-only release must not be presented as fixing the native
    verdict.
 3. Before release, include CHANGELOG and release pin in gated source,
@@ -254,17 +279,22 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    Gate time alone was about three hours in recent runs.
 4. Separately: continue #19 inventory and compatibility/recovery design,
    then #20 + #29 joint receipt design, then #18 conversion assessment.
+5. Continue authorized rounds without asking the sleeping operator;
+   append autonomous decisions to LOG and the register above. At
+   2026-11-30T23:40:52Z pause, preserve every change and evidence file,
+   record exact remaining blockers, and wait for the operator's return.
 
 ## Blockers
 
 A3 contract rev-4 awaits a fresh independent delta review; no A3 code
-until it approves. v0.23.0 cannot make this window's 12:00Z gate
-admission cutoff.
+until it approves. The new 16-hour authorization supersedes the old
+schedule blocker, but does not approve any product candidate or runner.
 Full gate blocked pending a reviewed product candidate with passing
 exact-head CI and fresh guarded admission. Independent review closed
 rev6 R1 on rev7. The earlier attempt-02 fixture failure did not recur,
 but its cause remains unknown; preserve evidence and stop on recurrence.
-No dates or resource limits are extended.
+The operator extended the work window explicitly (confirmation 12).
+Resource limits are unchanged; new runner bounds need independent review.
 
 ## Context for Next Agent
 
