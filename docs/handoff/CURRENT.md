@@ -63,10 +63,10 @@ rollback without the operator's later permission.
   implementation. Fresh reviewer `34a3162a` returned **NEEDS REVISION**
   at `4c3c9b3` (LOG 09:54Z). R6-1–3 HIGH: sparse materialization can
   miss a preimage, nested E6 can consume an unchecked pass, and a
-  snapshot failure can publish provisional evidence. The original
-  designer is drafting rev-7 (`9f1279ab`) under U16-14–U16-18 at
-  `d03eb37`; target 10:50Z, handback by 11:00Z. No implementation until
-  fresh independent approval is recorded and pinned.
+  snapshot failure can publish provisional evidence. Rev-7 is pinned
+  at `975da48`, still PROPOSED. Fresh independent reviewer `ddba3808`
+  is checking the R6-1–R6-9 changes under U16-14–U16-18, due 11:15Z.
+  No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
   changes remain preserved. Reconcile them only after a fresh independent
@@ -214,10 +214,10 @@ CHANGELOG must describe both directions.
 
 ## Session Summary
 
-- A3 contract rev-6 is still PROPOSED and needs revision (LOG 09:54Z).
-  Direct alias controls and the narrowed citation were confirmed, but
-  three HIGH, four MED and two LOW findings remain. T78–T95 are
-  requirements, not implemented product tests. No code has resumed.
+- A3 contract rev-7 is under review at `975da48` (LOG 10:27Z). It
+  specifies two-way filesystem checks, phase-bound records for nested
+  verification and when explanations may be published. T96–T121 are
+  new requirements, not implemented product tests. No code has resumed.
 - #25 takes release priority. The reported parent's landing precedes the
   dependent's historical base. The question is whether *intervening recorded
   transformations* explain the missing parent postimage, not whether an
@@ -336,6 +336,10 @@ uncached rerun passed (24.513 s package), with clean ledger formatting
 and diff checks. Independent guards passed (27.87 s wall) and diff
 check passed (0.03 s); they do not establish A3 correctness.
 The supervisor's tracking-update guard rerun passed (24.891 s package).
+Rev-7 final designer guards passed (26.16 s wall); the supervisor reran
+them uncached (24.399 s package). Formatting and diff checks were clean.
+The composed-path/physical-observation probe was test-side only. Full
+native T95 parity, Windows leaf execution and runtime cost remain open.
 
 Pre-change regression baseline: `GOMAXPROCS=1 go test -p=1 -count=1
 ./internal/workflow -run '^(TestA1|TestA4|TestOverlap)' -timeout 10m`
@@ -403,10 +407,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-6 (`4c3c9b3`) returned NEEDS REVISION (LOG 09:54Z). Rev-7 from
-   the original designer must address R6-1–R6-9 under U16-14–U16-18,
-   retaining all earlier test IDs. Pin the new proposal and send it
-   for fresh independent review.
+2. Await fresh independent review of rev-7 (`975da48`, reviewer
+   `ddba3808`, due 11:15Z). Record the verdict against that exact pin.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
@@ -427,9 +429,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-A3 contract rev-6 at `4c3c9b3` needs revision (R6-1–3 HIGH, LOG
-09:54Z); rev-7 and a fresh independent review are required.
-No A3 code until approval is recorded and pinned.
+Rev-7 (`975da48`) is PROPOSED. No A3 code until independent approval
+is recorded and pinned. Rev-6's NEEDS REVISION was not approval.
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
 Full gate blocked pending a reviewed product candidate with passing

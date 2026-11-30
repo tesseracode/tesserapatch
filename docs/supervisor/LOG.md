@@ -1,3 +1,36 @@
+## Delivery and dispatch — A3 rev-7 pinned for independent review — 2026-11-30T10:27Z
+
+**Subject:** `975da48dea07a0c63d8b6ff273d3e5bd1aa664ac`, pushed to
+`origin/main`, against rev-6 `4c3c9b3`. Original designer continuation
+`9f1279ab` changed only the proposed ADR, PRD status and citation ledger.
+
+Rev-7 maps R6-1–R6-9 to contract requirements. It checks presence/type
+as well as absence in materialized checkouts, binds evidence to the
+execution that produced it, and withholds publication until the required
+checks have passed. After reset, G3 uses G2's retained expectations; it
+does not read a tree or replace missing evidence. The draft specifies a
+future blocking Windows step in the existing job; **no CI change ran**.
+T96–T121 are new requirements, not implemented tests. R29 remains at 25
+tokens with ten alias sub-reasons.
+
+**Evidence:** designer workflow/doc guards passed (24.367 s package /
+26.16 s wall), as did the supervisor's uncached rerun (24.399 s package),
+ledger formatting and diff checks. The final consistency check corrected
+an auxiliary tally without a ledger edit: 84 ADR-013 rows/139 occurrences,
+of which 53/103 are pinned to `f0bd7ba`. Private files in
+`bin/gh25-a3-20261129/` were fingerprinted:
+- `rev7-final-doc-guards.log`: `82cea94ca71966d576b74f03b92a9736cccb0dd8f157d96c92409d82257989ac`
+- `rev7-final-consistency-rerun.log`: `0f680a67dd960956fccc7815befdbf12d0ed903beae7717461c612b0eabff160`
+- `rev7-composed-probe.log`: `16c92049b86cf8305ee29649b7696064b3a5da09ac70ab37d16a3002ecf9469f`
+
+**Next decision:** fresh independent reviewer `ddba3808` is reviewing
+this exact proposal, including closure of all nine findings, consistency
+of the phase/consumer/error tables, and feasibility of the Windows gate.
+Requested handback by 11:15Z at
+`bin/a3-contract-rev7-review-20261130/review-result.txt`. The Mac probe
+is test-side evidence only. No native A3, full T95 parity, Windows run or
+candidate gate is claimed. Implementation remains blocked by U16-10.
+
 ## Dispatch — A3 contract rev-7 to original designer — 2026-11-30
 
 The original designer (`b3b691b7`, continuation `9f1279ab`) was given

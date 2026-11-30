@@ -34,8 +34,9 @@ worktree implementation was stopped and its checkout preserved. Rev-5
 (`e6b70c2`) returned NEEDS REVISION (R5-1 HIGH case aliases, LOG 08:51Z);
 rev-6 (`4c3c9b3`, 25 R29 tokens, T1–T95) also returned **NEEDS
 REVISION** (LOG 09:54Z): sparse shadow preimages, unchecked nested E6
-passes and publication before snapshot admission are HIGH. Rev-7 must
-address all nine findings under U16-14–U16-18. No implementation
+passes and publication before snapshot admission are HIGH. Rev-7
+(`975da48`, T1–T121) is PROPOSED and under fresh independent review
+for all nine findings (`ddba3808`, due 11:15Z). No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.
 
