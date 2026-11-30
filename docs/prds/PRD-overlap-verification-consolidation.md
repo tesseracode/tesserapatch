@@ -36,12 +36,16 @@ it put registration reads inside one ordered identity bracket, refused a
 noncanonical caller spelling locally, withdrew a whole multi-descendant
 assessment on a publishing Local, pinned T118's schema lift and scoped
 acquisition outside W. Rev-13 (2026-11-30) added a refusal-only
-directory-entry spelling stage under U16-47–U16-49. Amendment 5 is
-**rev-14 PROPOSED** (2026-11-30): U16-51–U16-54 add an uncleaned
+directory-entry spelling stage under U16-47–U16-49. Rev-14
+(2026-11-30), under U16-51–U16-54, added an uncleaned
 `EvalSymlinks` check of the trusted root-common so a non-Git symlink
-cancelled by `..` refuses locally, fix wording, disclose undetected
-mount/firmlink aliases, and pin a host-independent volume classifier
-and one listing per parent.
+cancelled by `..` refuses locally, fixed wording, disclosed undetected
+mount/firmlink aliases, and pinned a host-independent volume classifier
+and one listing per parent. Amendment 5 is **rev-15 PROPOSED**
+(2026-11-30): U16-56–U16-59 never reuse a positive root-common result,
+re-prove it in a refusal-only freshness step inside every binding
+bracket (a refusal latches root instability), frame gitfile and
+`commondir` bytes as Git does, and add m10 and A5-T144.
 A fresh independent review and pinned approval are
 required before implementation (U16-10).
 **Date**: 2026-11-05
