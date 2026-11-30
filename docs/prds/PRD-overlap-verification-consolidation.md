@@ -29,11 +29,11 @@ U16-19–U16-22 with phase-scoped observation handles, exact first-skip
 failure output and dormant/forward capture costs. Rev-9 (2026-11-30)
 addressed R8-1–R8-4 under U16-23–U16-26 with a resolved pre-open W1 root
 identity, a private cleanup-owner outcome and split T101/T95 test
-oracles. Amendment 5 is **rev-10 PROPOSED** (2026-11-30): U16-27–U16-31
-address R9-1–R9-5 with a distinguishing `FileIdInfo`/`Stat_t` root
-identity, one root outcome table, a captured-path finalizer, W1's
-restored pathname recheck and a raw-metadata test seam with an adapter
-source guard. A fresh independent review and pinned approval are
+oracles. Amendment 5 is **rev-11 PROPOSED** (2026-11-30): U16-33–U16-39
+retain rev-10's distinguishing `FileIdInfo`/`Stat_t` identity and W1
+recheck, require positive ownership before cleanup, and bind each
+publishing consumer's Git queries to the retained linked worktree.
+A fresh independent review and pinned approval are
 required before implementation (U16-10).
 **Date**: 2026-11-05
 **Owner**: Core
