@@ -1,3 +1,25 @@
+## Handback — #25 A3 Windows CI patch held for integration — 2026-11-30T15:16Z
+
+CI implementer `17debc13` delivered at 15:15Z. The supervisor verified
+`bin/a3-ci-rev17-20261130/ci.patch` (SHA-256
+`c05ea6a066b0a1a0eda93cc61c8668d83a15d110c534e61913e219956e9ae70d`)
+with `git apply --stat` and `git apply --check --whitespace=error-all` on
+the current product checkout. It applies without conflict and touches only
+`.github/workflows/ci.yml` and the new `internal/cli/a5_windows_ci_guard_test.go`.
+It was **not applied**. The CHANGELOG draft is separate.
+
+The implementer reports unchanged existing CI guards pass, 44 synthetic
+guard scenarios pass, and all 61 guard mutants are rejected. This is
+local evidence, not a result from `windows-latest`. Section 10 of the
+handback defines what the product tests must emit; this was relayed to
+`09c935c3`: one passing top-level `TestA5Windows`, exact terminal leaf
+names in the manifest, and capability skips only at eligible leaves.
+
+**Disposition (U16-72):** hold the patch until the product handback.
+Integrate both in the same candidate; neither the CI step alone nor this
+tracking entry establishes Windows coverage. Exact-head hosted CI and
+fresh independent code review remain pending. No release or gate.
+
 ## Dispatch — #25 A3 implementation (product + CI) against accepted rev-17 — 2026-11-30T14:47Z
 
 Acceptance commit `32e96e70cf07027d5ebacc2722933868e06da93f` (pushed).

@@ -118,12 +118,12 @@ rollback without the operator's later permission.
   rev-17, delivered by `2c20d5fb` and pinned at `262949c`. Fresh reviewer
   `1e3a547c` returned **APPROVED WITH NOTES** (LOW only, LOG 14:44Z);
   U16-71 applied both notes and **accepted Amendment 5 at rev-17**.
-  U16-72 dispatches a product implementer (`09c935c3`, shared checkout,
-  hard handback 20:15Z) and a CI implementer (`17debc13`, isolated
-  worktree, hard handback 17:15Z) on disjoint files (LOG 14:47Z); U16-73
-  keeps release content out of this unreleased candidate. The shared
-  checkout carries the product implementer's unstaged edits until
-  integration; commit tracking only by explicit path.
+  The CI implementer (`17debc13`) delivered at 15:15Z. The patch passes
+  `git apply --check` but is held unapplied until the product handback
+  (`09c935c3`, target 19:45Z, hard 20:15Z). Native Windows results and
+  independent code review are pending (U16-72, LOG 15:16Z). U16-73 keeps
+  release content out of this candidate. The shared checkout carries
+  unstaged product edits; commit tracking only by explicit path.
   **No v0.23.0 gate this window** (the 13:45Z approval checkpoint passed);
   contract and candidate work
   continue toward an unreleased, CI-green candidate.
@@ -576,8 +576,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    report `bin/a3-contract-rev16-review-20261130/review-result.txt`).
    Rev-17 (`262949c`) returned APPROVED WITH NOTES (`1e3a547c`, LOG
    14:44Z; report `bin/a3-contract-rev17-review-20261130/review-result.txt`);
-   Amendment 5 is accepted (U16-71). Integrate the product and CI
-   implementers' deliveries (U16-72) by explicit path, push, then run a
+   Amendment 5 is accepted (U16-71). After the product handback, combine
+   it with `bin/a3-ci-rev17-20261130/ci.patch` and check the emitted test
+   leaves against the manifest. Commit by explicit path, push, then run a
    fresh independent code review and exact-head CI toward an unreleased,
    CI-green candidate. No v0.23.0 gate this window. Rev-14 report:
    `bin/a3-contract-rev14-review-20261130/review-result.txt`. Rev-13 report:
