@@ -1,4 +1,4 @@
-## Dispatch — rev8 remote readiness and decision U16-3 — 2026-11-30T08:12Z
+## Dispatch — rev8 remote readiness and decision U16-3 — 2026-11-30T08:06Z
 
 Fresh test delegate `52278398` runs rev8 old-Mac readiness only, mirroring
 rev7's corrected procedure: preflight with exact pins and lock inspection;

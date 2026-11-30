@@ -123,7 +123,7 @@ unchanged.
   07:55Z delivery entry.
 - **U16-3 — readiness reference:** rev8 readiness uses `bfc5a84` for the
   fixture clone and both smokes (smoke reference only, not a candidate),
-  matching rev8's reviewed local evidence. See LOG 08:12Z.
+  matching rev8's reviewed local evidence. See LOG 08:06Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
