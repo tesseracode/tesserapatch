@@ -1,3 +1,42 @@
+## Delivery and dispatch — A3 contract rev-8 pinned for independent review — 2026-11-30T11:07Z
+
+**Pin:** `9f09ac52d9811d6ecf80595dba2a15efad911025`, pushed to `origin/main`
+(still PROPOSED). The designer delivered about 11:03Z, changing only the
+three permitted files (ADR +202/−65 lines, PRD status sentence, two ledger
+lines). Supervisor checks before the pin:
+
+- The draft hashes match the designer's log: ADR `9a793970…a2c`, PRD
+  `4d7d9127…cfa`, ledger `6672c331…750`. Evidence hashes:
+  `rev8-final-doc-guards.log` `cc310953dea3234c16302ef0c3d1e8cf766d45b08a12eb7ca1839fb6a57709d6`;
+  `rev8-consistency-source.log` `2d3df9ab91e0c644d26f75138ed2c80200372199b68b27ac87c9a2de988a2c8c`.
+- My uncached rerun of the standing guards
+  (`TestVerifyAnchoredCite|TestAcceptanceLedger|TestACL135|TestOverlap`)
+  passed in 24.426 s package / 25.62 s wall; `gofmt -l` was empty and
+  `git diff --check` was clean.
+- I read the whole ADR diff. It stays within U16-19–U16-22: phase-local
+  handles with a retained handle-backed W1 identity and close-before-prune;
+  a Windows contention disclosure labelled reasoned, not executed; the
+  first-skip `fail()` shape for B4/B8/B11 and B2's own-member V10 block;
+  AE1/AE9 wording and costs; T1–T121 IDs kept, new T122–T125. The
+  designer reports 25 R29 tokens / 10 sub-reasons and an ADR-013 ledger
+  of 85 rows / 141 occurrences (`f0bd7ba` 54 / 105).
+
+These checks verify delivery hygiene only; they are not approval.
+
+**Review dispatch:** fresh independent reviewer `efcca628` (no prior role
+in this work) reviews `9f09ac5` against rev-7 `975da48`. Scope: R7-3
+closure as the primary question — one consistent handle lifetime across
+D47/AE3/AE4/D1/AE9/D56, close-before-prune on every cleanup path, Go
+1.26 Windows `os.Root` semantics read-only, and whether T122/T123/T124
+are natively constructible on Windows; whether the in-phase prune
+obstruction disclosure and T95's narrowing are acceptable; R7-1 against
+released `fail()` at `f0bd7ba`; R7-2; final closure of R6-5 and R6-9;
+regression of every earlier finding and boundary; count and ledger
+consistency. Read-only for tracked files; private output in
+`bin/a3-contract-rev8-review-20261130/`; handback requested by 11:45Z,
+hard limit 11:55Z. Implementation stays blocked until approval is
+recorded and pinned.
+
 ## Dispatch — A3 contract rev-8 to original designer — 2026-11-30T11:02Z
 
 The original designer thread (`b3b691b7`, new continuation `d824363d`)

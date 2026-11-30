@@ -70,7 +70,9 @@ rollback without the operator's later permission.
   cleanup, same-owner pruning and T101's replacement controls. R7-1
   and R7-2 are LOW. U16-19–U16-22 (LOG 11:00Z) direct contract rev-8:
   phase-scoped handles, released advisory shape for B4/B8/B11 and
-  wording fixes. No implementation until approval is recorded and pinned.
+  wording fixes. Rev-8 is pinned at `9f09ac5` (T1–T125) and is under
+  fresh independent review by `efcca628` (LOG 11:07Z).
+  No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
   changes remain preserved. Reconcile them only after a fresh independent
@@ -230,9 +232,11 @@ CHANGELOG must describe both directions.
 
 - A3 contract rev-7 (`975da48`) closed all three rev-6 HIGH findings
   but returned NEEDS REVISION on R7-3 MED, Windows root-handle lifetime
-  (LOG 10:55Z). Contract rev-8 is dispatched to the original designer
-  under U16-19–U16-22. T96–T121 remain requirements, not implemented
-  product tests. No code has resumed.
+  (LOG 10:55Z). Contract rev-8, revised by the original designer under
+  U16-19–U16-22, passed supervisor delivery checks and is pinned at
+  `9f09ac5`; fresh reviewer `efcca628` is reviewing it (LOG 11:07Z).
+  T96–T125 remain requirements, not implemented product tests. No code
+  has resumed.
 - #25 takes release priority. The reported parent's landing precedes the
   dependent's historical base. The question is whether *intervening recorded
   transformations* explain the missing parent postimage, not whether an
@@ -422,11 +426,11 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Await contract rev-8 from the original designer (U16-19–U16-22),
-   (continuation `d824363d`, due 11:50Z), pin it, then obtain a fresh
-   independent delta review against
-   `975da48`. Implement A3 only after APPROVED, or APPROVED WITH NOTES
-   with only LOW notes. Rev7 readiness is complete for its original bounds;
+2. Await the fresh independent review of contract rev-8 (`9f09ac5`)
+   against `975da48` by `efcca628` (due 11:45Z, hard limit 11:55Z;
+   report `bin/a3-contract-rev8-review-20261130/review-result.txt`).
+   Implement A3 only after APPROVED, or APPROVED WITH NOTES
+   with only LOW notes, recorded and pinned. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
    review and old-Mac readiness (LOG 08:25Z). Never launch a full gate
    on the smoke pin.
@@ -446,8 +450,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 ## Blockers
 
 Rev-7 (`975da48`) returned NEEDS REVISION (R7-3 MED); contract rev-8
-is in revision. No A3 code until independent approval is recorded and
-pinned. Schedule risk: approval, implementation, code review and ~80 min
+is pinned at `9f09ac5` and under fresh independent review. No A3 code
+until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.
 The new 16-hour authorization supersedes the old
