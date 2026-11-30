@@ -1,3 +1,48 @@
+## Review and decision — #25 A3 contract rev-16 needs revision — 2026-11-30T14:32Z
+
+**Reviewer:** fresh independent reviewer `4876b444` (no prior A3 role).
+**Subject:** `ff6e9b3` against `f31f96f`. Report
+`bin/a3-contract-rev16-review-20261130/review-result.txt`, SHA-256
+`8d8f7f1330e2fa55fda21004ca4278650bfc829c7a54324416d56c9fe96e16f9`,
+verified against its `.sha256` file. Reviewer checks: standing guard on a
+pinned detached copy exit 0 (22.63 s wall, 15.035 s package);
+`git diff --check f31f96f ff6e9b3` exit 0 (0.02 s); audit, reader-control
+and released-report controls exit 0. No proposed T row or m1–m10 mutant ran;
+no native Linux/Windows run; no gate.
+
+### Verdict: NEEDS REVISION
+
+R15-1 through R15-7 are closed. The three refusal dispositions now have
+distinct, implementable public outcomes. Two test-contract corrections
+remain; neither needs a production guard change.
+
+- **R16-1 MED:** D56's m10 symptom (5944, "publish (R25/R27 appear)") does
+  not follow from its admission fixture: no dependent assessment or
+  promotion-eligible parent is specified, and D31/D32 make R25 and R27
+  outcome-specific. The bracket/store divergence is already sufficient.
+- **R16-2 MED:** T144(c) dropped rev-15's `prune-completed` receipt and the
+  independent check that B's directory is absent for the retained-owner
+  withdrawal. Fresh Equal alone does not prove the delegate ran.
+- **R16-3 LOW:** "small reads" should be priced as at most two file reads
+  with bytes proportional to their lengths; only the gitfile has a 1 MiB
+  ceiling in Git v2.36.0.
+- **R16-4 LOW:** a Consequences sentence (6605–6608) overstates the
+  candidate guarantee; say "present at the step-6 registration read".
+
+### Decisions (supervisor, operator asleep)
+
+| ID | Question | Decision | Rationale |
+|---|---|---|---|
+| U16-67 | R16-1 / Q1 | **A.** m10's oracle is its first bracket divergence only: in T144(a/b) the mutated admission proceeds past 6a to the closing Equal and binding store; in T144(c) the retained publishing bracket proceeds past 6a to its byte comparison, instead of stopping with root instability. Remove "publish (R25/R27 appear)". Public outcomes stay in T144(c)'s mandatory renderer test on the unmutated path. Do not change D31/D32, combine m9/m10 or weaken 6a. | The independent divergence is observable and sufficient; a public symptom would need a separately specified parent. |
+| U16-68 | R16-2 / Q2 | **A.** Restore in the real stable-ID T144(c) arm, at context close after cache invalidation: B's own fresh Equal, dispatch on the captured path, private receipt `prune-completed`, and an independent check that B's directory is absent. Do not claim every registration was pruned; keep the foreign-entry exception in (a/b). No physical cleanup test for the injected renderer-only arm. | Restores lost acceptance coverage; Equal is not a dispatch receipt. |
+| U16-69 | R16-3, R16-4 | Price the per-bracket cost as at most two caller metadata file reads (bytes proportional to their lengths) and two uncleaned resolutions, plus the constructor's one-time reads. Do not cap `commondir` or add a refusal class. Reword 6605–6608 to "present at the step-6 registration read". | Accurate disclosure only. |
+| U16-70 | Rev-17 dispatch and schedule | Same designer and file limits. Edit D56, T137 (only if the m10 wording appears there), T144, D47/AE9 cost wording and Consequences in place; add a rev-17 closure map with `ff6e9b3` coordinates. Draft by 14:42Z, hard handback 14:48Z. Then pin and send to a fresh reviewer. No v0.23.0 gate this window (U16-55). | Bounded to R16-1–R16-4. |
+
+### Action Taken
+
+Rev-16 stays pinned at `ff6e9b3` as PROPOSED. Implementation remains
+blocked. Rev-17 request sent to the original designer.
+
 ## Delivery and dispatch — #25 A3 contract rev-16 pinned for independent review — 2026-11-30T14:21Z
 
 Rev-16 is **PROPOSED**, pinned and pushed at

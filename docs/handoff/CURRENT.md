@@ -112,7 +112,10 @@ rollback without the operator's later permission.
   outcomes, two owners for malformed establishment, Windows raw-operand
   forms, lazy establishment anchor) and two LOW. U16-61–U16-66 direct a
   bounded rev-16. The designer delivered (`8f1105a5`); rev-16 is pinned
-  at `ff6e9b3` and under fresh independent review (`4876b444`, LOG 14:21Z).
+  at `ff6e9b3`; fresh reviewer `4876b444` returned **NEEDS REVISION** (LOG
+  14:32Z): R15 closed; two MED test-contract fixes (m10 oracle, T144(c)
+  cleanup postconditions) and two LOW. U16-67–U16-70 direct a bounded
+  rev-17 (`2c20d5fb`, draft by 14:42Z, hard limit 14:48Z).
   **No v0.23.0 gate this window** (the 13:45Z approval checkpoint passed);
   contract and candidate work
   continue toward an unreleased, CI-green candidate.
@@ -338,6 +341,12 @@ unchanged.
   reader bounds are inherited. T144 gains a comparison-(ii) leaf,
   read-error, form-change and reader-bound controls; residual wording is
   limited to the sampled interval. Draft by 14:32Z, hard limit 14:40Z.
+- **U16-67–U16-70 — contract rev-17 direction (LOG 14:32Z):** m10's
+  oracle is its first bracket divergence only (drop "R25/R27 appear");
+  restore T144(c)'s fresh Equal, captured-path dispatch,
+  `prune-completed` receipt and independent absence check; price cost as
+  file reads with bytes proportional to length; reword the candidate
+  guarantee to "present at the step-6 registration read".
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -548,9 +557,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    specific incident independently reproduced.
 2. Rev-15 (`f31f96f`) returned NEEDS REVISION (`9279f09b`, LOG 14:15Z;
    report `bin/a3-contract-rev15b-review-20261130/review-result.txt`).
-   Await the independent verdict on rev-16 (`ff6e9b3`) from `4876b444`;
-   verify `bin/a3-contract-rev16-review-20261130/review-result.txt` against
-   its checksum. Due 14:42Z, hard handback 14:47Z. No v0.23.0 gate this
+   Rev-16 (`ff6e9b3`) returned NEEDS REVISION (`4876b444`, LOG 14:32Z;
+   report `bin/a3-contract-rev16-review-20261130/review-result.txt`).
+   Await the rev-17 draft (`2c20d5fb`), verify, pin and send to a fresh
+   reviewer. No v0.23.0 gate this
    window; after approval, build an unreleased reviewed, CI-green
    candidate. Rev-14 report:
    `bin/a3-contract-rev14-review-20261130/review-result.txt`. Rev-13 report:
@@ -589,7 +599,7 @@ NEEDS REVISION: a lexical root-common can bind a foreign registration
 (HIGH). Rev-14 (`f486d0f`) returned NEEDS REVISION: a frozen positive
 root-common check permits foreign binding after a metadata change (HIGH);
 rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z).
-Rev-16 (`ff6e9b3`) is under independent review. No A3 implementation
+Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 is being drafted under U16-67–U16-70. No A3 implementation
 until approval is recorded and pinned; no v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
