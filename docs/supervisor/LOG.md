@@ -1,3 +1,45 @@
+## Decision — requirements for A3 contract rev-8 (U16-19–U16-22) — 2026-11-30T11:00Z
+
+Answers to the rev-7 reviewer's two questions and its LOW note, for the
+operator to inspect on return. They direct a **contract revision only**.
+"Contract rev-8" is unrelated to the validation runner's rev8.
+
+| Question | Decision | Why not the alternative? |
+|---|---|---|
+| Q2 (R7-3 MED): Retain one root handle per allocation, or scope it to each observation phase? | **U16-19 — phase-scoped handles (reviewer option A).** Open the root for W1, W2 and W3 separately; capture only that phase; close every observation handle when the phase ends, on error and on panic, before replay, snapshot, reset, consumers or any prune. Retain immutable records and D47's allocation cleanup ownership, not an `os.Root`. Save a handle-backed identity at W1 (for example `Root.Stat(".")`, which reads handle metadata on Windows). At W2/W3, check the path's type and identity before opening, never open a known replacement or link, and verify the opened handle against the saved identity before any dependency read. Never rebind to a new root or fill an earlier phase from a later one. Require close-before-prune on every owner cleanup path, including early V7, snapshot/reset/terminal errors and nested unwind. Price up to three root opens per allocation in AE9 and align AE3, AE4, D47 and D56. Partition T98/T101 and the D56 manifest: injected root-loss, replacement and non-link admission leaves are mandatory on every OS; real symlink/junction variants are capability-probed optional T121 evidence; a real between-phase directory removal/replacement and a benign handle-release control (own cleanup succeeds, and a same-owner allocation after a finished phase succeeds) are mandatory native Windows leaves. An injected observer cannot stand in for the real handle-release positive. Disclose, as reasoned rather than executed, that a handle open during one bounded phase can briefly obstruct another same-owner prune on Windows, and compare that interval with existing Git subprocesses running in the allocation; do not claim more parity than that. | Option B keeps the directory undeletable across retention, so another process's same-owner prune can fail on Windows: a new ordinary-path effect of unconditional capture, contradicting D1's parity promise and the vanishing-context race accepted in U16-8. Accepting it would need a new platform/concurrency decision; phase scope avoids it without changing owner names, `git clean`, `CreateShadowEnv` or retries. |
+| Q1 (R7-1 LOW): What advisories do B4/B8/B11 failures carry? | **U16-20 — option A.** Return exactly the `fail()` value arbitration would have returned at the first provisionally skipped member: `pendingAdvisories` as snapshotted at that skip, before M's own appends, and no member baselines; plus R29. Assert the advisory list in T101/T107/T108 against the same fixture with A3 off. Reword B2 to "any later arbitration fail-fast, including M's own member V10 block". | Option B would emit warnings that released verify never emits at that failure, breaking the stated released-shape parity for no benefit. |
+| R7-2 (LOW, no question) | **U16-21:** replace AE1's "(a floor-eligible landed run)" with "(any floor-eligible run; forward allocations are captured but never consumed by D46)" and add the AE9 lexical-stage cost bullet: the D48 envelope and lexical predicates run Git-free once per (T, overlap-enabled) in every A3-capable execution, including dormant and forward runs. | Leaving it implies capture could be gated on landed mode, which would make T95's forward-mode cases vacuous and undercount dormant cost. |
+| Process | **U16-22:** the original designer revises R7-1–R7-3 only, retains T1–T121 IDs and the 25 R29 tokens unless a change is demonstrably required, adds any new rows from T122, and records executed versus reasoned evidence. Then pin it and obtain a fresh independent delta review. No implementation, CI workflow change or Windows run in this round. | The remaining finding is narrow and leaves every closed finding intact; a full rewrite would reopen settled text. |
+
+**Schedule risk (recorded, not a waiver):** remaining A3 work still
+needs contract approval, implementation of T1–T121+, code review and
+about 80 minutes of exact-head CI before guarded gate admission closes at
+19:25:52Z. If the candidate cannot reach that point, no gate is launched
+this window; work pauses at 23:40:52Z with everything preserved.
+
+## Review — A3 contract rev-7 — NEEDS REVISION — 2026-11-30T10:55Z
+
+**Subject:** `975da48dea07a0c63d8b6ff273d3e5bd1aa664ac`.
+**Reviewer:** fresh independent delegate `ddba3808`. Supervisor verified
+`bin/a3-contract-rev7-review-20261130/review-result.txt`, SHA-256
+`60ea36b9723ce7be936711aaa60aa7dd14309c3c7421d771dfad2db83d21674b`
+(finalized 10:53:20Z; supersedes the reviewer's own unpublished approval
+draft, whose severity assessment it withdrew).
+
+| Severity | Result |
+|---|---|
+| Closed | R6-1, R6-2, R6-3 (all HIGH), R6-4, R6-6, R6-7 and R6-8. All three deviations accepted in principle; D1's handle-lifetime prescription is not. |
+| Partial | R6-5 (confinement correct; handle lifetime open) and R6-9 (Windows step feasible in the existing job; T101 inventory open). |
+| MED R7-3 | AE3 keeps a Windows `os.Root` open through D47 retention. Go opens it without `FILE_SHARE_DELETE`, so the allocation cannot be deleted or renamed meanwhile; Go's own `TestRootRenameAfterOpen` skips Windows for this reason. Own cleanup lacks close-before-prune ordering; another process's same-owner prune can fail; T101's real between-phase replacement is impossible under a held handle. Reasoned from pinned source, stdlib and Microsoft documentation; not executed on Windows. |
+| LOW R7-1 | B4/B8/B11's "released shape" does not pin advisories or baselines; B2's wording omits M's own member V10 fail-fast. |
+| LOW R7-2 | AE1 calls an A3-capable context landed-only, contrary to T40/T95; AE9 omits dormant lexical cost. |
+
+No new HIGH. No wrong pass, caller-worktree mutation or native A3 result
+was demonstrated. Required guards passed: 25.44 s wall, package 24.635 s;
+diff check 0.03 s; `gofmt -l` empty. Structural checks: 12 D-headings,
+T1–T121 unique and ordered, 25 R29 tokens, ten sub-reasons, ledger
+84/139 (53/103 pinned to `f0bd7ba`).
+
 ## Delivery and dispatch — A3 rev-7 pinned for independent review — 2026-11-30T10:27Z
 
 **Subject:** `975da48dea07a0c63d8b6ff273d3e5bd1aa664ac`, pushed to

@@ -64,9 +64,13 @@ rollback without the operator's later permission.
   at `4c3c9b3` (LOG 09:54Z). R6-1–3 HIGH: sparse materialization can
   miss a preimage, nested E6 can consume an unchecked pass, and a
   snapshot failure can publish provisional evidence. Rev-7 is pinned
-  at `975da48`, still PROPOSED. Fresh independent reviewer `ddba3808`
-  is checking the R6-1–R6-9 changes under U16-14–U16-18, due 11:15Z.
-  No implementation until approval is recorded and pinned.
+  at `975da48`. Fresh independent reviewer `ddba3808` returned **NEEDS
+  REVISION** (LOG 10:55Z): R6-1–R6-3 HIGH are closed, but R7-3 MED
+  remains — a Windows root handle retained across D47 retention blocks
+  cleanup, same-owner pruning and T101's replacement controls. R7-1
+  and R7-2 are LOW. U16-19–U16-22 (LOG 11:00Z) direct contract rev-8:
+  phase-scoped handles, released advisory shape for B4/B8/B11 and
+  wording fixes. No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
   changes remain preserved. Reconcile them only after a fresh independent
@@ -204,6 +208,16 @@ unchanged.
   for actual costs and require blocking Windows leaf evidence. Revise
   all nine findings and obtain fresh independent approval before code.
   The LOG records each question, decision and rationale.
+- **U16-19–U16-22 — contract rev-8 direction (LOG 11:00Z):** open and
+  close the observation root separately in each phase (W1/W2/W3), keep
+  only immutable records and a handle-backed W1 identity, and close
+  every handle before replay, reset, consumers or prune (R7-3). Make
+  injected root-loss/replacement leaves mandatory everywhere, real
+  links optional, and native Windows removal/replacement plus a
+  handle-release control mandatory. B4/B8/B11 return the released
+  `fail()` value at the first provisional skip (R7-1); fix the
+  A3-capable wording and dormant lexical cost (R7-2). Same designer,
+  then a fresh independent review. "Contract rev-8" is not runner rev8.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -214,10 +228,11 @@ CHANGELOG must describe both directions.
 
 ## Session Summary
 
-- A3 contract rev-7 is under review at `975da48` (LOG 10:27Z). It
-  specifies two-way filesystem checks, phase-bound records for nested
-  verification and when explanations may be published. T96–T121 are
-  new requirements, not implemented product tests. No code has resumed.
+- A3 contract rev-7 (`975da48`) closed all three rev-6 HIGH findings
+  but returned NEEDS REVISION on R7-3 MED, Windows root-handle lifetime
+  (LOG 10:55Z). Contract rev-8 is dispatched to the original designer
+  under U16-19–U16-22. T96–T121 remain requirements, not implemented
+  product tests. No code has resumed.
 - #25 takes release priority. The reported parent's landing precedes the
   dependent's historical base. The question is whether *intervening recorded
   transformations* explain the missing parent postimage, not whether an
@@ -407,10 +422,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Await fresh independent review of rev-7 (`975da48`, reviewer
-   `ddba3808`, due 11:15Z). Record the verdict against that exact pin.
-   Implement A3 only after APPROVED, or APPROVED WITH NOTES with
-   only LOW notes. Rev7 readiness is complete for its original bounds;
+2. Await contract rev-8 from the original designer (U16-19–U16-22),
+   pin it, then obtain a fresh independent delta review against
+   `975da48`. Implement A3 only after APPROVED, or APPROVED WITH NOTES
+   with only LOW notes. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
    review and old-Mac readiness (LOG 08:25Z). Never launch a full gate
    on the smoke pin.
@@ -429,8 +444,11 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-Rev-7 (`975da48`) is PROPOSED. No A3 code until independent approval
-is recorded and pinned. Rev-6's NEEDS REVISION was not approval.
+Rev-7 (`975da48`) returned NEEDS REVISION (R7-3 MED); contract rev-8
+is in revision. No A3 code until independent approval is recorded and
+pinned. Schedule risk: approval, implementation, code review and ~80 min
+exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
+not, no gate this window.
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
 Full gate blocked pending a reviewed product candidate with passing

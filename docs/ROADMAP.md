@@ -35,8 +35,10 @@ worktree implementation was stopped and its checkout preserved. Rev-5
 rev-6 (`4c3c9b3`, 25 R29 tokens, T1–T95) also returned **NEEDS
 REVISION** (LOG 09:54Z): sparse shadow preimages, unchecked nested E6
 passes and publication before snapshot admission are HIGH. Rev-7
-(`975da48`, T1–T121) is PROPOSED and under fresh independent review
-for all nine findings (`ddba3808`, due 11:15Z). No implementation
+(`975da48`, T1–T121) closed the rev-6 HIGH findings but returned
+**NEEDS REVISION** (LOG 10:55Z): R7-3 MED, a Windows root handle held
+across allocation retention. Contract rev-8 is in revision under
+U16-19–U16-22 (phase-scoped handles). No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.
 
