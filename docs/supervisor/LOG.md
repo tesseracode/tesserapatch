@@ -1,3 +1,40 @@
+## Delivery and dispatch — A3 contract rev-11 pinned for independent review — 2026-11-30T12:31Z
+
+**Pin:** `2bcc76728180500509e263f48b0f0554898b9f93`, pushed to `origin/main`
+(still PROPOSED). Designer continuation `7b622a0e` delivered with final
+guards at 12:29Z, changing only the ADR (+410/−171) and the PRD status
+sentence. The citation ledger is unchanged. Supervisor delivery checks:
+
+- Hashes match the designer's report: ADR `21b30cb0…a201`, PRD
+  `1c0c5172…5cea`, ledger `41a27344…4552` (unchanged). Evidence:
+  `rev11-final-doc-guards.log` `edfc268b7290999d5afb34a7c18a8f78207bd8ad453a14aee19c797025925a1e`;
+  `rev11-consistency-source.log` `e88872b4df26c42a69d15e16b190949d004c8c105eda096dfe518925e3bda4a4`.
+- My uncached standing-guard rerun passed (13.817 s package / 15.11 s
+  wall). `gofmt -l` is empty and `git diff --check` is clean. There are
+  12 D46–D57 headings, and A5-T1–A5-T141 are unique and sequential. My
+  first sequence check reported a false mismatch because its parser kept
+  the `5` from `A5-T`; the corrected parse matches.
+- The diff touches only Amendment 5, under U16-33–U16-39: D47, D48, D53,
+  D54, D56, consequences, the A5.2 map, the tests and the header. D53's
+  `path-alias-hazard` row now refers to AE8 for the evidence-class lead-in
+  instead of repeating it. That lead-in is still byte-pinned at AE8,
+  A5-T100, A5-T114 and A5-T133. New rows are A5-T139–A5-T141. The designer
+  declared no new deviations. Disclosed residuals: non-atomic
+  check-then-delete, same-path recreation and ID reuse, replace-and-restore
+  wholly inside one publishing bracket, and leftovers after refused
+  cleanup.
+
+These checks verify delivery hygiene only; they are not approval.
+
+**Review dispatch:** fresh independent reviewer `0d4db7ad` is reviewing
+`2bcc767` against `9479633`. Scope: R10-1–R10-8 closure, with cleanup
+ownership, receipts and publication binding first; regressions of every
+earlier finding; consistency; and implementability. Probes run only in
+private scratch clones. Output goes to
+`bin/a3-contract-rev11-review-20261130/`; handback by 13:10Z, hard limit
+13:20Z. Implementation stays blocked until approval is recorded and
+pinned. The 13:45Z gate checkpoint (U16-32/U16-40) is unchanged.
+
 ## Dispatch — A3 contract rev-11 to original designer — 2026-11-30T12:17Z
 
 Designer continuation `7b622a0e` received the rev-10 report (SHA-256

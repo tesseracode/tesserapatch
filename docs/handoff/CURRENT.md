@@ -87,7 +87,9 @@ rollback without the operator's later permission.
   cleanup can remove a known replacement at A's path (HIGH), and final
   D47 revalidation can accept answers from another worktree at that path
   (HIGH). U16-33–U16-40 direct a bounded rev-11; the original designer
-  has that assignment (`7b622a0e`, LOG 12:17Z).
+  (`7b622a0e`, LOG 12:17Z) delivered it, pinned at `2bcc767`
+  (A5-T1–A5-T141). Fresh reviewer `0d4db7ad` is reviewing it (LOG
+  12:31Z; handback 13:10Z, hard limit 13:20Z).
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -468,9 +470,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Obtain the rev-11 draft from the original designer against `9479633`
-   under U16-33–U16-40 (draft by 12:50Z, hard handback 13:00Z). Verify
-   and pin it, then dispatch a fresh independent reviewer. Rev-10 report:
+2. Rev-11 is pinned at `2bcc767` (LOG 12:31Z). Await fresh reviewer
+   `0d4db7ad` (output in `bin/a3-contract-rev11-review-20261130/`) and
+   verify its report checksum. Without recorded approval by 13:45Z,
+   no gate this window. Rev-10 report:
    `bin/a3-contract-rev10-review-20261130/review-result.txt`.
    Rev-8 report: `bin/a3-contract-rev8-review-20261130/review-result.txt`.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES
@@ -494,7 +497,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 ## Blockers
 
 Rev-10 (`9479633`) returned NEEDS REVISION: cleanup ownership and
-publication-time context binding block approval. Rev-11 required. No A3 code
+publication-time context binding block approval. Rev-11 (`2bcc767`) is
+under independent review (`0d4db7ad`). No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.
