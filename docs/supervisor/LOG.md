@@ -1,3 +1,84 @@
+## Decision — #25 A3 wiring-r5 disposition, Windows evidence and r5 push — 2026-11-30T23:11Z
+
+**Supervisor:** U16-95 (unattended window; operator ratification pending).
+
+- **Wiring-r5 stays NEEDS REVISION.** Wiring-r6 is deferred to the next
+  window. It would add the reviewer's three proposed assertions, which the
+  reviewer showed reject all four false-pass mutants and keep all six
+  affected authentic leaves; r6 then needs its own independent review.
+  About 30 minutes remained, too little for the implementation, the whole
+  `internal/workflow` package (about 17 minutes) and a fresh review.
+- **Pushed r5 `395edbd4`** to the do-not-merge branch so it lives on
+  origin rather than only in the ignored integration checkout. Run
+  `46523201881` had fully completed, so the push cancelled nothing.
+  Hosted run `46534304333` is in progress; harvest it next window.
+- **Windows, `46523201881` job `142217469054` at `befcc00`:** the
+  blocking A3 step (`^TestA5Windows`) passed natively: 573 PASS lines
+  (parents included), no failures, and two optional skips (T142
+  `b/var-alias`, `c/case-alias`). In the allowed-to-fail full suite
+  (#17), `internal/cli` hit the same S6 `fatal error: stack overflow`,
+  so U16-94's overflow reproduces on Windows, macOS and Linux. Against
+  main's Windows baseline (`46315888789` at `12a31235`, job
+  `141512743476`): 264 failing top-level tests are shared, and 35 fail
+  only on main because the PR's crash stopped them from running. Seven
+  fail only on the PR:
+  - the T94 source guard, which r5 fixes;
+  - five new R3 tests outside the blocking selection: A5-T65 (U+FFFD
+    include), A5-T66 (special hunk and outside twin), A5-T64 (raw child
+    path detail), A5-T41 (the shim never saw the compare step) and A5-T75
+    (`f*.txt` is not a valid Windows file name);
+  - `TestRGAS5CaptureOversizedIndexedAttributeFallbackRefuses`, a main
+    test whose sibling family is already in #17's inventory; unclassified.
+
+  **R4 item:** R3 must not grow #17's Windows inventory. Each of the five
+  tests either routes through the A5 capability model (T94 forbids
+  `runtime.GOOS` and Skip) or, where the product behaves differently on
+  Windows, gets a product fix. Classify A5-T65, T66 and T64 before calling
+  any of them test-only.
+- **S6 probe (U16-94 follow-up), run locally on macOS:** the probe ran
+  at `395edbd4` with a 64 MB stack cap, using a scratch analyzer trace
+  that was never committed. It reproduced the overflow in 112 s with the
+  same alternating `s6SnapshotDeferredExpression`/`s6SnapshotDeferredField`
+  frames, over 183 tracked production sources. The last function traced
+  was `internal/workflow.runAnchoredClosure` (named result
+  `result dynamicPhase`). R3 replaced its one-line deferred
+  `pruneShadow` with a closure that restores `ctx.a3Exec = savedExec`
+  (saved earlier from `ctx.a3Exec`) and assigns `result.a3exec = ex`.
+  **Hypothesis, not yet proven:** this field-to-identifier save/restore
+  cycle defeats the analyzer's recursion guards. R4 should minimize the
+  construct before choosing between restructuring the product and bounding
+  the analyzer.
+  Evidence: `bin/a3-r3-integration/s6-probe/` (`SHA256SUMS`).
+- **PR #31** is closed without merging after this entry; the branch is
+  kept as evidence. No gate, tag or release.
+
+Evidence: `bin/a3-r3-integration/ci-46523201881/job-142217469054.log`,
+`bin/a3-r3-integration/ci-main-baseline/job-141512743476.log`.
+
+## Review — #25 A3 wiring-r5 delta re-check — 2026-11-30T23:09Z
+
+**Reviewer:** independent delegate `8266b3c8`. **Subject:** wiring-r5
+`395edbd4` on `befcc00` (delta `218744be…`). **Verdict: NEEDS
+REVISION.** Supervisor verified `bin/a3-wiring-r5-review/SHA256SUMS`
+(all OK); report SHA-256
+`90e9347d3c9ac6e54e374abe979ff7b3f74742515ba9a58405653855d10809b9`.
+
+- **Closed:** N05 and N07 each fail for the intended reason in both
+  comparator families. The portable not-a-directory injection is sound:
+  the unchanged T94 guard, 43 comparator leaves, 64 converted leaves, the
+  whole Darwin `internal/workflow` package, formatting, and Windows and
+  Linux vet all passed.
+- **P1:** `clean-landed` accepts `explained-by-descendant` in place of
+  `materialized-clean`; require a clean current anchor.
+- **P1:** the cold and warm memo cases can run in the same order (a
+  missing warm-up, or an unintended cold warm-up); check the child's
+  cache entry immediately before parent verification.
+- **P1:** the warm case passes without the parent using E6 (a prewarmed
+  child masked `context-only-drift` with no descendants); check that the
+  parent used the expected child's E6 pass.
+
+**Action:** wiring-r6 deferred (U16-95).
+
 ## Decision — #25 A3 S6 analyzer overflow explains `internal/cli` and S7 failures — 2026-11-30T22:50Z
 
 **Supervisor:** U16-94 (unattended window; operator ratification pending).

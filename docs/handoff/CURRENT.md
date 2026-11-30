@@ -4,16 +4,22 @@
 
 **Cluster state**: IN PROGRESS
 
-**22:50Z — A3 is not accepted; R4 has three hosted product blockers.**
-R3's five R2 fixes passed review on macOS (U16-91), but hosted CI shows
-T141(c) and ACL63 on Linux (U16-90) and an S6 analyzer stack overflow in
-`internal/cli` on macOS and Linux that also explains the S7 failures
-(U16-94). G1–G10, integration N1, NEW-1/NEW-2 and the T118 `git_version`
-contract question (U16-93, needs operator ratification) remain open.
-A3's blocking native Windows step passed at `befcc00`. Test-only
-wiring-r5 (`395edbd4`) is under independent review. No product changes
-have landed on `main`. No gate, tag or release this window
-(U16-55/U16-73).
+**23:14Z, window closing: A3 is not accepted.** R4 has four product
+blockers:
+- T141(c) and ACL63 on Linux (U16-90);
+- an S6 analyzer stack overflow that crashes `internal/cli` on macOS,
+  Linux and Windows and explains the S7 failures (U16-94). The local probe
+  traced the crash to `runAnchoredClosure`'s new deferred closure; why the
+  closure causes it is not proven (U16-95);
+- five new R3 tests that fail in the Windows full suite (U16-95).
+
+A3's blocking native Windows step passed at `befcc00`. Test-only wiring-r5
+(`395edbd4`, pushed to the evidence branch; hosted run `46534304333` not
+yet harvested) returned NEEDS REVISION with three P1 coverage gaps, so
+wiring-r6 is next. G1–G10, integration N1, NEW-1/NEW-2 and the T118
+`git_version` contract question (U16-93, needs operator ratification)
+remain open. PR #31 is closed without merging. No product changes have
+landed on `main`. No gate, tag or release this window (U16-55/U16-73).
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
@@ -479,6 +485,19 @@ unchanged.
   and macOS fits a crashed child. R4 blocker on every platform running
   `internal/cli`; no skip or budget change. A3's blocking native Windows
   step passed at `befcc00`.
+- **U16-95 — wiring-r5 disposition, Windows evidence, probe (LOG
+  23:11Z):** reviewer `8266b3c8` returned NEEDS REVISION on `395edbd4`.
+  N05/N07 are closed and the portable error injection is sound. Three P1
+  coverage gaps remain: the clean current anchor, cold/warm memo order,
+  and the parent's use of E6. Wiring-r6 (the reviewer's assertions plus a
+  fresh review) is deferred to the next window. r5 is pushed to the
+  evidence branch; hosted run `46534304333` is unharvested. Windows job
+  `142217469054`: the blocking A3 step passed (two optional T142 skips).
+  The full suite hit the same S6 overflow and, against main's baseline,
+  added five new R3 test failures (A5-T64/T65/T66/T41/T75) plus one
+  unclassified RGAS5 failure. The local S6 probe traced the crash to
+  `runAnchoredClosure`'s new deferred save/restore closure; the cause is
+  a hypothesis, not proven. PR #31 is closed without merging.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -571,6 +590,21 @@ A3 contract draft: `docs/adrs/ADR-013-verify-freshness-overlay.md`
 acceptance ledger, docs-totality and overlap guards passed uncached (14.048 s).
 
 ## Test Results
+
+U16-95: Windows job `142217469054` (`befcc00`). The blocking
+`^TestA5Windows` step passed, with no failures and two optional T142
+skips. The allowed-to-fail full suite had 271 failing top-level tests;
+main's baseline `141512743476` had 299. Of these:
+- 264 fail in both runs;
+- 35 fail only on main, because the PR's S6 crash stopped those tests
+  from running;
+- 7 fail only on the PR: T94, which r5 fixes; A5-T64, T65, T66, T41 and
+  T75; and RGAS5.
+
+The local S6 probe at `395edbd4` reproduced the overflow in 112 s under a
+64 MB stack cap. The r5 reviewer passed the T94 guard, 43 comparator
+leaves, 64 converted leaves, the Darwin `internal/workflow` package, and
+Windows/Linux vet. Hosted run `46534304333` at r5 is pending.
 
 Wiring-r5 `395edbd4` (U16-93, macOS): the whole `internal/workflow`
 package passed (1,031 s); 43/43 comparator leaves, the manifest and T94
@@ -709,11 +743,12 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    14:44Z; report `bin/a3-contract-rev17-review-20261130/review-result.txt`);
    Amendment 5 is accepted (U16-71). Frozen R3 review is complete (U16-91);
    wiring-r3 needed revision (U16-89), and so did the wiring-r4 re-check
-   `750e1102` (U16-93). Record wiring-r5 reviewer `8266b3c8`'s verdict.
-   PR #31 is evidence-only, not an accepted candidate; A3's blocking
-   Windows step passed natively at `befcc00` (U16-94). Close #31 without
-   merging after its evidence is recorded, and unwatch before final
-   handback. Resolve G1–G10 and integration N1 before
+   `750e1102` (U16-93) and wiring-r5 `8266b3c8` (U16-95; three P1
+   coverage gaps, so wiring-r6 is next). PR #31 was evidence-only and is
+   closed without merging; branch `a3/r3-integration-ci` keeps
+   `395edbd4`. Harvest hosted run `46534304333` before reusing the branch.
+   A3's blocking Windows step passed natively at `befcc00` (U16-95).
+   Resolve G1–G10 and integration N1 before
    claiming full A3 acceptance; passing the registered manifest alone does
    not close missing D56 cases. Preserve the frozen R3 and integration
    commits while their reviews run. No v0.23.0 gate this window. Rev-14 report:
@@ -751,14 +786,22 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    against native evidence before adding an ADR note. (e) U16-91: guard
    the binding source and TSV keys (NEW-1); test W1 against differing
    shadow-base and closure-baseline expectations (NEW-2). (f) U16-94:
-   the S6 analyzer overflows on R3's tracked production files; run the
-   scratch probe to name the triggering function, then restructure it or
-   bound the analyzer without weakening S6 (separate review). Run
-   `internal/cli`'s S6/PIB tests from a committed checkout every round.
+   the S6 analyzer overflows on R3's tracked production files on all three
+   platforms. The probe (U16-95, `bin/a3-r3-integration/s6-probe/`) traced
+   the crash to `runAnchoredClosure`'s new deferred closure
+   (`ctx.a3Exec = savedExec`; `result.a3exec = ex`). Minimize the
+   construct, then restructure it or bound the analyzer without weakening
+   S6 (separate review). Run `internal/cli`'s S6/PIB tests from a
+   committed checkout every round.
    (g) U16-93: the T118 `git_version` exception needs the operator's
-   decision before T118 can pass in hosted CI. Start from integration
-   `395edbd4` (R3 + comparator + CI guard + wiring-r5), not from the
-   shared checkout alone.
+   decision before T118 can pass in hosted CI. (h) U16-95: wiring-r6 adds
+   the r5 reviewer's three assertions (report
+   `bin/a3-wiring-r5-review/report.md`), with a fresh review. (i) U16-95:
+   five new R3 tests fail in the Windows full suite (A5-T64, T65, T66,
+   T41, T75). Route each through the A5 capability model, or fix the
+   product; classify T64, T65 and T66 before calling any of them test-only.
+   Start from integration `395edbd4` (R3 + comparator + CI guard +
+   wiring-r5), not from the shared checkout alone.
 6. Continue authorized rounds without asking the sleeping operator;
    append autonomous decisions to LOG and the register above. At
    2026-11-30T23:40:52Z pause, preserve every change and evidence file,
@@ -789,10 +832,12 @@ The wiring review returned NEEDS REVISION (U16-89); the supervisor fix
 under re-check. Native CI found two Linux-only R3 product gaps, T141(c)
 and ACL63, which block R3 regardless of its review (U16-90).
 S7's missing markers and incomplete PIB-431 execution fit the S6 analyzer
-overflow that fails `internal/cli` on macOS and Linux (U16-94, supersedes
-U16-92's open cause; local reproduction pending). T118 cannot pass in
-hosted CI until the operator decides the `git_version` question (U16-93).
-See U16-84–U16-94. No
+overflow that fails `internal/cli` on macOS, Linux and Windows (U16-94,
+superseding U16-92's open cause). The overflow reproduced locally, and the
+probe traced it to `runAnchoredClosure` (U16-95). Five new R3 tests fail in
+the Windows full suite (U16-95). Wiring-r5 needs revision (U16-95). T118
+cannot pass in hosted CI until the operator decides the `git_version`
+question (U16-93). See U16-84–U16-95. No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
