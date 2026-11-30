@@ -1,7 +1,7 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 PROPOSED 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; planning only until independent design review)**
-**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-11)
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 PROPOSED 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; planning only until independent design review)**
+**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-14)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
@@ -2307,7 +2307,7 @@ Each fixture must fail under the named mutation. T1–T4 also run under
 
 # Amendment 5 (2026-11-29, PROPOSED) — Historical closure: a landed hard parent's postimage explained by recorded linear landings — GH #25 A3
 
-**Status of this amendment**: PROPOSED 2026-11-29; **rev-13 PROPOSED 2026-11-30**.
+**Status of this amendment**: PROPOSED 2026-11-29; **rev-14 PROPOSED 2026-11-30**.
 Planning only until an independent design review approves it and the
 operator schedules the slice.
 - On 2026-11-29 the operator authorized drafting slice A3
@@ -2404,6 +2404,17 @@ directory-entry stage after `EvalSymlinks`, so case and
 Unicode-normalization aliases refuse locally as U16-42 promised, and
 m7's oracle corrected to T141(e′) plus (g). Counts stay at 25 R29
 tokens and 10 sub-reasons.
+
+Rev-13 (`9fc4b9f`) received NEEDS REVISION on R13-1–R13-4; R12-1 and
+R12-2 were closed and keep their resolutions, and its m8 and UNC/device
+deviations were accepted. Rev-14 implements U16-51–U16-54 (U16-55 is
+the supervisor's process decision): an uncleaned `EvalSymlinks` check
+when `<root-common>` is established, so a non-Git symlink cancelled by
+`..` refuses locally instead of steering steps 5 and 6 to the wrong
+repository; m9 and T142(b′); wording fixes; the mount/firmlink and NFD
+disclosures; a host-independent Windows volume classifier; and one
+listing per distinct parent. Counts stay at 25 R29 tokens and 10
+sub-reasons.
 
 Fresh independent review and pinned approval still precede
 implementation (U16-10).
@@ -2677,6 +2688,23 @@ behavior, and no native Linux or Windows result is claimed.
 |---|---|---|---|
 | R12-1 MED (2952–2969, 2987–3022, 3091–3106, 6014, 6185–6193) | U16-47: after the link stage (`EvalSymlinks`), a refusal-only entry stage requires each component's bytes to equal a stored name read from its parent directory (stdlib read); a miss is `noncanonical-root`, a read error `identity-unavailable`, both local with no loss flag, so cleanup proceeds on its own fresh Equal (`prune-completed`). Also applied to the constructed `<root-common>`. Priced outside W before the first Equal; spelling classification only, not identity. Never repairs, folds or follows a candidate. | D47 “Trusted root-common” and “Caller-spelling preflight”; AE9 “Outside W”; D56 m8 and partition; Consequences | A5-T142 (a′), (c), (d) |
 | R12-2 LOW (5666; contrast 6009, 6013) | U16-48: m7's oracle is T141(e′) plus (g); static (e) and (f) stay independent controls. | D56 m7 row; A5-T137 | A5-T141 (e′), (g) |
+
+Rev-14 closure map for review `f5e69d70` of rev-13 (U16-51–U16-54;
+PROPOSED). Report `bin/a3-contract-rev13-review-20261130/review-result.txt`
+(SHA-256 `dbc544bb…ef62`). The **finding** coordinates are the
+reviewer's line ranges at `9fc4b9f`; resolution anchors are section
+names in this revision. R12-1 and R12-2 were closed at `9fc4b9f` and
+keep their resolutions. The reviewer executed the lexical root-common,
+uncleaned `EvalSymlinks` and firmlink primitives on macOS with real Git;
+nothing in rev-14 is executed A3 behavior, and no native Linux or
+Windows result is claimed.
+
+| Finding (lines at `9fc4b9f`) | Decision and resolution | Normative anchor | Tests |
+|---|---|---|---|
+| R13-1 HIGH (2962–2976, 2980–2984, 3005–3007, 3057–3068, 3090–3092) | U16-51: keep the caller-spelled, cleaned `<root-common>`; when establishing it, also `EvalSymlinks` the uncleaned admin-directory and admin-plus-`commondir` strings and require byte equality with the cleaned counterparts. A difference is `noncanonical-root`, an error `identity-unavailable`; local, no loss flag, before the first Equal; cleanup on its own fresh Equal. Whenever the preflight passes, steps 5 and 6 compare against Git's physical common directory. | D47 “Trusted root-common”; AE9 “Outside W”; D56 m9 and partition | A5-T142 (b′) healthy and foreign |
+| R13-2 LOW (6090, 5777–5778, 4) | U16-52: T137's inventory lists m8 and m9; the manifest names injected (a), (a′) and real canonical controls (d); the Date line covers rev-4 through rev-14. | A5-T137; D56 manifest; Date | Pin-to-text comparison (no runtime row) |
+| R13-3 LOW (3036–3039, 6280–6294) | U16-53: the stages do not detect every volume, mount or firmlink alias; step 5 then latches conservatively (leftover, never a pass), as T88/T121 record. T142(d)'s NFD positive is asserted at the CI Git version, not the 2.36 floor. | D47 “Caller-spelling preflight”; D56 partition; Consequences | A5-T88, A5-T121, A5-T142 (d) |
+| R13-4 LOW (6095, 2995–2997, 3005–3007, 4477–4483) | U16-54: (a) host-independent `a3VolumeKind` classifier, unit-tested on every OS, agreement with `filepath.VolumeName` on native Windows, listings behind an injected seam; (b) one open and one continued `Readdirnames` stream per distinct parent, searched for every needed name, priced as one listing per parent. | D47 “Caller-spelling preflight”; AE9 “Outside W”; D56 partition | A5-T142 (a′), (a″) |
 
 ## Decision (Amendment 5, D46–D57)
 
@@ -2972,7 +3000,32 @@ or inaccessible expected common directory is a D47 failure
 (`query-failed/context-cwd@root`), never a guess. The retained path is
 the absolute, lexically cleaned path built from the trusted caller
 spelling and those metadata bytes; no resolved spelling is substituted.
-Each allocation's caller-spelling preflight checks it (rev-13, U16-47). This reads private Git
+Each allocation's caller-spelling preflight checks it (rev-13, U16-47).
+*Uncleaned resolution check (rev-14, U16-51).* When establishing it,
+also run `filepath.EvalSymlinks` on the **uncleaned** strings, with no
+`Join`, `Abs` or `Clean` first: (i) the admin directory as reached —
+the gitfile's gitdir target as written (when relative, prefixed by the
+gitfile's containing directory and the host separator), or `<root>`
+plus the host separator plus `.git` when `.git` is a directory; and
+(ii), when `commondir` is present, string (i) plus the host separator
+plus `commondir` as read (`commondir` alone when absolute). Each result
+must equal its cleaned retained counterpart (the cleaned admin
+directory; `<root-common>`) byte for byte. `walkSymlinks` expands a link
+before applying a following `..` (`path/filepath/symlink.go:16-149`),
+as the kernel does when Git opens `<admin>/<commondir>`, while `Clean`
+drops the linked component first; review `f5e69d70` measured
+`main/.git/wl/<name>/../..` resolving to `other/.git` but cleaning to
+`main/.git`. A difference is `noncanonical-root`; an error is
+`identity-unavailable`. The check runs once per run, before any
+allocation's first Equal; every allocation's preflight applies the
+frozen outcome under its own label, locally, with no loss flag, so
+cleanup runs on its own fresh Equal. Resolved strings are compared and
+discarded, never retained, passed to Git or substituted. Hence, whenever
+an allocation's preflight passes, `<root-common>` is byte-equal to the
+physical common directory Git uses for the caller root (both stages
+also hold on it), and steps 5 and 6 compare against that directory, not
+a lexical neighbour; aliases neither stage detects still end at step 5
+as conservative loss (below). This reads private Git
 metadata of the trusted root, not dependency paths or a candidate's
 registration; it adds no Git process.
 
@@ -2992,8 +3045,10 @@ run in order on each path:
 2. **Entry stage (rev-13).** From the volume root down, each
    component's bytes must equal, exactly and without case folding or
    Unicode normalization, one name returned by a stdlib read of its
-   parent directory: `os.Open` of the parent, `Readdirnames` in batches
-   until the first exact match, then close (`os/dir.go:69-81`; on
+   parent directory: each distinct parent is opened once with `os.Open`
+   and one continued `Readdirnames` stream (`os/dir.go:55-81`) is
+   searched for every name needed from it by either path, then closed
+   when all are found or at EOF (rev-14, U16-54(b); on
    Windows the stored long `FileName` of each entry,
    `os/dir_windows.go:166-174`). Unix `walkSymlinks` appends the input
    component bytes and only `Lstat`s them
@@ -3002,9 +3057,9 @@ run in order on each path:
    byte for byte (review `1a10d55f`, R12-1, measured on macOS); the
    entry stage sees the stored name instead.
 
-Reads are deduplicated within one preflight; in the standard layout
-`<root-common>` is `<root>/.git`, whose parents are already read for the
-allocation path, so it adds none. Coverage: macOS case and
+Listings are shared within one preflight: in the standard layout
+`<root-common>` is `<root>/.git`, so the single listing of `<root>` is
+searched for both `.tpatch` and `.git`, and no extra listing is opened. Coverage: macOS case and
 Unicode-normalization aliases (the listing returns the stored bytes);
 Linux case-folding directories and symlinked ancestors; on Windows,
 case (stored `FileName`), 8.3 short names (the listing returns the long
@@ -3012,7 +3067,15 @@ name, so a short component misses; the link stage also expands it) and
 drive letters (not a component; the link stage upper-cases them, so a
 lower-case letter fails there). A volume that is not a drive letter
 (UNC `\\server\share`, `\\?\` or `\\.\` forms) has no parent listing, so
-the preflight refuses it without reading.
+the preflight refuses it without reading. The volume kind comes from a
+host-independent pure classifier, `a3VolumeKind`, over the spelling's
+bytes (ASCII drive letter `X:`; UNC with either separator; `\\?\`;
+`\\.\`; none for a Unix `/` root). It is unit-tested on every OS, and a
+native Windows leaf asserts that it agrees with `filepath.VolumeName`
+on the same inputs. The link and listing operations sit behind an
+injected seam with a selectable separator model, so T142(a′)'s
+Windows-shaped case and 8.3 sub-cases run on every OS without passing
+vacuously (rev-14, U16-54(a)).
 
 The result can **only refuse**: it never authorizes Equal or a binding,
 never replaces the captured spelling, is never passed to Git or stored,
@@ -3036,7 +3099,12 @@ not dependency content, and the names are never evidence. A3 is
 therefore unavailable under a caller root spelled through a symlink,
 junction, short name, non-canonical case, Unicode-normalization or
 other alias, on a non-drive-letter Windows volume, or below an ancestor
-the process cannot list (Consequences). Native positive fixtures use
+the process cannot list (Consequences). The stages do **not** detect
+every volume, mount or firmlink alias (review `f5e69d70` measured a
+macOS `/System/Volumes/Data/...` spelling passing both; Linux bind
+mounts are untested): when Git then reports a different top-level
+spelling, step 5 latches loss conservatively (a leftover, never a
+pass), as A5-T88 and A5-T121 record (rev-14, U16-53). Native positive fixtures use
 canonical roots, not an alias of the system temporary directory.
 Windows and Linux behavior here is reasoned from Go 1.26.5 source, not
 executed.
@@ -4474,13 +4542,17 @@ lexically admitted execution set and C the effective closure size:
   finalizer pre-delegate pathname observation. At each reached shadow
   admission, one caller-spelling preflight (link stage, `EvalSymlinks`:
   one `Lstat` per path component plus one `Readlink` per link met; on
-  Windows also one `FindFirstFile` per component; entry stage, rev-13:
-  one directory read — `os.Open`, batched `Readdirnames` until the
-  first exact match, close — per distinct ancestor directory of the
-  allocation path and `<root-common>`, that is k reads for an allocation
-  k components below the volume root and none extra for `<root-common>`
-  in the standard layout; a miss reads its whole parent listing; all
-  before the first Equal, none inside a bracket, no Git process), then **one Git process + two path
+  Windows also one `FindFirstFile` per component; entry stage, rev-13/rev-14:
+  one listing per distinct parent directory of the allocation path and
+  `<root-common>` — one `os.Open`, one continued `Readdirnames` stream
+  searched for every name needed there, close when all are found or at
+  EOF — that is k listings for an allocation k components below the
+  volume root and none extra for `<root-common>` in the standard
+  layout; a miss reads its parent to EOF; all before the first Equal,
+  none inside a bracket, no Git process). Once per run, establishing
+  `<root-common>` adds rev-14's one or two uncleaned `EvalSymlinks`
+  calls (one `Lstat` per component plus one `Readlink` per link met; on
+  Windows also one `FindFirstFile` per component), no Git process. Then **one Git process + two path
   observations**; the same Git/observation increment per retained
   context **per publishing consumer**, even on cache hits. Resolve
   caller-root common-directory metadata once per run when first needed.
@@ -5740,6 +5812,7 @@ path-targeted gitutil gateway delegate, in the same slice:
   | m5: close a dot file with `CloseHandle(f.Fd())` (with handle conversion) | `windowsRootMeta.closeDot`, **inside real Windows adapter**, below seam | T137 positive close-owner/operand guard. No fake close trace is evidence of this instruction. |
   | m6: omit `FILE_FLAG_OPEN_REPARSE_POINT` | `windowsRootMeta.pathOpen`, **inside real Windows adapter**, below seam | T137 positive `CreateFile` flag/operand guard fails, even on a host without links. |
   | m7 (rev-12, U16-41): perform a step-6 registration read (`commondir` or `gitdir`) after the last Equal | `a3BindContext`, shared bracket ordering, above seam | T141(g)'s real operation trace has a registration read after the closing observation, and T141(e′)'s foreign `commondir` restored after the last Equal is accepted (rev-13, U16-48). Static T141(e) and (f) remain independent controls. |
+  | m9 (rev-14, U16-51): skip the uncleaned `EvalSymlinks` comparison when establishing `<root-common>` | `a3EstablishRootCommon`, shared preflight, above seam | T142(b′)'s foreign variant passes the preflight, steps 5 and 6 accept the `main` registration, and the binding is stored and published (R25/R27 appear); its healthy variant reaches step 5 and latches (`not-owned`). |
   | m8 (rev-13, U16-47): skip the entry stage, or compare names after case folding or Unicode normalization | `a3SpellingPreflight`, shared preflight, above seam | T142(a′)'s injected case and normalization inputs admit, and T142(c)'s real case alias reaches step 5 and latches (receipt `not-owned`). |
 
   T136 and T138 additionally run the real wrappers positively on each
@@ -5774,8 +5847,9 @@ suite is untouched.
   outcome-table, recheck, stale-finalizer, adapter-guard and native
   identity leaves (A5-T132–A5-T138), rev-11 ownership decisions (A5-T139),
   real prior-prune interleaving (A5-T140), and all admission and
-  cached-consumer binding variants (A5-T141), rev-12/rev-13
-  injected caller-spelling leaves (A5-T142 (a), (a′), (d)) and publishing-Local report goldens
+  cached-consumer binding variants (A5-T141), rev-12–rev-14
+  caller-spelling leaves (A5-T142: injected (a), (a′) and real
+  canonical controls (d); real (b′)) and publishing-Local report goldens
   (A5-T143), plus mutation rows
   (A5-T92, A5-T120).
 - **Mandatory on every OS:** injected root-loss, directory replacement,
@@ -5806,7 +5880,13 @@ suite is untouched.
   (d) are mandatory on each OS. T142(c)'s real case alias is required
   in the hosted macOS step (default case-insensitive APFS), optional on
   Windows, and on Linux runs only where a case-folding directory exists,
-  otherwise it skips with a recorded reason.
+  otherwise it skips with a recorded reason. Rev-14: T142(b′), both
+  variants with real Git and a test-created directory symlink inside
+  the caller's metadata, is required on macOS and Linux and optional on
+  Windows (symlink privilege). `a3VolumeKind`'s unit test and T142(a′)
+  are mandatory on every OS; T142(a″), its agreement with
+  `filepath.VolumeName`, is a required native Windows leaf. T142(d)'s
+  NFD positive is asserted at the CI Git version, not at the 2.36 floor.
 - **Optional physical evidence only:** A5-T88's volume-alias evidence,
   and the real symlink/junction variants of A5-T97/A5-T98/A5-T101,
   are assigned to A5-T121. Probe the actual filesystem/creation
@@ -6087,12 +6167,12 @@ separately rather than changing ordinary verify to reach D46.
 | A5-T134 | Local versus sticky (rev-10 R9-2/U16-28), injected at the raw-metadata seam on every OS, three separate fixtures: (i) genuine `fs.ErrNotExist` from `os.OpenRoot` after an Equal pre-open tuple; (ii) an inaccessible, `"not a directory"` or unsupported open; (iii) a post-open handle ID failure. Each is followed by a **later independent A3 attempt** in the same process: a later D46 trigger in the same run, and separately a later `--all` entry. | (i) Latches D54; the later attempt refuses `context-invalidated` (R29) and never regains A3. (ii) and (iii) are local `evidence-unavailable` for that allocation only; the later independent attempt, with its own successful allocation, admits and publishes normally (no R29 `context-invalidated`, no R30). | Making a local failure sticky; letting a latched run regain A3; conflating (i) with (ii) | D48, D54 |
 | A5-T135 | W1 after Equal handle: pathname (a) distinct directory, (b) renamed away, (c) link/junction; (d) install B **before** the recheck, keep B in place **through its sampling**, restore A afterwards. Controls: stable, and separately only the last W3 ID query or close fails. | (a)–(d) recheck observes change and latches before any read; restoring A cannot clear it. Stable W1 order: fresh path → `OpenRoot` → handle → pathname recheck → reads → end → close. W bound 4+3+3, full success executes 10; last-ID/close fault can also attempt 10 but cannot complete W3. Ownership and binding costs excluded. | Dropping/reordering recheck; making an undetectable swap a required detection; equating count with success | D48, D54, D56 |
 | A5-T136 | Real stale finalizer on each OS, bare owner and separately nested nonce owner: (i) B's prior prune removes A **before** A's unflagged precheck; (ii) A and distinct later B both registered (test-side later-timestamp worktree add); (iii) file at A's spelling; (iv) distinct pre-created ordinary directory with marker at A: once seen by W, separately introduced after last W with no intervening publisher. Run A's finalizer. | Receipts respectively `absent` (zero Git), `prune-completed`, `not-owned`, and `not-owned` in both (iv) arms. Separately check (i)/(ii) A gone; B present and registered, its own `--show-toplevel` matches B and `status` succeeds. In (iii)/(iv) replacement file/directory and marker contents as applicable survive; no delegate. W-seen case uses flag, late case fresh unequal tuple. m4 selects B in (ii). | Resolving owner-to-newest; deleting a marked replacement; attributing removal from nil; substituting a fake | D47, D56 |
-| A5-T137 | On every OS run D56's positive operand/data-flow source guard on real adapter files irrespective of build tags. Mutation inventory, in D56 order: m1 `a3TupleFromRaw` legacy tuple; m2 `a3CheckOpenedRoot` late path operand; m3 `a3CaptureW1` missing recheck; m4 `(*verifyRunContext).pruneShadowAt` owner-to-newest; m5 `windowsRootMeta.closeDot` wrong close owner; m6 `windowsRootMeta.pathOpen` missing no-follow flag; m7 `a3BindContext` registration read after the bracket (rev-12). | Shared m1 → T132, m2 → T127, m3 → T135, m4 → real T136(ii), m7 → T141(e′)+(g), m8 → T142(a′)/(c) (behavioral, not this guard). Adapter-only m5/m6 → T137 itself on all OSes. Unmutated guard verifies required operations, constants, flags, same-handle operands, ID validity and ownership, accepts only the stated safe encoding/ABI conversions and distinguishes them from calls. Native T136/T138 remain positives, not substitutes for the guard. | A name-only allow-list; demanding fake traces of bypassed wrappers; inspecting source twice instead of running shared behavior | D56 |
+| A5-T137 | On every OS run D56's positive operand/data-flow source guard on real adapter files irrespective of build tags. Mutation inventory, in D56 order: m1 `a3TupleFromRaw` legacy tuple; m2 `a3CheckOpenedRoot` late path operand; m3 `a3CaptureW1` missing recheck; m4 `(*verifyRunContext).pruneShadowAt` owner-to-newest; m5 `windowsRootMeta.closeDot` wrong close owner; m6 `windowsRootMeta.pathOpen` missing no-follow flag; m7 `a3BindContext` registration read after the bracket (rev-12); m8 `a3SpellingPreflight` entry stage skipped or folded (rev-13); m9 `a3EstablishRootCommon` uncleaned comparison skipped (rev-14). | Shared m1 → T132, m2 → T127, m3 → T135, m4 → real T136(ii), m7 → T141(e′)+(g), m8 → T142(a′)/(c), m9 → T142(b′) foreign (behavioral, not this guard). Adapter-only m5/m6 → T137 itself on all OSes. Unmutated guard verifies required operations, constants, flags, same-handle operands, ID validity and ownership, accepts only the stated safe encoding/ABI conversions and distinguishes them from calls. Native T136/T138 remain positives, not substitutes for the guard. | A name-only allow-list; demanding fake traces of bypassed wrappers; inspecting source twice instead of running shared behavior | D56 |
 | A5-T138 | Required native identity positive on each CI volume, including Windows: real adapters, clean landed fixture with successful reset actually reaching W3. | Valid distinguishing source on all samples (Windows non-sentinel `FileIdInfo`; Unix `Stat_t`). Allocation tuple acquired; all required comparisons Equal; 10 W observations separately from D47 costs; fixture publishes. Unsupported volume or failed call **FAILs**, never SKIPs. | Inferring Equal from GOOS/legacy fields; skipping or substituting injection | D48, D56 |
 | A5-T139 | Ownership trace on every OS: dormant/forward, vetoed before W, early V7 and nested unwind. Acquire once immediately after every successful create. Exercise invalid original tuple (later valid ID is not a refill), lexical veto of cleanup pathname, wrong type/reparse, previously flagged A now back to its original ID, missing, mismatched and locally unreadable pre-delegate ID/close; independent B behind A's run latch. | No W event substitutes for acquisition. Lexical/known loss veto before fresh observation; fresh absence → `absent`, mismatch/type/reparse → `not-owned`, missing original/failed observation → `identity-unavailable`, gate error → `gate-refused`. None delegates. B can delegate once on its own clean flag and valid Equal with handle already closed. Public behavior and first cause unchanged. | Using the run latch for ownership; late ID fill; delegating while a handle is open, or after uncertainty | D47, D56 |
 | A5-T140 | Deterministic **real Git** interleaving on all OSes, bare and nested owner: one test barrier after A's final Equal **and close**, before path delegate. Invoke normal same-owner `CreateShadowEnv` for later B; observe A already gone **before** resuming A's unchanged delegate. No sleeps, retries or fake return. | One nil delegate, receipt `prune-completed`, never a removal attribution. Independently A is absent, B is registered, its top-level equals B and `status` succeeds. Contrast T136(i): already absent at precheck → `absent` with no delegate. | Attributing deletion to A's finalizer; conflating absence before and after the check | D47, D56 |
 | A5-T141 | Bind initial admission and per-consumer publication, with real registered A and a completed-phase cached child. Two independent consumers of the same cache entry; count actual cwd/argv and both endpoint samples each time. After child's last W, before parent finalize, keep the pathname present: (a) substitute ordinary directory under main repo, (b) keep A's directory and ID but remove its `.git` file, (c) substitute another live linked worktree. Independent fixture queries show clean config/replace/grafts despite wrong discovery; no production query after known ID mismatch. (d) Inject local ID failure separately at each bracket endpoint. Also cover nonzero query exit, malformed/changed stdout, wrong `commondir` or backlink, and clean admission with main and linked caller roots. Rev-12 (U16-41), each at admission and at a cached-child publication: (e) static wrong `commondir` naming another valid repository's common dir, in place before the first Equal; (f) static wrong `gitdir` backlink; in both, a fixture-side assertion shows the binding query's stdout byte-identical to the healthy bytes and clean config/replace/grafts answers; (e′) as (e) but restored by an injected hook after the last Equal. (g) Record one ordered trace of real operations (Equal endpoints, probes, query, parse, each `commondir`/`gitdir` read and resolution, commit) for admission and publication. | Store initial binding only after both Equals and registration checks. (a)–(c) set this allocation's loss flag and D54, no disclosure, promotion, rebind or W refill; (b) catches wrong Git bytes despite Equal IDs, finalizer vetoes on flag. Later independent attempt sees sticky cause. (d) local-only: no publication/latch/R30/cache poisoning. Bad initial bracket leaves no binding; on a **publishing** Local a different consumer with clean bracket succeeds. Own-only publishing Local restores frozen first skip; inherited-only vetoes E6. Failed query latches, affirmative changed bytes/foreign registration flag A too. Assert no W call at publication; +1 Git/+2 observations per successful admission/revalidation in addition to original probes. (e), (e′) and (f) set this allocation's loss flag and D54 via step 6, never through the bytes; no binding stored, no publication, finalizer `not-owned`. (g) trace order is exactly D47's steps 2–8; every registration read precedes the closing Equal and nothing but pure comparison follows it; a refusal stops the trace. | Trusting enclosing discovery, directory alone, or a stale binding; accepting foreign registration; caching brackets; poisoning independent consumers; m7 (registration read after the last Equal) turns (g) and (e′) red | D47, D54, D56 |
-| A5-T142 | Caller-spelling preflight (U16-42, U16-47). (a) Injected on every OS: the link-stage seam returns a different spelling for a healthy, canonical, real linked allocation; separately it returns an error. (a′) Injected raw case on every OS (rev-13): the link stage returns the input unchanged and the entry-stage directory seam returns, for one ancestor, a stored name differing only in ASCII case; separately only in Unicode normalization (NFC vs NFD); separately a listing error; plus Windows-shaped classifier inputs (lower-case drive letter at the link stage, an 8.3 component absent from the listing, a UNC volume). (b) Real symlink alias where the platform provides one: a caller root under macOS `/var` (physical `/private/var`), or on Linux a test-created directory symlink above a real root; optional on Windows. (c) Real case alias on a case-insensitive volume (macOS default APFS; D56 partition): repository created as `PhysicalRoot`, caller root spelled `physicalroot`, nested-nonce owner `alpha.overlap-1234abcdef56` as in review probe `rev12_review_test.go:12-43`; the leaf first asserts that `EvalSymlinks` returns the alias byte for byte. (d) Canonical positive controls: the same fixture spelled `PhysicalRoot`, and a canonical root containing a mixed-case and an NFD-named stored component. Positive fixtures elsewhere keep canonical roots. | (a)–(c): admission refuses locally before the first Equal, any shadow probe or the binding query (zero binding Git processes, zero bracket observations): V7 is the released failure plus `; historical closure (ADR-013 Amendment 5) could not explain it — query-failed: context-cwd@shadow:<slug>:1: noncanonical-root` (error, listing-error and UNC variants: `identity-unavailable`). `lost` clear, no D54 latch, no R30; a later independent A3 attempt is not sticky-refused. The finalizer runs its own fresh Equal: private receipt `prune-completed`; external postconditions asserted separately (directory absent, registration gone; in (c) no nested-nonce leftover). (d) passes both stages and admits; the binding proceeds. A real foreign `commondir` (T141(e)) under a canonical root still sets loss. | Treating the spelling as loss (receipt `not-owned`, leftover); dropping the entry stage or comparing folded or normalized names (m8: (a′) and (c) red); authorizing, repairing, case-folding or following a candidate; storing or passing the resolved spelling; running the preflight after the first Equal; reusing it at publication | D47, D53, D56 |
+| A5-T142 | Caller-spelling preflight (U16-42, U16-47, U16-51, U16-54). (a) Injected on every OS: the link-stage seam returns a different spelling for a healthy, canonical, real linked allocation; separately it returns an error. (a′) Injected raw case on every OS (rev-13; seam rev-14): the link stage returns the input unchanged and the injected listing seam returns, for one ancestor, a stored name differing only in ASCII case; separately only in Unicode normalization (NFC vs NFD); separately a listing error; plus Windows-shaped inputs run through `a3VolumeKind` and the Windows separator model on every OS (lower-case drive letter at the link stage, an 8.3 component absent from the listing, UNC, `\\?\` and `\\.\` volumes), each asserting that the seam was consulted (no vacuous pass); a parent needing two names is opened and closed once. (a″) Native Windows only: `a3VolumeKind` agrees with `filepath.VolumeName` on the same inputs. (b) Real symlink alias where the platform provides one: a caller root under macOS `/var` (physical `/private/var`), or on Linux a test-created directory symlink above a real root; optional on Windows. (b′) Real linked-worktree caller (rev-14), reviewer layout `rev13_common_review_test.go:12-61`: caller root R is a worktree of `other`; R's gitfile reads `gitdir: <d>/main/.git/wl/<name>`, with test-created symlink `<d>/main/.git/wl` → `<d>/other/.git/worktrees` and `commondir` `../..`; Git works in R. Healthy variant: the shadow is created from R and registered under `other`. Foreign variant: before admission the shadow keeps its directory ID and its `.git` is repointed to a registration of `main` (`main/.git/worktrees/foreign`, `commondir` `../..`, backlink to the shadow's `.git`). (c) Real case alias on a case-insensitive volume (macOS default APFS; D56 partition): repository created as `PhysicalRoot`, caller root spelled `physicalroot`, nested-nonce owner `alpha.overlap-1234abcdef56` as in review probe `rev12_review_test.go:12-43`; the leaf first asserts that `EvalSymlinks` returns the alias byte for byte. (d) Canonical positive controls: the same fixture spelled `PhysicalRoot`, and a canonical root containing a mixed-case and an NFD-named stored component; the NFD positive is asserted at the CI Git version, not at the 2.36 floor. Positive fixtures elsewhere keep canonical roots. | (a)–(c) and (b′): admission refuses locally before the first Equal, any shadow probe or the binding query (zero binding Git processes, zero bracket observations): V7 is the released failure plus `; historical closure (ADR-013 Amendment 5) could not explain it — query-failed: context-cwd@shadow:<slug>:1: noncanonical-root` (error, listing-error and UNC variants: `identity-unavailable`). `lost` clear, no D54 latch, no R30; a later independent A3 attempt is not sticky-refused. The finalizer runs its own fresh Equal: private receipt `prune-completed`; external postconditions asserted separately (directory absent, registration gone; in (c) no nested-nonce leftover). In (b′) both variants refuse at the once-per-run uncleaned root-common check with `noncanonical-root`: no binding is stored or published, and the allocation yields no R25, R27 or R28. Cleanup follows the existing finalizer and D53 rules: `lost` is clear and the fresh Equal holds (the directory ID is unchanged in both variants), the unchanged path delegate returns nil, receipt `prune-completed`; external postconditions asserted separately (allocation directory absent; `main/.git/worktrees/foreign` not modified by A3). (d) passes both stages and admits; the binding proceeds. A real foreign `commondir` (T141(e)) under a canonical root still sets loss. | Treating the spelling as loss (receipt `not-owned`, leftover); dropping the entry stage or comparing folded or normalized names (m8: (a′) and (c) red); skipping the uncleaned root-common comparison (m9: (b′) foreign binds and publishes, healthy latches `not-owned`); authorizing, repairing, case-folding or following a candidate; storing or passing the resolved spelling; running the preflight after the first Equal; reusing it at publication | D47, D53, D56 |
 | A5-T143 | Publishing-Local report goldens (U16-43), JSON and human, real renderer: (a) ordinary parent, inherited A3 child D (cached pass with disclosure) plus ordinary sibling S; S's publishing bracket returns an injected local ID failure at its last Equal, while D's passes. (b) The same with the parent P's own retained context (`self`, `shadow:P:1`) failing its bracket and D's and S's passing. (c) A subsequent clean consumer in the same `--all` run consuming the same cached D and S entries. | (a) `S` is the first failing context in D54 order: assessment `invalid-or-missing-evidence`/`eligibility`, S's row `failed_rule` `E6` with detail `its own same-run verify passed, but historical closure (ADR-013 Amendment 5) cannot rely on it — query-failed: child:S context-cwd@shadow:S:1: identity-unavailable`; D's row has no `closure_explanations` and no failed rule; no R25/R27/R28/R30; V8 remediation from the released builder; `schema_version` 1.4. (b) Report-wide detail `historical closure (ADR-013 Amendment 5) cannot rely on this run's evidence for descendants D, S — query-failed: self context-cwd@shadow:P:1: identity-unavailable`; no row gains a failed rule, none carries `closure_explanations`. (c) Brackets pass; publishes D's disclosure and R25/R27 as released + D55. In all three: memo/cache entries unchanged byte-for-byte, no second verify of D or S, no latch. | Keeping R25 or a stale disclosure; failing D for S's context; naming a non-candidate; R30, cache mutation or rerun; a contradictory D55 disclosure | D54, D55, AE8 |
 
 ## Amendment 5 — consequences
@@ -6292,6 +6372,18 @@ separately rather than changing ordinary verify to reach D46.
   latches as loss, which is conservative (a leftover, never a pass).
   Windows and Linux behavior is reasoned from Go 1.26.5 source, not
   executed.
+- **Root-common and alias limits (rev-14).** A caller whose trusted Git
+  metadata reaches its common directory through a non-Git symlink
+  cancelled by `..` now refuses locally (`noncanonical-root`) instead of
+  binding against a lexical neighbour repository; establishing
+  `<root-common>` costs one or two extra `EvalSymlinks` per run.
+  Listings are one per distinct parent. The stages still do not detect
+  every volume, mount or firmlink alias (for example macOS
+  `/System/Volumes/Data`; Linux bind mounts untested): when Git reports
+  a different top-level spelling, step 5 latches conservatively (a
+  leftover, never a pass), as A5-T88/A5-T121 record. T142(d)'s NFD
+  positive is asserted at the CI Git version only, not at the 2.36
+  floor.
 - **Residual outside A3.** Released verify without an A3 trigger keeps
   the alias false pass the rev-5 review measured: V10's exact-case
   absence plus shadow replay. Confirmation 11 and U16-11 keep shared

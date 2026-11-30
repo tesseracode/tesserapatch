@@ -35,10 +35,13 @@ binding. Rev-12 (2026-11-30) addressed R11-1–R11-5 under U16-41–U16-45:
 it put registration reads inside one ordered identity bracket, refused a
 noncanonical caller spelling locally, withdrew a whole multi-descendant
 assessment on a publishing Local, pinned T118's schema lift and scoped
-acquisition outside W. Amendment 5 is **rev-13 PROPOSED** (2026-11-30):
-U16-47–U16-49 add a refusal-only directory-entry spelling stage so case
-and Unicode-normalization aliases refuse locally, correct m7's oracle to
-T141(e′) plus (g), and keep rev-12's accepted deviations.
+acquisition outside W. Rev-13 (2026-11-30) added a refusal-only
+directory-entry spelling stage under U16-47–U16-49. Amendment 5 is
+**rev-14 PROPOSED** (2026-11-30): U16-51–U16-54 add an uncleaned
+`EvalSymlinks` check of the trusted root-common so a non-Git symlink
+cancelled by `..` refuses locally, fix wording, disclose undetected
+mount/firmlink aliases, and pin a host-independent volume classifier
+and one listing per parent.
 A fresh independent review and pinned approval are
 required before implementation (U16-10).
 **Date**: 2026-11-05
