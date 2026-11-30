@@ -1,3 +1,32 @@
+## Delivery and dispatch — A3 contract rev-14 pinned for independent review — 2026-11-30T13:35Z
+
+**Pin:** `f486d0f19528ce73691c40346830807efab66a60`, pushed (still PROPOSED).
+Designer continuation `f062d81d` delivered at 13:33Z. Only the ADR and the
+PRD status sentence changed (+122/−27); the ledger is unchanged. Hashes
+match the report: ADR `42594ae8…b763`, PRD `ea6a2b78…b4f2`, ledger
+`41a27344…4552`. Logs: `rev14-consistency-source.log`
+`b1a51e2f87544592d3a0f9026278946a9ee2c4d003def986d1d43192ad0dc54a` and
+`rev14-final-doc-guards.log`
+`b3452fad264c9bbc9d21c60eac13aaebe2efb2ac050ee96b0a47f3c217431eb5`.
+My uncached guard rerun passed (13.660 s package / 15 s wall), and
+`git diff --check` is clean. There are 12 D headings. A5-T1–T143 are
+sequential; only T137 and T142 were edited. "exactly ten" does not
+occur.
+
+Declared deviations, left to the reviewer:
+- the uncleaned check runs once per run, and each allocation applies the
+  frozen result under its own label;
+- the check also covers the `.git`-directory layout;
+- the foreign (b′) variant's cleanup outcome is inferred from Git's
+  prune behaviour, not observed.
+
+These checks cover delivery hygiene only; they are not approval.
+
+**Review dispatch:** fresh reviewer `e90c62ed` is reviewing `f486d0f`
+against `9fc4b9f`, with output in `bin/a3-contract-rev14-review-20261130/`.
+Handback is due by 13:52Z, hard limit 13:58Z. No v0.23.0 gate this window
+(U16-55).
+
 ## Dispatch — A3 contract rev-14 to original designer — 2026-11-30T13:31Z
 
 Rev-14 request sent to the original designer (continuation `f062d81d`)

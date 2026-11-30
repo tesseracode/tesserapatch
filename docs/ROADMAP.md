@@ -50,7 +50,8 @@ identity bracket. U16-41–U16-46 directed rev-12 (`5b6bbea`, T1–T143),
 which returned NEEDS REVISION (LOG 13:10Z): the spelling preflight
 misses case aliases. U16-47–U16-50 directed rev-13 (`9fc4b9f`), which
 returned NEEDS REVISION (LOG 13:29Z): a lexical root-common can bind a
-foreign registration. U16-51–U16-55 direct a bounded rev-14. The 13:45Z
+foreign registration. U16-51–U16-55 directed rev-14, pinned at
+`f486d0f` and under fresh review (LOG 13:35Z). The 13:45Z
 checkpoint cannot be met, so no v0.23.0 gate runs this window. No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.
