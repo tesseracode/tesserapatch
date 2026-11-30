@@ -32,8 +32,10 @@ smokes. No product candidate or full gate yet.
 **A3 implementation gate (08:17Z correction):** U16-9's premature
 worktree implementation was stopped and its checkout preserved. Rev-5
 (`e6b70c2`) returned NEEDS REVISION (R5-1 HIGH case aliases, LOG 08:51Z);
-rev-6 under U16-11/U16-12 (LOG 09:05Z) is pending, followed by a fresh
-independent review. No implementation
+rev-6 under U16-11/U16-12 is delivered (LOG 09:34Z: 25 R29 tokens,
+T78–T95), still PROPOSED pending fresh independent review. U16-13 permits
+the eager W1 capture and skeleton-suffix deviations to proceed to that
+review, not to implementation. No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.
 

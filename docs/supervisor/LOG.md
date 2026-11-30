@@ -1,3 +1,63 @@
+## Delivery — A3 contract rev-6; U16-13 deviation disposition — 2026-11-30T09:34Z
+
+**Designer:** original contract delegate `b3b691b7`, continuation
+`72fb6add`. Rev-6 remains **PROPOSED**, not approved for implementation.
+The delivered diff changes only ADR-013, the overlap PRD status sentence
+and the anchored-citation ledger. No production code, staging, commits
+or pushes by the designer.
+
+**Reported resolution:** R5-1/U16-11 adds A3-only alias admission across
+the dependency envelope, relied-on trees, execution witnesses, caches
+and inherited-only E6. R5-2/U16-12 narrows the cite to `674-683` while
+retaining `f0bd7ba`. R29 has 25 tokens; T1–T77 retain their IDs and
+T78–T95 are new implementation requirements. Seven pinned ledger rows
+were added: 52 `f0bd7ba` rows / 91 occurrences.
+
+**U16-13 — question:** may the two declared deviations from U16-11
+proceed to independent review?
+**Answer:** yes, as proposed contract changes only; neither waives
+U16-10 or supplies contract approval.
+- Eager W1 capture records read-only `Lstat` observations immediately
+  after historical shadow allocation, before arbitration can replay
+  earlier members. A3 consumes the saved observations only if it
+  triggers. A late capture mistakes a legitimate earlier replay's new
+  file for a pre-existing alias. T95 must demonstrate full ordinary
+  report/exit/Git-process-count parity; the helper probe is not that
+  full assertion. Missing or inconclusive saved evidence cannot authorize
+  an explanation.
+- Skeleton suffix matching also refuses the interleaved trailing
+  dot/ignorable form `new.go.\u200B`. The original rule misses it;
+  the reverse-order spelling is an unchanged refusal control.
+
+**Rationale and alternatives:** delaying W1 until the blocked row loses
+the pre-replay observation; changing shared replay would breach the
+no-repair boundary. Capturing observations without changing ordinary
+verdicts preserves that boundary, subject to independent review and T95.
+Keeping the original suffix rule would leave a demonstrated admission
+gap. The reviewer must examine both deviations, their scope, cost and
+timing; this disposition does not presume they are sufficient.
+
+**Executed evidence (test-side transcriptions, not native A3):**
+`bin/gh25-a3-20261129/rev6-w1-capture-probe.log` demonstrates capture
+ordering with real allocation/arbitration, error/presence refusal and
+equal ordinary helper results. `rev6-probe-recheck.log` passes all three
+probes, including aliases, real V10 controls, Unicode controls, 26 device
+bases in two spellings, and replay-created collisions. Both throwaway
+roots are reported absent. Final designer guards passed (24.573 s
+package / 25.48 s wall), with clean formatting and diff checks.
+The supervisor read the evidence and verified its hashes:
+- Final guards: `b70b56b13a9dd678e9e9eb6a7d1fce7043799e37a6a658a2848a7803ebcede4b`
+- W1 probe: `4d21829bf3ebcd3cf92bb84db53e64f56e7c91f2a1e2f1d176b8cd0f60a60ee0`
+- Combined probe: `b28602b2551effbb864fc1506db9c0dea30383433f467d2c856701ee4ddf33aa`
+
+The supervisor also reran the uncached workflow/doc guards: PASS
+(24.513 s package), with clean ledger formatting and `git diff --check`.
+
+**Action Taken:** pin and push the proposal, then dispatch a new fresh
+independent reviewer. Review must explicitly cover both deviations and
+R5-1 closure. Implementation, product candidate CI and the full gate
+remain blocked pending the required approvals.
+
 ## Decision — U16-11/U16-12: A3 path-alias boundary, cite precision — 2026-11-30T09:05Z
 
 The operator is asleep under confirmation 12. These answers bind rev-6 and
