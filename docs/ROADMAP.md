@@ -56,11 +56,11 @@ check survives a between-allocation metadata change. U16-56–U16-60
 direct a bounded rev-15, pinned at `f31f96f`, which returned NEEDS
 REVISION (LOG 14:15Z; five MED). Rev-16, pinned at `ff6e9b3` under
 U16-61–U16-66, returned NEEDS REVISION (LOG 14:32Z; two MED test-contract
-fixes). Rev-17, pinned at `262949c` under U16-67–U16-70, is in fresh
-independent review (LOG 14:37Z). The 13:45Z
-checkpoint passed without approval, so no v0.23.0 gate runs this window. No implementation
-may resume, even in isolation, before APPROVED or LOW-only-notes contract
-approval; U16-10 records the correction.
+fixes). Rev-17, pinned at `262949c` under U16-67–U16-70, returned
+APPROVED WITH NOTES (LOW only, LOG 14:44Z); Amendment 5 is accepted at
+rev-17 (U16-71) and implementation is in progress (U16-72). The 13:45Z
+checkpoint passed without approval, so no v0.23.0 gate runs this window;
+the goal is an unreleased, reviewed, CI-green candidate (U16-73).
 
 | Priority | Deliverable | Boundary |
 |---|---|---|

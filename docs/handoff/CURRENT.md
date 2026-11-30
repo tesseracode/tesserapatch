@@ -115,12 +115,16 @@ rollback without the operator's later permission.
   at `ff6e9b3`; fresh reviewer `4876b444` returned **NEEDS REVISION** (LOG
   14:32Z): R15 closed; two MED test-contract fixes (m10 oracle, T144(c)
   cleanup postconditions) and two LOW. U16-67–U16-70 direct a bounded
-  rev-17, delivered by `2c20d5fb`, pinned at `262949c` and under fresh
-  independent review (`1e3a547c`, LOG 14:37Z).
+  rev-17, delivered by `2c20d5fb` and pinned at `262949c`. Fresh reviewer
+  `1e3a547c` returned **APPROVED WITH NOTES** (LOW only, LOG 14:44Z);
+  U16-71 applied both notes and **accepted Amendment 5 at rev-17**.
+  U16-72 dispatches a product implementer (shared checkout) and a CI
+  implementer (isolated worktree) on disjoint files; U16-73 keeps
+  release content out of this unreleased candidate.
   **No v0.23.0 gate this window** (the 13:45Z approval checkpoint passed);
   contract and candidate work
   continue toward an unreleased, CI-green candidate.
-  No implementation until approval is recorded and pinned.
+  Implementation is authorized (U16-10, U16-71).
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
   changes remain preserved. Reconcile them only after a fresh independent
@@ -348,6 +352,13 @@ unchanged.
   `prune-completed` receipt and independent absence check; price cost as
   file reads with bytes proportional to length; reword the candidate
   guarantee to "present at the step-6 registration read".
+- **U16-71–U16-73 — acceptance and implementation (LOG 14:44Z):** accept
+  Amendment 5 at rev-17 with R17-1 (cleanup locator) and R17-2 ("up to
+  two" constructor reads) applied editorially; dispatch parallel product
+  and CI implementers on disjoint files (product target 19:45Z, hard
+  20:15Z; CI target 16:45Z, hard 17:15Z); no CHANGELOG release section or
+  release pin in this candidate (draft kept in the CI implementer's
+  private `bin/` directory).
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -560,11 +571,12 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    report `bin/a3-contract-rev15b-review-20261130/review-result.txt`).
    Rev-16 (`ff6e9b3`) returned NEEDS REVISION (`4876b444`, LOG 14:32Z;
    report `bin/a3-contract-rev16-review-20261130/review-result.txt`).
-   Rev-17 is pinned at `262949c`. Await fresh reviewer `1e3a547c`
-   (`bin/a3-contract-rev17-review-20261130/`, due 14:52Z, hard 14:57Z) and
-   verify its checksum. No v0.23.0 gate this
-   window; after approval, build an unreleased reviewed, CI-green
-   candidate. Rev-14 report:
+   Rev-17 (`262949c`) returned APPROVED WITH NOTES (`1e3a547c`, LOG
+   14:44Z; report `bin/a3-contract-rev17-review-20261130/review-result.txt`);
+   Amendment 5 is accepted (U16-71). Integrate the product and CI
+   implementers' deliveries (U16-72) by explicit path, push, then run a
+   fresh independent code review and exact-head CI toward an unreleased,
+   CI-green candidate. No v0.23.0 gate this window. Rev-14 report:
    `bin/a3-contract-rev14-review-20261130/review-result.txt`. Rev-13 report:
    `bin/a3-contract-rev13-review-20261130/review-result.txt`. Rev-12 report:
    `bin/a3-contract-rev12-review-20261130/review-result.txt`.
@@ -601,8 +613,9 @@ NEEDS REVISION: a lexical root-common can bind a foreign registration
 (HIGH). Rev-14 (`f486d0f`) returned NEEDS REVISION: a frozen positive
 root-common check permits foreign binding after a metadata change (HIGH);
 rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z).
-Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 (`262949c`) is under independent review. No A3 implementation
-until approval is recorded and pinned; no v0.23.0 gate this window (U16-55).
+Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 (`262949c`) was APPROVED WITH NOTES (LOW only, LOG 14:44Z) and
+Amendment 5 is accepted; A3 implementation is in progress (U16-72). No
+v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
 Full gate blocked pending a reviewed product candidate with passing

@@ -44,12 +44,13 @@ mount/firmlink aliases, and pinned a host-independent volume classifier
 and one listing per parent. Rev-16 (2026-11-30), under U16-61–U16-65,
 pinned root-common establishment before capture, bounded and classified
 both metadata operands, and distinguished a local establishment refusal
-from run instability at a later binding sample. Amendment 5 is
-**rev-17 PROPOSED** (2026-11-30): U16-67–U16-69 state m10's first
-bracket divergence, restore T144(c)'s cleanup assertions and price the
-step-6a reads by file length.
-A fresh independent review and pinned approval are
-required before implementation (U16-10).
+from run instability at a later binding sample. Rev-17 (2026-11-30),
+under U16-67–U16-69, stated m10's first bracket divergence, restored
+T144(c)'s cleanup assertions and priced the step-6a reads by file
+length. Amendment 5 is **ACCEPTED at rev-17** (2026-11-30, U16-71): the
+fresh independent review of `262949c` returned APPROVED WITH NOTES (LOW
+only; both notes applied at acceptance). Implementation may start
+(U16-10).
 **Date**: 2026-11-05
 **Owner**: Core
 **Issue**: [GH #25](https://github.com/tesseracode/tesserapatch/issues/25)

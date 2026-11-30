@@ -1,6 +1,6 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 PROPOSED 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; planning only until independent design review)**
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 ACCEPTED 2026-11-30 at rev-17 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; independent design review rev-17 APPROVED WITH NOTES (two LOW notes, R17-1 and R17-2, applied at acceptance under U16-71); implementation not yet started)**
 **Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-17)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
@@ -2305,11 +2305,12 @@ Each fixture must fail under the named mutation. T1–T4 also run under
 
 ---
 
-# Amendment 5 (2026-11-29, PROPOSED) — Historical closure: a landed hard parent's postimage explained by recorded linear landings — GH #25 A3
+# Amendment 5 (2026-11-29; ACCEPTED 2026-11-30 at rev-17) — Historical closure: a landed hard parent's postimage explained by recorded linear landings — GH #25 A3
 
-**Status of this amendment**: PROPOSED 2026-11-29; **rev-17 PROPOSED 2026-11-30**.
-Planning only until an independent design review approves it and the
-operator schedules the slice.
+**Status of this amendment**: PROPOSED 2026-11-29; **ACCEPTED 2026-11-30 at rev-17** (`262949c`; fresh independent review APPROVED WITH NOTES, report `bin/a3-contract-rev17-review-20261130/review-result.txt`, SHA-256 `202f87e6…3857`; LOW notes R17-1 and R17-2 applied at acceptance under U16-71, with no rule, row, token or test change).
+The independent design review approved rev-17, and the operator's
+2026-11-30 unattended-window authorization schedules the slice for
+implementation (no release gate in that window, U16-55).
 - On 2026-11-29 the operator authorized drafting slice A3
   (`docs/prds/PRD-overlap-verification-consolidation.md` §6.1) as this
   amendment, and accepted explaining landings with or without a hard edge
@@ -2442,8 +2443,14 @@ priced in caller metadata file reads and resolutions; and a Consequences
 sentence is limited to the step-6 registration read. No rule, row
 number, R29 token or sub-reason changes. See the rev-17 closure map.
 
-Fresh independent review and pinned approval still precede
-implementation (U16-10).
+Acceptance (2026-11-30, U16-71): the fresh independent review of rev-17
+at `262949c` returned APPROVED WITH NOTES with two LOW notes and no MED or
+HIGH finding. At acceptance, R17-1 corrected the rev-17 map's cleanup
+locator (`f31f96f:6259`, D47 “Captured-path finalizer” and “Cleanup-owner
+outcome”), and R17-2 qualified the one-time constructor cost as *up to*
+two caller metadata file reads. Neither changes admission, cleanup,
+mutation sensitivity, a row, an R29 token or a sub-reason.
+Implementation may start under U16-10.
 
 A1 (Amendment 3), E1–E6 (Amendment 2), D40–D43 (Amendment 4), member V10
 and the target's V7/V8 keep their conditions. D55 adds disclosure and
@@ -2774,7 +2781,7 @@ findings were closed. This revision remains PROPOSED.
 | Finding (lines at `ff6e9b3`) | Decision and resolution | Normative anchor | Tests |
 |---|---|---|---|
 | R16-1 MED (5933, 5943–5944; 6310; 6317, 6323–6346) | U16-67: m10's oracle is its first bracket divergence only. In (a)/(b) the mutated admission passes 6a to the closing Equal and stores B's binding; in (c) the retained publishing bracket passes 6a to its step-8 byte comparison; neither stops with root instability. "Publish (R25/R27 appear)" is removed. Public outcomes stay in (c)'s mandatory unmutated renderer test. D31/D32, m9 and 6a unchanged; T137's wording did not repeat the phrase and is unchanged. | D56 m10 | A5-T144(a)–(c) bracket trace |
-| R16-2 MED (base 6259; 6339–6348, 6362–6366) | U16-68: in the real stable-ID (c) arm, at context close after cache invalidation, assert B's own fresh Equal, dispatch on the captured path, private receipt `prune-completed`, and separately that B's directory is absent. No claim that every registration was pruned; the foreign-entry exception in (a)/(b) stays; the injected renderer-only arm has no physical cleanup test. | D53 cleanup; D47 ownership | A5-T144(c) |
+| R16-2 MED (`f31f96f:6259`; 6339–6348, 6362–6366) | U16-68: in the real stable-ID (c) arm, at context close after cache invalidation, assert B's own fresh Equal, dispatch on the captured path, private receipt `prune-completed`, and separately that B's directory is absent. No claim that every registration was pruned; the foreign-entry exception in (a)/(b) stays; the injected renderer-only arm has no physical cleanup test. | D47 “Captured-path finalizer” and “Cleanup-owner outcome” | A5-T144(c) |
 | R16-3 LOW (3053–3063, 3256–3258, 4660–4671, 6638–6641) | U16-69: per reached bracket, at most two caller metadata file reads (bytes proportional to their lengths) and two uncleaned resolutions, plus the constructor's one-time reads. `commondir` is not capped and no refusal class is added. | D47 bracket price; AE9; Consequences | Disclosure only |
 | R16-4 LOW (6605–6608) | U16-69: the rev-12 sentence now says a foreign `commondir` or backlink **present at the step-6 registration read** latches. | Consequences (rev-12 bullet) | Disclosure only |
 
@@ -4684,7 +4691,9 @@ lexically admitted execution set and C the effective closure size:
   volume root and none extra for `<root-common>` in the standard
   layout; a miss reads its parent to EOF; all before the first Equal,
   none inside a bracket, no Git process). At run start, establishing
-  `<root-common>` adds, once, the caller's gitfile and `commondir` reads
+  `<root-common>` adds, once, up to two caller metadata file reads (the
+  gitfile and `commondir`; a directory-form `.git` without `commondir`
+  reads neither file's contents)
   and rev-14's one or two uncleaned `EvalSymlinks`
   calls (one `Lstat` per component plus one `Readlink` per link met; on
   Windows also one `FindFirstFile` per component), no Git process. Then **one Git process + two path
@@ -6670,7 +6679,8 @@ consumer of that *same* run is specified.
   metadata reaches its common directory through a non-Git symlink
   cancelled by `..` now refuses locally (`noncanonical-root`) instead of
   binding against a lexical neighbour repository; establishing
-  `<root-common>` costs the caller's two metadata reads and one or two
+  `<root-common>` costs up to two caller metadata file reads, once in the
+  eligible constructor, and one or two
   extra `EvalSymlinks` once at run start, after successful ordinary root
   admission, before capture. Each reached 6a rechecks it (at most two
   caller metadata file reads, bytes proportional to their lengths, and

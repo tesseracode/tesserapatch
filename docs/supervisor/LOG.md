@@ -1,3 +1,40 @@
+## Review and decision — #25 A3 contract rev-17 APPROVED WITH NOTES; Amendment 5 accepted — 2026-11-30T14:44Z
+
+**Reviewer:** fresh independent reviewer `1e3a547c` (no prior A3 role).
+**Subject:** `262949c1520a9816f7d7ad6bd6d250c7239eceb1` against `ff6e9b3`.
+Report `bin/a3-contract-rev17-review-20261130/review-result.txt`, SHA-256
+`202f87e6f0db3a63015e1e92df0c37bf34ba1af914117b43e4307edfa66d3857`,
+verified against its `.sha256` file at 14:41:15Z. Reviewer checks, on a
+private detached clone at the subject: standing guard exit 0 (21.90 s
+wall, 14.213 s package); `git diff --check ff6e9b3 262949c` exit 0
+(0.01 s); audit, Git v2.36.0 source and released-promotion controls exit
+0; `git diff --exit-code v0.22.0 262949c` on five workflow/gitutil source
+files exit 0. No proposed T row or m1–m10 mutant ran; no native
+Linux/Windows run; no gate.
+
+### Verdict: APPROVED WITH NOTES (LOW only)
+
+R16-1–R16-4 are closed as decided; no earlier finding regressed; no MED
+or HIGH finding and no unresolved implementation decision remain.
+
+- **R17-1 LOW:** the rev-17 map's cleanup locator named `base 6259`,
+  which is T86 at `ff6e9b3`; it means `f31f96f:6259`, and the anchor
+  should be D47's “Captured-path finalizer” / “Cleanup-owner outcome”,
+  not “D53 cleanup”.
+- **R17-2 LOW:** the constructor reads *up to* two caller metadata files;
+  a directory-form `.git` without `commondir` reads neither file's
+  contents (AE9 and Consequences wording).
+
+### Decisions (supervisor, operator asleep)
+
+| ID | Question | Decision | Rationale |
+|---|---|---|---|
+| U16-71 | Acceptance and the two LOW notes | **A** (reviewer's recommendation). Accept Amendment 5 at rev-17 and apply both notes in the acceptance commit: the R16-2 map row names `f31f96f:6259` and D47's finalizer sections; AE9 and Consequences say "up to two caller metadata file reads". Flip the ADR status lines and the PRD sentence to ACCEPTED. No rule, row, R29 token, sub-reason, test or ledger change. | U16-10 allows implementation after APPROVED WITH NOTES (LOW only). Both notes are editorial; an editorial-only repin would add a review round without changing admission, cleanup or mutation sensitivity. |
+| U16-72 | Implementation dispatch | Two parallel implementers on disjoint file sets (AGENTS parallel-implementer rules): a **product** implementer in the shared checkout (D56 code, A5-T1–A5-T144 tests, `TestA5Windows` and its leaf manifest plus a content guard, schema golden chain, citation ledger, SPEC/PRD docs) leaving changes unstaged; a **CI** implementer in an isolated worktree from the acceptance commit (the one blocking `windows-latest` A5 step in `.github/workflows/ci.yml`, CI-parsing guard updates without weakening, a new mutation-sensitive step guard), delivering a patch. Neither may touch the other's files, tracking docs or ADR decision text. Product: target 19:45Z, hard handback 20:15Z. CI: target 16:45Z, hard handback 17:15Z. Then the supervisor integrates by explicit path, pushes, and starts exact-head CI and a fresh independent code review in parallel. | The file partition is non-overlapping at file level; the CI work is independent of product code except the fixed manifest format. The schedule leaves one review/fix round and exact-head CI inside the window. |
+| U16-73 | Release content in the candidate | **No** CHANGELOG release section and no `rgaCurrentChangelogRelease` change in this candidate. The CI implementer writes a draft v0.23.0 CHANGELOG section as an unapplied file in its private `bin/` directory for the later release window. | U16-55: no gate this window. The Wave-Close Checklist requires release content in the last gated commit; its date and gated SHA are unknown until the release window. |
+
+Implementation may now start (U16-10). No v0.23.0 gate this window (U16-55).
+
 ## Delivery and dispatch — #25 A3 contract rev-17 pinned for independent review — 2026-11-30T14:37Z
 
 Rev-17 is **PROPOSED**, pinned and pushed at
