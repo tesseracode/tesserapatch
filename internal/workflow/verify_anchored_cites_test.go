@@ -53,7 +53,7 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeADR013, "389-391", 1, "", "15560af"},
 	{citeADR013, "404", 1, "", "15560af"},
 	{citeADR013, "419-453", 1, "", "f0bd7ba"},
-	{citeADR013, "432-434", 1, "if _, superseded := isFeatureSupersededIn(allFeatures, curr); superseded {", ""},
+	{citeADR013, "432-434", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citeADR013, "439-464", 2, "", "15560af"},
 	{citeADR013, "464", 1, "", "15560af"},
 	{citeADR013, "476", 1, "", "15560af"},
@@ -65,7 +65,7 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeADR013, "513-519", 1, "", "2354df9"},
 	{citeADR013, "518-521", 2, "", "f0bd7ba"},
 	{citeADR013, "522-523", 3, "", "f0bd7ba"},
-	{citeADR013, "526", 2, "closureBaselineTree, err := snapshotShadowTree(ctx, shadowPath)", ""},
+	{citeADR013, "526", 2, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citeADR013, "526", 3, "", "f0bd7ba"},
 	{citeADR013, "526-537", 4, "", "f0bd7ba"},
 	{citeADR013, "539", 3, "", "f0bd7ba"},
@@ -78,9 +78,9 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeADR013, "578", 2, "", "f0bd7ba"},
 	{citeADR013, "594", 2, "", "f0bd7ba"},
 	{citeADR013, "597", 3, "", "f0bd7ba"},
-	{citeADR013, "596-604", 2, "resetShadowToTree(ctx, shadowPath, closureBaselineTree)", ""},
+	{citeADR013, "596-604", 2, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citeADR013, "602", 2, "", "f0bd7ba"},
-	{citeADR013, "605-637", 1, "applyRes := ctx.shadowApplyCheck(shadowPath, in.entry.Patch.Bytes)", ""},
+	{citeADR013, "605-637", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citeADR013, "614-621", 2, "", "f0bd7ba"},
 	{citeADR013, "621-756", 2, "", "15560af"},
 	{citeADR013, "622", 4, "", "f0bd7ba"},
@@ -92,7 +92,7 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeADR013, "674-683", 2, "", "f0bd7ba"},
 	{citeADR013, "674-683", 1, "", "f0bd7ba"},
 	{citeADR013, "699-712", 2, "", "f0bd7ba"},
-	{citeADR013, "700-701", 1, "case store.StateUpstreamMerged:", ""},
+	{citeADR013, "700-701", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citeADR013, "714", 2, "", "f0bd7ba"},
 	{citeADR013, "716-723", 2, "", "f0bd7ba"},
 	{citeADR013, "725-729", 2, "", "f0bd7ba"},
@@ -100,7 +100,7 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeADR013, "730", 1, "", "f0bd7ba"},
 	{citeADR013, "730-739", 2, "", "f0bd7ba"},
 	{citeADR013, "740", 3, "", "f0bd7ba"},
-	{citeADR013, "740-742", 1, "memberLandingDriftRemediation(ctx, slug, member, entry, mev, anchorTreeish, replayAnchor)", ""},
+	{citeADR013, "740-742", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citeADR013, "740-743", 1, "", "f0bd7ba"},
 	{citeADR013, "749-755", 1, "", "f0bd7ba"},
 	{citeADR013, "749-763", 2, "", "f0bd7ba"},
@@ -109,7 +109,7 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeADR013, "765", 2, "", "f0bd7ba"},
 	{citeADR013, "768-800", 2, "", "f0bd7ba"},
 	{citeADR013, "797", 2, "", "f0bd7ba"},
-	{citeADR013, "768-800", 1, "pr, prerr := loadParentRecipeFromInventory(entry)", ""},
+	{citeADR013, "768-800", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citeADR013, "791-792", 1, "", "15560af"},
 	{citeADR013, "796-800", 1, "", "15560af"},
 	{citeADR013, "834-859", 2, "", "f0bd7ba"},
@@ -120,79 +120,79 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeADR013, "872-883", 2, "", "f0bd7ba"},
 	{citeADR013, "879", 1, "", "f0bd7ba"},
 	{citeADR013, "889-893", 1, "", "15560af"},
-	{citeADR013, "913-915", 1, "skipV10Because(\"skipped: V2 (recipe_parses) skipped or failed\")", ""},
-	{citeADR013, "918-922", 1, "severity = SeverityWarn", ""},
-	{citeADR013, "969-972", 1, "// ADR-029 D4 legacy path: pass, no re-warn.", ""},
-	{citeADR013, "1011-1015", 1, "downgraded to warn: superseded by %q", ""},
+	{citeADR013, "913-915", 1, "", "32e96e7"},   // was live: moved by the A3 slice
+	{citeADR013, "918-922", 1, "", "32e96e7"},   // was live: moved by the A3 slice
+	{citeADR013, "969-972", 1, "", "32e96e7"},   // was live: moved by the A3 slice
+	{citeADR013, "1011-1015", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citeADR013, "1058-1079", 1, "", "f0bd7ba"},
 	{citeADR013, "1063", 1, "", "f0bd7ba"},
 	{citeADR013, "1087", 2, "", "f0bd7ba"},
 	{citeADR013, "1090-1110", 1, "", "f0bd7ba"},
 	// ADR-036-recipe-coverage-authority.md
 	{citeADR036, "910-1129", 1, "func evaluateV10(", ""},
-	{citeADR036, "938-962", 1, "if refTree == \"\" && needsProvenance(in.recipe) {", ""},
-	{citeADR036, "1090-1129", 1, "if found && string(data) != op.Content {", ""},
+	{citeADR036, "938-962", 1, "", "32e96e7"},   // was live: moved by the A3 slice
+	{citeADR036, "1090-1129", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	// PRD-historical-anchor-relanding.md
-	{citePRDAnchor, "110-111", 1, "if terminal {", ""},
-	{citePRDAnchor, "110-111", 1, "return terminalEvidencePhase(in, baseline, v7Mode, v8Mode, v10Mode)", ""},
-	{citePRDAnchor, "174", 2, "failedAt: FailedAtLandingEvidence,", ""},
+	{citePRDAnchor, "110-111", 1, "", "32e96e7"}, // was live: moved by the A3 slice
+	{citePRDAnchor, "110-111", 1, "", "32e96e7"}, // was live: moved by the A3 slice
+	{citePRDAnchor, "174", 2, "", "32e96e7"},     // was live: moved by the A3 slice
 	{citePRDAnchor, "483", 2, "", "2e44569"},
 	{citePRDAnchor, "695", 2, "", "2e44569"},
 	{citePRDAnchor, "705-706", 3, "", "2e44569"},
 	// PRD-overlap-verification-consolidation.md
 	{citePRDOverlap, "122-124", 2, "", "7f5f97c"},
 	{citePRDOverlap, "205", 2, "", "7f5f97c"},
-	{citePRDOverlap, "217", 1, "ladder := ctx.runLadder(ctx.headRev(), in.entry.Patch.Bytes)", ""},
+	{citePRDOverlap, "217", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citePRDOverlap, "232-253", 2, "", "7f5f97c"},
 	{citePRDOverlap, "264", 1, "", "7f5f97c"},
 	{citePRDOverlap, "264-268", 1, "", "7f5f97c"},
 	{citePRDOverlap, "286-365", 1, "case ladder.Blocked:", ""},
 	{citePRDOverlap, "299-315", 2, "", "7f5f97c"},
-	{citePRDOverlap, "311", 1, "case ladder.Blocked:", ""},
+	{citePRDOverlap, "311", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citePRDOverlap, "316-320", 1, "", "7f5f97c"},
-	{citePRDOverlap, "357-363", 1, "case ladder.ContextDrift:", ""},
+	{citePRDOverlap, "357-363", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citePRDOverlap, "376-401", 2, "", "7f5f97c"},
 	{citePRDOverlap, "423-445", 1, "closure[slug] = filterHardDeps(in.status.DependsOn)", ""},
-	{citePRDOverlap, "432-434", 1, "isFeatureSupersededIn(allFeatures, curr)", ""},
-	{citePRDOverlap, "566", 1, "replayRecipeOpsInShadow(shadowPath, in.recipe.Operations)", ""},
-	{citePRDOverlap, "596-605", 1, "applyRes := ctx.shadowApplyCheck(shadowPath, in.entry.Patch.Bytes)", ""},
+	{citePRDOverlap, "432-434", 1, "", "32e96e7"}, // was live: moved by the A3 slice
+	{citePRDOverlap, "566", 1, "", "32e96e7"},     // was live: moved by the A3 slice
+	{citePRDOverlap, "596-605", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citePRDOverlap, "654-655", 1, "", "7f5f97c"},
 	{citePRDOverlap, "680-721", 1, "", "7f5f97c"},
 	{citePRDOverlap, "684", 1, "", "7f5f97c"},
 	{citePRDOverlap, "694-696", 1, "", "7f5f97c"},
-	{citePRDOverlap, "700-701", 1, "case store.StateUpstreamMerged:", ""},
-	{citePRDOverlap, "726-765", 1, "ladder := ctx.runLadder(anchorTreeish, entry.Patch.Bytes)", ""},
-	{citePRDOverlap, "730-742", 1, "ladder := ctx.runLadder(anchorTreeish, entry.Patch.Bytes)", ""},
+	{citePRDOverlap, "700-701", 1, "", "32e96e7"}, // was live: moved by the A3 slice
+	{citePRDOverlap, "726-765", 1, "", "32e96e7"}, // was live: moved by the A3 slice
+	{citePRDOverlap, "730-742", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citePRDOverlap, "796-800", 1, "", "7f5f97c"},
 	{citePRDOverlap, "864-867", 1, "", "7f5f97c"},
-	{citePRDOverlap, "910-1021", 1, "ctx.preimageAtTree(refTree, slug, i+1, op)", ""},
-	{citePRDOverlap, "918-922", 1, "severity = SeverityWarn", ""},
-	{citePRDOverlap, "987-990", 1, "warnAdvisory(AdvisoryLaterTouch, slug, op.Path,", ""},
+	{citePRDOverlap, "910-1021", 1, "", "32e96e7"}, // was live: moved by the A3 slice
+	{citePRDOverlap, "918-922", 1, "", "32e96e7"},  // was live: moved by the A3 slice
+	{citePRDOverlap, "987-990", 1, "", "32e96e7"},  // was live: moved by the A3 slice
 	// PRD-recipe-generation-authority.md
-	{citePRDRecipe, "918-922", 1, "severity = SeverityWarn", ""},
-	{citePRDRecipe, "938-962", 1, "if refTree == \"\" && needsProvenance(in.recipe) {", ""},
-	{citePRDRecipe, "938-962", 2, "prov := ctx.resolveProvenance(in.entry)", ""},
+	{citePRDRecipe, "918-922", 1, "", "32e96e7"}, // was live: moved by the A3 slice
+	{citePRDRecipe, "938-962", 1, "", "32e96e7"}, // was live: moved by the A3 slice
+	{citePRDRecipe, "938-962", 2, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citePRDRecipe, "964-981", 1, "", "e76e0f7"},
-	{citePRDRecipe, "1011-1015", 1, "downgraded to warn: superseded by %q", ""},
-	{citePRDRecipe, "1090-1129", 1, "if found && string(data) != op.Content {", ""},
+	{citePRDRecipe, "1011-1015", 1, "", "32e96e7"}, // was live: moved by the A3 slice
+	{citePRDRecipe, "1090-1129", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	// PRD-verify-freshness.md
-	{citePRDFreshness, "432-434", 1, "isFeatureSupersededIn(allFeatures, curr)", ""},
+	{citePRDFreshness, "432-434", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citePRDFreshness, "439-464", 1, "", "15560af"},
 	{citePRDFreshness, "481-507", 1, "shadowRoot := anchorCommit", ""},
-	{citePRDFreshness, "507", 1, "defer func() { _ = ctx.pruneShadow(slug) }()", ""},
-	{citePRDFreshness, "526", 1, "closureBaselineTree, err := snapshotShadowTree(ctx, shadowPath)", ""},
-	{citePRDFreshness, "596-604", 2, "resetShadowToTree(ctx, shadowPath, closureBaselineTree)", ""},
+	{citePRDFreshness, "507", 1, "", "32e96e7"},     // was live: moved by the A3 slice
+	{citePRDFreshness, "526", 1, "", "32e96e7"},     // was live: moved by the A3 slice
+	{citePRDFreshness, "596-604", 2, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citePRDFreshness, "621-756", 1, "", "15560af"},
-	{citePRDFreshness, "625", 1, "post-apply.patch no longer applies to closure-replayed baseline; run tpatch reconcile %s", ""},
+	{citePRDFreshness, "625", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citePRDFreshness, "653-666", 2, "", "15560af"},
-	{citePRDFreshness, "700-701", 1, "case store.StateUpstreamMerged:", ""},
-	{citePRDFreshness, "768-800", 1, "pr, prerr := loadParentRecipeFromInventory(entry)", ""},
-	{citePRDFreshness, "910-1021", 1, "ok, msg, observed := ctx.preimageAtTree(refTree, slug, i+1, op)", ""},
-	{citePRDFreshness, "913-915", 1, "skipV10Because(\"skipped: V2 (recipe_parses) skipped or failed\")", ""},
-	{citePRDFreshness, "918-922", 1, "severity = SeverityWarn", ""},
-	{citePRDFreshness, "969-972", 1, "// ADR-029 D4 legacy path: pass, no re-warn.", ""},
-	{citePRDFreshness, "1011-1015", 2, "downgraded to warn: superseded by %q", ""},
-	{citePRDFreshness, "1038-1082", 1, "ctx.preimageAtTree(anchor.Anchor, member, i+1, op)", ""},
+	{citePRDFreshness, "700-701", 1, "", "32e96e7"},   // was live: moved by the A3 slice
+	{citePRDFreshness, "768-800", 1, "", "32e96e7"},   // was live: moved by the A3 slice
+	{citePRDFreshness, "910-1021", 1, "", "32e96e7"},  // was live: moved by the A3 slice
+	{citePRDFreshness, "913-915", 1, "", "32e96e7"},   // was live: moved by the A3 slice
+	{citePRDFreshness, "918-922", 1, "", "32e96e7"},   // was live: moved by the A3 slice
+	{citePRDFreshness, "969-972", 1, "", "32e96e7"},   // was live: moved by the A3 slice
+	{citePRDFreshness, "1011-1015", 2, "", "32e96e7"}, // was live: moved by the A3 slice
+	{citePRDFreshness, "1038-1082", 1, "", "32e96e7"}, // was live: moved by the A3 slice
 }
 
 const citeRangeList = `[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*`

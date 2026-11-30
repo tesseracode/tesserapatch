@@ -1,0 +1,18 @@
+verify parent — passed
+  baseline: historical-anchor @ 104526d (replay anchor 5e9e37a) · current @ 03b6157 (isolated index)
+  landing evidence: exact @ 5e9e37a (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✓ [block] post_apply_patch_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/parent/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
+  ! [warn] explained-by-descendant — landed feature: post-apply.patch postimage is not present at HEAD, but HEAD on every one of its paths is exactly landing commit 5e9e37aaa70447a3358ec56a977a88443b4e4789 evolved by its recorded hard child child @ ccd8a94add482f05fa5be191efab55a3d048569e (overlap assessment: recorded-descendant-evolution), so the current anchor passes — do NOT re-land parent or run tpatch reconcile to restore it, which would undo child; change these paths through child
+  ~ overlap assessment: recorded-descendant-evolution (explains the current anchor; V8 passes) — this feature's landing commit 5e9e37aaa70447a3358ec56a977a88443b4e4789, evolved by its recorded descendants in landing order (child), reproduces HEAD on every one of its paths
+    - child @ ccd8a94

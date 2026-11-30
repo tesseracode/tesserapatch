@@ -1,0 +1,15 @@
+verify client — failed
+  baseline: historical-anchor @ 9735e5b (replay anchor 2882b58) · current @ 2882b58 (isolated index)
+  landing evidence: exact @ 2882b58 (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✗ [block] recipe_replay_clean — hard parent provider landed at 8b15c61610f8412c2f45d1cf63aa6ccf06146817 but its canonical patch is not present at the verification baseline; verify provider first — do not re-apply it into the shadow
+  ⊘ [block] post_apply_patch_replay_clean — skipped: parent-replay aborted before V8
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ⊘ [block] write_file_preimage_fresh — skipped: parent-replay aborted before V10
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority

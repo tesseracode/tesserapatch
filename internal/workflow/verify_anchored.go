@@ -41,9 +41,10 @@ type dynamicPhase struct {
 	// (blocked ladders only) and plainV8Remediation is the one the run
 	// would carry without it, restored if the assessment is dropped (D21).
 	// A context-only-drift assessment replaces nothing.
-	overlap            *VerifyOverlapAssessment
-	overlapReplacedV8  bool
-	plainV8Remediation string
+	overlap                 *VerifyOverlapAssessment
+	overlapReplacedV8       bool
+	plainV8Remediation      string
+	historicalV8Remediation string
 	// Amendment 3 (D30/D33): overlapPromotable records that the fold's
 	// conditions (P1, P4–P7, P9, P10) held, anchorCSetFailedAt that anchor C — not
 	// an earlier failure — set failedAt (P8), and explainedAdvisory is the
@@ -51,6 +52,12 @@ type dynamicPhase struct {
 	overlapPromotable  bool
 	anchorCSetFailedAt bool
 	explainedAdvisory  VerifyAdvisory
+	// closure holds own historical-closure explanations admitted by
+	// AE6's publishing branches (Amendment 5 D52); a3exec is the
+	// execution record D54's publishing bracket revalidates.
+	closure []VerifyClosureExplanation
+	a3exec  *a3Exec
+	deps    a3Dependencies
 }
 
 // anchoredInput carries everything the dynamic phase needs. Nothing here
@@ -66,6 +73,10 @@ type anchoredInput struct {
 	entry         *inventoryEntry
 	evidence      *landingEvidenceResult
 	staticFailed  bool
+	// a3OwnClosure is set for the overlap assessment of a report that
+	// carries its own closure explanations (ADR-013 Amendment 5 AE7).
+	a3OwnClosure bool
+	self         *a3Exec
 }
 
 // runDynamicPhase dispatches V7/V8/V10 by target mode.
@@ -277,6 +288,9 @@ func landedPhase(in anchoredInput, baseline VerifyBaseline) dynamicPhase {
 	out.baseline = baseline
 
 	// Fold the anchor-C half into V8.
+	savedExec := ctx.a3Exec
+	ctx.a3Exec = out.a3exec
+	defer func() { ctx.a3Exec = savedExec }()
 	foldAnchorC(&out, in, ladder)
 	return out
 }
@@ -325,7 +339,14 @@ func foldAnchorC(out *dynamicPhase, in anchoredInput, ladder ladderOutcome) {
 		// assesses, so it never promotes (Amendment 3 D30 P3).
 		plain := appendRemediation(out.v8.Remediation, rem)
 		if !in.ctx.overlapNested {
+			// Amendment 5 AE7: a report publishing its own historical-
+			// closure explanation is still assessed, but no descendant
+			// is consumed without its execution record.
+			in.a3OwnClosure = len(out.closure) > 0
+			in.self = out.a3exec
+			out.historicalV8Remediation = out.v8.Remediation
 			out.overlap = assessBlockedOverlap(in)
+			out.deps = out.deps.union(out.overlap.a3Dependencies)
 			out.overlapReplacedV8 = true
 			out.plainV8Remediation = plain
 			direct, childClean := false, false
@@ -335,6 +356,7 @@ func foldAnchorC(out *dynamicPhase, in anchoredInput, ladder ladderOutcome) {
 				childClean = in.ctx.overlapVerifyMemo[child.Slug].currentClean
 				out.explainedAdvisory = warnAdvisory(AdvisoryExplainedByDescendant, in.slug, "",
 					remediationR27(in.slug, attestation, child.Slug, child.AttestationCommit))
+				out.explainedAdvisory.Message += a3DisclosureSuffix(child)
 			}
 			reason := explainedPromotionBlocker(out.overlap, direct, evidenceStateLabel(in.evidence), historical, childClean)
 			if reason == "" {
@@ -383,16 +405,13 @@ func forwardPhase(in anchoredInput, baseline VerifyBaseline) dynamicPhase {
 
 // runAnchoredClosure is the generalisation of the shipped closure
 // replay. anchorCommit == "" means forward mode (shadow at HEAD).
-func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBaseline) dynamicPhase {
+func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBaseline) (result dynamicPhase) {
 	ctx := in.ctx
 	slug := in.slug
 	landed := anchorCommit != ""
 
-	// Presence for V7/V8 preconditions is "the file exists", byte-for-byte
-	// as shipped — a zero-byte patch is PRESENT and V8 fails on it. The
-	// D10 three-state presence model governs landed CLASSIFICATION, and a
-	// landed target with a non-nonempty patch has already short-circuited
-	// to `landed-artifacts-absent` before reaching here.
+	// V7/V8 distinguish absence from zero bytes. Landed classification
+	// has already short-circuited `landed-artifacts-absent`.
 	patchPresent := in.entry != nil && in.entry.Patch.Presence != PresenceAbsent
 	recipePresent := in.recipePresent
 
@@ -460,6 +479,7 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 	// that could not be read is a block. "Could not be read" covers the
 	// status AND every artifact/metadata read failure that is not plain
 	// absence (rev-1 adjudication finding 4).
+	shadowRoot := anchorCommit
 	for _, member := range order {
 		e := ctx.inv.Entry(member)
 		if e == nil {
@@ -478,7 +498,6 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 
 	// 2. Shadow allocation — at the anchor commit in landed mode, at
 	//    HEAD in forward mode.
-	shadowRoot := anchorCommit
 	if shadowRoot == "" {
 		head, headErr := ctx.head, ctx.headErr
 		if headErr != nil {
@@ -504,7 +523,21 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 			v10: withMode(skipV10Because("skipped: V7 (recipe_replay_clean) failed: shadow allocation"), v10Mode),
 		}
 	}
-	defer func() { _ = ctx.pruneShadow(slug) }()
+	// Capture even ordinary/nested executions: only the consumer knows
+	// whether this execution will later be used to support an A3 claim.
+	var ex *a3Exec
+	if ctx.a3 != nil {
+		ex = ctx.a3BeginExec(slug, shadowPath, shadowRoot)
+	}
+	savedExec := ctx.a3Exec
+	ctx.a3Exec = ex
+	defer func() {
+		ctx.a3Exec = savedExec
+		result.a3exec = ex
+		if ex == nil || ctx.a3.captureOff {
+			_ = ctx.pruneShadow(slug)
+		}
+	}()
 
 	// 3. Closure arbitration (D13). Its pending state is drained on BOTH
 	//    paths: a fail-fast that left it on the run context would hand
@@ -520,12 +553,14 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 	memberBaselines := in.ctx.pendingMemberBaselines
 	in.ctx.pendingMemberBaselines = nil
 	if arb != nil {
+		// B1/B2: pending explanations are discarded.
 		return *arb
 	}
 
-	closureBaselineTree, err := snapshotShadowTree(ctx, shadowPath)
+	closureBaselineTree, err := a3Snapshot(ctx, shadowPath)
 	if err != nil {
-		return dynamicPhase{
+		// B3: discarded.
+		return a3MutPublish(dynamicPhase{
 			v7: withMode(store.VerifyCheckResult{
 				ID: CheckRecipeReplayClean, Severity: SeverityBlock, Passed: false,
 				Remediation: fmt.Sprintf("cannot snapshot closure-replayed baseline: %v", err),
@@ -533,10 +568,24 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 			v8:         withMode(skipV8Because("V7 (recipe_replay_clean) failed: closure baseline snapshot"), v8Mode),
 			v10:        withMode(skipV10Because("skipped: V7 (recipe_replay_clean) failed: closure baseline snapshot"), v10Mode),
 			advisories: advisories,
-		}
+		}, ex, "publish-on-snapshot-error")
+	}
+
+	// B4: W2 and G2 before any V7/V8/V10 claim depends on the baseline.
+	if ref := ctx.a3AfterSnapshot(ex, closureBaselineTree); ref != nil {
+		return ex.a3Frozen(ref)
 	}
 
 	out := dynamicPhase{advisories: advisories}
+	// publish attaches the pending explanations to a returned phase whose
+	// V7/V8 outcome is answered (B5/B6/B10).
+	publish := func(p dynamicPhase) dynamicPhase {
+		if ex != nil && len(ex.pending) > 0 {
+			p.closure = append([]VerifyClosureExplanation(nil), ex.pending...)
+			p.a3exec = ex
+		}
+		return p
+	}
 
 	// 4. V10 FIRST for the target when landed: it is evaluated at the
 	//    closure baseline, before the target's own recipe replays.
@@ -575,7 +624,7 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 			if out.failedAt == "" {
 				out.failedAt = failedAt
 			}
-			return out
+			return publish(out)
 		}
 		v7 = store.VerifyCheckResult{ID: CheckRecipeReplayClean, Severity: SeverityBlock, Passed: true}
 	default:
@@ -591,15 +640,20 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 			ID: CheckPostApplyPatchReplayClean, Severity: SeverityBlock, Passed: true, Skipped: true,
 			Reason: "no post-apply.patch (precondition not met)",
 		}, v8Mode)
-		return out
+		return publish(out)
 	}
 	if recipePresent && len(in.recipe.Operations) > 0 {
-		if err := resetShadowToTree(ctx, shadowPath, closureBaselineTree); err != nil {
+		if err := a3Reset(ctx, shadowPath, closureBaselineTree); err != nil {
+			// B7: discarded.
 			out.v8 = withMode(store.VerifyCheckResult{
 				ID: CheckPostApplyPatchReplayClean, Severity: SeverityBlock, Passed: false,
 				Remediation: fmt.Sprintf("cannot reset shadow to closure-replayed baseline before V8: %v", err),
 			}, v8Mode)
-			return out
+			return a3MutPublish(out, ex, "publish-on-reset-error")
+		}
+		// B8: W3 and G3 after the reset.
+		if ref := ctx.a3AfterReset(ex); ref != nil {
+			return ex.a3Frozen(ref)
 		}
 	}
 	applyRes := ctx.shadowApplyCheck(shadowPath, in.entry.Patch.Bytes)
@@ -619,6 +673,7 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 		in.evidence.Evidence.Reason = fmt.Sprintf(
 			"the historical post-apply.patch check could not run (git apply --check exited %d): %s",
 			applyRes.ExitCode, strings.TrimSpace(applyRes.Stderr))
+		// B9: discarded.
 		return terminalEvidencePhase(in, baseline, v7Mode, v8Mode, v10Mode)
 	}
 	if !applyRes.OK() {
@@ -632,10 +687,10 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 		out.v8 = withMode(store.VerifyCheckResult{
 			ID: CheckPostApplyPatchReplayClean, Severity: SeverityBlock, Passed: false, Remediation: rem,
 		}, v8Mode)
-		return out
+		return publish(out)
 	}
 	out.v8 = withMode(store.VerifyCheckResult{ID: CheckPostApplyPatchReplayClean, Severity: SeverityBlock, Passed: true}, v8Mode)
-	return out
+	return publish(out)
 }
 
 func ctxAnchorCommit(anchor string) *string {
@@ -737,11 +792,32 @@ func arbitrateClosure(in anchoredInput, order []string, anchorTreeish, replayAnc
 				return fail(FailedAtLandingEvidence, member,
 					remediationR10(member, fmt.Sprintf("the presence probe for hard parent %s could not run: %v", member, ladder.Err)))
 			}
+			a3Skip := false
 			if ladder.Blocked {
-				return fail(FailedAtParentLandingDrift, member,
-					memberLandingDriftRemediation(ctx, slug, member, entry, mev, anchorTreeish, replayAnchor))
+				rem, outcome, attestations := memberLandingDrift(ctx, slug, member, entry, mev, anchorTreeish, replayAnchor)
+				ex := ctx.a3Exec
+				if ex == nil || replayAnchor == "" || outcome != ancestryInHistory {
+					return fail(FailedAtParentLandingDrift, member, rem)
+				}
+				// Amendment 5 D46: the historical-closure trigger.
+				// Before M's own appends, freeze AE6's first-skip shape.
+				frozenAdv := append([]VerifyAdvisory(nil), ctx.pendingAdvisories...)
+				expl, ref := a3Trigger(in, member, entry, anchorTreeish, attestations)
+				if ref != nil {
+					if ex.firstSkip != nil && ctx.a3.latch != nil {
+						// B11: a latch after a provisional skip returns
+						// the frozen first-skip failure.
+						f := ex.a3Frozen(ref)
+						return &f
+					}
+					return fail(FailedAtParentLandingDrift, member, rem+ref.suffix())
+				}
+				ex.a3FreezeSkip(member, rem, v7Mode, v8Mode, v10Mode, frozenAdv)
+				ex.pending = append(ex.pending, *expl)
+				ex.members = append(ex.members, member)
+				a3Skip = true
 			}
-			if ladder.ContextDrift {
+			if ladder.ContextDrift && !a3Skip {
 				ctx.pendingAdvisories = append(ctx.pendingAdvisories, warnAdvisory(
 					AdvisoryContextDrift, member, ladder.Path,
 					remediationR3(mev.Evidence.AttestationCommit, ladder.Path)))
@@ -759,6 +835,9 @@ func arbitrateClosure(in anchoredInput, order []string, anchorTreeish, replayAnc
 					ctx.pendingMemberBaselines = map[string]string{}
 				}
 				ctx.pendingMemberBaselines[member] = mres.baseline
+				if ex := ctx.a3Exec; ex != nil {
+					ex.anchors[member] = mres.baseline
+				}
 			}
 			// Skipped: never replayed, so an append-file parent is not
 			// duplicated at the anchor.
@@ -866,8 +945,17 @@ func memberLandingInAnchorHistory(attestations []string, anchor string, shallow 
 // determined noes give R14b; anything else gives R14b's undetermined form.
 func memberLandingDriftRemediation(ctx *verifyRunContext, target, member string, entry *inventoryEntry,
 	mev *landingEvidenceResult, anchor, replayAnchor string) string {
+	rem, _, _ := memberLandingDrift(ctx, target, member, entry, mev, anchor, replayAnchor)
+	return rem
+}
+
+// memberLandingDrift is memberLandingDriftRemediation that also returns
+// D42's outcome and the exact attestations, so Amendment 5's trigger
+// reuses the same ancestry answers without repeating the queries.
+func memberLandingDrift(ctx *verifyRunContext, target, member string, entry *inventoryEntry,
+	mev *landingEvidenceResult, anchor, replayAnchor string) (string, ancestryOutcome, []string) {
 	if replayAnchor == "" {
-		return remediationR14(member, mev.Evidence.AttestationCommit)
+		return remediationR14(member, mev.Evidence.AttestationCommit), ancestryUndetermined, nil
 	}
 	expected := expectedAttestationTrailers(entry)
 	var attestations []string
@@ -878,6 +966,10 @@ func memberLandingDriftRemediation(ctx *verifyRunContext, target, member string,
 	}
 	shallow := ctx.facts.Shallow || ctx.factsErr != nil
 	outcome, detail := memberLandingInAnchorHistory(attestations, anchor, shallow, ctx.isAncestorChecked)
+	return memberLandingDriftText(member, mev, target, replayAnchor, outcome, detail), outcome, attestations
+}
+
+func memberLandingDriftText(member string, mev *landingEvidenceResult, target, replayAnchor string, outcome ancestryOutcome, detail string) string {
 	switch outcome {
 	case ancestryInHistory:
 		return remediationR14(member, mev.Evidence.AttestationCommit)
@@ -1184,3 +1276,8 @@ func shortSHA(s string) string {
 	}
 	return s
 }
+
+// clearOverlapAssessment drops the explanation-only assessment when A3
+// withdraws or freezes a run (ADR-013 Amendment 5 D54/AE6): the
+// assessment is never consumed outside the verify files.
+func clearOverlapAssessment(r *VerifyReport) { r.OverlapAssessment = nil }

@@ -1,0 +1,15 @@
+verify forward — passed
+  baseline: current @ fcf38c3
+  landing evidence: none
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ⊘ [block] post_apply_patch_replay_clean — no post-apply.patch (precondition not met)
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/forward/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority

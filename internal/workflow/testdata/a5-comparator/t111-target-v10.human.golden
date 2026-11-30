@@ -1,0 +1,15 @@
+verify client — failed
+  baseline: historical-anchor @ ce0e101 (replay anchor 2a1d9f5) · current @ 2a1d9f5 (isolated index)
+  landing evidence: exact @ 2a1d9f5 (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✓ [block] post_apply_patch_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✗ [block] write_file_preimage_fresh — recipe drift: [client] op 2 product/sdk.txt: new-file collision — the path already exists at baseline d983b8661824cea432c41209fcdf6954fa09e545 but the recipe expected an empty preimage; regenerate the recipe against the current tree or reconcile before replay
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority

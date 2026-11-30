@@ -57,6 +57,14 @@ func TestRev2_V2ParsesCapturedRecipeBytes(t *testing.T) {
 	}
 }
 
+// a5AdmissionPassthrough is a shell prefix that runs ADR-013 Amendment 5
+// D47's pre-capture root admission queries (config names, replace refs,
+// grafts path) without counting them, so the counted mutation still lands
+// on the third released Git call, after the inventory capture.
+func a5AdmissionPassthrough(realGit string) string {
+	return "case \"$*\" in *--show-scope*|*refs/replace/*|*info/grafts*) exec " + realGit + " \"$@\";; esac\n"
+}
+
 // installMutatingGitWrapperWithBody rewrites `path` with `body` on the
 // Nth git invocation (after the inventory capture, which spawns no git).
 func installMutatingGitWrapperWithBody(t *testing.T, path, body string) {
@@ -68,7 +76,7 @@ func installMutatingGitWrapperWithBody(t *testing.T, path, body string) {
 	if err := os.WriteFile(payload, []byte(body), 0o644); err != nil {
 		t.Fatalf("write payload: %v", err)
 	}
-	script := "#!/bin/sh\nn=0\nif [ -f " + stamp + " ]; then n=$(cat " + stamp + "); fi\n" +
+	script := "#!/bin/sh\n" + a5AdmissionPassthrough(realGit) + "n=0\nif [ -f " + stamp + " ]; then n=$(cat " + stamp + "); fi\n" +
 		"n=$((n+1))\nprintf '%s' \"$n\" > " + stamp + "\n" +
 		"if [ \"$n\" = \"3\" ]; then cp " + payload + " " + path + "; fi\n" +
 		"exec " + realGit + " \"$@\"\n"
@@ -87,6 +95,8 @@ func TestRev2_VerifyPathHasNoLiveArtifactReads(t *testing.T) {
 		"buildInventory":       "the capture itself",
 		"inventoryInstability": "the documented re-statement",
 		"replayOpInShadow":     "reads inside the shadow worktree, not the store",
+		"a3MetaReadFile":       "ADR-013 Amendment 5 D47: raw read of a gitfile/commondir, not the store",
+		"readDirNames":         "ADR-013 Amendment 5 D47: caller-spelling preflight parent listing, not the store",
 	}
 	root := filepath.Join(docsRootForTest(t), "internal", "workflow")
 	entries, err := os.ReadDir(root)
@@ -622,7 +632,7 @@ func installReadabilityFlippingGitWrapper(t *testing.T, path string) {
 	realGit := mustLookGit(t)
 	dir := t.TempDir()
 	stamp := filepath.Join(dir, "count")
-	script := "#!/bin/sh\nn=0\nif [ -f " + stamp + " ]; then n=$(cat " + stamp + "); fi\n" +
+	script := "#!/bin/sh\n" + a5AdmissionPassthrough(realGit) + "n=0\nif [ -f " + stamp + " ]; then n=$(cat " + stamp + "); fi\n" +
 		"n=$((n+1))\nprintf '%s' \"$n\" > " + stamp + "\n" +
 		"if [ \"$n\" = \"3\" ]; then mkdir -p " + path + "; fi\n" +
 		"exec " + realGit + " \"$@\"\n"

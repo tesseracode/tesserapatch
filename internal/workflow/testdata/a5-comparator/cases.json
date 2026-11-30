@@ -1,0 +1,148 @@
+[
+  {
+    "name": "t96-materialized",
+    "fixture": "e1-one-explained",
+    "slug": "client"
+  },
+  {
+    "name": "t96-sparse",
+    "fixture": "e1-sparse",
+    "slug": "client"
+  },
+  {
+    "name": "t97-type-observer-off",
+    "fixture": "e1-one-explained",
+    "slug": "client"
+  },
+  {
+    "name": "t98-confined-observer-off",
+    "fixture": "e1-one-explained",
+    "slug": "client"
+  },
+  {
+    "name": "t98-lexical-parent",
+    "fixture": "lexical-parent",
+    "slug": "client"
+  },
+  {
+    "name": "t99-ancestor-absent",
+    "fixture": "t108-fresh",
+    "slug": "client"
+  },
+  {
+    "name": "t100-open-observer-off",
+    "fixture": "e1-one-explained",
+    "slug": "client"
+  },
+  {
+    "name": "t101-one-member",
+    "fixture": "e1-one-explained",
+    "slug": "client"
+  },
+  {
+    "name": "t101-two-members",
+    "fixture": "two-explained",
+    "slug": "client"
+  },
+  {
+    "name": "t102-nested-ordinary",
+    "fixture": "nested-ordinary",
+    "slug": "parent"
+  },
+  {
+    "name": "t103-ordinary-child",
+    "fixture": "ordinary-child",
+    "slug": "dclient"
+  },
+  {
+    "name": "t104-ordinary-parent",
+    "fixture": "ordinary-parent",
+    "slug": "client"
+  },
+  {
+    "name": "t105-cached-fixture",
+    "fixture": "ordinary-child",
+    "slug": "client"
+  },
+  {
+    "name": "t106-one-member",
+    "fixture": "e1-one-explained",
+    "slug": "client",
+    "fault": "snapshot"
+  },
+  {
+    "name": "t106-two-members",
+    "fixture": "two-explained",
+    "slug": "client",
+    "fault": "snapshot"
+  },
+  {
+    "name": "t106-ordinary-snapshot-error",
+    "fixture": "control",
+    "slug": "client",
+    "fault": "snapshot"
+  },
+  {
+    "name": "t107-late-alias",
+    "fixture": "t107-alias",
+    "slug": "client"
+  },
+  {
+    "name": "t108-reset-fixture",
+    "fixture": "t108-fresh",
+    "slug": "client"
+  },
+  {
+    "name": "t109-recipe-absent",
+    "fixture": "recipe-absent",
+    "slug": "client"
+  },
+  {
+    "name": "t109-empty-recipe",
+    "fixture": "empty-recipe",
+    "slug": "client"
+  },
+  {
+    "name": "t109-no-patch",
+    "fixture": "no-patch",
+    "slug": "forward"
+  },
+  {
+    "name": "t110-reset-error",
+    "fixture": "control",
+    "slug": "client",
+    "fault": "reset"
+  },
+  {
+    "name": "t110-terminal-after-reset",
+    "fixture": "control",
+    "slug": "client",
+    "fault": "terminal"
+  },
+  {
+    "name": "t110-terminal-no-reset",
+    "fixture": "recipe-absent",
+    "slug": "client",
+    "fault": "terminal"
+  },
+  {
+    "name": "t111-target-v10",
+    "fixture": "target-v10",
+    "slug": "client"
+  },
+  {
+    "name": "t111-target-replay",
+    "fixture": "target-replay",
+    "slug": "client"
+  },
+  {
+    "name": "faulty-child",
+    "fixture": "faulty-child",
+    "slug": "dclient"
+  },
+  {
+    "name": "unicode-ordinary",
+    "fixture": "unicode-ordinary",
+    "slug": "unicode"
+  }
+]

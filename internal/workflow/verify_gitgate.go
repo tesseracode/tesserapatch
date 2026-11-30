@@ -160,8 +160,12 @@ func (ctx *verifyRunContext) createShadow(slug, commitish string) (string, error
 	if err := ctx.gitGate(); err != nil {
 		return "", err
 	}
-	return gitutil.CreateShadowEnv(ctx.root, ctx.shadowOwner(slug), commitish, ctx.offlineEnv())
+	return verifyCreateShadowEnv(ctx.root, ctx.shadowOwner(slug), commitish, ctx.offlineEnv())
 }
+
+// verifyCreateShadowEnv is the gateway's allocation call (test seam for
+// the prior-prune fault, ADR-013 Amendment 5 A5-T130).
+var verifyCreateShadowEnv = gitutil.CreateShadowEnv
 
 // pruneShadow is the gateway form of `git worktree remove` + `prune`.
 // It is safe to call below the floor: no shadow can exist in that case,

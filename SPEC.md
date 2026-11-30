@@ -359,10 +359,13 @@ base commit that is empty, ill-formed or unresolvable.
 
 Verify requires **git ≥ 2.36** and carries `GIT_NO_LAZY_FETCH=1` on every
 object and materialization command, so it never reaches the network.
-The `--json` report is `schema_version` **1.3** — an additive superset of
+The `--json` report is `schema_version` **1.4** — an additive superset of
 1.0. Version 1.1 added `repository`, `baseline`, `landing_evidence`,
 `target_mode`, `advisories` and `checks[].mode`; 1.2 adds the optional
-`overlap_assessment`; 1.3 adds the `explained-by-descendant` values below.
+`overlap_assessment`; 1.3 adds the `explained-by-descendant` values below;
+1.4 adds the optional `closure_explanations` (top level and on
+`overlap_assessment.descendants[]`) and the `explained-by-recorded-landings`
+advisory of historical closure below.
 Every `HEAD`-dependent read of a run (V4, V5, the trailer enumeration and
 anchor C) uses the commit captured when the run starts.
 
@@ -399,7 +402,7 @@ outside the assessment, is given a staged copy of the captured patch bytes,
 never the artifact file. The assessment is omitted when the inventory or
 `HEAD` changes during the run. See ADR-013 Amendment 2 (D20–D27).
 
-**Single-child promotion (GH #25 A1, schema 1.3).** A
+**Single-child promotion (GH #25 A1, schema 1.3; 1.4 since GH #25 A3).** A
 `recorded-descendant-evolution` assessment passes V8's current half when
 all of these hold: exactly one descendant, which declares a direct `hard`
 edge on the feature; the feature's own landing evidence is `exact`; V8's
@@ -414,6 +417,49 @@ names the child and says not to re-land or reconcile the feature. The run
 can exit 0 and the persisted record passes. Otherwise the run stays red
 and the V8 remediation states which condition failed. See ADR-013
 Amendment 3 (D28–D37).
+
+**Historical closure (GH #25 A3, schema 1.4).** When a landed feature's
+hard parent M (or another hard member of its closure) blocks because M's
+canonical patch is not present at the verification baseline, verify asks
+whether recorded history explains it: every first-parent commit after M's
+landing commit that changed M's footprint must be the exact landing of a
+recorded feature whose recorded patch reproduces that commit's bytes and
+modes, in order, and the result must reproduce the baseline on M's paths.
+When it does, M takes the ordinary clean path, the report gains
+`closure_explanations[]` ({`member`, `member_landing_commit`,
+`commits_walked`, `landings[]` of {`slug`, `commit`}, oldest first}) and
+a `warn` advisory `explained-by-recorded-landings` per member, which
+states that the explanation is not a verify of M or of the explaining
+features. The explanation is published only after the run's V7/V8
+outcome is answered and every admission gate passed; any doubt refuses.
+A refusal keeps the released `parent-landing-drift` failure and appends
+an R29 suffix "historical closure (ADR-013 Amendment 5) could not explain
+it — `<token>`: `<detail>`" naming one token from a closed vocabulary (for
+example `unexplained-commit`, `merge-in-range`, `walk-bound`,
+`repository-selection`, `non-ascii-path`, `non-canonical-path`,
+`path-alias-hazard`). Historical closure refuses when any inherited
+repository-selection variable is set (an empty value counts), when a
+dependency path is not ASCII, when the repository or its shadow
+worktree cannot be bound to the run's own repository, and on any path
+alias hazard (case-fold, Unicode or platform spelling siblings,
+dependency collisions, non-directory components), on every platform. If
+the run observes that the repository context changed while it ran
+(replace refs or grafts appeared, a selection variable appeared, a
+worktree was replaced), every claim that depended on historical closure
+is withdrawn: V7, V8 and V10 fail with R30 and `failed_at`
+`snapshot-unstable`, and later features in the same run refuse with
+`context-invalidated`. A nested same-run verify of a descendant may also
+be explained this way; when A1 then promotes that descendant, its
+`overlap_assessment.descendants[i].closure_explanations` discloses the
+nested explanation and the R27 remediation gains the suffix "; `<child>`'s
+own same-run verify passed only because historical closure (ADR-013
+Amendment 5) explained the drift of its hard parent(s) `<members>` — see
+overlap_assessment.descendants[0].closure_explanations". Nested
+explanations are never merged into the parent's own
+`closure_explanations` or advisories. When historical closure is not
+triggered, verify output is unchanged apart from the shared Git path
+helpers, which now compare paths byte for byte (correcting Unicode path
+filtering in the overlap assessment). See ADR-013 Amendment 5 (D46–D57).
 
 #### Phase 2 (Post-MVP)
 
@@ -644,7 +690,7 @@ P2's coverage-only checkpoint adds no rewrite reasons.
 
 ##### Verify and doctor
 
-Verify adds `recipe_generation_coverage` without changing the report schema (1.1 at the time; 1.2 since GH #25, 1.3 since GH #25 A1).
+Verify adds `recipe_generation_coverage` without changing the report schema (1.1 at the time; 1.2 since GH #25, 1.3 since GH #25 A1, 1.4 since GH #25 A3).
 The first matching D13 rung wins:
 
 | Rung | Condition | Row / report implication |

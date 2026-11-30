@@ -270,6 +270,174 @@ jobs:
             fi
           done
 
+      # GH #25 A3 (ADR-013 D56): native Windows evidence for the A3 leaves.
+      # The checked-in manifest is the contract. Every [required] leaf must
+      # PASS exactly once, every [optional] leaf must PASS or SKIP exactly
+      # once, the reported leaves must equal the manifest entries, and any
+      # FAIL line fails the step. Ubuntu and macOS run the same leaves in
+      # their blocking `go test ./...` line above.
+      - name: "Test (Windows GH #25 A3 native leaves — blocking)"
+        if: runner.os == 'Windows'
+        shell: bash
+        env:
+          BASH_ENV: /dev/null
+          GOFLAGS: ""
+          GOENV: "off"
+          GOMAXPROCS: "1"
+          GOMEMLIMIT: "3GiB"
+        run: |
+          set -euo pipefail
+          manifest="internal/workflow/testdata/a5-windows-leaves.txt"
+          log="${RUNNER_TEMP}/a5-windows-leaves.log"
+          if [ ! -s "$manifest" ]; then
+            echo "::error::${manifest} is missing or empty"
+            exit 1
+          fi
+          go test -count=1 -v -timeout 20m -run '^TestA5Windows' ./internal/workflow 2>&1 | tee "$log"
+          LC_ALL=C awk -v manifest="$manifest" '
+            function fail(message) {
+              print "::error::" message
+              failures++
+            }
+            BEGIN {
+              entry_re = "^TestA5Windows(/[A-Za-z0-9._-]+)+$"
+              section = ""
+              while ((status = (getline line < manifest)) > 0) {
+                sub(/\r$/, "", line)
+                if (line ~ /^[ \t]*$/ || substr(line, 1, 1) == "#") {
+                  continue
+                }
+                if (line == "[required]") {
+                  required_headers++
+                  if (required_headers > 1 || optional_headers > 0) {
+                    fail("manifest [required] header is repeated or misplaced")
+                  }
+                  section = "required"
+                  continue
+                }
+                if (line == "[optional]") {
+                  optional_headers++
+                  if (optional_headers > 1 || required_headers == 0) {
+                    fail("manifest [optional] header is repeated or misplaced")
+                  }
+                  section = "optional"
+                  continue
+                }
+                if (section == "") {
+                  fail("manifest line precedes [required]: " line)
+                  continue
+                }
+                if (line !~ entry_re) {
+                  fail("manifest entry is malformed: " line)
+                  continue
+                }
+                if (line in kind) {
+                  fail("manifest entry is duplicated: " line)
+                  continue
+                }
+                kind[line] = section
+                entries++
+                order[entries] = line
+                if (section == "required") {
+                  required_entries++
+                }
+              }
+              if (status < 0) {
+                fail("cannot read manifest " manifest)
+              }
+              close(manifest)
+              if (required_headers != 1 || optional_headers != 1) {
+                fail("manifest needs one [required] header and then one [optional] header")
+              }
+              if (required_entries == 0) {
+                fail("manifest [required] section is empty")
+              }
+              for (i = 1; i <= entries; i++) {
+                for (j = 1; j <= entries; j++) {
+                  if (index(order[j], order[i] "/") == 1) {
+                    fail("manifest entry " order[i] " is a parent of " order[j])
+                  }
+                }
+              }
+            }
+            {
+              sub(/\r$/, "")
+              if (index($0, "--- FAIL:") > 0) {
+                fail("go test reported a failure: " $0)
+              }
+              text = $0
+              sub(/^[ \t]+/, "", text)
+              fields = split(text, f, " ")
+              if (f[1] != "---" || (f[2] != "PASS:" && f[2] != "SKIP:" && f[2] != "FAIL:")) {
+                next
+              }
+              result = substr(f[2], 1, 4)
+              name = f[3]
+              if (name != "TestA5Windows" && index(name, "TestA5Windows/") != 1) {
+                if (index(name, "TestA5Windows") == 1) {
+                  fail("unexpected top-level test " name)
+                }
+                next
+              }
+              seen[result, name]++
+              if (fields == 4 && f[4] ~ /^[(][0-9]+[.][0-9]+s[)]$/ && text == "--- " f[2] " " name " " f[4]) {
+                exact[result, name]++
+              }
+              if (name != "TestA5Windows") {
+                reported[name] = 1
+              }
+            }
+            END {
+              if (seen["PASS", "TestA5Windows"] != 1 || exact["PASS", "TestA5Windows"] != 1) {
+                fail("TestA5Windows did not PASS exactly once")
+              }
+              for (i = 1; i <= entries; i++) {
+                name = order[i]
+                if (kind[name] == "required") {
+                  if (seen["PASS", name] != 1 || exact["PASS", name] != 1) {
+                    fail("required leaf " name " did not PASS exactly once")
+                  }
+                  if (seen["SKIP", name] + seen["FAIL", name] > 0) {
+                    fail("required leaf " name " was skipped or failed")
+                  }
+                } else {
+                  if (seen["PASS", name] + seen["SKIP", name] != 1 || exact["PASS", name] + exact["SKIP", name] != 1) {
+                    fail("optional leaf " name " did not PASS or SKIP exactly once")
+                  }
+                  if (seen["FAIL", name] > 0) {
+                    fail("optional leaf " name " failed")
+                  }
+                }
+              }
+              leaves = 0
+              for (name in reported) {
+                leaf = 1
+                for (other in reported) {
+                  if (index(other, name "/") == 1) {
+                    leaf = 0
+                  }
+                }
+                if (leaf == 0) {
+                  if (name in kind) {
+                    fail("manifest entry " name " is not a leaf")
+                  }
+                  continue
+                }
+                leaves++
+                if (!(name in kind)) {
+                  fail("leaf " name " is not in the manifest")
+                }
+              }
+              if (leaves != entries) {
+                fail("leaf count " leaves " does not equal manifest count " entries)
+              }
+              if (failures > 0) {
+                exit 1
+              }
+              print "verified " entries " A3 Windows leaves (" required_entries " required) from " manifest
+            }
+          ' "$log"
+
       # The rest of the repository has pre-existing windows-latest test
       # failures. Run 32093250847 first showed 200 top-level failures (283
       # counting subtests) across six packages. Run 42981546617 reported at

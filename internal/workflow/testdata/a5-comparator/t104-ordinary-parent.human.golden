@@ -1,0 +1,17 @@
+verify client — failed
+  baseline: historical-anchor @ 2171f2d (replay anchor ac16d4b) · current @ da29484 (isolated index)
+  landing evidence: exact @ ac16d4b (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✗ [block] post_apply_patch_replay_clean — landed feature: post-apply.patch postimage is not present at HEAD; recorded descendant dclient may explain it but cannot be used as evidence (E6: its own same-run verify failed at parent-landing-drift) — verify or repair dclient first, then re-run tpatch verify client; do NOT re-land client yet
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
+  ~ overlap assessment: invalid-or-missing-evidence (explanation only; verdict unchanged) — descendant dclient cannot be used as an explanation (E6: its own same-run verify failed at parent-landing-drift)
+    - dclient @ da29484 [E6: its own same-run verify failed at parent-landing-drift]

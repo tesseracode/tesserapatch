@@ -538,7 +538,7 @@ func IntPtr(n int) *int { return &n }
 // include path the whole patch applies. The result uses the same
 // answer/failure split as ApplyCheck.
 func (t *TempIndex) ApplyCached(patchPath string, include []string) ApplyCheckResult {
-	args := []string{"apply", "--cached", "--whitespace=nowarn"}
+	args := []string{"-c", PrecomposeOffConfig, "apply", "--cached", "--whitespace=nowarn"}
 	for _, p := range include {
 		args = append(args, "--include="+WildmatchLiteral(p))
 	}
@@ -557,18 +557,26 @@ func (t *TempIndex) ApplyCached(patchPath string, include []string) ApplyCheckRe
 
 // WildmatchLiteral escapes the wildmatch metacharacters `\`, `*`, `?` and
 // `[` so a `git apply --include`/`--exclude` pattern matches exactly one
-// literal path.
+// literal path. It iterates bytes, never runes: every input byte is kept
+// unchanged, so an invalid UTF-8 path is not rewritten to U+FFFD
+// (ADR-013 Amendment 5 D49, R3-2).
 func WildmatchLiteral(path string) string {
 	var b strings.Builder
-	for _, r := range path {
-		switch r {
+	for i := 0; i < len(path); i++ {
+		c := path[i]
+		switch c {
 		case '\\', '*', '?', '[':
 			b.WriteByte('\\')
 		}
-		b.WriteRune(r)
+		b.WriteByte(c)
 	}
 	return b.String()
 }
+
+// PrecomposeOffConfig is the `git -c` operand that keeps Git from
+// precomposing NFD argv paths to NFC on macOS (ADR-013 Amendment 5 D49).
+// It is passed before the subcommand so it overrides injected config.
+const PrecomposeOffConfig = "core.precomposeUnicode=false"
 
 // LiteralPathspecsEnv makes every pathspec of a git command literal.
 const LiteralPathspecsEnv = "GIT_LITERAL_PATHSPECS=1"
@@ -595,7 +603,7 @@ func (t *TempIndex) DiffCachedQuiet(rev string, paths []string) DiffCachedResult
 	if len(paths) == 0 {
 		return DiffCachedResult{ExitCode: -1, Stderr: "diff-index: no paths to compare"}
 	}
-	args := append([]string{"diff-index", "--cached", "--quiet", "--ignore-submodules=none", rev, "--"}, paths...)
+	args := append([]string{"-c", PrecomposeOffConfig, "diff-index", "--cached", "--quiet", "--ignore-submodules=none", rev, "--"}, paths...)
 	env := append(t.Env(), LiteralPathspecsEnv)
 	_, stderr, err := runEvidenceGit(t.repoRoot, env, args...)
 	if err == nil {

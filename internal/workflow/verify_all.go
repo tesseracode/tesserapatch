@@ -123,6 +123,7 @@ func RunVerifyAll(s *store.Store, opts VerifyOptions) (*AggregateReport, error) 
 	// re-read the store here, which is the second inventory build the
 	// rev-1 adjudication rejected (finding 2).
 	ctx := newVerifyRunContext(s)
+	defer ctx.closeA3()
 
 	feats, err := ctx.inventoryEntries()
 	if err != nil {

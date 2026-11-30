@@ -978,7 +978,7 @@ func firstLifecycleLine(rendered string) string {
 // ---------------------------------------------------------------------------
 
 func TestAVPRootLifetimeAndDifferential(t *testing.T) {
-	const moduleOpenRootCallSites = 6
+	const moduleOpenRootCallSites = 7
 
 	t.Run("AVP-141", func(t *testing.T) {
 		fset := token.NewFileSet()
@@ -1567,6 +1567,9 @@ func validateModuleOpenRootInventory(sources map[string]string) error {
 		filepath.Join("internal", "candidate", "root.go"):                           1,
 		filepath.Join("internal", "candidatelock", "lock_common.go"):                1,
 		filepath.Join("internal", "workflow", "operation_candidate_transaction.go"): 1,
+		// GH #25 A3 (ADR-013 Amendment 5 D47/D56): the W phases'
+		// confined root handle.
+		filepath.Join("internal", "workflow", "verify_closure_history_meta.go"): 1,
 	}
 	for path, source := range sources {
 		count, err := countOpenRootCallSites(map[string]string{path: source})

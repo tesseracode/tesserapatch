@@ -1,0 +1,15 @@
+verify dclient — passed
+  baseline: historical-anchor @ 2b12bc3 (replay anchor 4e650ea) · current @ 4e650ea (isolated index)
+  landing evidence: exact @ 4e650ea (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✓ [block] post_apply_patch_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/dclient/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority

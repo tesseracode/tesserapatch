@@ -530,9 +530,11 @@ func TestACL63_InvocationBudget(t *testing.T) {
 		t.Errorf("git rev-list ×%d want 0", counts["rev-list"])
 	}
 	// Preflight: one combined rev-parse plus one config read; the budget
-	// allows three.
-	if counts["config"] > 1 {
-		t.Errorf("promisor config read ×%d want <= 1", counts["config"])
+	// allows three. ADR-013 Amendment 5 D47 adds exactly one root
+	// config-names query per run (A5-T118: 3 root config/replace/grafts
+	// calls once per run), so the config total is at most two.
+	if counts["config"] > 2 {
+		t.Errorf("promisor + D47 config read ×%d want <= 2", counts["config"])
 	}
 	// Exactly one candidate ⇒ at most one qualification apply and at most
 	// two ladder applies at HEAD, plus the shadow's forward check.

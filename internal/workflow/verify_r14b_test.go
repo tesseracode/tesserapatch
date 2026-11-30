@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os/exec"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -107,7 +108,9 @@ func TestA4T3RelandedParentGivesR14b(t *testing.T) {
 // child lands, so the parent's attestation is in the anchor's history and
 // its content is absent there. Mutation caught: R14b always.
 func TestA4T4AncestorAttestationKeepsR14(t *testing.T) {
-	f := newOverlapFixture(t)
+	// A canonical root: A3 is unavailable under a noncanonical one
+	// (ADR-013 Amendment 5 D47, A5-T142), and admission precedes the walk.
+	f := newA5OverlapFixture(t)
 	f.edit(a4ParentPath, ladderBody(nil))
 	f.feature("parent")
 	parentLanding := f.land("parent", a4ParentPath, a4ParentBody("PARENT-V1"), true)
@@ -118,7 +121,7 @@ func TestA4T4AncestorAttestationKeepsR14(t *testing.T) {
 	r := f.verify("child")
 	anchor := requireReplayAnchor(t, f.root, r, childLanding)
 	requireAncestry(t, f.root, parentLanding, anchor, true)
-	if got, want := requireParentLandingDrift(t, r), remediationR14("parent", parentLanding); got != want {
+	if got, want := requireParentLandingDrift(t, r), remediationR14("parent", parentLanding); !r14PlusA3Unexplained(got, want) {
 		t.Fatalf("want R14:\n got %q\nwant %q", got, want)
 	}
 }
@@ -196,7 +199,7 @@ type a4Dup struct {
 
 func newA4Dup(t *testing.T) *a4Dup {
 	t.Helper()
-	f := newOverlapFixture(t)
+	f := newA5OverlapFixture(t)
 	f.edit(a4ParentPath, ladderBody(nil))
 	f.feature("parent")
 	aMain := f.land("parent", a4ParentPath, a4ParentBody("PARENT-V1"), true)
@@ -250,7 +253,7 @@ func TestA4T12AnyExactAttestationInHistoryKeepsR14(t *testing.T) {
 		sawSide = sawSide || rep == d.aSide
 		r := d.f.verify("child")
 		requireReplayAnchor(t, d.f.root, r, d.childLanding)
-		if got, want := requireParentLandingDrift(t, r), remediationR14("parent", rep); got != want {
+		if got, want := requireParentLandingDrift(t, r), remediationR14("parent", rep); !r14PlusA3Unexplained(got, want) {
 			t.Fatalf("sideFirst=%v: want R14:\n got %q\nwant %q", sideFirst, got, want)
 		}
 	}
@@ -281,7 +284,7 @@ func TestA4T15AggregateIgnoresEnumerationOrder(t *testing.T) {
 				installFailingAncestryGit(t, tc.fail, d.anchor)
 				got := requireParentLandingDrift(t, d.f.verify("child"))
 				if tc.wantR14 {
-					if want := remediationR14("parent", rep); got != want {
+					if want := remediationR14("parent", rep); !r14PlusA3Unexplained(got, want) {
 						t.Fatalf("want R14:\n got %q\nwant %q", got, want)
 					}
 					return
@@ -326,7 +329,7 @@ func TestA4T13ForwardModeKeepsR14WithoutAQuery(t *testing.T) {
 // Control: the same history unshallowed. Mutation caught: a shallow no
 // read as determined (R14b's claim).
 func TestA4T16ShallowNoIsUndetermined(t *testing.T) {
-	f := newOverlapFixture(t)
+	f := newA5OverlapFixture(t)
 	f.edit(a4ParentPath, ladderBody(nil))
 	f.feature("parent")
 	parentLanding := f.land("parent", a4ParentPath, a4ParentBody("PARENT-V1"), true)
@@ -339,7 +342,7 @@ func TestA4T16ShallowNoIsUndetermined(t *testing.T) {
 	m := mustGit(t, f.root, "commit-tree", childLanding+"^{tree}", "-p", childLanding, "-p", parentLanding, "-m", "merge the parent's landing")
 	mustGit(t, f.root, "reset", "-q", "--hard", m)
 
-	clone := t.TempDir()
+	clone := a5CanonicalDir(t)
 	if out, err := tryGit(clone, "clone", "-q", "--depth", "5", "file://"+f.root, "."); err != nil {
 		t.Fatalf("shallow clone: %v\n%s", err, out)
 	}
@@ -371,7 +374,7 @@ func TestA4T16ShallowNoIsUndetermined(t *testing.T) {
 
 	mustGit(t, clone, "fetch", "-q", "--unshallow")
 	requireAncestry(t, clone, parentLanding, anchor, true)
-	if got, want := requireParentLandingDrift(t, verifyClone()), remediationR14("parent", parentLanding); got != want {
+	if got, want := requireParentLandingDrift(t, verifyClone()), remediationR14("parent", parentLanding); !r14PlusA3Unexplained(got, want) {
 		t.Fatalf("control: want R14 once unshallowed:\n got %q\nwant %q", got, want)
 	}
 }
@@ -445,3 +448,18 @@ func permutations(xs []string) [][]string {
 	}
 	return out
 }
+
+// r14PlusA3Unexplained reports whether got is R14 followed by exactly
+// ADR-013 Amendment 5 D46's R29 for an untrailed edit of the parent's
+// file: the trigger (landed mode, ancestry in history, blocked) now runs
+// A3, which refuses on the fixture's untrailed rewrite (A5-T40 keeps the
+// non-triggering R14 forms unchanged).
+func r14PlusA3Unexplained(got, want string) bool {
+	rest, ok := strings.CutPrefix(got, want)
+	if !ok {
+		return false
+	}
+	return a3R14UnexplainedSuffix.MatchString(rest)
+}
+
+var a3R14UnexplainedSuffix = regexp.MustCompile(`^; historical closure \(ADR-013 Amendment 5\) could not explain it — unexplained-commit: [0-9a-f]{40} changes "src/parent\.txt" and carries no Tpatch-Feature trailer$`)

@@ -1,0 +1,15 @@
+verify client — failed
+  baseline: historical-anchor @ b3cc498 (replay anchor eb61f27) · current @ eb61f27 (isolated index)
+  landing evidence: exact @ eb61f27 (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✗ [block] recipe_replay_clean — landed feature: recipe op #2 failed to replay at the landing baseline b3cc4988c3a88787a9dda50f8682ef8ee32768e7: [replace-in-file product/client.txt] search text not found; the recipe no longer describes the tree it was authored against — re-run tpatch record client --regenerate-recipe and re-land
+  ⊘ [block] post_apply_patch_replay_clean — V7 (recipe_replay_clean) failed
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
