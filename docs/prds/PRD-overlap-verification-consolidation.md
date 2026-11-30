@@ -24,7 +24,9 @@ under U16-14–U16-18: two-way confined physical evidence in every
 materialized phase (W1–W3), private per-execution records checked in
 both E6 directions, publication only after completed admission, composed
 sibling checks, one outcome table (still 25 tokens) and a future blocking
-Windows per-leaf step. Amendment 5 is still PROPOSED; a fresh
+Windows per-leaf step. Amendment 5 is **rev-8 PROPOSED** (2026-11-30):
+U16-19–U16-22 address R7-1–R7-3 with phase-scoped observation handles,
+exact first-skip failure output and dormant/forward capture costs; a fresh
 independent review and pinned approval are required before implementation
 (U16-10).
 **Date**: 2026-11-05
