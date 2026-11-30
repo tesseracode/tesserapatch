@@ -1,3 +1,62 @@
+## Review — #25 A3 product R2 NEEDS REVISION; R3 dispatched — 2026-11-30T20:43Z
+
+**Reviewer:** fresh delegate `66be97c2` (isolated worktree, frozen R2 only).
+**Report:** `bin/a3-product-r2-gap-review/report.md`, SHA-256
+`da3607a2c5d3d874a5271e55ad5d38e6218a9b6f8291e6d6862cd8c6a1242b39`
+(verified with `report.md.sha256` and `SHA256SUMS`). Final assertion run
+20:32:21Z–20:32:55Z; 25 leaf PASS, 9 leaf FAIL, 0 SKIP on the overlay.
+macOS only; no Windows/Linux execution, gate, CI or release.
+
+### Verdict: NEEDS REVISION
+
+- **R2-F1 P1 (observed):** the finalizer ignores `closeFailed`; an Equal
+  tuple with a failed auxiliary close delegated and removed a real
+  scratch directory (`prune-completed`). Required `identity-unavailable`,
+  no delegate, directory kept. Mismatch/wrong-type + close failure
+  controls are already correct.
+- **R2-F2 P1 (observed):** a successful changed binding query is erased
+  when the final endpoint's close fails (default branch returns Local
+  before the byte comparison). The real retained-child report exits 2 at
+  `landed-content-absent` with no latch and the dependent memo still
+  passed, instead of sticky loss / R30 `snapshot-unstable` and memo
+  invalidation. No false successful verify observed.
+- **R2-F3 P1 guard:** manifest anchors normalize callbacks to factory
+  identity: T122 replacement→removal substitution and deletion of
+  `A5-T132/injected/raw-inputs-and-m1` from table and manifest both pass.
+- **R2-F4 P1 guard:** adapter source guard checks call presence, not
+  returned provenance; three in-memory mutants (zeroed FileID byte,
+  `uint32` Dev truncation, `Lstat` overwritten by `Stat`) are accepted.
+- **R2-F5 P2:** E6 interprets W1 before the closure-baseline tree role,
+  against AE8's order.
+- Ordinary lifetime, cross-member accumulation, G3 bindings, composed
+  evidence in both directions and the raw seam are materially repaired.
+  G1–G10 residuals remain as listed in report §4; the last-6a boundary
+  is not a defect.
+
+**U16-80: R2 stays withheld; bounded R3.** Sent the product thread
+(`09c935c3`, task `67e19845`) a revision limited to, in order: F1, F2
+(mandatory), F5, then F3/F4. Port the reviewer's assertions into product
+families; no W4, lock, retry or post-Equal read. Stop new items 21:50Z;
+hard handback 22:10Z to `bin/a3-product-r3/`. G1–G10 residual work is
+out of scope for R3 and stays open. Brief:
+session file `a3-product-r3-brief.md` (sent inline).
+
+**U16-81: T95/forward is a comparator-oracle error.** The product builds
+the envelope with `overlap = !ctx.overlapNested` before evidence decides
+forward/landed mode, as ADR-013 3622–3633 requires (candidates derived
+before evidence/anchor decisions; cache by `(T, overlap-enabled)` so a
+nested result cannot waive the standalone envelope). The comparator
+hard-coded the `\x00false` key. In the integration clone only, changing
+the oracle to the standalone key gave **A5-T95 7/7 PASS** (20:39:25Z–
+20:40:07Z, `comparator-r2-keytrue.log` `d28e3532…a8c`); wiring plus the
+oracle fix saved as `wiring-r2.patch` (`c3414d4d…937c`). Product overlap
+semantics stay unchanged. The comparator remains held (U16-77) until it
+passes against a reviewed product without the private overlay.
+
+### Action Taken
+Tracking updated (CURRENT status/register/blockers, ROADMAP). No
+candidate push, CI, gate, tag or release.
+
 ## Handback — #25 A3 product R2 withheld — 2026-11-30T20:19Z
 
 **U16-78: do not push R2 as a candidate.** Product `512c568b` handed

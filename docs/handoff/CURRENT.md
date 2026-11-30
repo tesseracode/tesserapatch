@@ -4,12 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
-**20:19Z — A3 product R2 is not a candidate.** The final macOS binary
-passes the composed-tip control and still refuses the unrecorded edit.
-The 74-file handback is frozen; fresh independent review is underway.
-Diagnostic integration in a separate clone (no trial overlay): 42 of
-43 comparator leaves pass, T95/forward fails. Several mandatory fixtures
-and native Windows execution remain outstanding. No product or CI push.
+**20:43Z — A3 product R2 returned NEEDS REVISION; bounded R3 is in
+progress (hard handback 22:10Z).** Independent review observed two P1
+production defects (an Equal tuple with a failed close still deletes the
+allocation; a changed binding is downgraded to Local by a later close
+failure) plus two P1 guard weaknesses and one P2 E6 ordering defect.
+T95/forward was a comparator-oracle error: the product is correct and
+T95 passes 7/7 with the oracle fixed in the integration clone. Native
+Windows execution and G1–G10 residuals remain open. No product or CI push.
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
@@ -390,6 +392,14 @@ unchanged.
   Reviewer `66be97c2` checks R2 separately from supervisor diagnostic
   integration in `bin/a3-r2-integration/`. Keep the initial 42/43 result;
   do not change the forward-mode oracle without explaining the discrepancy.
+- **U16-80 — R2 review NEEDS REVISION (LOG 20:43Z):** R2 stays withheld.
+  Bounded R3 to the product thread: F1, F2 (mandatory), F5, then F3/F4;
+  port the reviewer's assertions; hard handback 22:10Z to
+  `bin/a3-product-r3/`. G1–G10 residual work stays open.
+- **U16-81 — T95/forward (LOG 20:43Z):** comparator-oracle error. Product
+  `overlap = !overlapNested` before evidence classification matches ADR
+  3622–3633; keep it. `bin/a3-r2-integration/wiring-r2.patch` carries the
+  corrected oracle (A5-T95 7/7 on macOS).
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -650,9 +660,10 @@ rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z).
 Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 (`262949c`) was APPROVED WITH NOTES (LOW only, LOG 14:44Z) and
 Amendment 5 is accepted. R2 repairs the composed-tip control and raw
 classification/close paths, but has not passed independent review. The
-T95/forward integration failure, G1/G2/G4–G10 in the product handback
-as amended at 20:14Z, and exact-head platform validation remain open.
-See U16-78/U16-79 (LOG 20:19Z); U16-76 reviewed the first delivery only. No
+R2 review returned NEEDS REVISION (R2-F1–F5, U16-80, LOG 20:43Z); bounded
+R3 is due 22:10Z. T95/forward was an oracle error (U16-81). G1/G2/G4–G10
+residuals and exact-head platform validation remain open.
+See U16-78–U16-81; U16-76 reviewed the first delivery only. No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.

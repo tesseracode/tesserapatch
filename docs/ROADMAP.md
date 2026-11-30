@@ -64,9 +64,11 @@ cases are absent. Revision is in progress (U16-74/U16-75). Independent
 review additionally found ordinary admission/panic-cleanup,
 proof/cache and native-evidence guard defects (U16-76, LOG 18:46Z).
 Product R2 restores the composed-tip control while refusing the unrecorded
-edit; it is frozen for independent review, not a candidate. Initial
-no-overlay comparator integration is 42/43 on macOS (T95/forward red);
-mandatory fixtures and Windows execution remain open (U16-78/U16-79).
+edit, but independent review returned NEEDS REVISION (two P1 cleanup and
+binding-precedence defects, two P1 guard gaps, one P2 E6 order defect;
+U16-80); bounded R3 is in progress. T95/forward was a comparator-oracle
+error, now 7/7 (U16-81). Mandatory fixtures and Windows execution remain
+open.
 The 13:45Z
 checkpoint passed without approval, so no v0.23.0 gate runs this window;
 the goal is an unreleased, reviewed, CI-green candidate (U16-73).
