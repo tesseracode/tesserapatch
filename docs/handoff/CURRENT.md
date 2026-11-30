@@ -75,6 +75,7 @@ rollback without the operator's later permission.
   W1's unresolved pre-open directory identity (HIGH) and the public
   boundary for final-prune errors (MED) block implementation. U16-23–U16-26
   direct a bounded rev-9 correction, including two test clarifications.
+  The original designer has that assignment (`0613ec0e`, LOG 11:17Z).
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -437,7 +438,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Obtain the bounded rev-9 draft against `9f09ac5` under U16-23–U16-26,
+2. Obtain the rev-9 draft from `0613ec0e` (target 11:45Z; hard handback
+   11:55Z) against `9f09ac5` under U16-23–U16-26,
    verify and pin the delivery, then dispatch a fresh independent reviewer.
    Rev-8 report: `bin/a3-contract-rev8-review-20261130/review-result.txt`.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES

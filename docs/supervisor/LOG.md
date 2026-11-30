@@ -1,3 +1,11 @@
+## Dispatch — A3 contract rev-9 to original designer — 2026-11-30T11:17Z
+
+Designer continuation `0613ec0e` received the rev-8 report and U16-23–U16-26
+at `483042c`. Scope: initial identity, private versus public cleanup behavior,
+and two test corrections. Only the ADR, PRD status and citation ledger may
+change; no code, CI or release work. Draft requested by 11:45Z; return any
+remaining gaps by 11:55Z. The next review must cover the exact new pin.
+
 ## Review and decision — #25 A3 contract rev-8 needs revision — 2026-11-30T11:16Z
 
 Independent reviewer `efcca628` returned **NEEDS REVISION** on `9f09ac5`.
