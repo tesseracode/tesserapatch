@@ -1,4 +1,13 @@
-## Review and decision — #25 A3 contract rev-9 needs revision — 2026-11-30T11:45Z
+## Dispatch — A3 contract rev-10 to original designer — 2026-11-30T11:43Z
+
+Designer continuation `25486332` received the rev-9 report and
+U16-27–U16-32 at `fdcafff`. Scope: R9-1–R9-5 only. It may change only
+the ADR, the PRD status sentence and the citation ledger; no code, CI
+or release work. Draft by 12:15Z; hard handback 12:25Z. The next review
+must cover the exact new pin. The review entry below was first pushed
+at `fdcafff` labelled 11:45Z; it is corrected to its actual 11:42Z.
+
+## Review and decision — #25 A3 contract rev-9 needs revision — 2026-11-30T11:42Z
 
 Independent reviewer `b5bd3a8e` returned **NEEDS REVISION** on `5b8e256`.
 Supervisor verified the SHA-256 of `bin/a3-contract-rev9-review-20261130/review-result.txt`:

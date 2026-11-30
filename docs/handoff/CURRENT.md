@@ -76,11 +76,12 @@ rollback without the operator's later permission.
   boundary for final-prune errors (MED) block implementation. U16-23–U16-26
   direct a bounded rev-9 correction, including two test clarifications.
   Rev-9 (`5b8e256`, T1–T131) returned **NEEDS REVISION** from
-  `b5bd3a8e` (LOG 11:45Z). The lazy W1 comparison and the public
+  `b5bd3a8e` (LOG 11:42Z). The lazy W1 comparison and the public
   final-prune boundary are fixed. Blocking: non-unique Windows legacy
   file IDs can authorize equality (HIGH), and a retained finalizer can
   prune a newer same-owner allocation (HIGH). U16-27–U16-32 direct a
   bounded rev-10, with a 13:45Z approval checkpoint for any gate.
+  The original designer has that assignment (`25486332`, LOG 11:43Z).
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -235,7 +236,7 @@ unchanged.
   observable to its cleanup owner, not a new public verify failure.
   Split pre-/post-skip T101 and limit T95 fault injection to dependency
   reads. Original designer revises; fresh independent review before code.
-- **U16-27–U16-32 — contract rev-10 direction (LOG 11:45Z):** Equal
+- **U16-27–U16-32 — contract rev-10 direction (LOG 11:42Z):** Equal
   needs a supported, distinguishing ID (Windows `FileIdInfo` via
   a stdlib lazy-DLL binding, else local refusal). Only affirmative
   loss or change latches D54. A retained finalizer removes only its
