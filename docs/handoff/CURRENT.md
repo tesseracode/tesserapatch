@@ -60,7 +60,9 @@ rollback without the operator's later permission.
   delivered (LOG 09:34Z), with T78–T95 and 25 R29 tokens. U16-13 permits
   its two declared deviations (eager W1 capture and tightened skeleton
   suffix matching) to proceed to fresh independent review, not to
-  implementation. The contract remains PROPOSED; pin and review it next.
+  implementation. Rev-6 is pinned and pushed at `4c3c9b3`; fresh
+  independent reviewer `34a3162a` is running, due 10:25Z. The contract
+  remains PROPOSED; no implementation until approval is recorded.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
   changes remain preserved. Reconcile them only after a fresh independent
@@ -388,8 +390,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    specific incident independently reproduced.
 2. Rev-5 (`e6b70c2`) returned NEEDS REVISION (LOG 08:51Z: R5-1 HIGH
    case aliases, R5-2 LOW cite). Rev-6 is delivered (LOG 09:34Z) under
-   U16-11/U16-12, with U16-13's proposed deviations. Pin and dispatch
-   a new fresh independent review, including the deviations.
+   U16-11/U16-12, with U16-13's proposed deviations. Pinned subject
+   `4c3c9b3` is under fresh independent review by `34a3162a`, due
+   10:25Z; await its notification, including the deviations assessment.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
@@ -411,7 +414,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 ## Blockers
 
 A3 contract rev-5 at `e6b70c2` needs revision (R5-1 HIGH, LOG 08:51Z);
-rev-6 is delivered but remains PROPOSED pending fresh independent review.
+rev-6 at `4c3c9b3` remains PROPOSED while fresh independent reviewer
+`34a3162a` runs (due 10:25Z).
 No A3 code until approval is recorded and pinned.
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.

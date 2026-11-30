@@ -1,3 +1,24 @@
+## Dispatch — A3 contract rev-6 fresh independent review — 2026-11-30
+
+**Subject:** `4c3c9b3d590d1cd40457606d546c6594df7fd2e6`, pushed to
+`origin/main`; reviewed rev-5 base `e6b70c2`.
+**Reviewer:** new independent delegate `34a3162a`, shared checkout
+read-only for tracked files. Private result destination:
+`bin/a3-contract-rev6-review-20261130/review-result.txt`.
+Deadline: **10:25Z** today; incomplete probes must be stated, never
+treated as approval.
+
+**Scope:** R5-1/R5-2 closure, U16-11/U16-12 conformance, both U16-13
+deviations, regression of earlier findings, T1–T95/R29/citation consistency
+and implementability. Independently exercise alias controls and examine
+capture timing, all relied-on trees, cached consumers and inherited E6.
+The designer's helper probes do not count as native A3 or T95 parity.
+
+**Action Taken:** await completion notification without polling.
+Implementation remains blocked under U16-10 until an APPROVED or
+LOW-only APPROVED WITH NOTES verdict is recorded and pinned. No product
+candidate, gate or tag is authorized.
+
 ## Delivery — A3 contract rev-6; U16-13 deviation disposition — 2026-11-30T09:34Z
 
 **Designer:** original contract delegate `b3b691b7`, continuation
