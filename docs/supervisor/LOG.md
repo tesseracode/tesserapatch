@@ -1,3 +1,26 @@
+## Dispatch — #25 A3 implementation (product + CI) against accepted rev-17 — 2026-11-30T14:47Z
+
+Acceptance commit `32e96e70cf07027d5ebacc2722933868e06da93f` (pushed).
+Under U16-72:
+
+- **Product implementer `09c935c3`** (shared checkout, changes left
+  unstaged): D56 code, A5-T1–A5-T144 tests, `TestA5Windows` and
+  `internal/workflow/testdata/a5-windows-leaves.txt` with a mutation-
+  sensitive content guard, schema golden chain, citation ledger, SPEC and
+  legacy-migration PRD sentences. Evidence `bin/a3-impl-rev17-20261130/`
+  (hourly `progress.txt`). Target 19:45Z, hard handback 20:15Z.
+- **CI implementer `17debc13`** (isolated worktree from `32e96e7`): one
+  blocking `windows-latest` A5 step in `.github/workflows/ci.yml`,
+  CI-parsing guard updates without weakening, a new mutation-sensitive
+  step guard, and an unapplied v0.23.0 CHANGELOG draft (U16-73). Patch and
+  evidence `bin/a3-ci-rev17-20261130/`. Target 16:45Z, hard 17:15Z.
+
+The file sets are disjoint at file level; each brief lists the other's
+files as forbidden. Both briefs are preserved in session state
+(`a3-impl-brief-rev17.md`, `a3-ci-brief-rev17.md`). After both hand back,
+the supervisor integrates by explicit path, pushes, and starts exact-head
+CI and a fresh independent code review. No v0.23.0 gate this window.
+
 ## Review and decision — #25 A3 contract rev-17 APPROVED WITH NOTES; Amendment 5 accepted — 2026-11-30T14:44Z
 
 **Reviewer:** fresh independent reviewer `1e3a547c` (no prior A3 role).

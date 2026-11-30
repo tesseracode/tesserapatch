@@ -118,9 +118,12 @@ rollback without the operator's later permission.
   rev-17, delivered by `2c20d5fb` and pinned at `262949c`. Fresh reviewer
   `1e3a547c` returned **APPROVED WITH NOTES** (LOW only, LOG 14:44Z);
   U16-71 applied both notes and **accepted Amendment 5 at rev-17**.
-  U16-72 dispatches a product implementer (shared checkout) and a CI
-  implementer (isolated worktree) on disjoint files; U16-73 keeps
-  release content out of this unreleased candidate.
+  U16-72 dispatches a product implementer (`09c935c3`, shared checkout,
+  hard handback 20:15Z) and a CI implementer (`17debc13`, isolated
+  worktree, hard handback 17:15Z) on disjoint files (LOG 14:47Z); U16-73
+  keeps release content out of this unreleased candidate. The shared
+  checkout carries the product implementer's unstaged edits until
+  integration; commit tracking only by explicit path.
   **No v0.23.0 gate this window** (the 13:45Z approval checkpoint passed);
   contract and candidate work
   continue toward an unreleased, CI-green candidate.
