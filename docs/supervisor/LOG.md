@@ -1,3 +1,43 @@
+## Handback — #25 A3 product R2 withheld — 2026-11-30T20:19Z
+
+**U16-78: do not push R2 as a candidate.** Product `512c568b` handed
+back at 20:14Z. The 74-file overlay against `f8f1b127970a21d94adc418f4175dd68b9470cca`
+is preserved in `bin/a3-product-r2-frozen/product.patch`, SHA-256
+`fb398d085487a9bf5e3bb10cdc14d100f38224c69169b8d5ccee25003b37c2fd`.
+Reverse apply-check passed. The shared index is unchanged. The final
+addendum to `bin/a3-product-r2/handback.txt` (`9e55b032…2dbd`)
+supersedes the historical sections. No previous patch or evidence was replaced.
+
+- Exact final macOS binary `0ed4f3f5…9cdd`: composed-tip synthetic
+  verification passes with both recorded-landing and descendant
+  advisories; the unrecorded edit exits 2 naming `f11e6719`. Raw
+  adapter tests T132–138 pass in 45.701 s on macOS, including an ID
+  mismatch with a close error. Final host/Windows/Linux vet and build
+  pass. These are not Windows/Linux executions.
+- The 346-leaf macOS run (339 required, seven optional) predates the
+  final close-precedence edit. The complete package run predates the
+  raw-adapter refactor. Controls (b)–(d) are not exact-final evidence.
+- Open: stable T73 capture, exact m2/m7/m9/m10 and T92/T84 mutations,
+  T141 two-consumer registration transitions, T144(a/b/d/f) controls,
+  T121/T142 real platform variants, T63/T70 V10 fixtures, E6 first
+  listing, and native Windows evidence including T106/T110. The report
+  lists the remaining adapter-guard provenance limits. Do not waive rows
+  because similarly named terminals pass.
+
+**U16-79: independent R2 review and diagnostic integration, not approval.**
+Fresh reviewer `66be97c2` examines the frozen product against rev-17
+and U16-76 in isolation (target 20:55Z; hard 21:10Z). Separately, in
+`bin/a3-r2-integration/checkout` only, applied the frozen R2, comparator
+and CI patches, connected the pre-probe constructor seam and real
+`closeA3`, and registered all 43 required comparator leaves. No trial
+overlay. First macOS run: **42 PASS, 1 FAIL**, all 43 selected exactly
+once, no skips. T95/forward failed its forward-envelope assertion in all
+three capture arms. T118 release and command-accounting cases passed.
+Keep `wiring-r1.patch` and `comparator-r1.log` as the reproducible red
+baseline. Diagnose before changing product semantics or accepting any
+test change. CI selection guard follow-up and final review remain open.
+No candidate push, hosted candidate CI, v0.23.0 gate, tag or release.
+
 ## Handback — #25 A3 T95/T118 comparators held for integration — 2026-11-30T19:31Z
 
 **Implementer:** comparator `2119b781`, isolated worktree. Delivery:

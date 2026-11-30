@@ -4,15 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
-**18:46Z — A3 is not a candidate.** Independent review of the frozen
-first handback returned NEEDS REVISION: ordinary shadow admission and
-panic cleanup are defective, cross-member evidence is incomplete, and
-the native-evidence guard accepts required-case deletion/substitution.
-These are additional to the known nested-verification and comparator
-gaps. Product and comparator revisions continue under U16-76; fixes to
-ordinary lifetime come first. No product or CI patch has been pushed.
-**19:31Z:** the T95/T118 comparator patch is preserved and held
-unapplied (U16-77); its 43 leaves pass only with a private overlay.
+**20:19Z — A3 product R2 is not a candidate.** The final macOS binary
+passes the composed-tip control and still refuses the unrecorded edit.
+The 74-file handback is frozen; fresh independent review is underway.
+Diagnostic integration in a separate clone (no trial overlay): 42 of
+43 comparator leaves pass, T95/forward fails. Several mandatory fixtures
+and native Windows execution remain outstanding. No product or CI push.
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
@@ -388,6 +385,11 @@ unchanged.
   (`0ae15562…4226`) for integration. Count it only after product hooks
   and real lifetime fixes pass all 43 required leaves without the private
   overlay.
+- **U16-78–U16-79 — R2 handback (LOG 20:19Z):** withhold the candidate;
+  preserve `bin/a3-product-r2-frozen/product.patch` (`fb398d08…c2fd`).
+  Reviewer `66be97c2` checks R2 separately from supervisor diagnostic
+  integration in `bin/a3-r2-integration/`. Keep the initial 42/43 result;
+  do not change the forward-mode oracle without explaining the discrepancy.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -646,10 +648,11 @@ NEEDS REVISION: a lexical root-common can bind a foreign registration
 root-common check permits foreign binding after a metadata change (HIGH);
 rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z).
 Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 (`262949c`) was APPROVED WITH NOTES (LOW only, LOG 14:44Z) and
-Amendment 5 is accepted. Ordinary shadow lifetime, proof/cache evidence,
-binding/raw adapter semantics and coverage guard defects also block a
-candidate, alongside nested E6, publishing and comparator gaps
-(U16-74–U16-77; frozen first-handback review, LOG 18:46Z; comparator held, LOG 19:31Z). No
+Amendment 5 is accepted. R2 repairs the composed-tip control and raw
+classification/close paths, but has not passed independent review. The
+T95/forward integration failure, G1/G2/G4–G10 in the product handback
+as amended at 20:14Z, and exact-head platform validation remain open.
+See U16-78/U16-79 (LOG 20:19Z); U16-76 reviewed the first delivery only. No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
