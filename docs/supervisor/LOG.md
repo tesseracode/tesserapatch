@@ -1,3 +1,22 @@
+## Dispatch — A3 contract rev-5 fresh independent review — 2026-11-30
+
+**Subject:** `e6b70c2cb17ed326a46092cae769a116b68e5bea`, pushed to
+`origin/main`; reviewed rev-4 base `bfc5a84`.
+**Reviewer:** new independent delegate `551d102f`, shared checkout
+read-only for tracked files. Private result destination:
+`bin/a3-contract-rev5-review-20261130/review-result.txt`.
+
+The brief requires closure of R4-1–R4-7, non-regression of F1–F9,
+N1–N6 and R3-1–R3-4, consistency/diagnostic/ledger checks, targeted
+executable probes and uncached doc guards. It requires executed and
+inferred evidence to be distinguished. Handback is due by 09:20Z, even
+if incomplete; that deadline does not relax approval criteria.
+
+No product implementation or replacement implementer is authorized.
+The preserved implementation checkout remains untouched. Await the
+completion notification without polling; record the verdict immediately
+before deciding whether U16-10 permits implementation.
+
 ## Delivery — A3 contract rev-5; independent review pending — 2026-11-30T08:28Z
 
 **Designer:** original contract delegate `b3b691b7`, continuation task

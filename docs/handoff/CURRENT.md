@@ -49,8 +49,9 @@ rollback without the operator's later permission.
   LOW. Rev-5 from the original designer is delivered (LOG 08:28Z),
   addressing R4-1–R4-7 under U16-4–U16-8. It adds
   `non-canonical-path` (24 R29 tokens) and T69–T77, with ordinary
-  fail-fast discards local rather than sticky. Fresh independent review
-  is next; the contract remains PROPOSED. No A3 code until it approves.
+  fail-fast discards local rather than sticky. It is pinned and pushed
+  at `e6b70c2`; fresh independent reviewer `551d102f` is running, due
+  by 09:20Z. The contract remains PROPOSED. No A3 code until it approves.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
   changes remain preserved. Reconcile them only after a fresh independent
@@ -345,7 +346,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    specific incident independently reproduced.
 2. Rev-5 of Amendment 5 is delivered (LOG 2026-11-30T08:28Z),
    addressing rev-4's R4-1 HIGH, R4-2 MED and R4-3–R4-7 LOW under
-   U16-4–U16-8. Pin it and obtain a fresh independent delta review.
+   U16-4–U16-8. Pinned subject `e6b70c2` is under fresh independent
+   delta review by `551d102f` (due 09:20Z); await its notification.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
@@ -366,8 +368,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-A3 contract rev-5 is delivered but remains PROPOSED pending fresh
-independent review; no A3 code until its approval is recorded and pinned.
+A3 contract rev-5 at `e6b70c2` remains PROPOSED while fresh independent
+review `551d102f` runs; no A3 code until approval is recorded and pinned.
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
 Full gate blocked pending a reviewed product candidate with passing

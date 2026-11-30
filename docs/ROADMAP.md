@@ -31,7 +31,8 @@ smokes. No product candidate or full gate yet.
 
 **A3 implementation gate (08:17Z correction):** U16-9's premature
 worktree implementation was stopped and its checkout preserved. Rev-5
-is delivered (LOG 08:28Z) for fresh independent review. No implementation
+is pinned at `e6b70c2`; fresh independent review `551d102f` is running.
+No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.
 
