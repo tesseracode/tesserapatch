@@ -1,3 +1,29 @@
+## Decision — #25 A3 CI-selector guard follow-up; integration review dispatched — 2026-11-30T20:48Z
+
+**U16-82: tighten the non-Windows selection guard (integration clone
+only).** `a3CountTopLevelSelections` ignored `-skip=`/`--skip`/`-test.skip`
+forms (a mutant skipping TestA5Windows that way still counted as
+selecting it) and did not count exact-package invocations, so a
+duplicate `./internal/workflow` run went unseen. The rewrite parses each
+`go test` argv (one/two dashes, `=` or separate values, `test.` prefix,
+last `-run`/`-skip` wins, empty `-skip` skips nothing, `-c` selects
+nothing) and fails closed on unknown flags, `--`, subtest patterns and
+unclassifiable package patterns. Twelve new mutants. First run exposed
+that the positive control failed on CI's compile-only `go test -c`, which
+made the mutant passes vacuous; after handling `-c`, 20:44:35Z–20:45:31Z:
+positive guard PASS, all 12 new mutants rejected for the intended reason
+(selection 0 or 2, or unknown flag), existing mutants still rejected.
+Saved `bin/a3-r2-integration/ci-guard-followup.patch` (`714d2e4b…c93b`)
+and `ci-guard-r2.log` (`b5f19b78…d512`). Not pushed.
+
+**U16-83: fresh review of supervisor-authored test changes.** Delegate
+`bd79ad91` (isolated worktree, review role) reviews `wiring-r2.patch`
+(comparator wiring plus the U16-81 T95 oracle fix, including an oracle-
+sensitivity mutant) and `ci-guard-followup.patch` (remaining false-pass
+holes, red-before demonstration). Stack verified to apply at `f8f1b12`
+(184 staged files). Target 21:35Z, hard 21:50Z; evidence in
+`bin/a3-integration-r2-review/`. Test-side review only.
+
 ## Review — #25 A3 product R2 NEEDS REVISION; R3 dispatched — 2026-11-30T20:43Z
 
 **Reviewer:** fresh delegate `66be97c2` (isolated worktree, frozen R2 only).
