@@ -1,3 +1,46 @@
+## Review — #25 A3 wiring-r3 comparator registration — 2026-11-30T21:44Z
+
+**Reviewer**: fresh independent delegate `6801bf8a` (worktree, review role)
+**Task**: `wiring-r3.patch` (`e4a39bdb…`), the typed-binding
+re-registration of the 43 comparator leaves at integration `3b9ad9c`.
+Report `bin/a3-wiring-r3-review/report.md`, SHA-256
+`10a1b2b118987f169396a08bdd1b60657d0ef888285459c54189fc884c73b5bc`;
+its `SHA256SUMS` verified with no failures.
+
+### Checklist
+- [x] Compiles (macOS)
+- [x] Tests pass: manifest guard and 43/43 comparator leaves, no skips
+  (7 T95, 28 release, 7 ordinary accounting, 1 integrity)
+- [ ] Fail-closed: three dispatch-only mutants stay green
+- [x] Secrets safe; production scope limited to the accepted
+  `a3NewRunState` seam (no non-test reassignment)
+- [x] Unmodified build matches `3b9ad9cc` tree `0b49aa50…`
+
+### Verdict: NEEDS REVISION
+
+### Notes
+- **P1 (M12):** `a5ComparatorT95Named` can call
+  `a5ComparatorOrdinaryTrace`; the guard and 7/7 T95 leaves stay green
+  with no faulted arm run. The binding authenticates the wrapper and its
+  argument, not the comparator it executes.
+- **M11:** `a5ComparatorT118Named` passing `cases[0]` runs
+  `t96-materialized` with its own goldens under all 28 release names and
+  stays green.
+- **M10 (predates wiring):** giving `all-parent-last` the `a-parent`
+  fixture stays green because the order oracle derives the expectation
+  from the fixture slug.
+- M01–M09 fail closed; F3 guard intact; assertions are pure extraction
+  apart from the accepted U16-81 oracle key.
+
+### Action Taken
+U16-89: the supervisor fixes the receiving comparators in the
+integration clone (leaf-path identity checked before any work, required
+mode pinned per case name, `--all` order required by the case, not the
+fixture slug), replays M10–M12 red and M01–M09 unchanged, and seals
+`wiring-r4.patch`. A fresh independent delegate re-checks it. CI run
+`46518164516` on `3b9ad9c` is left to finish for native platform
+evidence before any push to the PR branch.
+
 ## Checkpoint — #25 A3 R3 handback and integration preserved on resume — 2026-11-30T21:38Z
 
 Reverified every entry in the R3 handback, frozen-product and integration

@@ -429,6 +429,12 @@ unchanged.
   for native Windows/Linux evidence. Not a candidate; close #31 after.
 - **U16-88 — wiring-r3 review (LOG 21:35Z):** fresh reviewer `6801bf8a`
   checks the typed-binding comparator registration; hard 22:25Z.
+- **U16-89 — wiring-r3 NEEDS REVISION (LOG 21:44Z):** dispatch-only
+  mutants M10–M12 stay green (the T95 wrapper can run the ordinary
+  comparator; the release wrapper can run one case under every name;
+  `--all` order is inferred from the fixture slug). Supervisor fixes the
+  receiving comparators as `wiring-r4`; a fresh delegate re-checks.
+  Run `46518164516` finishes before any PR-branch push.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -700,7 +706,8 @@ G1–G10 remain open as itemized in `bin/a3-product-r3/handback.txt`, including
 G3's remaining raw acquisition/finalizer cases. Integration review N1
 (envelope ordering) also remains open. PR #31 is collecting native
 platform evidence for `3b9ad9c`, not exact-head candidate acceptance.
-The wiring review is also pending (U16-88). See U16-84–U16-88. No
+The wiring review returned NEEDS REVISION (U16-89); the supervisor fix
+is pending re-check. See U16-84–U16-89. No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
