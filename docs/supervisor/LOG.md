@@ -1,3 +1,24 @@
+## Review and decision — #25 A3 contract rev-8 needs revision — 2026-11-30T11:16Z
+
+Independent reviewer `efcca628` returned **NEEDS REVISION** on `9f09ac5`.
+Supervisor verified the SHA-256 of `bin/a3-contract-rev8-review-20261130/review-result.txt`:
+`5f3d77c1fb7600af39aee4e9d2fa3153ab45b82100c9ebce9bd0c323759b18ff`.
+The phase-scoped handles resolve the between-phase cleanup obstruction.
+R7-1 and R7-2 are closed, as is R6-9 as a Windows test requirement.
+R6-5 remains incomplete at W1. The Windows findings are reasoned from
+source, not a native Windows result or an observed false CLI pass.
+The reviewer's required guards passed (24.650 s package, 26.40 s wall);
+formatting and diff checks passed. T1–T125 are still requirements only.
+
+| Question | Decision and rationale for rev-9 |
+|---|---|
+| R8-1 HIGH: Which directory is the baseline for W1? | **U16-23:** Resolve plain type, non-reparse classification and identity on the same no-follow observation **before** `OpenRoot`, including on Windows. Do not equate the first directory successfully opened with the one first observed. Compare resolved identities before dependency reads; retain only verified immutable handle-derived identity. Positive mismatch or observed root loss follows D54; inability to obtain an ID on an otherwise observed plain directory refuses locally as `evidence-unavailable`. A Boolean comparison that also returns false on ID-loading errors cannot distinguish those cases. Price the metadata work in AE9. Require deterministic first-phase ordering and unavailable-ID controls distinct from the existing later-phase tests. |
+| R8-2 MED: Where does a failed final prune go? | **U16-24:** Make the final removal result privately observable at its cleanup owner. Never mark failure as success, change the primary outcome, mask a panic or retry. Preserve released behavior for single, nested and aggregate verification: its own final prune does not change public reports, persistence, errors or exits. Preserve the existing failure path for a *prior* prune during allocation. The released defer at `f0bd7ba`, `verify_anchored.go:507`, discards its own prune error; propagating it as a new public error would be a compatibility change. Require separate would-pass final-prune-fault and prior-prune-failure controls; neither simulates an observer close failure. |
+| R8-3 / R8-4 LOW: Which test outcomes are comparable? | **U16-25:** Split T101's initial-root refusal (no provisional skip or saved failure) from the post-skip B11 case (compare the actual first-skip snapshot). Scope T95's fault to dependency-prefix `Lstat` only, with successful root checks and close. Compare ordinary non-consuming runs; assert the triggered refusal separately. Mixing these branches asks for outcomes the released code cannot produce. |
+| What can proceed? | **U16-26:** Send only these four corrections to the original designer. Keep T1–T125 IDs, admission boundaries, existing native Windows requirements and vocabulary. Require source-grounded feasibility, not a new bypass reproduction. Pin the proposed revision and obtain fresh independent approval before any implementation. No release or gate on a documentation pin. |
+
+The 19:25:52Z gate-admission cutoff and 23:40:52Z window stop are unchanged.
+
 ## Delivery and dispatch — A3 contract rev-8 pinned for independent review — 2026-11-30T11:07Z
 
 **Pin:** `9f09ac52d9811d6ecf80595dba2a15efad911025`, pushed to `origin/main`

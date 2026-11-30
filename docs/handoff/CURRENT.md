@@ -70,8 +70,11 @@ rollback without the operator's later permission.
   cleanup, same-owner pruning and T101's replacement controls. R7-1
   and R7-2 are LOW. U16-19–U16-22 (LOG 11:00Z) direct contract rev-8:
   phase-scoped handles, released advisory shape for B4/B8/B11 and
-  wording fixes. Rev-8 is pinned at `9f09ac5` (T1–T125) and is under
-  fresh independent review by `efcca628` (LOG 11:07Z).
+  wording fixes. Rev-8 (`9f09ac5`, T1–T125) returned **NEEDS REVISION**
+  from `efcca628` (LOG 11:16Z). Between-phase handle retention is fixed;
+  W1's unresolved pre-open directory identity (HIGH) and the public
+  boundary for final-prune errors (MED) block implementation. U16-23–U16-26
+  direct a bounded rev-9 correction, including two test clarifications.
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -220,6 +223,12 @@ unchanged.
   `fail()` value at the first provisional skip (R7-1); fix the
   A3-capable wording and dormant lexical cost (R7-2). Same designer,
   then a fresh independent review. "Contract rev-8" is not runner rev8.
+- **U16-23–U16-26 — contract rev-9 direction (LOG 11:16Z):** resolve
+  the initial no-follow identity before opening; distinguish a proven
+  change from missing identity evidence. Keep final-prune failure
+  observable to its cleanup owner, not a new public verify failure.
+  Split pre-/post-skip T101 and limit T95 fault injection to dependency
+  reads. Original designer revises; fresh independent review before code.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -234,7 +243,9 @@ CHANGELOG must describe both directions.
   but returned NEEDS REVISION on R7-3 MED, Windows root-handle lifetime
   (LOG 10:55Z). Contract rev-8, revised by the original designer under
   U16-19–U16-22, passed supervisor delivery checks and is pinned at
-  `9f09ac5`; fresh reviewer `efcca628` is reviewing it (LOG 11:07Z).
+  `9f09ac5`; fresh reviewer `efcca628` returned NEEDS REVISION (LOG
+  11:16Z, R8-1 HIGH, R8-2 MED, R8-3/R8-4 LOW). Required checks passed;
+  no native Windows result or product failure was observed.
   T96–T125 remain requirements, not implemented product tests. No code
   has resumed.
 - #25 takes release priority. The reported parent's landing precedes the
@@ -426,9 +437,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Await the fresh independent review of contract rev-8 (`9f09ac5`)
-   against `975da48` by `efcca628` (due 11:45Z, hard limit 11:55Z;
-   report `bin/a3-contract-rev8-review-20261130/review-result.txt`).
+2. Obtain the bounded rev-9 draft against `9f09ac5` under U16-23–U16-26,
+   verify and pin the delivery, then dispatch a fresh independent reviewer.
+   Rev-8 report: `bin/a3-contract-rev8-review-20261130/review-result.txt`.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES
    with only LOW notes, recorded and pinned. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
@@ -449,8 +460,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-Rev-7 (`975da48`) returned NEEDS REVISION (R7-3 MED); contract rev-8
-is pinned at `9f09ac5` and under fresh independent review. No A3 code
+Rev-8 (`9f09ac5`) returned NEEDS REVISION: initial directory identity
+and final-cleanup compatibility block approval. Rev-9 required. No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.

@@ -38,8 +38,11 @@ passes and publication before snapshot admission are HIGH. Rev-7
 (`975da48`, T1–T121) closed the rev-6 HIGH findings but returned
 **NEEDS REVISION** (LOG 10:55Z): R7-3 MED, a Windows root handle held
 across allocation retention. Contract rev-8 (`9f09ac5`, T1–T125,
-phase-scoped handles under U16-19–U16-22) is under fresh independent
-review (LOG 11:07Z). No implementation
+phase-scoped handles under U16-19–U16-22) fixed between-phase cleanup
+but returned **NEEDS REVISION**: unresolved first-phase directory
+identity (HIGH), final-prune compatibility (MED) and two test
+clarifications. U16-23–U16-26 direct a bounded rev-9 and fresh
+independent review (LOG 11:16Z). No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.
 
