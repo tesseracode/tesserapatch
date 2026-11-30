@@ -764,9 +764,10 @@ func a5ComparatorInvoke(t *testing.T, s *store.Store, slug string, c a5Comparato
 			}
 		}
 		// The case name, not the fixture's slug, fixes the required order.
+		// Equal indices mean the operand is middle itself, which has no order.
 		parentFirst, known := map[string]bool{"all-parent-first": true, "all-parent-last": false}[c.name]
 		parentAt, middleAt := slices.Index(order, slug), slices.Index(order, "middle")
-		if !known || parentAt < 0 || middleAt < 0 || (parentAt < middleAt) != parentFirst {
+		if !known || parentAt < 0 || middleAt < 0 || parentAt == middleAt || (parentAt < middleAt) != parentFirst {
 			t.Fatalf("--all case %s did not exercise its required order: %v", c.name, order)
 		}
 		var j, h bytes.Buffer
@@ -784,7 +785,9 @@ func a5ComparatorInvoke(t *testing.T, s *store.Store, slug string, c a5Comparato
 	}
 	if mode == "single" {
 		r, err := RunVerify(s, slug, VerifyOptions{NoWrite: true})
-		return a5ComparatorRender(t, r, err)
+		got := a5ComparatorRender(t, r, err)
+		a5ComparatorRequireObserved(t, c.name, r, got)
+		return got
 	}
 	ctx := newVerifyRunContext(s)
 	defer ctx.closeA3()
@@ -927,6 +930,27 @@ var a5ComparatorModes = map[string]string{
 	"forward": "single", "clean-landed": "single", "early-fail-fast": "single",
 	"nested-memo-cold": "cold", "nested-memo-warm": "warm",
 	"all-parent-first": "all", "all-parent-last": "all",
+}
+
+// a5ComparatorObserved is what each single-run case's actual report must
+// show. Like a5ComparatorModes it is kept apart from the case descriptors,
+// because a descriptor's fixture factory cannot certify what it runs.
+var a5ComparatorObserved = map[string]struct {
+	targetMode, failedAt string
+	exit                 int
+}{
+	"forward":         {TargetModeForward, "", 0},
+	"clean-landed":    {TargetModeLanded, "", 0},
+	"early-fail-fast": {TargetModeLanded, FailedAtParentUnapplied, 2},
+}
+
+func a5ComparatorRequireObserved(t *testing.T, name string, r *VerifyReport, got a5ComparatorOutput) {
+	t.Helper()
+	want, ok := a5ComparatorObserved[name]
+	if !ok || r.TargetMode != want.targetMode || r.FailedAt != want.failedAt || got.exit != want.exit {
+		t.Fatalf("single case %s observed target_mode=%q failed_at=%q exit=%d, want %+v",
+			name, r.TargetMode, r.FailedAt, got.exit, want)
+	}
 }
 
 func a5ComparatorRequireCase(t *testing.T, leaf a5Leaf, family string, c a5ComparatorCase) {

@@ -5,22 +5,19 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"runtime"
 	"strings"
-	"syscall"
 	"testing"
 )
 
-// a5ErrNotADirectory is the nonportable "not a directory" open error that
-// A5-T87, T100, T133 and T134 inject. On Windows, syscall.ENOTDIR is
-// ERROR_PATH_NOT_FOUND, which errors.Is treats as fs.ErrNotExist, so it
-// cannot stand for "not a directory"; ERROR_DIRECTORY (267) is used there.
-func a5ErrNotADirectory() error {
-	if runtime.GOOS == "windows" {
-		return syscall.Errno(267)
-	}
-	return syscall.ENOTDIR
-}
+// a5NotADirectory is the nonportable "not a directory" open error that
+// A5-T87, T100, T133 and T134 inject, as one value on every platform (A5-T94:
+// no GOOS branch). Like Unix ENOTDIR, whose text it shares, and Go's Windows
+// os.Root non-directory endpoint error, it matches no io/fs sentinel. Windows
+// syscall.ENOTDIR cannot stand for it: it is ERROR_PATH_NOT_FOUND, which
+// errors.Is treats as fs.ErrNotExist.
+var a5NotADirectory = errors.New("not a directory")
+
+func a5ErrNotADirectory() error { return a5NotADirectory }
 
 // Faults replace only raw operations. All AE3 classification and precedence
 // runs in a3RootAdapter, the same code used by both native adapters.
