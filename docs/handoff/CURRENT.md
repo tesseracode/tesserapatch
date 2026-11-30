@@ -96,8 +96,14 @@ rollback without the operator's later permission.
   Fresh reviewer `1a10d55f` returned **NEEDS REVISION** (LOG 13:10Z):
   the registration bracket is fixed, but the spelling preflight misses
   case aliases (MED). U16-47–U16-50 direct a bounded rev-13 to the same
-  designer (`51eec98b`, LOG 13:10Z). Rev-13 is pinned at `9fc4b9f`,
-  and fresh reviewer `f5e69d70` is reviewing it (LOG 13:15Z).
+  designer (`51eec98b`, LOG 13:10Z). Rev-13 is pinned at `9fc4b9f`.
+  Fresh reviewer `f5e69d70` returned **NEEDS REVISION** (LOG 13:29Z):
+  the lexically cleaned root-common can differ from Git's physical
+  common directory, letting a foreign registration bind (HIGH).
+  U16-51–U16-55 direct a bounded rev-14 to the same designer
+  (`f062d81d`, LOG 13:31Z). **No v0.23.0 gate this window** (the 13:45Z
+  approval checkpoint cannot be met); contract and candidate work
+  continue toward an unreleased, CI-green candidate.
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -289,6 +295,15 @@ unchanged.
   flag. m7's oracle is T141(e′) plus (g). All three rev-12 deviations
   are accepted. Draft by 13:20Z, hard limit 13:24Z; the 13:45Z
   checkpoint stands.
+- **U16-51–U16-55 — contract rev-14 direction (LOG 13:29Z):** Keep
+  the caller-spelled root-common, but also run `EvalSymlinks` on the
+  uncleaned gitfile target and target-plus-`commondir` strings; each
+  must equal its cleaned counterpart byte for byte, else a local
+  `noncanonical-root` (errors: `identity-unavailable`). Add m9 and
+  T142(b′) healthy and foreign variants. Fold R13-2–R13-4 in place
+  (inventory wording, alias and NFD-floor disclosures, host-independent
+  Windows volume classifier, one listing per distinct parent). Draft by
+  13:42Z, hard limit 13:48Z. No v0.23.0 gate this window.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -497,10 +512,12 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-13 is pinned at `9fc4b9f` (LOG 13:15Z). Await fresh reviewer
-   `f5e69d70` (`bin/a3-contract-rev13-review-20261130/`) and verify its
-   checksum. Without recorded approval by 13:45Z, there is no gate this
-   window. Rev-12 report:
+2. Obtain rev-14 from the original designer (`f062d81d`) against
+   `9fc4b9f` under U16-51–U16-55 (draft 13:42Z, hard limit 13:48Z).
+   Verify, pin and dispatch a fresh reviewer. No v0.23.0 gate this
+   window; after approval, build an unreleased reviewed, CI-green
+   candidate. Rev-13 report:
+   `bin/a3-contract-rev13-review-20261130/review-result.txt`. Rev-12 report:
    `bin/a3-contract-rev12-review-20261130/review-result.txt`.
    Rev-11 report:
    `bin/a3-contract-rev11-review-20261130/review-result.txt`. Rev-10 report:
@@ -530,8 +547,9 @@ Rev-10 (`9479633`) returned NEEDS REVISION: cleanup ownership and
 publication-time context binding block approval. Rev-11 (`2bcc767`)
 returned NEEDS REVISION: registration reads outside the identity
 bracket (HIGH). Rev-12 (`5b6bbea`) returned NEEDS REVISION: the
-spelling preflight misses case aliases (MED). Rev-13 (`9fc4b9f`) is under
-independent review (`f5e69d70`). No A3 code
+spelling preflight misses case aliases (MED). Rev-13 (`9fc4b9f`) returned
+NEEDS REVISION: a lexical root-common can bind a foreign registration
+(HIGH); rev-14 is required. No v0.23.0 gate this window. No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.

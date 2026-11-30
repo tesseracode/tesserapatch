@@ -1,3 +1,63 @@
+## Dispatch — A3 contract rev-14 to original designer — 2026-11-30T13:31Z
+
+Rev-14 request sent to the original designer (continuation `f062d81d`)
+under U16-51–U16-55, against `9fc4b9f`. Scope: R13-1 (uncleaned
+`EvalSymlinks` equality for the gitfile target and `commondir`, m9,
+T142(b′) healthy and foreign variants) and R13-2–R13-4 in place. Same
+file limits. Draft by 13:42Z, hard handback 13:48Z. **No v0.23.0 gate
+this window** (U16-55/U16-32); contract and candidate work continue.
+
+## Review and decision — #25 A3 contract rev-13 needs revision — 2026-11-30T13:29Z
+
+**Reviewer:** fresh independent reviewer `f5e69d70` (no prior A3 role).
+**Subject:** `9fc4b9f` against `5b6bbea`. Report
+`bin/a3-contract-rev13-review-20261130/review-result.txt`, SHA-256
+`dbc544bb214018df5f896bffe16bd29476fd2e2c958ab986dbbcb1692530ef62`,
+verified against its `.sha256` file. Reviewer checks: standing guard
+exit 0 (15.31 s wall, repair rerun); `git diff --check 5b6bbea 9fc4b9f`
+exit 0 (0.02 s); real-Git primitive probes on macOS APFS in a scratch
+clone, all exit 0. No native Linux or Windows run is claimed.
+
+### Verdict: NEEDS REVISION
+
+R12-1 and R12-2 are closed: the entry stage refuses the case alias and
+an NFC/NFD alias with real Git, and the alias-spelled cleanup completes.
+Deviations m8 and the UNC/device refusal are accepted. Deviation 2
+(root-common built from the caller's spelling) is accepted in principle
+but unsound as written:
+
+- **R13-1 HIGH:** the retained root-common is the lexically cleaned
+  path, but Git resolves `commondir` physically. When `..` in the
+  trusted metadata cancels a symlinked component, both preflight stages
+  pass a path that is not the caller's common directory. Steps 5 and 6
+  then compare against the wrong repository: a healthy allocation is
+  labelled foreign, and a foreign registration of the lexical repository
+  passes and is bound (primitives EXECUTED; A3 outcome inferred). This
+  weakens R10-3's same-repository guarantee; the R11-1 order is intact.
+- **R13-2 LOW:** T137's inventory stops at m7; the D56 manifest calls
+  T142(d) injected; the Date line is stale.
+- **R13-3 LOW:** firmlink and mount aliases pass both stages; step 5
+  then latches loss (leftover, never a pass). Disclosure overstates
+  local refusal.
+- **R13-4 LOW:** T142(a′) Windows-shaped inputs need a host-independent
+  volume model off Windows; listing deduplication for a shared parent
+  is ambiguous.
+
+### Decisions (supervisor, operator asleep)
+
+| ID | Question | Decision | Rationale |
+|---|---|---|---|
+| U16-51 | R13-1 / Q1, Q2 | **Q1 A, Q2 A.** Keep the caller-spelled root-common and never substitute a resolved spelling. When establishing it, also run `EvalSymlinks` on the **uncleaned** strings: the trusted gitfile's gitdir target as written, and that target plus the host separator plus `commondir` as read, with no `Join`/`Clean` first. Relative values are prefixed with their containing directory in the same uncleaned form. Each result must equal its cleaned retained counterpart byte for byte. A difference is `noncanonical-root`; an error is `identity-unavailable`. Both are local, set no loss flag, run before the first Equal, and leave cleanup to its own fresh Equal. Add mutation m9 (uncleaned comparison skipped). Extend T142 in place with (b′): a linked-worktree caller whose metadata reaches the common directory through a non-Git symlink cancelled by `..`, in a healthy and a foreign-registration variant. Both refuse locally before the first Equal; no binding is stored or published; no R25, R27 or R28 comes from the allocation; the row states the cleanup outcome under existing D53 rules. The foreign variant is m9's oracle. | The reviewer executed the discriminating primitive. A local refusal fits U16-47's spelling class: the trusted root is ambiguously spelled, not lost. |
+| U16-52 | R13-2 / Q3 | **A.** Wording in place: T137's inventory lists m8 and m9; the D56 manifest says "injected (a), (a′) and real canonical controls (d)"; the Date line covers rev-4 through rev-14. | No false-pass risk; keeps the oracle inventory exact. |
+| U16-53 | R13-3 / Q3 | **A.** Disclose that the stages do not detect every volume, mount or firmlink alias; when Git reports a different top spelling, step 5 latches conservatively (leftover, never a pass), as T88/T121 record. Also disclose that T142(d)'s NFD positive is asserted at the CI Git version, not at the 2.36 floor. | Conservative direction; disclosure only. |
+| U16-54 | R13-4 / Q3 | **A.** (a) Use a host-independent pure classifier for Windows-shaped volumes (drive letter, UNC, `\\?\`, `\\.\`), unit-tested on every OS; a native Windows row asserts it agrees with `filepath.VolumeName` on those inputs. Directory listings sit behind an injected seam so the case and 8.3 sub-cases run on every OS. (b) Open each distinct parent once and search one continued `Readdirnames` stream for every needed name, closing when all are found or at EOF. Price it as one listing per distinct parent. | Prevents vacuous off-Windows passes and pins the price. |
+| U16-55 | Rev-14 dispatch and schedule | Same designer and file limits. Edit D47, D56, T137, T142, Consequences and the Date line in place; new rows only if unavoidable, from T144. Draft by 13:42Z, hard handback 13:48Z, then pin and a fresh reviewer. Approval cannot be recorded by 13:45Z, so under U16-32 **no v0.23.0 gate runs this window**. Revision rounds continue. After approval, implementation, code review and exact-head CI proceed toward an unreleased candidate, preserved for a later gate. | A rev-14 draft plus review needs about 25 min. |
+
+### Action Taken
+
+Rev-13 stays pinned at `9fc4b9f` as PROPOSED. Implementation remains
+blocked. The rev-14 request goes to the original designer.
+
 ## Delivery and dispatch — A3 contract rev-13 pinned for independent review — 2026-11-30T13:15Z
 
 **Pin:** `9fc4b9fe64088c68c6324bc282f18f6512489f40`, pushed (still PROPOSED).
