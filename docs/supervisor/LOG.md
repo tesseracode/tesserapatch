@@ -1,3 +1,28 @@
+## Dispatch — rev8 remote readiness and decision U16-3 — 2026-11-30T08:12Z
+
+Fresh test delegate `52278398` runs rev8 old-Mac readiness only, mirroring
+rev7's corrected procedure: preflight with exact pins and lock inspection;
+fixture suite once, directly (no real Monitor, no production locks);
+read-only census; mechanically adapted rev7 smoke driver for a fresh
+~300 s capture, normal smoke, then escaped-writer smoke only after a
+normal PASS; final census and evidence collection. One attempt per
+stage, no retries, no signals, no cleanup, no gate or template use. No new
+readiness stage starts after 11:00Z. Private evidence:
+`bin/a3-rev8-remote-20261130/`. The supervisor dispatches no other remote
+work meanwhile.
+
+**Autonomous decision U16-3**
+- **Question:** which reference should rev8 readiness clone for fixtures
+  and use for both smokes: rev7's smoke reference `f0bd7ba` or rev8's
+  local fixture source `bfc5a84`?
+- **Answer:** `bfc5a8431ccdc2ab04d75f441399db0c00b5b2c5` for both, as a
+  fixture/smoke reference only, with WAVE_BASE `f91e7e5` used only for
+  prepare's ancestry check.
+- **Rationale:** it matches the independently reviewed rev8 local
+  evidence, keeps one reference for both stages, and both commits share
+  the same five protected public inputs. Neither is a product candidate;
+  no candidate or WAVE_BASE approval is implied.
+
 ## Review — Window-only runner rev8 — 2026-11-30T08:05Z
 
 **Reviewer:** fresh independent delegate `9963abde` (no prior rev8 role).
