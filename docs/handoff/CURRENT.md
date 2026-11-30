@@ -429,6 +429,8 @@ unchanged.
   (410 leaves, 403 required). Hosted CI runs on draft do-not-merge PR #31
   (branch `a3/r3-integration-ci`, commit `3b9ad9c`, run `46518164516`)
   for native Windows/Linux evidence. Not a candidate; close #31 after.
+- **U16-88 — wiring-r3 review (LOG 21:35Z):** fresh reviewer `6801bf8a`
+  checks the typed-binding comparator registration; hard 22:25Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`

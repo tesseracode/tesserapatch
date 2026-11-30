@@ -1,3 +1,13 @@
+## Decision — #25 A3 wiring-r3 review dispatched — 2026-11-30T21:35Z
+
+**U16-88:** `wiring-r3.patch` is supervisor-authored test code, so fresh
+delegate `6801bf8a` (isolated worktree, review role) reviews it: fail-
+closed name resolution, pure extraction versus the comparator originals,
+exact `a5Key` strings for the 43 required anchors, no weakening of R3's
+F3 guard, no non-test `a3NewRunState` assignment. It must rebuild
+`3b9ad9c` byte-for-byte. Target 22:15Z, hard 22:25Z; evidence in
+`bin/a3-wiring-r3-review/`.
+
 ## Decision — #25 A3 R3 integration build green on macOS; hosted CI on draft PR #31 — 2026-11-30T21:34Z
 
 **Integration** (`bin/a3-r3-integration/checkout`, detached at `1e10818`):
