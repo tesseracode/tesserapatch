@@ -797,9 +797,21 @@ func a5ComparatorInvoke(t *testing.T, s *store.Store, slug string, c a5Comparato
 		}
 		a5ComparatorMemoLifetime(t, ctx)
 	}
+	entry, present := ctx.overlapVerifyMemo["child"]
+	wantWarm := c.name == "nested-memo-warm"
+	if present != wantWarm || present && !entry.passed {
+		t.Fatalf("case %s child cached=%t passed=%t before parent, want cached=%t",
+			c.name, present, entry.passed, wantWarm)
+	}
 	r, err := runVerifyWithContext(s, slug, VerifyOptions{NoWrite: true}, ctx)
 	if r == nil || r.OverlapAssessment == nil || len(ctx.overlapVerifyMemo) != 1 {
 		t.Fatalf("real E6/memo was not reached: report=%+v memo=%+v", r, ctx.overlapVerifyMemo)
+	}
+	a := r.OverlapAssessment
+	if a.VerdictEffect != OverlapVerdictEffectCurrentAnchorPassed ||
+		len(a.Descendants) != 1 || a.Descendants[0].Slug != "child" {
+		t.Fatalf("case %s did not consume the child's real E6 pass: class=%s effect=%s descendants=%+v",
+			c.name, a.Class, a.VerdictEffect, a.Descendants)
 	}
 	a5ComparatorMemoLifetime(t, ctx)
 	tracePath := os.Getenv("A5_COMPARATOR_TRACE")
@@ -950,6 +962,13 @@ func a5ComparatorRequireObserved(t *testing.T, name string, r *VerifyReport, got
 	if !ok || r.TargetMode != want.targetMode || r.FailedAt != want.failedAt || got.exit != want.exit {
 		t.Fatalf("single case %s observed target_mode=%q failed_at=%q exit=%d, want %+v",
 			name, r.TargetMode, r.FailedAt, got.exit, want)
+	}
+	if name == "clean-landed" {
+		v8 := checkByID(t, r, CheckPostApplyPatchReplayClean)
+		if v8.Skipped || !v8.Passed || v8.AnchorResults["current"] != CurrentMaterializedClean {
+			t.Fatalf("clean current anchor: skipped=%t passed=%t current=%q, want materialized-clean",
+				v8.Skipped, v8.Passed, v8.AnchorResults["current"])
+		}
 	}
 }
 
