@@ -21,7 +21,8 @@ blockers:
 A3's blocking native Windows step passed at `befcc00`. Test-only wiring-r5
 (`395edbd4`, pushed to the evidence branch; hosted run `46534304333` not
 yet harvested) returned NEEDS REVISION with three P1 coverage gaps, so
-wiring-r6 is implemented at local `7cb83894`, awaiting independent review.
+wiring-r6 at local `7cb83894` (not pushed) passed independent review
+`94457711` (APPROVED, test delta only; LOG 23:38Z).
 G1–G10, integration N1, NEW-1/NEW-2 and the T118
 `git_version` contract question (U16-93, needs operator ratification)
 remain open. PR #31 is closed without merging. No product changes have

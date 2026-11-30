@@ -1,3 +1,14 @@
+## Review — #25 A3 wiring-r6 delta — 2026-11-30T23:38Z
+
+**Reviewer:** independent delegate `94457711`. **Subject:** `7cb83894`
+(test-only, parent `395edbd4`). **Verdict: APPROVED** (r6 delta only;
+not A3 acceptance). Supervisor verified `bin/a3-wiring-r6-review/SHA256SUMS`;
+report SHA-256 `1d71466e50348f869ad41e399678e012bdd568179f900ec339c1d29b0c4e3136`.
+All three r5 gaps closed in both comparator families; the full
+`internal/workflow` package, 43 authentic leaves, manifest guard, six
+mutations, vet and build completed. r6 is local only (not pushed);
+product blockers unchanged. Window stops at 23:40:52Z.
+
 ## Decision — #25 A3 bounded wiring-r6 continuation — 2026-11-30T23:16Z
 
 **Supervisor:** U16-96 (unattended window; operator ratification pending).
