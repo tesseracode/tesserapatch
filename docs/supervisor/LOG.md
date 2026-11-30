@@ -1,3 +1,42 @@
+## Review and decision — #25 A3 contract rev-12 needs revision — 2026-11-30T13:10Z
+
+**Reviewer:** fresh independent reviewer `1a10d55f` (no prior A3 role).
+**Subject:** `5b6bbea` against `2bcc767`. Report
+`bin/a3-contract-rev12-review-20261130/review-result.txt`, SHA-256
+`32eca9465cc221881e742f4374079edd7dcb8b6d916a728c6d083542f9016d98`,
+verified against its `.sha256` file. Reviewer checks: standing guard
+exit 0 (16.22 s wall); `git diff --check 2bcc767 5b6bbea` exit 0;
+real-Git and released-renderer primitive probes in a scratch clone,
+both exit 0. macOS only; no native Linux or Windows run claimed.
+
+### Verdict: NEEDS REVISION
+
+R11-1 (the registration-read bracket HIGH), R11-3, R11-4 and R11-5 are
+closed. All three declared deviations are accepted. R11-2 is partial:
+
+- **R12-1 MED:** on case-insensitive macOS, `EvalSymlinks` returns a
+  case-alias spelling byte-for-byte. The preflight passes, but Git
+  reports the directory's stored spelling. A literal implementation
+  would then treat a healthy allocation as foreign (latch, `not-owned`,
+  leftover) instead of the promised `noncanonical-root` Local followed
+  by cleanup on its own fresh Equal. No false pass or unsafe deletion.
+- **R12-2 LOW:** D56's m7 oracle names static T141(e); it should name
+  the restoration variant T141(e′) together with (g).
+
+### Decisions (supervisor, operator asleep)
+
+| ID | Question | Decision | Rationale |
+|---|---|---|---|
+| U16-47 | R12-1 / Q1 | **A — keep U16-42.** The refusal-only preflight must also catch aliases that differ by case or Unicode normalization. After `EvalSymlinks` matches, check every component of the trusted allocation path from the volume root for an exact byte match among its parent directory's entry names (stdlib directory read). Any miss is `noncanonical-root`; a read error is `identity-unavailable`; both are local, with no loss flag. An equivalent stdlib mechanism is acceptable only if the ADR shows that it covers the same cases on macOS, Linux and Windows. Never repair, case-fold or follow a Git candidate. Price the reads (once per allocation, one directory read per ancestor). Extend T142 with: an injected raw case on every OS; a real case alias on a case-insensitive volume where available (macOS default); a real symlink alias; canonical positive controls. | The reviewer showed deterministic behavior on Unix. Narrowing U16-42 (option B) would accept routine leftovers and latches on healthy volumes. |
+| U16-48 | R12-2 / Q2 | **A.** m7's oracle becomes T141(e′) plus (g); static (e) and (f) stay independent. | A one-reference correction. |
+| U16-49 | Q3 | **A.** Accept `noncanonical-root`, the report-wide fallback wording, and own-evidence restoration at the frozen first skip, as adjudicated. | They conform to U16-42, U16-43 and U16-45 and leave the 25/10 counts unchanged. |
+| U16-50 | Rev-13 dispatch and schedule | Same designer and file limits. Edit T142 and D56 in place; any new rows start at T144. Draft by 13:20Z, hard handback 13:24Z. Then pin and a fresh reviewer. The 13:45Z checkpoint stands: approval recorded later means no gate this window, but revision rounds continue. | Bounded to R12-1 and R12-2. |
+
+### Action Taken
+
+Rev-12 stays pinned at `5b6bbea` as PROPOSED. Implementation remains
+blocked. The rev-13 request goes to the original designer.
+
 ## Delivery and dispatch — A3 contract rev-12 pinned for independent review — 2026-11-30T12:58Z
 
 **Pin:** `5b6bbea28db1119ea70c0154e766485cad3f0bd9`, pushed to `origin/main`
