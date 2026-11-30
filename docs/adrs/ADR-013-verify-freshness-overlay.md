@@ -1,7 +1,7 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; planning only until independent design review)**
-**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4, rev-5 and rev-6)
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); planning only until independent design review)**
+**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4, rev-5, rev-6 and rev-7)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
@@ -2367,7 +2367,7 @@ remain unchanged since that pin.
 
 **Numbering**: decisions D46–D57 (D38–D39 stay unused); remediations
 R28–R30 (the highest existing is R27, `verify_overlap.go:715`);
-measurements A5-E1–A5-E21; tests A5-T1–A5-T95.
+measurements A5-E1–A5-E22; tests A5-T1–A5-T121.
 
 **Cite convention (rev-2, review F5).** Every cite names its file. A bare
 file name is in `internal/workflow/`, except `trailers.go`,
@@ -2449,6 +2449,7 @@ A5-T10) were inferred by reading the code. They were not run.
 | A5-E19 | Rev-5 Git 2.55.0 tree-only probe (`rev5-glob.log`): `f*.txt`, `f?.txt`, `[slug].tsx` and `f\*.txt` each selected the literal entry **and** a distinct matching entry. Under D18's two normalization rules, unequal literal preimages remained unequal when widened; changing only the outside entry made otherwise equivalent changes unequal. | Controls for the D48 superset argument, not a proof by sampling or a change to the shared identity reader. |
 | A5-E20 | Rev-6, executed on this case-insensitive Mac (`rev6-alias-probe.log`; a runtime `os.Lstat` probe reported case-insensitive, `core.ignorecase=true`). **Test-side transcription, not product A3:** the D48 alias predicates were transcribed into a throwaway test over `git mktree` trees and a materialized Git checkout, with the real `BlobAtTree`, V10 preimage and recipe-replay helpers. `src/New.go` and `SRC/new.go` beside `src/new.go` refused (`case-fold-sibling`) while the real V10 path accepted them; `src/new.go` was admitted and then failed real V10 (new-file collision); `src/fresh.go` was admitted and `Lstat` reported not-exist. `ﬁle.go` and `ne\u200cw.go` refused `unicode-sibling`; `café.md` beside `readme.md` was admitted. Every platform spelling refused; `com10`, `console.go`, `auxiliary.go`, `a~b`, `x~`, `.gitignore`, `a*b`, `a?b`, `a[b]` and `a]b` were admitted. Replaying `src/Util.go` then `src/util.go` left one on-disk entry holding the second write, and the collision check refused it (also member↔target and within one recipe). With the sibling rules removed, the witness alone refused both aliases (`execution-present`) and admitted `src/fresh.go`. A second root sharing the `src` subtree added one listing read. | The alias false absence is real on this host; the transcribed rules close it without changing shared helpers. Product behavior is unimplemented; native A3 outcomes in A5-T78–A5-T95 are contract requirements. |
 | A5-E21 | Rev-6, executed in a fresh throwaway copy of the reviewer's fixture (`rev6-w1-capture-probe.log`). **Test-side transcription, not product A3:** unchanged `createShadow` materialized a real linked worktree at the target's historical anchor. Before arbitration, the transcribed capture recorded `generated` and `generated/fresh.go` as not-exist, with zero tree-listing reads. Real `arbitrateClosure` then replayed an earlier evidence-`none` member, creating that file, before failing on a later landed member's blocked ladder. Interpreting the saved capture against the base tree admitted; moving capture after arbitration refused `execution-present` at `"generated"`. Captured permission failure refused `execution-inconclusive` when consumed, and a real tree-absent `"SRC/parent.txt"` alias refused `execution-present` on this runtime-probed case-insensitive filesystem. With capture disabled, enabled, or returning the injected error, the ordinary arbitration results were deeply equal and the replayed bytes identical. | Executed evidence for Deviation 1: a delayed W1 loses the pre-replay state, whereas eager read-only capture preserves it without altering this ordinary helper result. Full report/exit/Git-process-count parity remains A5-T95's implementation requirement; no native A3 run is claimed. |
+| A5-E22 | Rev-7, executed on this case-insensitive Mac (`rev7-composed-probe.log`, exit 0). **Test-side transcription, not product A3:** AE2's composed forms on 20 sibling cases with three sensitivity variants (including the combined suffix/prefix mutation), and AE3's confined two-way `os.Root` classification (present, absent, absent-by-ancestor, symlink type, tree-present but disk-absent, case aliases present on disk, root escape refused, root identity stable). | Supports AE2, Deviation 3, the Deviation 2 overlap and the AE3 classes; no W1–W3 placement, record, gate, Windows or native verify is executed. |
 
 ## A5.2 Review resolution map
 
@@ -2512,6 +2513,25 @@ Rev-6 deltas (binding supervisor decisions; nothing earlier is widened):
 |---|---|---|---|
 | R5-1 (HIGH; U16-11) | An A3-only alias admission step with one new R29 token, `path-alias-hazard` (25 tokens): lexical platform-spelling and dependency-collision checks; host-independent case-fold, Unicode-skeleton and non-directory checks in every relied-on tree; and a real-filesystem `Lstat` execution witness at the shadow base and the closure baseline. It is an admission result, not instability. Shared D18, V10, `BlobAtTree`, recipe replay and #30 stay unchanged. "Why complete" no longer equates Git's exact-case agreement with execution identity. Two recorded deviations: eager witness capture and a tightened skeleton suffix. | D48 (Alias admission), D49, D53, D55 | A5-T64, A5-T71, A5-T75 (re-specified), A5-T78–A5-T95 |
 | R5-2 (LOW; U16-12) | D54's fail-fast cite narrows from lines 674–692 to 674–683 of `verify_anchored.go`; the ledger row changes in place and keeps its pin. | D54 | ledger |
+
+Rev-7 deltas (U16-14–U16-18; AE1–AE9 in D48 are normative and supersede
+the named rev-6 paragraphs; nothing earlier is widened):
+
+| Finding | Resolution | Decisions | Tests |
+|---|---|---|---|
+| R6-1 (HIGH; U16-14) | Two-way physical evidence for every relied-on prefix in each materialized phase: present entries need the fitting physical type, absent ones confined absence; sparse or partial materialization refuses `execution-missing`. Tree-only proxies stay tree-only. No sparse, index, replay or V10 change. | D48 (AE1, AE3), D53 | A5-T96, A5-T97, A5-T99, A5-T118 |
+| R6-2 (HIGH; U16-15) | A private execution record per execution in an A3-capable context, captured Git-free in every allocation whether or not D46 triggers, saved/restored across nesting, attached to the nested memo pass, immutable; the consumer gate requires both actual executions' records, fresh or cached, including wider envelopes. Missing data refuses only the dependent claim. | D48 (AE4, AE7), D55 | A5-T80, A5-T102–A5-T105, A5-T116, A5-T118 |
+| R6-3 (HIGH; U16-16) | Provisional arbitration is not permission; AE6's branch table publishes only after every applicable gate. Snapshot, reset and terminal errors discard and keep the ordinary failure; G2/G3/root-loss take the plain drift shape at the first provisional member. | D48 (AE5, AE6), D52 | A5-T106, A5-T107, A5-T110, A5-T111 |
+| R6-4 (MED; U16-16) | W3 after a nil reset, before V8; no-patch skips V8, while a patch with no recipe/zero ops uses W2 without reset. The shared reset and single-force cleanup are unchanged. | D48 (AE1, AE5, AE6) | A5-T108, A5-T109, A5-T110 |
+| R6-5 (MED; U16-14) | Capture is confined: lexical admission first, one identified `os.Root`, root-to-leaf, no link or reparse traversal, ancestor-derived absence only under exact directories, root identity checked at each phase boundary; root loss latches `context-cwd`; nothing is refilled after replay. | D48 (AE3, AE4), D54 | A5-T98–A5-T101 |
+| R6-6 (MED; U16-17) | Composed checks over every visible form (full entry, separator prefix, non-ASCII-run prefix), ASCII fold and skeleton on each, (a) over all entries before (b), bytewise-smallest entry. The suffix tightening is kept; the non-ASCII-run prefix is Deviation 3. | D48 (AE2) | A5-T112, A5-T113 |
+| R6-7 (MED) | One outcome table (AE8): ten closed sub-reasons under 25 tokens; actual listing failures at G1/G2/consumer reads stay `object-missing`/`query-failed`; G3 is physical-only and missing G2 expectations refuse `evidence-unavailable`, without a listing. Consumer-veto detail is distinct from a genuine child failure's `nestedFailureSuffix`; policy or stamp mismatch is a cache miss; first failing op type; patch-only tuples. D49/D50 later discovery runs the full lexical stage. | D48 (AE5, AE8), D49, D50, D53, D55 | A5-T80, A5-T108, A5-T114, A5-T115, A5-T116 |
+| R6-8 (LOW) | AE9 separates Git reads from bytes, comparisons, sorting, memory and dormant capture; "99" scoped to the proof; A5-T95 comparator over reports, exits and Git counts with capture on/off/faulted in standalone, nested and both `--all` orders. | D48 (AE9), Consequences | A5-T95, A5-T117 |
+| R6-9 (LOW; U16-17) | D56 specifies a future blocking per-leaf manifest step in the existing Windows job (PASS once, no SKIP, count equal), CI guards updated without weakening, probe-gated rows separate. Sole member-anchor, sole late anchor, unequal-bytes exact spelling and the listed temporal and consumer controls are added. | D56 | A5-T78, A5-T81, A5-T94, A5-T107, A5-T119, A5-T121 |
+
+Rev-7 adds one ledger row, `{citeADR013, "566-578", 1, "", "f0bd7ba"}`
+(AE6 B5's V7 early return); its other new cites reuse pinned ranges,
+with occurrence counts raised for 496, 526, 526-537, 548, 597 and 622.
 
 ## Decision (Amendment 5, D46–D57)
 
@@ -3024,7 +3044,11 @@ closure-memo or proof-memo write, E6 promotion or disclosure. Shared
 D18, V10, `BlobAtTree`, `replayRecipeOpsInShadow`/`replayOpInShadow`
 and #30 stay unchanged, and so does released verify whenever A3 does not
 trigger (confirmation 11). The step never repairs or re-answers a
-lookup; it only refuses.
+lookup; it only refuses. **Rev-7:** the admission evidence model
+(AE1–AE9, after the deviations below) is normative for phases, physical
+evidence, records, gates, publication, consumers, diagnostics and cost;
+the rev-6 paragraphs that follow are kept for their predicates and
+point to it.
 
 *Path sets.* The **lexical set** is every D48 tuple, of all five source
 kinds. The **execution set** is the `footprint`, `patch` and `recipe-op`
@@ -3061,8 +3085,11 @@ the closure baseline carry every replay, so they get the whole set.
 - forward-mode trees: A3 runs only in landed mode (D46);
 - the live worktree: A3 neither reads nor writes it, and ordinary live
   checks are unchanged;
-- the post-reset V8 state: it is the `closure-baseline` tree in the same
-  allocation (see the witness).
+- the post-reset V8 state is **not** excluded (rev-7, R6-4): it is the
+  `closure-baseline` tree, physically re-observed at W3 after a
+  successful reset (AE1, AE5 G3). The rev-6 claim that the reset makes
+  the disk equal the baseline was false: a nested repository survives
+  the single-force `clean -fdx`.
 
 *Folding.* `fold(x)` maps ASCII `A`–`Z` to `a`–`z`, leaves every other
 byte unchanged, then removes trailing `.` and space (`0x20`) bytes. A
@@ -3099,16 +3126,19 @@ paired execution-set tuple), walk the components from root to leaf.
 For each component `c`, read the **non-recursive** listing of its parent
 directory in that tree (the root listing for the first component):
 
-- **(a) `case-fold-sibling`.** Refuse if an entry `e` differs from `c`
-  in bytes but `fold(e) == fold(c)`. If `e` contains `\` or `:`, also
-  refuse if the part of `e` before the first such byte folds equal to
-  `c` (a Windows separator or NTFS stream name).
-- **(b) `unicode-sibling`.** For an entry `e` containing a byte above
-  `0x7f`, build a skeleton: ASCII bytes are lowercased and kept
-  literally, and each maximal run of non-ASCII bytes becomes a wildcard
-  that matches any byte string, including the empty one. Refuse if a
-  prefix of the skeleton matches `fold(c)` exactly and the rest of the
-  skeleton contains only wildcards, `.` and spaces. This over-approximates
+- **(a) `case-fold-sibling`** and **(b) `unicode-sibling`** are defined
+  over every visible form of an entry by AE2 (rev-7, R6-6), which
+  replaces the rev-6 text kept here for history. Rev-6 (a) refused if an
+  entry `e` differed from `c` in bytes but `fold(e) == fold(c)`, and also
+  compared the ASCII-folded part of `e` before the first `\` or `:`.
+  Rev-6 (b) built a skeleton of the whole entry: ASCII bytes are
+  lowercased and kept literally, and each maximal run of non-ASCII bytes
+  becomes a wildcard that matches any byte string, including the empty
+  one. It refused if a prefix of the skeleton matches `fold(c)` exactly
+  and the rest of the skeleton contains only wildcards, `.` and spaces.
+  The two rules did not compose: `\u212Aey:notes` beside `key` was
+  admitted. AE2 applies both rules to the full entry and to each
+  separator or non-ASCII-run prefix. The skeleton still over-approximates
   simple, full and Turkic case folding, NFC/NFD/NFKC, HFS+ ignorables
   and NTFS upcase. `ﬁle.go` beside `file.go` and `ne\u200Cw.go` beside
   `new.go` refuse; `café.md` beside `readme.md` is admitted.
@@ -3130,7 +3160,8 @@ directory in that tree (the root listing for the first component):
 
 If `c` has no byte-equal entry, the walk stops after (a) and (b) for
 `c`. That component and every longer prefix are **tree-absent** in this
-tree, and the witness tests them.
+tree, and AE3 requires physical absence for them. A present component
+or final entry requires physical presence of the fitting type (AE3).
 
 *Listing reads.* Use one `git ls-tree -z <tree-oid>` per distinct tree
 object ID, with no `-r` and no pathspec operand, so pathspec magic and
@@ -3150,23 +3181,26 @@ available, not an alias. Both already have the right remediation, and
 neither latches.
 
 *Execution witness.* This step rests on the real filesystem, never on
-GOOS or `core.ignorecase`. It runs in every shadow context whose replay
-A3 relies on:
+GOOS or `core.ignorecase`. **Rev-7 (R6-1, R6-4, R6-5):** the witness is
+two-way and has three phases. AE3 defines the confined observation and
+AE1/AE5 the phases: **W1** at `shadow-base` after `createShadow` and
+before arbitration, **W2** at `closure-baseline` after a successful
+snapshot and before the target V10, and **W3** at `closure-baseline`
+after a successful reset and before V8. Every relied-on prefix is
+checked, present ones for type and absent ones for absence. The rev-6
+text below is superseded and kept for history.
 
-- **W1, `shadow-base`.** After `createShadow` materializes the shadow
-  and before any member replay.
-- **W2, `closure-baseline`.** After `snapshotShadowTree`, and before
-  the target V10 answer is accepted and before target replay.
-
-For every execution-set path, take the path and each strict prefix that
-the context's tree reports tree-absent. `os.Lstat` of its joined
-location must fail with an error matching `errors.Is(err,
+Rev-6 text: for every execution-set path, take the path and each strict
+prefix that the context's tree reports tree-absent. `os.Lstat` of its
+joined location must fail with an error matching `errors.Is(err,
 fs.ErrNotExist)`. An existing entry refuses `execution-present`. Any
-other error refuses `execution-inconclusive`. The V8 reset needs **no
-separate witness**. It restores the same `closure-baseline` tree in the
-same allocation, and `clean -fdx` removes untracked entries, so the
-post-reset disk holds no entry beyond those W2 already saw. An absence
-answer cannot become a presence by removal.
+other error refuses `execution-inconclusive`. Rev-6 claimed the V8 reset
+needed no separate witness because `clean -fdx` removes untracked
+entries. The rev-6 review disproved this: the shared reset returned nil
+while an injected nested-checkout residue survived (single `-f` skips
+nested repositories). It also showed that a one-way check passes a
+sparse shadow that omits a tree-present preimage. Both are R6-1/R6-4,
+resolved by AE3 and G3.
 
 *Gates.*
 
@@ -3177,17 +3211,25 @@ answer cannot become a presence by removal.
 - **G2**, after `snapshotShadowTree` and before the target V10 answer is
   accepted. Run the tree checks in each `member-anchor` tree not yet
   checked and in `closure-baseline`. Then run W2.
+- **G3** (rev-7), after a successful reset and before V8: W3 against
+  G2's retained tree expectations, with no tree listing (AE5).
 
 A refusal at G1 keeps D46's plain shape: `parent-landing-drift` for M,
-with no explanation. A refusal at G2 is an ordinary fail-fast discard
-(D53, R4-2): pending explanations are dropped, and the report keeps the
-plain `parent-landing-drift` shape for the first explained member,
-with R29 `path-alias-hazard`.
+with no explanation. Every later branch, including G2, G3, the
+snapshot and reset errors and root loss, follows AE6's branch table; the
+token follows AE8 (actual listing failures at G1/G2/consumer reads stay
+`object-missing` or `query-failed`; G3 does not read listings, R6-7).
+A G2 or G3 refusal is an ordinary fail-fast
+discard (D53, R4-2): pending explanations are dropped, and the report
+keeps the plain `parent-landing-drift` shape for the first explained
+member, with AE8's R29 token.
 
-*Diagnostics.* The closed sub-reasons, in check order, are
-`platform-spelling`, `dependency-collision`, `case-fold-sibling`,
-`unicode-sibling`, `non-directory-component`, `execution-present` and
-`execution-inconclusive`. The detail is:
+*Diagnostics.* Rev-7 closes ten sub-reasons (AE8): `platform-spelling`,
+`dependency-collision`, `case-fold-sibling`, `unicode-sibling`,
+`non-directory-component`, `execution-present`, `execution-missing`,
+`execution-type`, `execution-inconclusive` and `evidence-unavailable`.
+The physical ones use AE8's evidence-class detail. The alias-class detail
+is:
 
 `A3 requires alias-free dependency paths: <sub-reason>: <slug> <source-kind> <quoted-path> in <context-role>[ <tree-oid>]<conflict>`
 
@@ -3201,9 +3243,10 @@ with R29 `path-alias-hazard`.
     <quoted-path>`, naming the bytewise-larger tuple;
   - `non-directory-component` adds `; component <quoted-prefix> has
     mode <mode>`, or `does not fit <op-type>`;
-  - `execution-present` and `execution-inconclusive` add `; prefix
-    <quoted-prefix>`. Inconclusive also adds `; lstat error`, never OS
-    error text or an absolute path.
+  - `execution-present` and `execution-inconclusive` used this detail in
+    rev-6; rev-7 moves every physical sub-reason to AE8's
+    evidence-class detail, which never prints OS error text or an
+    absolute path.
 
 Every path, entry and prefix is quoted with D48's C-style rules above
 (R4-5).
@@ -3221,10 +3264,11 @@ Every path, entry and prefix is quoted with D48's C-style rules above
    2. Tree checks, by context: `shadow-base`, then `member-anchor:<slug>`
       by bytewise slug, then `closure-baseline`. Within a context,
       tuples go in D48 order and components from root to leaf. For each
-      component, the checks run as (a), (b), then (d). A listing failure
-      reports at the first listing read in this order.
-   3. The witness: W1 or W2, with tuples in D48 order and prefixes
-      shortest first.
+      component, the checks run as AE2's (a) over all entries and
+      forms, then (b), then (d). A listing failure reports at the first
+      listing read in this order.
+   3. The physical phases W1, W2, W3 (AE8), with tuples in D48 order and
+      prefixes shortest first.
 
 *Semantics.* A refusal is an **admission result**, not observed
 instability. It sets no latch, produces no `context-invalidated` and no
@@ -3235,23 +3279,28 @@ today's `parent-landing-drift`, plus the R29 reason.
 
 - A cached closure or proof result that depends on alias admission
   records three inputs, and a lookup with any different input recomputes:
-  - the policy version, `alias-v1`;
+  - the policy version, `alias-v2` from rev-7 (an `alias-v1` or missing
+    stamp is a cache miss, AE8);
   - the digest of the sorted lexical-set and execution-set tuples,
     including each recipe tuple's sorted distinct operation types;
   - the tree object ID of each role.
 - Lexical and tree results are host-independent and may be reused.
-- **Witness results are never reused across allocations.** Every
-  consumer that executes a context, including a re-run in a new shadow,
-  runs W1 and W2 again in that allocation.
-- **Inherited-only E6** (D55) cannot succeed unless D's publishing
-  envelope passed admission. The consuming parent re-runs the lexical
-  and tree checks over that envelope in the tree object IDs that D's
-  admission recorded. It requires D's recorded W1 and W2 results from
-  the same run to be passes. It re-runs the witness only for a context
-  it executes itself.
+- **Physical results are never reused across allocations or phases.**
+  Every consumer that executes a context observes in its own allocation
+  (AE3–AE5).
+- **E6 consumption, both directions** (rev-7, R6-2): AE7 replaces the
+  rev-6 inherited-only rule. Rev-6 required D's recorded W1 and W2 only
+  for inherited-only E6 and let an A3 parent consume an ordinary child's
+  pass, or an ordinary parent consume an A3 child's pass, without the
+  other execution's evidence. AE4 records every execution's phases, and
+  AE7 requires the records of **both** actual executions, fresh or
+  cached.
 
-*Cost.* The cost is linear in relied-on path components multiplied by
-relied-on trees, deduplicated by tree object ID.
+*Cost.* AE9 (rev-7, R6-8) is normative; it separates Git reads from
+listing bytes, comparisons, sorting, memory and dormant physical
+capture. The rev-6 summary follows. The read count is linear in relied-on
+path components multiplied by relied-on trees, deduplicated by tree
+object ID.
 
 - There is at most one listing read per distinct ancestor tree object.
   The number of root-tree roles per execution context is at most 2 plus
@@ -3268,40 +3317,44 @@ the execution set; each of at most 32 explaining landings adds at most
 also belongs to the report envelope. If that envelope has K distinct
 path prefixes and C effective closure members, the listing-read count
 is at most `(C + 2) * (K + 1)` before OID deduplication, and each
-witness point uses at most K `Lstat` calls. Inventory feature count and
-path depth remain input sizes, not new operator bounds. The inventory
-pre-capture reads all K prefixes; later witnesses need only the
-tree-absent subset. Listings include sibling names required by (a)/(b),
-but never descend into unrelated sibling directories.
+physical phase uses at most K `Root.Lstat` calls (rev-7: every
+prefix, present or absent). Inventory feature count and
+path depth remain input sizes, not new operator bounds. Listings include
+sibling names required by (a)/(b), but never descend into unrelated
+sibling directories; their width, not K, sets the bytes read (AE9).
 
 The inventory-only preflight before `classifyEvidence` keeps only the
 lexical stage. Tree checks and the witness form the separate, bounded
-step at G1 and G2.
+step at G1, G2 and G3.
 
 *Support boundary (Q2).* Every context is admitted under the same
 host-independent rules, and none is presumed case-sensitive. Windows is
 supported through these rules, not by a GOOS refusal. Equivalences
-beyond this model are outside the guarantee. The witness still catches
-any tree-absent path that is present on disk. Over-refusals only
+beyond this model are outside the guarantee. Physical observation still
+catches a tree-absent path that is present on disk and a tree-present
+path that is missing or of the wrong type. Over-refusals only
 withhold A3's explanation (Consequences).
 
-**Deviations from U16-11.** Both are recorded with evidence; neither
+**Deviations from U16-11.** Each is recorded with evidence; none
 relaxes a check.
 
-1. **Eager W1 capture (feasibility).** Arbitration replays earlier
+1. **Eager W1 capture (feasibility; rev-7 confines it, U16-14).**
+   Arbitration replays earlier
    evidence-`none` members (`verify_anchored.go:797`) before it reaches
    M's blocked row, and D46 is known only at that row. W1 must see the
-   disk before the first replay. So in every landed-mode historical
-   shadow, immediately after `createShadow` returns and before
-   arbitration, record `Lstat` observations for every prefix of every
-   execution-set path in the inventory-derived envelope: not-exist,
-   present, or other error. G1 interprets these observations against
-   the `shadow-base` listings; it uses only the prefixes those listings
-   report tree-absent.
+   disk before the first replay. Rev-7 replaces rev-6's capture domain
+   and read method with AE3 and AE4: capture runs only in A3-capable
+   contexts, only over the lexically admitted execution set, through one
+   identified `os.Root`, root to leaf, never through a link or reparse
+   point, recording every prefix (present and absent) with a type class,
+   and never refilled after replay. Rev-6's unconfined `os.Lstat` of
+   joined paths (which could read `..` or through a symlinked ancestor)
+   and its "discarded unless A3 triggers" rule are withdrawn: records
+   are kept for E6 consumers (AE4, AE7). G1 interprets the W1 record
+   against the `shadow-base` listings.
    - The capture is read-only and adds no Git process.
-   - It is discarded unless A3 triggers.
    - It cannot change any ordinary verify result, report byte or exit
-     code (A5-T95).
+     code (A5-T95, rev-7 comparator).
    - **Executed evidence: A5-E21**, `rev6-w1-capture-probe.log`. In the
      reviewer's throwaway fixture copy, real `createShadow` and
      `arbitrateClosure` replayed an evidence-`none` member before the
@@ -3325,10 +3378,370 @@ relaxes a check.
    `rev6-probe-recheck.log` confirms original=false/tightened=true for
    this spelling; the reverse-order control `new.go\u200B.` already
    matches the original rule and stays refused. `café.md` beside
-   `readme.md` stays admitted under both rules.
+   `readme.md` stays admitted under both rules. Rev-7 keeps this
+   tightening (U16-17) and applies it to every visible form (AE2).
+   Under AE2's order, `new.go.\u200B` and `new.go\u200B.` now report
+   (a) through their non-ASCII-run prefix forms. A5-E22 also shows that
+   Deviation 3's prefix forms imply this tightening: with them, the
+   U16-11 strip alone still refuses `ne\u200Cw.go.\u200B` beside
+   `new.go`, and only removing both flips it to admitted. The tightening
+   is kept as specified (it only refuses more); its mutation control is
+   the combined one in A5-T84.
+3. **Prefix split at a non-ASCII run (rev-7 tightening).** U16-17 names
+   the full entry and the separator prefix. A non-ASCII run can itself
+   normalize to a separator on some volumes (for example U+FF1A
+   FULLWIDTH COLON, or a best-fit ANSI mapping to `\`), so a raw-byte
+   split on `\` and `:` alone would admit `key\uFF1Anotes` beside `key`.
+   AE2 therefore also takes the prefix ending before the first byte of a
+   non-ASCII run. It only refuses more: `readme` beside `readme–old.md`
+   is a disclosed over-refusal. Executed evidence: A5-E22
+   (`rev7-composed-probe.log`), a test-side transcription, not product
+   A3: without the non-ASCII-run prefix, `key\uFF1Anotes` beside `key`
+   is admitted; with it, refused (a).
 
 U16-11's sub-reason names are kept. The listing-unavailable choice
-reuses `object-missing` and `query-failed` (above) and adds no sub-reason.
+reuses `object-missing` and `query-failed` (above) and adds no
+sub-reason. Rev-7 adds three physical sub-reasons under the same token
+(AE8).
+
+**Admission evidence model (rev-7; U16-14–U16-17; normative).** AE1–AE9
+below are the single normative statement of what A3 may rely on, when,
+and with what result. Where earlier rev-6 prose in this decision or in
+D52–D55 is shorter or conflicts, AE1–AE9 win; those paragraphs now point
+here. Nothing in AE1–AE9 changes shared D18, V10, `BlobAtTree`,
+`replayRecipeOpsInShadow`/`replayOpInShadow`, `snapshotShadowTree`,
+`resetShadowToTree` (including its single-force `clean -fdx`), sparse
+mode, the caller's index, #30, or any ordinary verdict.
+
+*AE1. Terms.*
+- An **execution** is one run of `runVerifyWithContext` for one slug:
+  a standalone report, one `--all` entry, or one nested E6 run
+  (`runNestedVerify`, `verify_overlap.go:623-639`).
+- An **allocation** is one `ctx.createShadow` result inside an execution
+  (`verify_anchored.go:496`), named by D47's context label
+  `shadow:<slug>:<ordinal>`. Its **root** is the returned directory.
+- A **phase** is one of three physical observation points of an
+  allocation: **W1** immediately after `createShadow` returns and before
+  `arbitrateClosure`; **W2** immediately after `snapshotShadowTree`
+  returns a tree and before the target's `evaluateV10`
+  (`verify_anchored.go:526`, `verify_anchored.go:548`); **W3** immediately after
+  `resetShadowToTree` returns nil and before `shadowApplyCheck`
+  (`verify_anchored.go:597`). No other phase exists, and a phase is
+  never sampled later to fill a gap.
+- The **phase tree** is the tree the phase's disk must match: W1 the
+  shadow commit's tree; W2 and W3 the closure-baseline tree.
+- An **A3-capable context** is a run context whose D47 pre-capture
+  admission ran (a floor-eligible landed run). Records exist only there.
+- An **A3-dependent claim** is any published A3 explanation (own,
+  D52), any disclosure of a nested explanation (D55), any A1 promotion
+  in a report that publishes either, and any reuse of a cached A3
+  result. Everything else is ordinary and unchanged.
+- **Tree-only proxies** stay tree-only: `member-anchor:<slug>` trees,
+  the current-anchor ladder's temporary index
+  (`verify_landed.go:1134-1153`), D49's temporary index, D50's commit
+  trees and D18 diffs. No physical observation is made or implied for
+  them.
+
+*AE2. Composed sibling checks (replaces the (a)/(b) wording above;
+R6-6).* For a relied-on component `c` (ASCII, lexically admitted) and
+each entry `e` of its parent listing, the **visible forms** of `e` are:
+the full entry `e`, and every proper prefix of `e` that ends immediately
+before a `\` byte, a `:` byte, or the first byte of a non-ASCII run.
+A form that is empty is ignored.
+- (a) `case-fold-sibling` refuses if some ASCII-only form `v` has
+  `fold(v) == fold(c)` and `e != c` in bytes.
+- (b) `unicode-sibling` refuses if some form `v` containing a byte above
+  `0x7f` has a skeleton (as above, with Deviation 2's suffix rule) that
+  matches `fold(c)`.
+- Each form is folded or skeletonized independently; the separator split
+  is taken on raw entry bytes, **before** any fold or skeleton, and a
+  non-ASCII run is treated as possibly normalizing to a separator.
+- **Order.** For one component, evaluate (a) over **all** entries and
+  forms first; if any match, report (a) naming the bytewise-smallest
+  matching entry. Otherwise evaluate (b) over all entries and forms,
+  naming the bytewise-smallest. Otherwise evaluate (d). The listing's
+  order never decides.
+- Examples: `\u212Aey:notes` and `\u212Aey\child` beside `key` refuse
+  (b) through a separator-prefix form; `Key:notes` refuses (a) through a
+  separator-prefix form; `KEY\u00A0x` and `key\uFF1Anotes` refuse (a)
+  through a non-ASCII-run prefix form (Deviation 3); `keyring`,
+  `key-notes.md` and `café.md` beside `key`/`readme.md` are admitted.
+  Precedence controls beside `foo`: entries `FO\u200BO` (sorts first,
+  matches only (b)) and `Foo` report (a) naming `Foo`; the reviewer's
+  pair `FOO\u200B` and `Foo` reports (a) naming `FOO\u200B`, the
+  bytewise-smallest (a) match (its prefix form `FOO`).
+
+*AE3. Confined two-way physical observation (R6-1, R6-5).*
+- **Domain.** Only tuples of the executing report's execution set that
+  passed the whole lexical stage (non-ASCII, non-canonical, (c), (e)) are
+  observed. If any tuple of that envelope fails the lexical stage, no
+  physical observation is made for that execution (`lexical-veto`); every
+  A3 claim that depends on it is already vetoed. No inadmissible path is
+  ever joined to a filesystem location.
+- **Root.** After lexical admission and right after `createShadow`
+  returns, first `os.Lstat(rootPath)` must identify a plain non-link,
+  non-reparse directory. Only then open it once with `os.OpenRoot`;
+  compare `Root.Stat(".")` and a repeated `os.Lstat(rootPath)` with the
+  initial identity using `os.SameFile`, before any dependency observation.
+  Every dependency observation is
+  `Root.Lstat(filepath.FromSlash(prefix))`; `os.Root` refuses resolution
+  outside the identified root. At the start and end of each phase,
+  `os.Lstat(rootPath)` must still identify that same plain directory.
+  The root handle closes when the allocation is pruned; finished records
+  stay. A known link or replaced root is never opened to inspect its
+  target.
+- **Traversal.** Observe prefixes root to leaf. Observe a prefix only if
+  every strict prefix was observed, in the same phase, as an exact
+  non-link/non-reparse directory, so no known symlink, junction, reparse
+  point or irregular entry is traversed. Each observation
+  has exactly one class: `dir`; `file` (`Mode().IsRegular()`);
+  `other-type` (anything else, recording the Go type bits only);
+  `absent` (`errors.Is(err, fs.ErrNotExist)`); `inconclusive` (any other
+  error, including `ENOTDIR`, `ENAMETOOLONG` and `EACCES`).
+- **Supported classification.** Go type bits are necessary but not a
+  blanket proof that a native entry is non-reparse. The observer must
+  positively establish the non-link/non-reparse property from supported
+  native metadata before returning `dir` or `file`, including at the
+  root. A known reparse entry is `other-type`; metadata that cannot
+  establish the required distinction is an unsupported observation
+  (`evidence-unavailable`), with no descent. Do not silently classify
+  an unrecognized Windows reparse form as a plain directory.
+- **Ancestor-derived absence.** If a prefix `q` is `absent` and every
+  strict prefix of `q` is `dir` in the same phase with both root checks
+  passing, each longer prefix of `q` is recorded `absent-by-ancestor(q)`
+  without a read. Under any other ancestor class, longer prefixes are
+  recorded `not-observed(q)`.
+- **Two-way interpretation.** Against the phase tree (listings as
+  above): a tree entry `040000` requires `dir`; a regular blob requires
+  `file` (the executable bit is not compared); a tree-absent prefix
+  requires `absent` or `absent-by-ancestor`. Symlink and gitlink tree
+  entries never reach this step, because (d) refuses them. Mismatch
+  classes: tree-absent but `dir`/`file`/`other-type` →
+  `execution-present`; tree-present but absent → `execution-missing`;
+  tree-present with the wrong class → `execution-type`; `inconclusive`
+  → `execution-inconclusive`; a required prefix with no observation, a
+  `not-observed` class, an observation from another allocation or phase,
+  or an unsupported observation (for example `os.OpenRoot` failing) →
+  `evidence-unavailable`.
+- **Root loss.** A failed root check (vanished, replaced, not a plain
+  directory, or an `Lstat` error) is **observed instability** of that
+  D47 context. It sets D54's latch with the existing cause
+  `query-failed/context-cwd@shadow:<slug>:<ordinal>`; it is never
+  absence, and all `ENOENT` results inside a lost root are discarded.
+  An available, identity-stable root with unsupported native
+  classification is instead local `evidence-unavailable`: unsupported
+  observation machinery is not an observed root change. An actual
+  root `Lstat` error still takes the instability path.
+- **Guarantee.** For each relied-on path and strict prefix, in that
+  allocation and phase, the name resolved component by component from
+  the identified root without following links was absent, or was an
+  entry of the physical type the phase tree requires. It does **not**
+  prove that file bytes equal the blob (checkout filters, EOL conversion,
+  external writers), that a present name's on-disk spelling is byte-equal
+  to the tree entry, or anything about writers to the private allocation
+  between observations. A sparse-checkout setting is never consulted:
+  a materialized relied-on subtree admits, a missing one refuses.
+
+*AE4. Execution records (R6-2, R6-5).* Each execution in an A3-capable
+context owns one private **execution record**, never serialized:
+- the execution label (`self` for the report being finalized,
+  `child:<slug>` when consumed by E6), policy `alias-v2`, the sorted
+  execution-set tuples with each recipe tuple's distinct operation types,
+  and the lexical result;
+- per allocation: context label, root identity, shadow commit,
+  closure-baseline tree OID (after a successful snapshot), the member
+  anchor tree OIDs actually used (`memberBaselines`), whether reset ran,
+  the terminal branch (AE6), and a phase record for each phase that
+  executed: the required prefix coverage, one observation per covered
+  prefix, and both root-check results;
+- validated tree expectations computed by a gate, if any (AE5). These
+  immutable tree facts are separate from physical phase observations;
+  dormant ordinary executions need not have computed them;
+- D54's provenance (depended-on context IDs), as today.
+
+Lifecycle:
+- **Capture is unconditional and Git-free** in every allocation of an
+  A3-capable context, whether or not D46 ever triggers: W1, then W2 if
+  the snapshot succeeds, then W3 if the reset succeeds. Capture adds no
+  Git process. Tree listings are read **lazily**, only when a gate or a
+  dependent consumer interprets the record.
+- `runNestedVerify` saves and clears the current-record pointer with the
+  other pending fields and restores it on every return, including a
+  panic. The nested record is deep-copied into the `overlapNestedVerify`
+  memo entry in the pass branch (`verify_overlap.go:609-614`) and is
+  immutable afterwards; failure branches attach none.
+- A memo hit returns the record of the execution that actually produced
+  the cached pass, which is valid evidence of that execution. A record
+  is never reconstructed from a later disk read, another allocation with
+  an equal tree OID, a slug, a stored Boolean or a policy stamp.
+- In `--all`, each entry has its own record; only the nested memo is
+  shared across entries.
+- Finalize interprets the finalizing execution's own record. Context
+  close drops records and root handles.
+
+*AE5. Gates.* Each gate interprets recorded data; none re-observes the
+filesystem. This table is the exhaustive authority for tree-read sites;
+AE8's error classes apply only where that operation actually runs.
+
+| Gate | When and required evidence | May read an uncached tree listing? |
+|---|---|---|
+| G1 | first D46 trigger, before memo lookup or provisional skip: lexical stage; `shadow-base` and member-anchor trees recorded so far; W1 against the shadow commit's tree | yes, for those roles |
+| G2 | successful snapshot, before target V10: remaining member-anchor trees, `closure-baseline`, then W2 | yes, for those roles |
+| G3 | successful reset, before V8 `apply --check`: W3 against the **retained, validated closure-baseline expectations from G2** | **no**; neither `ls-tree` nor an equivalent tree reader |
+| Consumer (E6, AE7) | `self` and the consumed execution record, over each actual role/tree/phase and required coverage | yes, lazily from the recorded OIDs; never a new physical observation |
+
+G2 retains the immutable expected presence/type of every required
+closure-baseline prefix, including tree-derived absence. Bind this
+complete expectation map to the execution/allocation, policy, tree OID
+and tuple/operation-type digest. G3 checks that binding and coverage
+before interpreting W3. Missing, partial or mismatched expectations
+refuse `path-alias-hazard` / `evidence-unavailable` at
+`closure-baseline@W3` (first uncovered tuple/prefix in D48 order),
+not `object-missing` or `query-failed`. G3 never reconstructs that map
+by reading trees or another allocation; losing local evidence is not
+observed D54 instability.
+
+An ordinary contributor need not have run G1/G2/G3: its W1–W3 records
+are captured at the actual phase boundaries under AE4. The **consumer**
+may derive the tree expectations for the first time from those recorded
+OIDs and interpret the saved phases. A failure of that lazy listing
+belongs to the consumer gate, not to the past G3. Reuse an existing
+validated OID listing without another read; do not manufacture a listing
+error on a cache hit.
+
+No-reset branches are separate: with no `post-apply.patch`, V8 is
+skipped and needs no W3, even if target replay wrote after W2. With a
+patch but no recipe or zero operations, target replay wrote nothing,
+so W2 is V8's witness. In either case G3 is not applicable.
+A refusal at any gate is an admission result, never instability, except
+for AE3's root loss. Immutable proof content (the D51 walk, X list and
+compare results keyed by (T, M, A)) may be cached; admission is never
+cached as permission. Host-independent tree-check results may be reused
+only with equal policy, tuple digest and tree OIDs.
+
+*AE6. Publication and branches (R6-3, R6-4).* Arbitration may skip M
+**provisionally** after G1. Pending explanations are published only if
+every gate applicable to the executed phases passed. Local outcomes
+B1–B10 follow the actual control flow; independently observed D54
+instability (including B11) takes precedence, not an ordinary local
+failure converted into instability:
+
+| # | Branch | Own pending explanations | Report shape | Latch |
+|---|---|---|---|---|
+| B1 | G1 refusal | none created | D13 fail-fast at M + R29 (D53) | no |
+| B2 | later arbitration fail-fast (another member) | discarded | that member's ordinary failure, as rev-5 | no |
+| B3 | snapshot error (`verify_anchored.go:526-537`) | discarded | the existing V7 "cannot snapshot closure-replayed baseline" failure, V8/V10 skipped; no R29, R28, field, disclosure or promotion | no |
+| B4 | G2 refusal, including a late member-anchor tree | discarded | D13 fail-fast shape at the **first** provisionally skipped member + R29 | no |
+| B5 | G2 passes and the target's V7 replay fails, which returns before V8 and any reset (`verify_anchored.go:566-578`; V10 may also have failed). A V10 failure alone continues to B6–B10 | published | the existing target failure plus the field and R28 | no |
+| B6 | no reset branch after G2: no patch, or a patch with no recipe/zero ops **and V8 answered** | published | existing outcome: V8 skipped without a patch; otherwise W2 is V8's witness (AE5); an unanswered V8 goes to B9 instead | no |
+| B7 | reset error | discarded | the existing V8 "cannot reset shadow" failure; no R29 | no |
+| B8 | G3 refusal after a successful reset | discarded | D13 fail-fast shape at the first provisionally skipped member + R29; target results computed after arbitration are dropped | no |
+| B9 | `terminalEvidencePhase` (`verify_anchored.go:622`) | discarded | existing | no |
+| B10 | G3 passed and V8 answered (pass or fail) | published | existing outcome plus the field and R28 | no |
+| B11 | root loss in any phase | discarded | D13 fail-fast shape at the first provisionally skipped member + R29 `context-invalidated` | **yes** (D54) |
+
+B3, B7 and B9 preserve the ordinary failure exactly and never set the
+latch (U16-16). B4, B8 and B11 produce the shape released verify gives
+without A3, because A3 never had permission to skip the member. A
+refusal never produces R30 unless D54 independently observed
+instability. No branch strengthens cleanup or changes a Git command.
+
+*AE7. Consumers (R6-2).* For each consumption, every listed record must
+pass the consumer gate; otherwise only the dependent claim is refused:
+
+| Consumer | Records required | On failure |
+|---|---|---|
+| Own publication (D52) | `self`: every executed phase of every allocation | AE6 shape |
+| E6 in a report that publishes an own explanation (parent A3, ordinary or A3 child) | `self` (complete before overlap assessment) and `child:<D>` for every allocation and executed phase of D's actual execution, over D's envelope | candidate fails E6 with the consumer-veto detail (AE8); the parent's own explanation stands; D's standalone report and memo are unchanged |
+| Inherited-only E6 (parent without own explanation, A3 child) | `self` over the parent's **whole** report envelope (including every potential candidate's and sibling's paths) for every executed phase, and `child:<D>` | same consumer veto; no disclosure or promotion |
+| Cached nested result (memo hit, either `--all` order) | the record attached to that memo entry, plus the current `self` | same veto; a missing record is `evidence-unavailable` |
+| Cached closure/proof memo | proof content only; permission is re-derived by the current gates | — |
+
+Neither an ordinary child nor an ordinary parent changes its standalone
+verdict. An ordinary child is consumed into an A3-dependent claim only
+after its record passes; an A3 child is never consumed without the
+parent's own record passing. A sticky latch still makes A3-dependent
+consumption unavailable (`context-invalidated`).
+
+*AE8. Outcomes and diagnostics (R6-7).* One table; "own" means the
+report's own A3, "E6" a consumer veto in the parent's candidate entry.
+
+| Detection | Site | Token | Detail | Cache action | Latch/R30 |
+|---|---|---|---|---|---|
+| high byte / non-canonical spelling | preflight, G1, E6 | `non-ascii-path` / `non-canonical-path` | D48 lexical detail | none | no |
+| (c), (e) | G1, E6 | `path-alias-hazard` | alias class, `lexical` role | none | no |
+| (a), (b), (d) | G1/G2/E6 per role | `path-alias-hazard` | alias class, role and tree OID | tree result reusable on equal inputs | no |
+| listing object missing | actual uncached listing read at G1/G2/consumer; never G3 | `object-missing` | tree OID and role (`ls-tree`) | no successful result cached | no |
+| listing exec/parse failure | actual uncached listing read at G1/G2/consumer; never G3 | `query-failed` | `ls-tree` and exit code or parse | no successful result cached | no |
+| execution-present/-missing/-type/-inconclusive | G1/G2/G3/E6 | `path-alias-hazard` | evidence class, role@phase | never reused | no |
+| missing/partial/foreign/unsupported observation, or missing/mismatched retained G2 expectations at G3 | any applicable gate (AE5) | `path-alias-hazard` | `evidence-unavailable`, role@phase | no permission reused; no late physical sampling or G3 tree read | no |
+| root loss | phase boundary | `context-invalidated` (later uses) | D54 first cause `query-failed/context-cwd@<label>` | record invalid | **yes**; R30 only if D54 withdraws published evidence |
+| snapshot / reset / terminal apply error | B3/B7/B9 | none | existing remediation | pending dropped | no |
+| child's own report failed (incl. its own A3 refusal) | E6 | none in parent | today's `nestedFailureSuffix` only | memo as today | no |
+| child passed, record fails consumer gate | E6 | the record's token | consumer-veto detail | memo unchanged | no |
+| policy differs or stamp missing | memo lookup | none | — | **cache miss**: recompute tree checks from recorded OIDs; physical gaps → `evidence-unavailable` | no |
+
+- The alias class detail is rev-6's: `A3 requires alias-free dependency
+  paths: <sub-reason>: …`. The evidence class detail is `A3 requires
+  physical evidence for dependency paths: <sub-reason>: <slug>
+  <source-kind> <quoted-path> in <role>@<W1|W2|W3>; prefix
+  <quoted-prefix>[; tree <type>][; found <class>]`. No OS error text,
+  absolute path or root path is printed.
+- The consumer-veto detail is `its own same-run verify passed, but
+  historical closure (ADR-013 Amendment 5) cannot rely on it — <token>:
+  <detail>`, where the inner detail is prefixed with `self` or
+  `child:<slug>`.
+- Closed sub-reasons, in check order: `platform-spelling`,
+  `dependency-collision`, `case-fold-sibling`, `unicode-sibling`,
+  `non-directory-component`, `execution-present`, `execution-missing`,
+  `execution-type`, `execution-inconclusive`, `evidence-unavailable`.
+  The token count stays **25**: the three new sub-reasons describe
+  physical admission of a dependency path, which `path-alias-hazard`
+  already names, and are distinguished by the evidence-class sentence,
+  not by calling them aliases.
+- **Order.** Per path, `non-ascii-path` > `non-canonical-path` >
+  `path-alias-hazard`. Across paths: gate order G1, G2, G3, consumer;
+  within a gate: lexical; tree checks by role (`shadow-base`,
+  `member-anchor:<slug>` by slug, `closure-baseline`), tuples in D48
+  order, components root to leaf, (a) then (b) then (d) per AE2; then
+  physical phases W1, W2, W3, tuples in D48 order, prefixes shortest
+  first. A consumer checks `self` before `child:<slug>`. Listing failures
+  report at the first read in this order.
+- **Several operation types** at one path: (d)'s type fit and
+  `execution-type` report the first failing type in bytewise order
+  (`append-file`, `ensure-directory`, `replace-in-file`, `write-file`).
+  A `footprint` or `patch` tuple has no op type; its detail says
+  `does not fit <source-kind>`.
+
+*AE9. Cost (R6-8).* Per allocation, with K the distinct prefixes of the
+lexically admitted execution set and C the effective closure size:
+- **Git reads:** zero during capture and at G3. At G1/G2/consumer reads,
+  at most one `ls-tree`
+  per distinct ancestor tree object, at most `(C + 2) * (K + 1)` before
+  OID deduplication. A run with no D46 trigger and no dependent consumer
+  reads none.
+- **Listing bytes and comparisons:** proportional to the width of each
+  read ancestor directory, not to K (4-record versus 256-record
+  listings measured 284 versus 18,176 bytes in the rev-6 review).
+  Each component compares against every entry, and each entry has at most
+  `1 + (number of separator or non-ASCII boundaries)` forms. A dynamic
+  programming skeleton matcher costs `O(|v| * |c|)` per visible form
+  `v` and dependency component `c`, in addition to form construction
+  and ASCII comparisons; neither component length nor directory width
+  is bounded by the OID-read count.
+- **Sorting:** `O(N log N)` tuple comparisons for N lexical tuples
+  ((e) and order), plus the bytes examined by those comparisons.
+- **Physical:** at most K `Root.Lstat` calls per executed phase, so at
+  most 3K per allocation; these run on **every** allocation of an
+  A3-capable context, including landed runs that never trigger (the
+  dormant cost), plus the fixed root-open/identity checks per allocation
+  and the two root checks per executed phase.
+- **Memory:** listings retained per run by OID (total bytes read) and at
+  most 3K observations plus K retained G2 prefix expectations per
+  allocation, with operand/role bindings, kept until context close.
+- The `99` processes estimate in Consequences covers only the D47–D51
+  proof. No new operator limit is added, and no native runtime is
+  promised.
 
 **Member patch shape (unchanged).**
 The footprint F is `PathsAffectedByPatchStrict` of M's captured patch
@@ -3499,10 +3912,15 @@ NUL.
   one exception is a missing local object (`IsMissingObjectError`,
   `trailers.go:642`), which is `object-missing`.
 
-After parsing and before classifying changes, apply **both** ordered D48
-predicates to every in-footprint/child path; refuse with the selected
+After parsing and before classifying changes, apply the ordered D48
+lexical stage (rev-7, R6-7: the two per-path predicates **and** the
+alias step's lexical checks (c) platform spelling and (e) dependency
+collision) to every in-footprint/child path; (e) runs against the
+accumulated lexical set, including every member's, X's and earlier
+touch paths. Refuse with the selected
 token, quoted path and commit. Do not silently drop it just because F
-itself passed admission.
+itself passed admission. Touch paths are lexical-only (no tree or
+physical check, D48 path sets).
 
 **Allowed change.** Records are classified in R order, and within one
 commit in bytewise path order, so `diff.orderFile` cannot change which
@@ -3556,8 +3974,10 @@ re-read from Git.
 2. **Self.** If X = M or X = T, refuse with `self-landing`.
 3. **Evidence.** X must be in the run's immutable inventory with a
    readable status. Before using its evidence, strictly parse its full
-   canonical patch and enforce both D48 predicates (all paths, not
-   just F). A parse failure remains `explaining-patch`; absent artifacts
+   canonical patch and enforce the ordered D48 lexical stage (all
+   paths, not just F; rev-7: the two per-path predicates plus (c) and
+   (e) against the accumulated cross-member set, including cached X and
+   touch paths). A parse failure remains `explaining-patch`; absent artifacts
    retain `explaining-evidence`. X's evidence is read through a new accessor,
    `ctx.closureEvidence(X)`, and never through `ctx.classifyEvidence(X)`
    (review F2):
@@ -3819,23 +4239,28 @@ unchanged.
   (`verify_anchored.go:522-523`). A later fail-fast in the same
   arbitration therefore discards it locally, as D37 requires; an
   ordinary block does not invalidate the shared capture (D54).
-- The main path initializes `out` with it (`verify_anchored.go:539`), so
-  every later return carries it: `verify_anchored.go:578`,
+- The main path may hold it **provisionally** in `out`
+  (`verify_anchored.go:539`). Every later return applies AE6's
+  publication/discard rule, not an unconditional carry:
+  `verify_anchored.go:578`,
   `verify_anchored.go:594`, `verify_anchored.go:602`,
-  `verify_anchored.go:635` and `verify_anchored.go:638`. The
-  snapshot-error return (`verify_anchored.go:526-537`) sets the field
-  explicitly.
-- Two post-arbitration return paths drop it (review F6), and the verdict
-  fails on both anyway:
+  `verify_anchored.go:635` and `verify_anchored.go:638`. In particular,
+  the reset-error return discards (B7); answered target failures may
+  carry only after all applicable gates pass (B5/B6/B10).
+  The snapshot-error return (`verify_anchored.go:526-537`) discards
+  pending explanations and keeps the existing V7 failure (B3).
+- These additional discard paths remain from review F6; a failing
+  verdict is not itself permission to carry an explanation:
   - `return *arb` (`verify_anchored.go:522-523`) is a failed arbitration;
   - `terminalEvidencePhase` (`verify_anchored.go:622`) is the historical
     apply check that could not run.
 - `runNestedVerify` (`verify_overlap.go:623-639`) saves, clears and
   restores the new pending field the way it handles the other pending
-  fields.
+  fields, and (rev-7) the current execution-record pointer (AE4).
 
-**Finalize** (`verify.go:340-355`): D54 decides whether the explanations
-survive. If they do, the report gets `closure_explanations` and one `warn`
+**Finalize** (`verify.go:340-355`): only pending explanations admitted
+by AE6 reach this step; D54 then decides whether they survive. If they
+do, the report gets `closure_explanations` and one `warn`
 advisory per entry, `explained-by-recorded-landings` (slug M, path ""),
 with R28 text. The advisories are appended after the existing ones, in
 closure order.
@@ -3844,7 +4269,7 @@ closure order.
 
 | Member condition | Action |
 |---|---|
-| evidence `exact`/`duplicate-equivalent`, patch present-nonempty, ladder ⇒ block, T in landed mode, D42 in history, and D47–D51 explain every change since L | **skip**, with a mandatory `warn` `explained-by-recorded-landings` |
+| evidence `exact`/`duplicate-equivalent`, patch present-nonempty, ladder ⇒ block, T in landed mode, D42 in history, and D47–D51 explain every change since L with G1 passed | **provisionally skip**; publish the explanation and mandatory `warn` `explained-by-recorded-landings` only on AE6's publishing branches after all applicable gates and D54 finalize pass |
 | the same, otherwise | **fail-fast** `parent-landing-drift` (R14, R14b or R14b-undetermined; R14 + R29 when A3 refused) |
 
 **JSON.** `schema_version` moves `1.3` → `1.4`, additively (D32
@@ -3885,8 +4310,14 @@ is `slug@<full SHA>` entries, oldest first.
 **The target still has to pass on its own.** T's V7 (recipe replay at A
 over the closure baseline), V8's historical half and V10 still run and
 must pass; A3 changes nothing else about them. If they fail, the run fails
-as usual. The field and the advisory are still reported, because
-arbitration did succeed and they explain why M was skipped.
+as usual. The field and the advisory are still reported only in AE6's
+publishing branches (rev-7, R6-3/R6-4): after G2 and, when a reset ran,
+G3 passed (B5, B6, B10). On the snapshot, reset or terminal apply error
+(B3, B7, B9) they are discarded and the ordinary failure is kept; on a
+G2/G3 refusal or root loss (B4, B8, B11) the report takes the plain
+`parent-landing-drift` shape at the first provisionally skipped member.
+"Arbitration did succeed" is no longer sufficient: provisional
+arbitration and an immutable proof are not permission to publish.
 
 **M3 holds.** `VerifyRecord` (`verify.go:360-366`) is unchanged: it
 stores T's verdict, hashes and `ParentSnapshot` only. Nothing persisted
@@ -3918,7 +4349,7 @@ rev-6 adds `path-alias-hazard`.
 | `repository-selection` | D47 | "unsupported Git repository selection: <sorted variable/key names>; historical closure was not attempted; re-run verify with ordinary repository discovery and without these overrides". Never values, injected config strings, or source paths. |
 | `non-ascii-path` | D48 | slug/source-kind and byte-exact ASCII C-quoted path, in the deterministic form specified there; never raw path bytes |
 | `non-canonical-path` | D48 | same source, ordering and quoting; a canonical repository-relative dependency path is required (includes decoded recipe NUL) |
-| `path-alias-hazard` | D48 | "A3 requires alias-free dependency paths:", a closed sub-reason, slug/source-kind, quoted path, context role and tree object ID, and the conflicting entry, tuple, component mode or prefix, as specified in D48's alias step; never OS error text or absolute paths |
+| `path-alias-hazard` | D48 | rev-7 meaning: a dependency path's identity was not established in an execution context (AE8). Alias class: "A3 requires alias-free dependency paths:", a closed sub-reason, slug/source-kind, quoted path, context role and tree object ID, and the conflicting entry, tuple, component mode or prefix. Evidence class: "A3 requires physical evidence for dependency paths:", a closed sub-reason, slug/source-kind, quoted path, role@phase, prefix, tree type and observed class. Never OS error text, absolute or root paths |
 | `context-invalidated` | D54 | "historical closure disabled for the rest of this verify run after <first cause>; start a new tpatch verify run". Cause is a reason/query name and context label, never raw config/error output |
 | `replaced-history` | D47 | the mechanism found (`refs/replace/`, `GIT_REPLACE_REF_BASE`, `GIT_GRAFT_FILE` or the grafts file), then "historical closure cannot prove anything about replaced or grafted history; re-run verify in a clone without replace refs or grafts" |
 | `object-missing` | D48–D51 | the commit being read, or the tree object ID and context role for an unavailable D48 listing; "run git fetch --refetch" |
@@ -3941,10 +4372,16 @@ rev-6 adds `path-alias-hazard`.
 | `explaining-patch` | D50 | the commit, X, and "cannot be parsed" or the path count and the limit 512 |
 
 **Detail vocabulary.** `<source-kind>` is one of D48's five ordered
-names. `path-alias-hazard` adds D48's seven ordered sub-reasons and
-four context roles (`lexical`, `shadow-base`, `member-anchor:<slug>`,
-`closure-baseline`); an unavailable listing uses `object-missing` or
-`query-failed` with subcommand `ls-tree`, not a cause pair. For R29/R30, `<first cause>` is `<reason>/<probe>@<context>`,
+names. `path-alias-hazard` adds D48's ten ordered sub-reasons (AE8;
+seven in rev-6 plus `execution-missing`, `execution-type` and
+`evidence-unavailable`), the four context roles (`lexical`, `shadow-base`,
+`member-anchor:<slug>`, `closure-baseline`), the phases `W1`, `W2` and
+`W3`, and the consumer prefixes `self` and `child:<slug>`; an
+unavailable listing uses `object-missing` or `query-failed` with
+subcommand `ls-tree` only at an actual G1, G2 or E6 consumer read, not a
+cause pair. G3 reads no tree: missing retained G2 expectations are local
+`evidence-unavailable` at `closure-baseline@W3` (AE5).
+Root loss is D54's existing `query-failed/context-cwd` cause. For R29/R30, `<first cause>` is `<reason>/<probe>@<context>`,
 using the following exhaustive reason → probe pairs:
 
 - `repository-selection` → `selector-env`, `config-names`
@@ -3984,6 +4421,15 @@ first cause (D53); withdrawal is not an independent trigger. A
 admission/revalidation failure. Latch on the observation even when the
 report observing it has no A3 evidence; ordinary verify is not rewritten
 by the latch alone.
+
+**Rev-7 (R6-3, R6-5; AE3, AE6).** A lost or replaced allocation root,
+detected at a W1/W2/W3 phase boundary by AE3's identity check, is the
+same vanished-retained-cwd observation and latches
+`query-failed/context-cwd@shadow:<slug>:<ordinal>` (AE6 B11). Nothing
+else in AE1–AE9 latches: a snapshot, reset or terminal apply error
+(B3, B7, B9), a G1, G2 or G3 refusal (B1, B4, B8), `evidence-unavailable`,
+a lexical veto and a consumer veto are local results that discard or
+refuse without latching or R30.
 
 **Local discard is not withdrawal.** If the member loop's `fail()`
 (`verify_anchored.go:674-683`) returns an ordinary D13 block or R29
@@ -4187,7 +4633,16 @@ The disclosure is additive only:
   descendant-only or cached dependency bypasses the parent's probe.
 - Before accepting an A3-dependent nested pass, repeat **both** D48
   predicates over the consuming parent's envelope (a matching saved
-  preflight suffices) **and** D48's alias step: its lexical stage, and
+  preflight suffices) **and** D48's alias step. **Rev-7 (R6-2,
+  U16-15): AE7 is normative and supersedes the rest of this bullet.**
+  Every E6-consumed nested pass in a report that publishes an own or
+  inherited A3 explanation (A3 parent with an ordinary or A3 child,
+  ordinary parent with an A3 child) requires the private execution
+  records (AE4) of **both** actual executions, fresh or cached, to pass
+  the consumer gate over each executed phase and the relevant envelope,
+  including wider publisher and sibling envelopes. A saved Boolean, an
+  equal OID or slug, or a later disk read never stands in for a missing
+  phase. Rev-6 text, kept for history: its lexical stage, and
   its tree checks over D's publishing envelope in the tree object IDs
   D's admission recorded. D's recorded W1/W2 witness results from this
   run must be passes; the parent re-runs the witness only in a context
@@ -4195,12 +4650,16 @@ The disclosure is additive only:
   A failed parent path admission makes that candidate fail E6 with the
   selected token (`non-ascii-path`, `non-canonical-path` or
   `path-alias-hazard`) and its quoted dependency, without disclosure
-  or promotion; do not convert the child's stored pass into an
+  or promotion, using AE8's consumer-veto detail (rev-7: a genuine
+  child failure keeps today's `nestedFailureSuffix` detail only, and
+  never carries the child's R29 text); do not convert the child's stored pass into an
   unqualified parent pass. A sticky context similarly makes cached E6
   A3-dependent passes unavailable (`context-invalidated`). Only observed
   instability withdraws a parent's still-dependent evidence at finalize;
   a child's ordinary fail-fast does not. It may prevent promotion via
-  E6, but the parent's own valid A3 skip/disclosure stands.
+  E6, but the parent's own valid A3 skip/disclosure stands. The child's
+  standalone report, verdict and memo entry are never changed by a
+  consumer veto.
 
 Synthetic F at the composed tip: F's E6 candidate D now passes its own
 same-run verify because D's arbitration explains `provider` (A5-E2). D's
@@ -4223,7 +4682,9 @@ explanation is not a verify of X.
   `verify_anchor_selection_test.go:84` does (A5-T8).
 
 **Changes outside the footprint** are not claimed as historical closure.
-D48 nevertheless checks outside-F dependency names for both path predicates.
+D48 nevertheless checks outside-F dependency names for both per-path
+predicates and (rev-7) the alias step's lexical checks (c) and (e); the
+tree and physical checks apply only to the execution set (D48 path sets).
 T's own V7 replay and V8 at A judge every path T touches. X's other paths
 enter step 6's compare to attribute C to X.
 
@@ -4344,6 +4805,65 @@ enter step 6's compare to attribute C to X.
   Unicode path-filter **and lossless include-encoding** corrections as
   fixes to false passes **and false failures**, not just a new A3 feature.
 
+**Rev-7 code surface (R6-1–R6-5).** All private, in the same slice:
+- `verify_landed.go`: the execution-record type and the current-record
+  pointer on `verifyRunContext` (AE4), dropped at context close.
+- `verify_anchored.go`: open the root and run W1 after
+  `ctx.createShadow` (`verify_anchored.go:496`); W2 after the snapshot
+  (`verify_anchored.go:526`) and before target V10
+  (`verify_anchored.go:548`); W3 after the nil reset
+  (`verify_anchored.go:597`); AE6's branch handling, including the
+  snapshot-error discard at `verify_anchored.go:526-537`. The shared
+  `snapshotShadowTree`, `resetShadowToTree` and `CreateShadowEnv` are
+  unchanged.
+- `verify_overlap.go`: save/restore of the record pointer in
+  `runNestedVerify` (`verify_overlap.go:623-639`), the deep copy into the
+  memo's pass branch (`verify_overlap.go:609-614`), and the consumer gate
+  before E6 consumption and in `foldAnchorC`'s promotion.
+- A new private observer interface (production: `os.Root`) so tests can
+  inject classes, errors, root replacement and read recording.
+
+**Native Windows evidence (R6-9, U16-17; future CI step, not edited
+now).** The implementing change adds one **blocking** step to the
+existing `windows-latest` matrix job of `.github/workflows/ci.yml`,
+beside and modeled on the GH #16 native step: no new job, service,
+runner or allowed-failure entry, and the GH #17 allowed-failure full
+suite is untouched.
+- It runs one anchored selector, `go test -count=1 -v -run
+  '^TestA5Windows' ./internal/workflow`, where `TestA5Windows` is a
+  single top-level test whose subtests are the deterministic A3 leaves
+  listed in a checked-in manifest
+  (`internal/workflow/testdata/a5-windows-leaves.txt`).
+- The step fails unless every manifest leaf prints `--- PASS:` exactly
+  once, no manifest leaf prints `--- SKIP:` or `--- FAIL:`, the leaf
+  count equals the manifest count, and the package exits 0. A source
+  scan, the absence of `t.Skip` calls or a pass of the allowed-failure
+  suite is not evidence.
+- The manifest lists, at least: lexical rows (A5-T85, A5-T93 globs),
+  sibling rows (A5-T78 helper variants, A5-T84, A5-T112, A5-T113), (d)
+  rows (A5-T86), collision rows (A5-T83 without its probe-gated real
+  replay), injected-observer and real-Git rows (A5-T87, A5-T96–A5-T111),
+  diagnostics, determinism and caches (A5-T89, A5-T91, A5-T114–A5-T116),
+  cost (A5-T90, A5-T117), clean controls (A5-T81, A5-T82, A5-T95's
+  comparator, A5-T118) and mutation rows (A5-T92, A5-T120). A5-T88 and
+  A5-T121 need a real case-insensitive volume, junctions or symlinks and
+  are **probe-gated optional evidence**, listed in a separate manifest
+  section that may skip with a logged probe result; they are never
+  counted as required leaves.
+- The same change updates the CI parsers without weakening them:
+  AVP-175's exact-package pin for the GH #16 step, the S7 timeout and
+  platform guards (`internal/cli/prepare_s7_ci_timeout_guard_test.go`,
+  `internal/cli/prepare_s7_platform_guard_test.go`), the S8 selector
+  guard (`internal/cli/operation_candidate_s8_test.go`) and the
+  wave-close shard partition. Each must still fail on the mutations it
+  fails today, and a new guard must fail if the A5 step is removed, made
+  non-blocking, loses its manifest check or skips a required leaf.
+- Ubuntu and macOS run the same `TestA5Windows` leaves in their
+  existing blocking package shards; the name records the Windows gate,
+  not a GOOS restriction. Release requires this step to have passed on
+  the exact release candidate. Fixture and plumbing runs on this Mac are
+  not Windows evidence.
+
 **Skill assets: none.** `assets/` contains no verify advisory or
 `failed_at` vocabulary. A search for `parent-landing-drift`,
 `unattributed-materialized` and `explained-by-descendant` found no match,
@@ -4375,6 +4895,12 @@ so `assets/assets_test.go` is unaffected.
 - No walk past a shallow boundary. A shallow clone is otherwise attempted
   (D47).
 - No claim that A3 makes the downstream stack verify (A5-T10).
+- Rev-7: no change to sparse mode, the caller's index, shared replay,
+  `snapshotShadowTree`, `resetShadowToTree` or its cleanup, and no
+  stronger cleanup of nested repositories; W3 only refuses A3's claim.
+  No physical observation of tree-only proxies, no byte, filter, EOL or
+  on-disk-spelling proof, no GOOS- or `core.ignorecase`-based branch,
+  and no CI edit in this revision (D56 specifies the future step).
 
 **v0.23.1 follow-ups.** These are future work, named so that v0.23.0 does
 not design them:
@@ -4401,7 +4927,13 @@ point is a forged or edited input:
   (create a file, `Lstat` another spelling) whose result is logged, and
   never by GOOS. Every deterministic refusal (lexical, tree, injected
   filesystem witness) must pass without skip on the ubuntu, macos and
-  windows CI jobs.
+  windows CI jobs; on windows through D56's future blocking per-leaf
+  manifest step (rev-7, R6-9).
+- A5-T96–A5-T121 (rev-7) inject the physical observer for every class,
+  error and root-replacement case; real sparse checkouts, nested
+  repositories and real symlinks are built with ordinary Git and `os`
+  calls in a temporary directory. Real-volume case and junction rows are
+  probe-gated optional evidence (D56).
 
 The limits are package constants, and each bound test exercises the limit
 and one past it. A5-T1–A5-T9 and A5-T14 also run under `verify --all`;
@@ -4527,24 +5059,50 @@ separately rather than changing ordinary verify to reach D46.
 | A5-T75 | D18 with literal `f*.txt` and an additional matching `foo.txt` (also question/bracket controls, A5-E19). Rev-6 re-specifies the backslash control (`f\*.txt`) as a refusal: `path-alias-hazard` (`platform-spelling`) before any D18 use. Prove both paths selected. Compare (a) distinct literal preimages with the same recorded end, (b) identical literal changes with different extra changes, (c) truly equal changes including extras. | Real non-literal D18 stays **unequal** in (a); (b) is equal in the literal reference but unequal when widened, an allowed refusal; (c) remains eligible. V10 reads the literal glob-named blob, not its twin. Literal reference in test only. | Dropping the literal entry, letting extra entries mask different literal changes, or refusing glob bytes outright | D48 |
 | A5-T76 | Canonical footprint, otherwise explainable, inherited ICASE or GLOB enabled; separately NOGLOB and a leading-`:` control under NOGLOB. | D49's conflicting literal-mode query exits 128 → `query-failed`, not selector refusal or a latch. Compatible NOGLOB control explains; colon still refuses `non-canonical-path`. Unit query boundary if a released earlier check preempts. | Treating conflicting-mode error as empty/success, NOGLOB as incompatible, or ICASE as repository selection | D47–D49 |
 | A5-T77 | Simulate same-owner prune after nested finalize by making exactly its retained cwd unavailable before a dependent parent's finalize. Follow with another D46 attempt, including a clean root probe. Separately inject failed config revalidation, then a later positive rewrite. | First parent withdraws with R30 for failed revalidation in the original context; later R29 `context-invalidated` retains `query-failed/context-cwd@<shadow label>`. Second case retains `query-failed/config-names@<label>`, never the later cause or any filesystem path. | Recreating the shadow, re-probing from root, replacing the first cause or leaking the cwd; failing to latch on inconclusive revalidation | D47, D53–D54 |
-| A5-T78 | Member alias. `src/new.go` exists at H and at M's anchor; M's footprint is disjoint so dependency-collision does not preempt. M's recipe has `write-file src/New.go` with an empty preimage; separately, `write-file SRC/new.go` (directory component); separately, M's patch names the alias with no conflicting recipe path. Otherwise valid A3 explanation of M. Tree-helper variants build sibling entries `stream.go:payload` and `dir\child` with `mktree -z`, beside dependencies `stream.go` and `dir`. | `parent-landing-drift` for M, R29 `path-alias-hazard`/`case-fold-sibling`, context `shadow-base` (G1), conflict entry `"new.go"` or `"src"`. The helper variants refuse on the entry prefix before `:` or `\` on all hosts without materializing those sibling spellings. No skip or explanation, no latch. | Removing (a) or its prefix rule; checking only the final component; pairing the member with only its anchor tree | D48 |
+| A5-T78 | Member alias. `src/new.go` exists at H and at M's anchor; M's footprint is disjoint so dependency-collision does not preempt. M's recipe has `write-file src/New.go` with an empty preimage; separately, `write-file SRC/new.go` (directory component); separately, M's patch names the alias with no conflicting recipe path. Otherwise valid A3 explanation of M. Tree-helper variants build sibling entries `stream.go:payload` and `dir\child` with `mktree -z`, beside dependencies `stream.go` and `dir`. | `parent-landing-drift` for M, R29 `path-alias-hazard`/`case-fold-sibling`, context `shadow-base` (G1), conflict entry `"new.go"` or `"src"`. The helper variants refuse on the entry prefix before `:` or `\` on all hosts without materializing those sibling spellings. No skip or explanation, no latch. Rev-7 (R6-9) adds a **sole member-anchor** variant: H's tree and the closure baseline are clean (the alias sibling is absent there), and only M's anchor tree holds `src/New.go` beside `src/new.go`; it refuses at `member-anchor:<M>` with H-clean asserted, so the row no longer passes through H alone. | Removing (a) or its prefix rule; checking only the final component; pairing the member with only its anchor tree; dropping the member-anchor role | D48 |
 | A5-T79 | Target alias: the rev-5 review's concrete scenario. M is explainable; T's recipe declares `write-file src/New.go` with an empty preimage, while T's patch modifies `src/new.go`. | G1 refuses with `parent-landing-drift` and R29 `path-alias-hazard`; T's checks are not reached. The lexical stage reports first: `dependency-collision`, T's recipe path against T's patch path. In a variant where T's patch does not name `src/new.go`, the refusal is `case-fold-sibling` at `shadow-base`. A variant where M has no D46 trigger keeps released verify's result unchanged (pinned as a residual, not as correct). | Accepting the V10 false absence; checking only member paths | D48, D52 |
-| A5-T80 | Inherited-only E6 alias. D passes only via A3 in a fixture whose publishing envelope contains `src/New.go` beside `src/new.go`; a variant has D's recorded W1 result `execution-present`; a cached-pass variant has no `alias-v1` record. | D refuses its own A3; the parent's E6 candidate fails with `path-alias-hazard` and the quoted dependency, with no disclosure or promotion. The witness variant and the cache variant also fail. The parent's own valid A3 skip still stands. | Waiving the envelope for inherited-only E6; trusting a stored pass without re-running tree checks | D48, D55 |
-| A5-T81 | Exact-spelling control: `write-file src/new.go` with an empty preimage where `src/new.go` exists. | The alias step admits it; released V10 then fails with a new-file collision, the same result as today. No R29 token is involved. | Refusing the exact spelling in the alias step; skipping V10 | D48 |
-| A5-T82 | Truly absent control: `write-file src/fresh.go`. | Admitted at G1 and G2. `Lstat` reports not-exist at W1 and W2, and A3 explains M. | Refusing absent paths; reading the witness from GOOS | D48, D52 |
+| A5-T80 | Inherited-only E6 alias. D passes only via A3 in a fixture whose publishing envelope contains `src/New.go` beside `src/new.go`; a variant has D's recorded W1 result `execution-present`; a cached-pass variant has no `alias-v1` record. Rev-7 re-specifies the variants (R6-7): (i) D's own report fails (its own A3 refused); (ii) D's own report passes, but D's execution record has a W1 `execution-present` observation for a path in the parent's consumed envelope; (iii) a cached pass whose memo entry carries a valid record under an old policy stamp; (iv) a cached pass whose memo entry has no record. | (i) The parent's E6 candidate fails with today's `nestedFailureSuffix` detail only (` at <failed_at>`), never the child's R29 text; no disclosure or promotion. (ii) The candidate fails with AE8's consumer-veto detail naming `child:<D>` and `execution-present`; (iii) is a cache miss that recomputes the tree checks from the recorded OIDs and, with a clean record, passes (A5-T116); (iv) refuses `evidence-unavailable` via the consumer-veto detail. The parent's own valid A3 skip still stands, and D's standalone report is unchanged. | Waiving the envelope for inherited-only E6; trusting a stored pass without re-running tree checks; expecting the child's R29 in `nestedFailureSuffix`; failing a recomputable cache miss | D48, D55 |
+| A5-T81 | Exact-spelling control: `write-file src/new.go` with an empty preimage where `src/new.go` exists. Rev-7 (R6-9): the existing `src/new.go` holds bytes **different** from the recipe's content, so V10's failure cannot be confused with an equal-content no-op; an equal-content variant is kept. | The alias step admits both (tree and physical: present, regular file, as required). Released V10 fails with a new-file collision for unequal content, and passes its existing idempotent equal-content control. No R29 token is involved; physical presence does not answer the byte comparison. | Refusing the exact spelling in the alias step; skipping or changing V10; letting physical presence stand in for V10 | D48 |
+| A5-T82 | Truly absent control: `write-file src/fresh.go`. | Admitted at G1 and G2, and at G3 when the reset runs (rev-7). The confined observation reports absent at W1, W2 and, after a reset, W3, and A3 explains M. | Refusing absent paths; reading the witness from GOOS | D48, D52 |
 | A5-T83 | Replay-created collisions: member against member (`src/Util.go` and `src/util.go`), member against target (`lib/a.go` and `LIB/b.go`), and within one recipe (`docs/Guide.md` and `docs/guide.md`). Control: byte-equal duplicate paths. On a host found case-insensitive by probing, really replay the first pair. | Each refuses `dependency-collision`, reporting the bytewise-smaller tuple first; the control is admitted. The real replay leaves one entry (A5-E20). | Removing (e); comparing only within one slug | D48 |
-| A5-T84 | Non-ASCII siblings, built with `mktree -z`: `ﬁle.go` beside dependency `file.go`, `ne\u200Cw.go` beside `new.go`, `new.go.\u200B` and `new.go\u200B.` beside `new.go`, `日本.md` beside `readme.md`; control `café.md` beside `readme.md`. | The first five refuse `unicode-sibling` (`日本.md` is a disclosed over-refusal); the control is admitted. | Removing (b); applying the U16-11 suffix strip before matching (Deviation 2) | D48 |
+| A5-T84 | Non-ASCII siblings, built with `mktree -z`: `ﬁle.go` beside dependency `file.go`, `ne\u200Cw.go` beside `new.go`, `new.go.\u200B` and `new.go\u200B.` beside `new.go`, `ne\u200Cw.go.\u200B` beside `new.go`, `日本.md` beside `readme.md`; control `café.md` beside `readme.md`. | `ﬁle.go`, `ne\u200Cw.go`, `ne\u200Cw.go.\u200B` and `日本.md` refuse `unicode-sibling` (`日本.md` is a disclosed over-refusal). Rev-7: `new.go.\u200B` and `new.go\u200B.` refuse `case-fold-sibling` through their non-ASCII-run prefix forms `new.go.` and `new.go` (AE2 order, Deviation 3). The control is admitted. | Removing (b); removing the non-ASCII-run prefix forms **and** applying the U16-11 suffix strip (`ne\u200Cw.go.\u200B` turns admitted; either alone does not, A5-E22) | D48 |
 | A5-T85 | Every platform spelling: `a\b`, `a:b`, `a.`, `a `, `x~1`, `PROGRA~1/y`, all 26 device bases (`CON`, `PRN`, `AUX`, `NUL`, `COM0`–`COM9`, `LPT0`–`LPT9`, `CONIN$`, `CONOUT$`) both bare and lowercased as `src/<base> .go`, plus `con.txt`, `Aux.go`, `.git`, `.GIT/config`, `.Git` and `src/aux.go`. Controls: `com10`, `console.go`, `auxiliary.go`, `a~b`, `x~` and `.gitignore`. | Each refuses `platform-spelling` in the `lexical` role with no Git process; the controls are admitted. | Removing any one class or device base; matching device names without the `.` base split | D48 |
 | A5-T86 | Component types: `plain.txt/x` (blob as a directory), final symlink `link`, final gitlink `gitsub`, a symlink or gitlink as a non-final component, tree `dir` for each file operation type, blob `plain.txt` for `ensure-directory`, and a symlinked footprint path. Repeat with `ensure-directory` and `write-file` sharing one path, in both operation orders. Control: `ensure-directory dir`. | Each refuses `non-directory-component`, naming the component and mode or op type; the control is admitted. Tuple deduplication retains both operation-type requirements and cannot hide either mismatch. | Removing (d) or any one type-fit row; dropping an operation type at a duplicate path | D48 |
-| A5-T87 | Injected filesystem, on every platform: `Lstat` reports exists, not-exist, `EACCES`, `ENOTDIR` or another error, at W1 and at W2 (an injected entry created between snapshot and target replay). A recorder checks that W1's capture precedes the first member replay. An `ensure-directory`-only member creates an empty directory. | exists → `execution-present`; any other error → `execution-inconclusive` with `; lstat error` and no OS text; not-exist → admitted. The capture is ordered before replay. The empty directory refuses at W2 (a disclosed over-refusal). | Treating every error as absent; capturing after replay; skipping W2 | D48 |
+| A5-T87 | Injected filesystem, on every platform: `Lstat` reports exists, not-exist, `EACCES`, `ENOTDIR` or another error, at W1 and at W2 (an injected entry created between snapshot and target replay). A recorder checks that W1's capture precedes the first member replay. An `ensure-directory`-only member creates an empty directory. | exists → `execution-present`; any other error → `execution-inconclusive` with AE8's evidence-class detail and no OS text; not-exist → admitted. The capture is ordered before replay. The empty directory refuses at W2 (a disclosed over-refusal). Rev-7: observations go through the injected `Root` observer (AE3); tree-present prefixes are covered by A5-T96/A5-T97. | Treating every error as absent; capturing after replay; skipping W2 | D48 |
 | A5-T88 | Real filesystem witness. Detect case-insensitivity at runtime by probing and log the result. With (a) and (b) disabled by mutation, run W1 on `src/New.go` and `SRC/new.go`. | On a host found case-insensitive: `execution-present` (prefix `"SRC"` for the second). On a case-sensitive host: the witness admits and the tree checks still refuse. The probe result is logged; there is no GOOS branch. | Using GOOS or `core.ignorecase`; a witness that consults Git | D48 |
 | A5-T89 | Precedence and diagnostics: `:aux\xff`, `:aux` and `aux`; two bad paths in different contexts; a lexical failure plus a tree failure; JSON round-trip; `--all` in both orders; an explain-then-alias failure at G2. | `non-ascii-path` > `non-canonical-path` > `path-alias-hazard`; across paths, the D48 stage order. The detail format, C-quoting and context roles are byte-exact. G2 discards pending explanations in the plain shape, with no latch, `context-invalidated` or R30, and results do not depend on entry order. | Reordering stages; latching on an alias refusal; leaking OS text | D48, D53, D54 |
 | A5-T90 | Listing reads, through a counting Git shim: two roots that share the `src` subtree object, an unrelated sibling directory, a missing tree object, and an `ls-tree` that exits non-zero or emits a malformed record. | One `ls-tree -z <oid>` per distinct ancestor tree object (the shared subtree is read once), never `-r`, never a pathspec operand, and the unrelated directory is never read. The missing object refuses `object-missing`; the exit or parse failure refuses `query-failed` naming `ls-tree`. | Recursive listing; re-reading an object ID; adding a pathspec | D48, D53 |
-| A5-T91 | Cache consumers: a cached closure or proof result is reused with a changed policy version, a changed path-set digest (including a changed recipe operation type at the same path) or a changed tree object ID; a second allocation has an injected present entry. | Every changed input recomputes. The witness re-runs in the new allocation and refuses `execution-present`; host-independent results are reused only with equal inputs. | Reusing witness results across allocations; omitting `alias-v1` or operation types from the key | D48, D51 |
-| A5-T92 | Mutation sensitivity: remove one check at a time. Each of (a) without its prefix rule, (a), (b), Deviation 2, each (c) class, (d)'s three rules, (e), W1, W2, the per-path precedence, and the E6 re-check. | Each mutation turns at least one of A5-T78–A5-T91 red, as named in that row. | A check with no failing test | D48 |
+| A5-T91 | Cache consumers: a cached closure or proof result is reused with a changed policy version, a changed path-set digest (including a changed recipe operation type at the same path) or a changed tree object ID; a second allocation has an injected present entry. | Every changed input recomputes. The physical observation is made again in the new allocation and refuses `execution-present`; host-independent results are reused only with equal inputs. Rev-7: the policy is `alias-v2`; an `alias-v1` or missing stamp is a cache miss (A5-T116). | Reusing physical results across allocations or phases; omitting the policy version or operation types from the key | D48, D51 |
+| A5-T92 | Mutation sensitivity: remove one check at a time: (a)'s separator-prefix rule, (a), (b), each (c) class, (d)'s three rules, (e), W1, W2, the per-path precedence, and the E6 re-check. For Deviation 2, now redundant with Deviation 3's prefix forms, use T84's explicitly combined mutation rather than claiming either removal alone changes the outcome. | Each listed mutation turns at least one of A5-T78–A5-T91 red, as named in that row. The combined suffix/prefix mutation has its own executed model control (A5-E22). Rev-7 mutations are in A5-T120. | A check with no failing test; claiming a redundant single-rule removal changes admission | D48 |
 | A5-T93 | Glob controls: `a*b`, `a?b`, `a[b]` and `a]b` as recipe and patch paths, plus the rev-5 D18 widening controls (A5-T75). | Admitted by the lexical stage and the tree checks on every platform (injected witness). On a host where probing shows such names cannot be created, the real witness may report `execution-inconclusive`, which is logged and fails closed. | Refusing glob bytes; branching on GOOS | D48 |
-| A5-T94 | CI determinism guard. | The deterministic refusal tests above contain no GOOS branch, and skip only in the probe-gated real-filesystem helpers. A source guard fails on any other `t.Skip` or `runtime.GOOS` in them. All three CI platforms run them. | Skipping a deterministic refusal on one platform | D48, D56 |
-| A5-T95 | Eager capture invisibility: ordinary verify (no D46 trigger, forward mode, and landed mode without a block) with the capture enabled, disabled and returning an injected non-ENOENT error. Include an earlier evidence-`none` member creating a base-tree-absent path before a later member's D46 trigger, as measured at helper level in A5-E21. | Reports, exit codes and Git process counts are byte-identical when no A3 result consumes the capture; it runs only in landed-mode historical shadows and is discarded unless A3 triggers. At the trigger, saved absence admits the earlier legitimate creation, while the late-capture mutation refuses; a saved error refuses only A3 admission. | Letting the capture change a report or spawn a Git process; taking the initial capture after earlier replay | D48 |
+| A5-T94 | CI determinism guard. | The deterministic refusal tests above contain no GOOS branch, and skip only in the probe-gated real-filesystem helpers. A source guard fails on any other `t.Skip` or `runtime.GOOS` in them. All three CI platforms run them. Rev-7 (R6-9): the source guard is supplementary, not evidence. Windows evidence is D56's future blocking step: every required manifest leaf prints `--- PASS:` exactly once, none prints `--- SKIP:` or `--- FAIL:`, and the leaf count equals the manifest (A5-T119). | Skipping a deterministic refusal on one platform; counting a source scan or an allowed-failure run as Windows evidence | D48, D56 |
+| A5-T95 | Eager capture invisibility: ordinary verify (no D46 trigger, forward mode, and landed mode without a block) with the capture enabled, disabled and returning an injected non-ENOENT error. Include an earlier evidence-`none` member creating a base-tree-absent path before a later member's D46 trigger, as measured at helper level in A5-E21. Rev-7 comparator (R6-8, deviation disposition): run each case with capture **on**, **off** and **faulted** (observer returns an injected error for every call), in standalone, nested E6 and `--all` runs in both entry orders, covering forward mode, landed clean, an earlier ordinary fail-fast, and both nested-memo orders (child first, parent first). Pin the clock or blank `verified_at`. | For every case and order, the JSON and human reports are byte-identical, exit codes equal, and Git process counts (counting shim) equal across on/off/faulted; capture adds **zero** Git processes. A faulted capture changes nothing unless an A3-dependent claim consumes it, which then refuses `execution-inconclusive`. At the trigger, saved absence admits the earlier legitimate creation, while the late-capture mutation refuses. | Letting the capture change a report, exit code or Git process count; taking the initial capture after earlier replay; comparing only verdicts | D48 |
+| A5-T96 | Sparse shadow (R6-1), as in the rev-6 review's fixture: the repository's sparse-checkout configuration omits `src/`, so `createShadow` materializes no tree-present M preimage. Control: the same fixture fully materialized. | Sparse: G1 refuses `path-alias-hazard`/`execution-missing` at `shadow-base@W1`, prefix `"src"`; B1 shape; no latch. Fully materialized: admitted and explained. Sparse mode, the caller's index and V10 are unchanged; with A3 not triggered, released output is identical. | One-way (absence-only) witness; consulting sparse config; materializing missing files | D48 |
+| A5-T97 | Wrong physical type, injected on every platform and real where creatable: tree blob observed as `dir`, as a symlink, as an irregular/reparse class; tree directory observed as `file`; a junction class injected. Also inject metadata whose reparse status cannot be established despite directory-like Go mode bits. | Known mismatches refuse `execution-type` with the tree type and observed class; unsupported classification refuses `evidence-unavailable`. No read below either prefix. | Accepting any present entry for a blob; following the link; treating Go directory bits alone as non-reparse proof | D48 |
+| A5-T98 | Confinement (R6-5): a recording observer; a shadow whose `src` is a real symlink to a directory outside the root holding `new.go`; an execution-set path that fails lexical admission (`a/../b`, `:x`, `a\b`). | The observer sees only root-relative, lexically admitted prefixes, never `..`, an absolute path or a name below `src`; `src` refuses `execution-type`. A lexically vetoed envelope records `lexical-veto` with **zero** observer calls. No `os.Lstat` of a joined path occurs. | Unconfined `os.Lstat`; traversing a link; observing before lexical admission | D48 |
+| A5-T99 | Ancestor-derived absence: `gen/` absent at W1 with `gen/fresh.go` relied on; variant with `gen` inconclusive; variant with the root check failing at phase end. | One read for `gen`, `gen/fresh.go` recorded `absent-by-ancestor` and admitted. Inconclusive `gen` refuses `execution-inconclusive` at `"gen"`; the child is `not-observed`. Failed root check: never absence (A5-T101). | Deriving absence under a non-directory or unverified root; reading the child anyway | D48 |
+| A5-T100 | Missing or partial evidence: a record lacking W2; a prefix missing from W1's map; an observation from another allocation or phase substituted; `os.OpenRoot` failing (injected). | Each refuses `evidence-unavailable` naming role@phase; no latch, no R30. | Treating a gap as absence or as a pass; reusing another allocation's map | D48, D54 |
+| A5-T101 | Root loss: the allocation directory removed between W1 and W2; replaced by a different directory at the same path; replaced by a symlink to a copy. Also place the symlink before initial root admission and record calls. | D54 latch with first cause `query-failed/context-cwd@shadow:<slug>:<n>`; B11 shape; later triggers in the run refuse `context-invalidated`; no `ENOENT` under the lost root is read as absence. A known initial symlink fails before `OpenRoot` and before any dependency read. | Interpreting root loss as absence or as local `evidence-unavailable`; skipping the identity check; opening a known linked root | D48, D54 |
+| A5-T102 | Nested save/restore (R6-2, R6-5): a parent execution's allocation is live while a nested E6 run allocates its own shadow; a nested panic variant. | The parent's current-record pointer is restored on return and after the panic; the child's record is attached only to its memo pass entry; no observation crosses records. | Not restoring the pointer; sharing a record | D48, D55 |
+| A5-T103 | E6, A3 parent + ordinary child (fresh): the child's own execution passes, and its record has the **sole** fault (W1 `execution-present` in the child's own envelope). Clean positive: the same with a clean child record. | Fault: the candidate fails E6 with the consumer-veto detail naming `child:<D>`; the parent's own explanation stands; running D standalone still passes. Positive: E6 passes, R27 promotion allowed. | Consuming an ordinary child's pass without its record; changing D's standalone verdict | D55 |
+| A5-T104 | E6, ordinary parent + A3 child (fresh): the parent's **own** record has the sole fault, after its own replay and reset (a W3 residue under a path of the child's envelope consumed in `foldAnchorC`). Clean positive. | Fault: no inherited disclosure or promotion, consumer-veto detail naming `self` and `closure-baseline@W3`; the parent's ordinary standalone verdict is otherwise unchanged. Positive: disclosure and promotion as A5-T3. | Checking only the child's record; using a later disk read | D55 |
+| A5-T105 | Cached and wider envelopes: A5-T103/A5-T104 with the nested memo hit, in both `--all` entry orders; a fault only on a sibling or publishing-envelope path outside the candidate's own paths; a memo entry with no attached record. | The cached record of the actual execution decides, identically in both orders; the sibling-only fault vetoes the inherited claim; a missing record refuses `evidence-unavailable`. | Revalidating with an equal OID, slug or Boolean; ignoring sibling envelopes | D55 |
+| A5-T106 | Snapshot error (R6-3), after one and after two provisional explanations. | Byte-identical to released verify's V7 "cannot snapshot closure-replayed baseline" failure: V8/V10 skipped, no R29, R28, field, disclosure or promotion, no latch. | Publishing or carrying pending explanations on the snapshot-error return | D52 |
+| A5-T107 | Sole late member-anchor hazard (R6-9): G1 passes; a later effective member's anchor tree, checked only at G2, holds the alias sibling. | B4: `parent-landing-drift` at the **first** provisionally skipped member, R29 naming `member-anchor:<late>`; no explanation published. | Publishing because G1 passed; reporting at the late member | D48, D52 |
+| A5-T108 | W3 (R6-4): after the target replay, inject a nested repository (a directory with its own `.git`) under a tree-absent relied-on path, so the real `resetShadowToTree` returns nil and the residue survives. Control: ordinary reset without residue. Count tree-reader calls after G2. | Residue: G3 refuses `execution-present` at `closure-baseline@W3`; B8 shape; target results dropped; no latch; the shared reset is unchanged. Control: B10 publish. Both use G2's retained expectations with zero tree-reader calls at G3. | Omitting W3; strengthening cleanup; trusting the nil reset; re-reading the tree at G3 | D48, D52 |
+| A5-T109 | No-reset branches: no `post-apply.patch` with a successful target recipe that writes; separately, a patch with the recipe absent or zero operations. | No W3 is made and B6 publishes after G2. Without a patch, replay's write is observed but V8 is skipped; no claim that the post-replay disk is W2's state. In the patch-present cases the recorder shows no target write after W2, which remains V8's witness. | Requiring W3 where no reset ran; publishing without W2; treating the no-patch branch as write-free | D52 |
+| A5-T110 | Reset error and terminal apply error, injected. Cover terminal apply both after G3 and on the patch-present/no-recipe no-reset path. | B7: released V8 "cannot reset shadow" failure, byte-identical, no R29; B9: released `terminalEvidencePhase` result in both reset and no-reset cases, never B6 publication. Pending explanations discarded; no latch. | Converting an ordinary error to drift or R30; publishing a no-reset terminal error | D52, D54 |
+| A5-T111 | Target failure before and after complete admission: (i) G2 refuses and the target's V10 would fail; (ii) G2 passes and target V10 fails, but replay/reset succeed, G3 passes and V8 answers; (iii) G2 passes and target replay fails, before reset. | (i) B4 shape (drift at the first provisional member + R29); (ii) B10 and (iii) B5: the released target failure plus the field and R28. V10 failure alone never bypasses later applicable gates; its reset/terminal-error variants follow T110 and discard. | Publishing in (i); dropping the disclosure after complete admission; treating V10 failure alone as a B5 early return | D52 |
+| A5-T112 | Composed forms (R6-6), `mktree -z`: beside `key`, entries `\u212Aey:notes`, `\u212Aey\child`, `Key:notes`, `KEY\u00A0x`, `key\uFF1Anotes`; controls `keyring`, `key-notes.md`, `café.md` beside `readme.md`; over-refusal `readme–old.md` beside `readme`; an unrelated non-ASCII entry in a member-anchor (proxy) tree. | Refusals as AE2 states ((b) for the Kelvin forms, (a) for the others); controls admitted; the over-refusal refuses (a); the proxy-tree control admits. | Applying (a) and (b) only to the whole entry; splitting after folding | D48 |
+| A5-T113 | Precedence (R6-7): beside `foo`, `FO\u200BO` with `Foo`; the reviewer's `FOO\u200B` with `Foo`; each in both listing orders. | (a) naming `Foo`; (a) naming `FOO\u200B`; independent of listing order. | Reporting (b) first; using listing order | D48 |
+| A5-T114 | Diagnostics table (AE8), byte-exact: missing listing object and listing parse/exec failure at G1, G2 and E6, each at the first read of a required **uncached** OID. G2 uses a distinct closure-baseline or late-anchor OID; E6 uses an ordinary contributor's as-yet-unread recorded tree. At G3, make any tree-reader invocation fail the test: first use a complete G2 expectation map, then remove/partially cover/misbind it. Also cover each evidence sub-reason, consumer veto, genuine child failure, `ensure-directory` + `write-file` at one path observed as `file`, and a patch-only tuple observed as `dir`. | Actual listing failures retain `object-missing`/`query-failed` naming `ls-tree` at G1/G2/E6. G3 makes zero tree reads: complete expectations admit a clean W3; missing/partial/misbound expectations refuse local `path-alias-hazard`/`evidence-unavailable` at `closure-baseline@W3`, not a synthetic listing error. No local case latches or emits R30. The genuine child failure shows only `nestedFailureSuffix`; `execution-type` names `ensure-directory` (first failing type); a patch tuple says `does not fit patch`. | Calling listing failures aliases; requiring a G3 listing; accepting missing G2 expectations; injecting a listing failure on a cache hit; leaking child R29 into the suffix | D48, D53, D55 |
+| A5-T115 | Determinism: A5-T113/A5-T114 under `--all` in both orders and in JSON round-trip. | Identical details and order. | Order-dependent reporting | D48 |
+| A5-T116 | Policy recompute vs missing data: a memo entry under `alias-v1` (or no stamp) with a complete physical record; the same with no physical record. | First: cache miss, tree checks recomputed from recorded OIDs, admitted (clean positive). Second: `evidence-unavailable`. | Failing a recomputable miss; passing without physical data | D48, D51 |
+| A5-T117 | Cost (R6-8), counting shim and observer: directories of 4 and 256 entries; a no-trigger landed run; a triggered run. | `ls-tree` count ≤ distinct ancestor OIDs; listing bytes scale with width; at most K observer calls per phase (3K per allocation); the no-trigger run does K–3K observer calls and **zero** extra Git processes. | Recursive reads; observing beyond the execution set; Git during capture | D48 |
+| A5-T118 | Ordinary standalone unchanged: every fixture of A5-T96–A5-T111 with A3 disabled, and the faulty child run standalone. | Byte-identical to released v0.22.0 behavior for the same repository state (blanked `verified_at`). | Any ordinary verdict change | D52, D55 |
+| A5-T119 | Windows gate guard (future, D56): a `ci.yml` parser test. | Fails if the A5 Windows step is missing, non-blocking, outside the existing Windows job, lacks the manifest/PASS/no-SKIP/count checks, or a required manifest leaf is absent from the test source; AVP-175 and S7/S8 guards still fail on their existing mutations. | Weakening any existing CI guard | D56 |
+| A5-T120 | Rev-7 mutations, one at a time: absence-only observation; no W3; no root identity check; following links; observing before lexical admission; publishing on snapshot or reset error; one-direction consumer gate; Boolean/OID stand-in; no non-ASCII-run prefix (Deviation 3); listing-order precedence. | Each turns a named row of A5-T96–A5-T117 red. | A rev-7 check with no failing test | D48 |
+| A5-T121 | Probe-gated real-volume controls (optional, D56): real case-insensitive volume alias, real Windows junction, real symlink where creation is permitted. | Logged probe result; when available, the refusal matches the injected row; when unavailable, a logged skip that is never a required leaf. | Counting a skip as evidence; GOOS branching | D48, D56 |
 
 ## Amendment 5 — consequences
 
@@ -4587,6 +5145,16 @@ separately rather than changing ordinary verify to reach D46.
     `Lstat` per tree-absent prefix at each witness point. Its lexical
     stage adds no process. Native cost is unmeasured; the A5-E20
     transcription ran in 0.27 s, including fixture setup.
+  - **Rev-7 (R6-8, AE9).** The `99` figure counts Git processes of the
+    D47–D51 proof only. Process counts are not total work: listing bytes
+    scale with the width of each read ancestor directory (measured 284
+    versus 18,176 bytes for 4 versus 256 records), sibling matching
+    with entries × visible forms × skeleton length, sorting with
+    `N log N`, and memory with retained listings plus at most 3K
+    observations per allocation. Physical capture is **dormant cost**:
+    at most K `Root.Lstat` calls per phase (3K per allocation) on every
+    allocation of an A3-capable run, including runs that never trigger,
+    and zero Git processes. No native timing is claimed.
 - **What stays red.** Absences that are not fully proven stay red:
   - any unrecorded footprint change, including one squashed into a
     recorded landing;
@@ -4630,6 +5198,29 @@ separately rather than changing ordinary verify to reach D46.
     from the snapshot tree but present on disk at W2;
   - glob names on a host that cannot create them, through
     `execution-inconclusive`.
+- **Physical-evidence over-refusals (rev-7).** Also only withholding
+  the explanation:
+  - a sparse or partially materialized shadow that omits a relied-on
+    tree-present path (`execution-missing`), even when V10 would not
+    read it;
+  - a nested repository or other residue the shared reset leaves under a
+    relied-on path (`execution-present` at W3);
+  - a relied-on name observed through a symlink, junction or other
+    reparse point (`execution-type`);
+  - any non-ASCII entry whose prefix before its first non-ASCII run
+    folds equal to a dependency component, such as `readme–old.md`
+    beside `readme` (Deviation 3);
+  - a missing, partial or unsupported observation
+    (`evidence-unavailable`), and an E6 candidate whose own or
+    consuming execution lacks a complete record (consumer veto).
+- **Physical-evidence limits (rev-7).** AE3 proves presence and physical
+  type, or absence, of each relied-on name in the identified allocation
+  at W1, W2 and W3. It does **not** prove that file bytes equal the
+  blob (checkout filters, EOL conversion), that a present name's on-disk
+  spelling equals the tree entry, or anything about writers to the
+  private allocation between phases. Ordinary clean rows make the same
+  assumption. No native Windows evidence exists yet; D56's future
+  blocking step is required before release.
 - **Residual outside A3.** Released verify without an A3 trigger keeps
   the alias false pass the rev-5 review measured: V10's exact-case
   absence plus shadow replay. Confirmation 11 and U16-11 keep shared
@@ -4649,6 +5240,19 @@ decided the rev-5 review's R5-1 and Q1–Q3 under U16-11 (alias admission,
 remaining design choices itself and records them in D48: reusing
 `object-missing`/`query-failed` for an unavailable listing, the
 pairing of trees and paths, gates G1–G2, and two deviations.
+Rev-7 applies the supervisor's binding answers U16-14–U16-18 to the
+rev-6 review's R6-1–R6-9 and Q1–Q5 and resolves the remaining drafting
+choices itself (AE1–AE9): the private execution record, confined
+`os.Root` observation, W3, the AE6 branch table, the both-direction
+consumer gate, ten sub-reasons under 25 tokens, the non-ASCII-run prefix
+(Deviation 3) and D56's future Windows step. The operator was asleep;
+each choice is the more conservative option and is open to the next
+review. One phase-boundary choice is explicit: G3 consumes G2's complete
+tree expectations and W3's actual observations without a new tree read;
+lost expectations refuse locally. Lazy tree reads for an ordinary
+contributor belong to E6, not to a reconstructed past G3. This preserves
+the OID-read bound and never substitutes tree availability for physical
+evidence; T108/T114 distinguish these cases.
 The v0.23.1 follow-ups in D57 are future work, not open questions.
 
 ## Amendment 5 — references
@@ -4835,6 +5439,23 @@ pinned to `f0bd7ba` (`internal/workflow/verify_anchored_cites_test.go`).
   every one of the 26 DOS device bases both bare and with a lowercased,
   space-before-extension spelling (52 refusals). All three probe tests
   passed; no product helper was edited.
+- Rev-7 measurement A5-E22: `bin/gh25-a3-20261129/rev7-composed-probe.log`
+  (exit 0, 0 failures), source retained as
+  `rev7-composed-probe-source.go.txt`, throwaway removal in
+  `rev7-probe-cleanup.log`. **Test-side transcription, not product A3**,
+  Go 1.26.5 on darwin/arm64, no product helper used or edited. It
+  executes AE2 on 20 sibling cases (all A5-T112 spellings, A5-T84's
+  spellings, both precedence controls, `src/New.go`/`SRC/new.go`,
+  `fresh.go`, glob names) and three mutations (whole-entry only;
+  Deviation 3 removed; Deviations 2 and 3 removed), each flipping one
+  refusal to admitted. It executes AE3's two-way classification with
+  `os.Root` on one temporary directory: present file, observed absence,
+  ancestor-derived absence, symlink (`execution-type`), tree-present but
+  disk-absent (`execution-missing`), and, after a runtime probe found the
+  volume case-insensitive, `src/New.go` and `SRC/new.go` as
+  `execution-present`; `../outside` is refused by the root and root
+  identity is stable. It does not execute W1–W3 placement, records,
+  gates, the consumer gate, Windows, or any native verify.
 - Evidence, private and git-ignored:
   - `bin/gh25-20261129/RESULTS.md` and `run-01/`;
   - `bin/gh25-downstream-20261129/scoped-result.json` and `src/`;

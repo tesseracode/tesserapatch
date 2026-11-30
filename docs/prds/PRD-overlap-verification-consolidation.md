@@ -19,7 +19,12 @@ rev-6 (2026-11-30) addresses R5-1 and R5-2 under U16-11 and U16-12. It
 adds an A3-only alias admission step that refuses case, Unicode and
 platform path aliases, plus a filesystem witness, under the new R29 token
 `path-alias-hazard` (25 tokens). Rev-5's handling of non-canonical paths
-and of observed instability stays. Amendment 5 is still PROPOSED; a fresh
+and of observed instability stays. Rev-7 (2026-11-30) addresses R6-1–R6-9
+under U16-14–U16-18: two-way confined physical evidence in every
+materialized phase (W1–W3), private per-execution records checked in
+both E6 directions, publication only after completed admission, composed
+sibling checks, one outcome table (still 25 tokens) and a future blocking
+Windows per-leaf step. Amendment 5 is still PROPOSED; a fresh
 independent review and pinned approval are required before implementation
 (U16-10).
 **Date**: 2026-11-05
