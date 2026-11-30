@@ -1,3 +1,15 @@
+## Dispatch — A3 contract rev-7 to original designer — 2026-11-30
+
+The original designer (`b3b691b7`, continuation `9f1279ab`) was given
+the complete rev-6 review and decisions pinned at `d03eb37`. Target
+10:50Z; report remaining gaps no later than 11:00Z. Only the proposed
+ADR, PRD status and citation ledger may change. No implementation,
+release work or new reproduction of released-verifier bypasses is
+requested; the existing evidence suffices to motivate the fixes.
+The supervisor's uncached workflow/doc guards passed (24.891 s package)
+on the decision update. Pin the delivered draft for fresh independent
+review; do not treat delivery or passing guards as approval.
+
 ## Decision — requirements for A3 contract rev-7 (U16-14–U16-18) — 2026-11-30T09:54Z
 
 These are answers to the independent reviewer's questions, for the

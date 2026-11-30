@@ -63,9 +63,10 @@ rollback without the operator's later permission.
   implementation. Fresh reviewer `34a3162a` returned **NEEDS REVISION**
   at `4c3c9b3` (LOG 09:54Z). R6-1–3 HIGH: sparse materialization can
   miss a preimage, nested E6 can consume an unchecked pass, and a
-  snapshot failure can publish provisional evidence. Rev-7 is required
-  under U16-14–U16-18. No implementation until approval is recorded
-  and pinned.
+  snapshot failure can publish provisional evidence. The original
+  designer is drafting rev-7 (`9f1279ab`) under U16-14–U16-18 at
+  `d03eb37`; target 10:50Z, handback by 11:00Z. No implementation until
+  fresh independent approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
   changes remain preserved. Reconcile them only after a fresh independent
@@ -334,6 +335,7 @@ contract review subsequently returned NEEDS REVISION. The supervisor's
 uncached rerun passed (24.513 s package), with clean ledger formatting
 and diff checks. Independent guards passed (27.87 s wall) and diff
 check passed (0.03 s); they do not establish A3 correctness.
+The supervisor's tracking-update guard rerun passed (24.891 s package).
 
 Pre-change regression baseline: `GOMAXPROCS=1 go test -p=1 -count=1
 ./internal/workflow -run '^(TestA1|TestA4|TestOverlap)' -timeout 10m`
