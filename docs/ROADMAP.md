@@ -42,8 +42,9 @@ phase-scoped handles under U16-19–U16-22) fixed between-phase cleanup
 but returned **NEEDS REVISION**: unresolved first-phase directory
 identity (HIGH), final-prune compatibility (MED) and two test
 clarifications. Rev-9 (`5b8e256`, T1–T131) returned NEEDS REVISION
-(LOG 11:42Z); U16-27–U16-32 direct a bounded rev-10, and approval after
-13:45Z rules out a gate this window. No implementation
+(LOG 11:42Z). Rev-10 (`9479633`, T1–T138, under U16-27–U16-31) is under
+fresh independent review (LOG 12:01Z); approval after 13:45Z rules out
+a gate this window. No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.
 

@@ -81,7 +81,9 @@ rollback without the operator's later permission.
   file IDs can authorize equality (HIGH), and a retained finalizer can
   prune a newer same-owner allocation (HIGH). U16-27–U16-32 direct a
   bounded rev-10, with a 13:45Z approval checkpoint for any gate.
-  The original designer has that assignment (`25486332`, LOG 11:43Z).
+  The original designer delivered rev-10, pinned at `9479633`
+  (A5-T1–A5-T138); fresh independent reviewer `b492105a` is reviewing it
+  (LOG 12:01Z).
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -451,9 +453,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Obtain the rev-10 draft from the original designer against `5b8e256`
-   under U16-27–U16-32 (draft by 12:15Z, hard handback 12:25Z). Verify
-   and pin it, then dispatch a fresh independent reviewer.
+2. Await the fresh independent review of contract rev-10 (`9479633`)
+   against `5b8e256` by `b492105a` (due 12:40Z, hard limit 12:50Z;
+   report `bin/a3-contract-rev10-review-20261130/review-result.txt`).
    Rev-8 report: `bin/a3-contract-rev8-review-20261130/review-result.txt`.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES
    with only LOW notes, recorded and pinned. Rev7 readiness is complete for its original bounds;
@@ -475,8 +477,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-Rev-9 (`5b8e256`) returned NEEDS REVISION: Windows ID uniqueness and
-the retained finalizer's target block approval. Rev-10 required. No A3 code
+Rev-9 (`5b8e256`) returned NEEDS REVISION; rev-10 is pinned at `9479633`
+and under fresh independent review. No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.

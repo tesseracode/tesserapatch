@@ -1,3 +1,44 @@
+## Delivery and dispatch — A3 contract rev-10 pinned for independent review — 2026-11-30T12:01Z
+
+**Pin:** `9479633b64d864d181f7314fceeba5b29a62197e`, pushed to `origin/main`
+(still PROPOSED). Designer continuation `25486332` delivered at 11:58Z,
+changing only the three permitted files (ADR +459/−148 across all three,
+PRD status, one ledger count: `verify_anchored.go:507` 2→4, f0bd7ba).
+Supervisor delivery checks:
+
+- Hashes match the designer's report: ADR `5c6e0a7b…92c9`, PRD
+  `a34073c5…d7`, ledger `41a27344…4552`. Evidence:
+  `rev10-final-doc-guards.log` `71dd5f3e27068677923dbc7dc632cb83ba63882088ff668025918ab13de0b5b9`;
+  `rev10-consistency-source.log` `bd6697b8cb629a6b61f7bb2816dbf8d11f9d73a434741b4751454f960a714891`;
+  `rev10-winprobe-compile.log` `d22b7d61e6f4c30a2d4f985099c319e657043f723a7458ee56710b8999b88f67`.
+- My uncached standing-guard rerun passed (24.640 s package / 25.53 s
+  wall); `gofmt -l` empty; `git diff --check` clean. 12 D46–D57
+  headings; A5-T1–A5-T138 unique and sequential.
+- I read the whole diff. It stays within U16-27–U16-31: `FileIdInfo`
+  (Windows, stdlib lazy-DLL) or `Stat_t` (Unix) as the only Equal
+  source; one AE3 root outcome table referenced by AE8, D47 and D54; a
+  captured-path finalizer through `ctx.pruneShadowAt` and an additive
+  path-targeted helper reusing `pruneShadowPath`; W1's pre-read recheck
+  restored (at most ten observations); a raw-metadata seam with a
+  `go/parser` adapter guard. New rows A5-T132–A5-T138; A5-T136 and
+  A5-T138 are required real leaves on every OS.
+- Declared deviations, left to the reviewer: an all-0xFF ID is also
+  refused; path handles request `FILE_READ_ATTRIBUTES`; private
+  outcomes `absent`/`not-owned`/`gate-refused`; the released owner-slug
+  defer stays only on the A3-disabled comparator. I also asked the
+  reviewer to check the window between the helper's `Lstat` and
+  `pruneShadowPath`.
+
+These checks verify delivery hygiene only; they are not approval.
+
+**Review dispatch:** fresh independent reviewer `b492105a` reviews
+`9479633` against `5b8e256`: R9-1–R9-5 closure (FileIdInfo feasibility
+and captured-path removal first), regressions of every earlier
+finding, consistency and implementability. Private output in
+`bin/a3-contract-rev10-review-20261130/`; handback by 12:40Z, hard limit
+12:50Z. Implementation stays blocked until approval is recorded and
+pinned; the 13:45Z gate checkpoint (U16-32) is unchanged.
+
 ## Dispatch — A3 contract rev-10 to original designer — 2026-11-30T11:43Z
 
 Designer continuation `25486332` received the rev-9 report and
