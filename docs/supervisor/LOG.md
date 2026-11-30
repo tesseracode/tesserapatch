@@ -1,3 +1,109 @@
+## Decision — #25 A3 S6 analyzer overflow explains `internal/cli` and S7 failures — 2026-11-30T22:50Z
+
+**Supervisor:** U16-94 (unattended window; operator ratification pending).
+
+**Correction:** U16-90 and U16-92 omitted that `internal/cli` itself
+FAILED in both PR runs: `46518164516` macOS (644 s) and Ubuntu (840 s),
+and `46523201881` Ubuntu (831 s). The macOS job of `46523201881` was
+cancelled and its log is unavailable (BlobNotFound).
+
+- **Cause in the logs:** `fatal error: stack overflow` (goroutine stack
+  over 1 GB, about 780,000 frames elided) in the S6 source analyzer:
+  `TestPIBRowPIB179…` → `s6RefusalEvidence` → `s6ContractBaseline` →
+  `s6ProductionVocabularyEmissions` → `s6BuildSourceTypeModel` →
+  `s6RefreshNamedReturnExpressions` → alternating
+  `s6SnapshotDeferredExpression`/`s6SnapshotDeferredField` frames.
+- **Why only the integration fails:** the analyzer reads **tracked**
+  production files (`git ls-files` over `internal/{cli,intentlock,intentpub,store,workflow}/*.go`,
+  tests excluded). R3 adds nine production files under `internal/workflow`
+  and changes six. In the shared checkout the nine are untracked, so local
+  runs there never analyze them; main lacks them. No R3 implementer or
+  reviewer ran `internal/cli` (the implementer's full packages were
+  `internal/gitutil` and `internal/workflow`).
+- **S7 (supersedes U16-92's open cause, pending reproduction):** PIB-431
+  calls the same `s6RefusalEvidence`. Its RUN=1, PASS=0 with the other
+  13 markers missing fits a crashed child; `go test -json` carries a crash
+  dump on stdout, so the empty stderr is expected. S7 macOS
+  (`142217469218`, `46523201881`) fails identically, so the failure is not
+  Linux-specific.
+- **Disposition:** an R4 blocker on every platform that runs
+  `internal/cli`, not flakiness. Either restructure the triggering R3
+  function or bound the analyzer's recursion without weakening S6; both
+  need their own review. No skip, budget change or allowlist.
+  A scratch probe (`bin/a3-r3-integration/s6-probe/`: an analyzer
+  trace plus a 64 MB stack cap, never committed) is ready to name the
+  triggering function; it was not run while the reviewer held the
+  single Go-test slot.
+- **New brief rule:** A3 product rounds run `internal/cli`'s S6/PIB tests
+  from a committed checkout, because the analyzer ignores untracked files.
+
+Evidence: `bin/a3-r3-integration/ci-46523201881/` and `ci-46518164516/`.
+
+## Decision — #25 A3 wiring-r5 and T118 byte-parity question — 2026-11-30T22:50Z
+
+**Supervisor:** U16-93 (unattended window; operator ratification pending).
+
+- **Fixes (local commit `395edbd4`, parent `befcc00`, test-only, two
+  files, +35/−14):** `--all` now rejects a parent index equal to the
+  middle index; every single-run comparator case checks the observed
+  target mode, `failed_at` and exit (forward `forward/""/0`, clean-landed
+  `landed/""/0`, early-fail-fast `landed/parent-unapplied/2`) in both the
+  T95 and ordinary-accounting receivers. Mutants R5-N05, R5-N07,
+  R5-X1 (forward runs clean) and R5-X2 (early runs clean) each fail both
+  families with the intended diagnostic.
+- **Regression caught by hosted CI:** `befcc00`'s Windows-only
+  not-a-directory helper added a `runtime.GOOS` branch to
+  `verify_closure_history_raw_test.go`, which T94's source guard rejects
+  on every platform. The targeted selectors run before the push missed it.
+  ADR T94 forbids GOOS branches in the deterministic refusal tests, so an
+  allowlist entry would be a contract exception and a build-tag split an
+  evasion. r5 injects one platform-neutral sentinel error with the same text as Unix ENOTDIR,
+  matching no `fs` sentinel; A3 product code never inspects
+  `syscall.Errno`. T94 guard and the converted T87/T100/T133/T134 leaves
+  pass; vet passes for darwin, linux and windows.
+- **New rule:** before any PR-branch push, run the whole affected
+  package, not only targeted selectors.
+- **P2 (T118 `git_version`) is a contract gap, not a wiring defect.**
+  ADR line 6328 and U16-44 allow two expected-byte transformations;
+  `repository.git_version` makes T118 pass only on a host running the
+  goldens' Git 2.55.0, so it cannot pass in hosted CI (2.56.1). Keep the
+  r4 substitution as evidence only, not accepted. **Recommendation for
+  operator ratification:** a narrow ADR exception that takes an
+  expected-only `git_version` from an independent host probe made before
+  any shim, retained by the V01–V07 controls; the alternative is a live
+  same-Git v0.22.0 comparison. Do not self-ratify. The README/log LOW
+  depends on this decision.
+- **Windows not-a-directory note (LOW):** a genuine intermediate
+  non-directory on Windows reads as `ERROR_PATH_NOT_FOUND`; this is
+  sticky and fails closed. Record it in the ADR only after native evidence.
+
+Evidence: `bin/a3-r3-integration/wiring-r5/` (delta
+`218744be900b6c72fb25bce83a88781acb941490e02a7a981bc2c8e016168df6`).
+Fresh independent reviewer `8266b3c8` re-checks the delta.
+
+## Review — #25 A3 wiring-r4 delta re-check — 2026-11-30T22:17Z
+
+**Reviewer:** independent delegate `750e1102`. **Subject:** wiring-r4
+delta `4edb2016…` on `befcc00`. **Verdict: NEEDS REVISION.** Supervisor
+verified `bin/a3-wiring-r4-review/SHA256SUMS` (all OK); report SHA-256
+`0533f6da1512fe0e95602cf4709e0db9b885ada2998fef5f79d7ff0eeb29a4d5`.
+
+- Seal matched; M01–M13 each fail for the intended reason.
+- **P1:** `clean-landed` could run the forward fixture (N05); the manifest
+  guard and all 43 comparator leaves stayed green.
+- **P1:** `all-parent-last` accepted equal indices (N07: `middle` for
+  both operands).
+- **P2:** T118's host `git_version` substitution is a third expected-byte
+  transformation beyond the two rev-17 permits.
+- **LOW:** `testdata/a5-comparator/README.txt` and the golden test log
+  describe only two transformations. **LOW observation:** on Windows an
+  intermediate non-directory yields `ERROR_PATH_NOT_FOUND`; sticky and
+  fail-closed, not a false pass.
+- T141(c) and ACL63 are not attributable to the delta.
+
+**Action:** P1×2 fixed in wiring-r5; P2 escalated as a contract question
+(U16-93).
+
 ## Decision — #31 Ubuntu failures and main S7 control — 2026-11-30T22:12Z
 
 **Supervisor:** U16-92. Rechecked both reported jobs from `46518164516`

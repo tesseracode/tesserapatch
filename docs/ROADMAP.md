@@ -73,10 +73,13 @@ that fix and the CI-selector guard follow-up passed independent review
 with LOW notes (U16-84/85). Hosted CI exposed two Linux blockers: a
 replacement worktree can go undetected (T141(c)), and the config-read
 budget fails (ACL63). Draft do-not-merge PR #31 collects native evidence
-on the test-only correction `befcc00`, under separate wiring review
-(U16-89/90). G1–G10 and the pre-evidence-envelope ordering assertion
-remain open. S7 Ubuntu also remains unresolved: its main-branch control
-passed, which does not clear the failed PR observer (U16-92). Neither R3
+for the test-only corrections `befcc00` and wiring-r5 `395edbd4`, under
+separate wiring review (U16-89/90/93). G1–G10 and the pre-evidence-envelope
+ordering assertion remain open. Hosted CI also showed the S6 source
+analyzer overflowing its stack on R3's tracked production files, failing
+`internal/cli` on macOS and Linux; this explains the S7 failures (U16-94).
+T118 awaits an operator decision on `git_version` (U16-93). A3's
+blocking Windows step passed natively. Neither R3
 nor the integration is an accepted A3 candidate.
 The 13:45Z
 checkpoint passed without approval, so no v0.23.0 gate runs this window;

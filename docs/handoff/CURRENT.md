@@ -4,15 +4,16 @@
 
 **Cluster state**: IN PROGRESS
 
-**22:09Z — R3's five R2 fixes passed independent review on macOS;
-A3 is not accepted.** The product verdict is APPROVED WITH NOTES
-(U16-91). Linux worktree replacement detection and config-read accounting
-still block R3 (U16-90). G1–G10, integration N1 and two new test findings
-remain open; the S7 Ubuntu observer failure is also unresolved (U16-92).
-Draft do-not-merge PR #31 is collecting native CI evidence
-at `befcc00` (run `46523201881`); its separate wiring-r4 review is due
-23:10Z. No product changes have landed on `main`.
-No gate, tag or release this window (U16-55/U16-73).
+**22:50Z — A3 is not accepted; R4 has three hosted product blockers.**
+R3's five R2 fixes passed review on macOS (U16-91), but hosted CI shows
+T141(c) and ACL63 on Linux (U16-90) and an S6 analyzer stack overflow in
+`internal/cli` on macOS and Linux that also explains the S7 failures
+(U16-94). G1–G10, integration N1, NEW-1/NEW-2 and the T118 `git_version`
+contract question (U16-93, needs operator ratification) remain open.
+A3's blocking native Windows step passed at `befcc00`. Test-only
+wiring-r5 (`395edbd4`) is under independent review. No product changes
+have landed on `main`. No gate, tag or release this window
+(U16-55/U16-73).
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
@@ -457,6 +458,27 @@ unchanged.
   an unrelated failure or clear the PR. Await the existing candidate run;
   if it recurs, capture nested JSON and exit diagnostics on Linux before
   assigning a cause or changing budgets.
+- **U16-93 — wiring-r5; T118 byte-parity escalated (LOG 22:50Z):**
+  re-check `750e1102` returned NEEDS REVISION (two P1 comparator false
+  passes, P2 T118 `git_version`, two LOWs). Local `395edbd4` (test-only)
+  rejects equal `--all` indices and checks each single run's observed
+  mode, `failed_at` and exit; it also replaces `befcc00`'s GOOS-branched
+  not-a-directory helper, which T94's source guard rejected on hosted
+  Ubuntu, with one platform-neutral error. The whole `internal/workflow`
+  package passed on macOS (1,031 s). P2 is a contract gap: escalate a
+  narrow expected-only `git_version` exception (or a live same-Git
+  comparison) for operator ratification; do not self-ratify. Reviewer
+  `8266b3c8` re-checks r5. Before any PR push, run each affected whole
+  package.
+- **U16-94 — S6 analyzer overflow (LOG 22:50Z):** `internal/cli` failed
+  in both PR runs (omitted by U16-90/92) with a >1 GB stack overflow in
+  the S6 analyzer while it modeled tracked production sources; R3's nine
+  new `internal/workflow` files are tracked in the integration but
+  untracked in the shared checkout, and no R3 round ran `internal/cli`.
+  S7's PIB-431 uses the same path; its RUN=1/PASS=0 signature on Ubuntu
+  and macOS fits a crashed child. R4 blocker on every platform running
+  `internal/cli`; no skip or budget change. A3's blocking native Windows
+  step passed at `befcc00`.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -549,6 +571,14 @@ A3 contract draft: `docs/adrs/ADR-013-verify-freshness-overlay.md`
 acceptance ledger, docs-totality and overlap guards passed uncached (14.048 s).
 
 ## Test Results
+
+Wiring-r5 `395edbd4` (U16-93, macOS): the whole `internal/workflow`
+package passed (1,031 s); 43/43 comparator leaves, the manifest and T94
+guards, and the converted T87/T100/T133/T134 leaves passed; vet passed for
+darwin, linux and windows. Hosted `46523201881` at `befcc00`: A3's blocking
+Windows step passed; Ubuntu failed the T94 source guard (fixed in r5),
+T141(c), ACL63 and `internal/cli` (S6 overflow, U16-94); S7 failed on
+Ubuntu and macOS; the macOS test job was cancelled without a log.
 
 Frozen R3 review (U16-91, macOS): 808 passes in the broad selection;
 367 product leaves matched their bindings. Separately, `befcc00`'s local
@@ -678,13 +708,12 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    Rev-17 (`262949c`) returned APPROVED WITH NOTES (`1e3a547c`, LOG
    14:44Z; report `bin/a3-contract-rev17-review-20261130/review-result.txt`);
    Amendment 5 is accepted (U16-71). Frozen R3 review is complete (U16-91);
-   wiring-r3 needed revision (U16-89). Record the independent wiring-r4
-   re-check `750e1102` when it returns (hard 23:10Z). PR #31 is
-   evidence-only, not an accepted candidate. Record CI run `46523201881`,
-   including the blocking Windows A3 step's actual required-leaf results
-   rather than the Windows job badge (the separate full-suite step may
-   fail). Close #31 without merging after its evidence is recorded, and
-   unwatch before final handback. Resolve G1–G10 and integration N1 before
+   wiring-r3 needed revision (U16-89), and so did the wiring-r4 re-check
+   `750e1102` (U16-93). Record wiring-r5 reviewer `8266b3c8`'s verdict.
+   PR #31 is evidence-only, not an accepted candidate; A3's blocking
+   Windows step passed natively at `befcc00` (U16-94). Close #31 without
+   merging after its evidence is recorded, and unwatch before final
+   handback. Resolve G1–G10 and integration N1 before
    claiming full A3 acceptance; passing the registered manifest alone does
    not close missing D56 cases. Preserve the frozen R3 and integration
    commits while their reviews run. No v0.23.0 gate this window. Rev-14 report:
@@ -721,9 +750,15 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    `ERROR_PATH_NOT_FOUND` (sticky D54, stricter); check this interpretation
    against native evidence before adding an ADR note. (e) U16-91: guard
    the binding source and TSV keys (NEW-1); test W1 against differing
-   shadow-base and closure-baseline expectations (NEW-2). Start
-   from integration `befcc00` (R3 + comparator + CI guard + wiring-r4),
-   not from the shared checkout alone.
+   shadow-base and closure-baseline expectations (NEW-2). (f) U16-94:
+   the S6 analyzer overflows on R3's tracked production files; run the
+   scratch probe to name the triggering function, then restructure it or
+   bound the analyzer without weakening S6 (separate review). Run
+   `internal/cli`'s S6/PIB tests from a committed checkout every round.
+   (g) U16-93: the T118 `git_version` exception needs the operator's
+   decision before T118 can pass in hosted CI. Start from integration
+   `395edbd4` (R3 + comparator + CI guard + wiring-r5), not from the
+   shared checkout alone.
 6. Continue authorized rounds without asking the sleeping operator;
    append autonomous decisions to LOG and the register above. At
    2026-11-30T23:40:52Z pause, preserve every change and evidence file,
@@ -753,9 +788,11 @@ The wiring review returned NEEDS REVISION (U16-89); the supervisor fix
 (`befcc00`, also fixing the git_version and Windows errno oracles) is
 under re-check. Native CI found two Linux-only R3 product gaps, T141(c)
 and ACL63, which block R3 regardless of its review (U16-90).
-S7 Ubuntu's missing markers and incomplete PIB-431 execution also remain
-unresolved: main's completed control passed, but the PR failure cannot be
-dismissed as unrelated (U16-92). See U16-84–U16-92. No
+S7's missing markers and incomplete PIB-431 execution fit the S6 analyzer
+overflow that fails `internal/cli` on macOS and Linux (U16-94, supersedes
+U16-92's open cause; local reproduction pending). T118 cannot pass in
+hosted CI until the operator decides the `git_version` question (U16-93).
+See U16-84–U16-94. No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
