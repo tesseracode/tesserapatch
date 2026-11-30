@@ -1,3 +1,100 @@
+## Review — A3 contract rev-4 delta (ADR-013 Amendment 5) — 2026-11-30T08:09Z
+
+**Reviewer:** fresh independent delegate `d124cdfb` (no prior A3 role).
+Subject `bfc5a84` (base `12a3123`). Private result:
+`bin/a3-contract-rev4-review-20261130/review-result.txt`
+(`baf131535a9a786ee5ec4f463727fbfdb26d2eb96300e623ae1e307b11d01b9f`,
+hash verified by the supervisor at 08:11Z).
+
+### Checklist
+- [x] Doc guards: `TestVerifyAnchoredCite|TestAcceptanceLedger|TestACL135|TestOverlap`
+      pass (24.562 s package, 26.643 s wall); `diff --check` clean.
+- [x] Consistency: D46–D57 consecutive; 23 R29 tokens; T1–T68 sequential;
+      ledger 135 rows; five new `f0bd7ba` rows land on their constructs.
+- [x] No regression of F1–F9 or N1–N6.
+- [x] R3-1–R3-4 closed for the problems they described.
+- [ ] Completeness of the D48 path boundary (R4-1).
+- n/a Product build/tests (contract-only; no A3 code exists).
+
+### Verdict: NEEDS REVISION
+
+### Notes
+- **R4-1 HIGH:** all-ASCII paths still reach lossy legacy lookups, so
+  D48's "why complete" claim is false. Executed with the real helpers: a
+  dependency path beginning with `:` (pathspec magic, for example
+  `:(literal)f` or `:cfg`) makes D18 identities of two different changes
+  equal (both the empty-string hash), and the remaining explain path
+  (ladder, literal touch query, whole-patch replay) then behaves as A3
+  requires: the T62 false explanation, on every platform. Executed at
+  plumbing level: `<tree>:a/./b` and `<tree>:a//b` read as absent, which
+  would lose V10's new-file veto. That recipe parsing admits such op
+  paths is inferred.
+- **R4-2 MED:** ordinary fail-fast discards set the sticky latch, giving
+  false `context-invalidated`/R30 results, a misleading "concurrent
+  commits" cause, and `--all` results that depend on entry order.
+  Inferred from the contract text; not a false pass.
+- **LOW:** R4-3 relative `GIT_CONFIG_GLOBAL/SYSTEM` written by replay
+  after the probe; R4-4 undefined `<source-kind>`/`<first cause>`
+  vocabularies; R4-5 quoting/NUL wording; R4-6 retained-shadow cost and
+  cross-process prune; R4-7 inherited pathspec-mode variables (fail
+  closed).
+
+### Autonomous decisions (operator asleep; questions Q1–Q4 from the review)
+
+**U16-4 — R4-1 lossy ASCII paths (Q1)**
+- **Question:** refuse, re-derive A3-only literal answers, or make shared
+  D18 literal? Which token?
+- **Answer:** refuse at D48 over the same envelope, order and quoting.
+  Keep `non-ascii-path` unchanged and add `non-canonical-path` (R29 = 24)
+  for: a first byte `:`; a leading `/` or `./`; a trailing `/`; any
+  empty, `.` or `..` segment. Correct "why complete" and the backlog
+  paragraph to name the pathspec and tree-path channels.
+- **Rationale:** follows operator decision 11 ("refuse, don't repair";
+  no new byte-exact legacy lookup) without stretching its wording; a
+  separate token gives a truthful diagnosis and avoids renaming a token
+  the operator's decision text uses. A shared literal D18 would change
+  ordinary verify (backlog). Such paths are rare; refusal only keeps
+  today's `parent-landing-drift`.
+
+**U16-5 — R4-2 latch trigger (Q2)**
+- **Answer:** latch only on observed instability: a positive selection or
+  rewrite probe; inconclusive admission or revalidation, including a
+  vanished retained context; unconfirmed HEAD; inventory instability; or
+  a withdrawal caused by one of those. Ordinary fail-fast discards stay
+  local; the failing report keeps D53's shape.
+- **Rationale:** ordinary negatives are deterministic, so no stickiness
+  is needed for soundness; this removes false R30 causes and makes
+  `--all` order-independent.
+
+**U16-6 — R4-3 relative config paths (Q3)**
+- **Answer:** A3 refuses as `repository-selection` (names only) when
+  `GIT_CONFIG_GLOBAL` or `GIT_CONFIG_SYSTEM` is set to a relative path;
+  absolute values stay admissible under the existing probes.
+- **Rationale:** consistent with operator decision 10, cheap, and closes
+  the replay-written-config window instead of disclosing it. Ordinary
+  verify is unchanged; #30 remains out of scope.
+
+**U16-7 — glob bytes (Q4)**
+- **Answer:** do not refuse `* ? [ \`; document the superset argument and
+  add a control where a superset match never produces equality.
+- **Rationale:** names such as `[slug].tsx` are common; Git's literal-
+  first tree-walk match makes D18 a superset, which can only make
+  identities unequal (fail closed), and V10 tree paths are literal.
+
+**U16-8 — R4-6 retained shadows**
+- **Answer:** disclose disk cost and the cross-process prune race; keep
+  the existing owner naming and prune (fail-closed, inconclusive under
+  U16-5). No nonce-qualified owners in v0.23.0.
+- **Rationale:** nonce owners would defeat crash-leftover pruning and add
+  scope; the race fails closed and needs concurrent tpatch processes on
+  one repository.
+
+### Action Taken
+Recorded. Rev-5 requested from the original designer thread: U16-4–U16-8,
+R4-4/R4-5/R4-7 folded in, new tests from A5-T69, updated map, token count
+and citation ledger, doc guards. A fresh independent reviewer follows.
+Implementation remains blocked until the contract closes.
+
 ## Dispatch — rev8 remote readiness and decision U16-3 — 2026-11-30T08:06Z
 
 Fresh test delegate `52278398` runs rev8 old-Mac readiness only, mirroring

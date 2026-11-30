@@ -42,8 +42,12 @@ rollback without the operator's later permission.
   the E-series replay, R3-3 MED shadow-only config selection, R3-4 HIGH
   reuse of a withdrawn proof under `--all`. Rev-4 (LOG
   2026-11-30T07:35Z) answers R3-1–R3-4, adding `non-ascii-path` and
-  `context-invalidated` (23 tokens) and T62–T68. It awaits another fresh
-  delta review. No A3 code until the contract closes.
+  `context-invalidated` (23 tokens) and T62–T68. Its fresh delta review
+  returned NEEDS REVISION (LOG 2026-11-30T08:09Z): R4-1 HIGH all-ASCII
+  pathspec-magic and non-canonical paths still reach lossy D18/V10
+  lookups; R4-2 MED ordinary fail-fast sets the sticky latch; R4-3–R4-7
+  LOW. Decisions U16-4–U16-8 answer its questions; rev-5 is requested
+  from the original designer. No A3 code until the contract closes.
   Runner rev7 passed independent review with notes and old-Mac readiness:
   116/116 fixtures, fresh baseline and both smokes passed (LOG
   2026-11-29T21:09Z). This validates the runner, not a product candidate.
@@ -124,6 +128,18 @@ unchanged.
 - **U16-3 — readiness reference:** rev8 readiness uses `bfc5a84` for the
   fixture clone and both smokes (smoke reference only, not a candidate),
   matching rev8's reviewed local evidence. See LOG 08:06Z.
+- **U16-4 — ASCII lossy paths (R4-1):** refuse rather than repair; keep
+  `non-ascii-path` and add `non-canonical-path` (24 tokens) for a leading
+  `:`, `/` or `./`, a trailing `/`, and empty, `.` or `..` segments.
+- **U16-5 — latch (R4-2):** only observed instability latches; ordinary
+  fail-fast discards stay local with D53's shape.
+- **U16-6 — relative config (R4-3):** A3 refuses relative
+  `GIT_CONFIG_GLOBAL`/`GIT_CONFIG_SYSTEM` as `repository-selection`.
+- **U16-7 — glob bytes:** admissible, with a documented superset argument
+  and a fail-closed control.
+- **U16-8 — retained shadows (R4-6):** disclose cost and the
+  cross-process prune race; no nonce-qualified owners in v0.23.0.
+  Questions, answers and rationale for U16-4–U16-8: LOG 08:09Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -289,9 +305,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-4 of Amendment 5 (LOG 2026-11-30T07:35Z) answers R3-1–R3-4 per
-   confirmation 11 and the 07:25Z direction. Next: a fresh independent
-   delta review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
+2. Rev-4 of Amendment 5 (LOG 2026-11-30T07:35Z) needs revision (LOG
+   08:09Z: R4-1 HIGH, R4-2 MED, R4-3–R4-7 LOW). Next: rev-5 from the
+   original designer per U16-4–U16-8, then a fresh independent delta
+   review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
    review; validate it remotely next. Never launch a full gate on
@@ -311,8 +328,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-A3 contract rev-4 awaits a fresh independent delta review; no A3 code
-until it approves. The new 16-hour authorization supersedes the old
+A3 contract rev-4 needs revision (R4-1 HIGH, R4-2 MED); rev-5 and a
+fresh independent delta review come next; no A3 code until a revision
+approves. The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
 Full gate blocked pending a reviewed product candidate with passing
 exact-head CI and fresh guarded admission. Independent review closed
