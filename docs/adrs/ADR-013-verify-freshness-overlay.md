@@ -1,6 +1,6 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 PROPOSED 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; planning only until independent design review)**
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 PROPOSED 2026-11-29 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 PROPOSED 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; planning only until independent design review)**
 **Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-11)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
@@ -2307,7 +2307,7 @@ Each fixture must fail under the named mutation. T1–T4 also run under
 
 # Amendment 5 (2026-11-29, PROPOSED) — Historical closure: a landed hard parent's postimage explained by recorded linear landings — GH #25 A3
 
-**Status of this amendment**: PROPOSED 2026-11-29; **rev-11 PROPOSED 2026-11-30**.
+**Status of this amendment**: PROPOSED 2026-11-29; **rev-12 PROPOSED 2026-11-30**.
 Planning only until an independent design review approves it and the
 operator schedules the slice.
 - On 2026-11-29 the operator authorized drafting slice A3
@@ -2386,6 +2386,15 @@ allocation tuple used for cleanup and Git-context binding from the
 three physical evidence phases. It keeps rev-10's distinguishing ID and
 W1 recheck, and makes no atomic deletion or publication guarantee.
 The R10 map records U16-33–U16-39; U16-40 requires a new pin and fresh review.
+
+Rev-11 (`2bcc767`) received NEEDS REVISION on R11-1–R11-5; R10-1, R10-2
+and R10-4–R10-8 were closed and keep their resolutions. Rev-12
+implements U16-41–U16-45 (U16-46 is the supervisor's process decision):
+one ordered bracket that encloses the registration reads, a local
+refusal for a noncanonical caller spelling, whole-assessment withdrawal
+on a multi-descendant publishing Local, T118's explicit 1.3 → 1.4
+schema lift, and acquisition counted outside W. Counts stay at 25 R29
+tokens and 10 sub-reasons.
 
 Fresh independent review and pinned approval still precede
 implementation (U16-10).
@@ -2607,7 +2616,8 @@ Windows. A compile-only `GOOS=windows` probe of the binding (amd64 and arm64, `g
 | R9-4 (MED) | U16-30: W1's post-open, pre-read no-follow pathname recheck is restored. W bound 4+3+3; full success executes 10 (not a converse; rev-11 R10-7). | AE3 Order (3788–3811); AE9 (4129–4152) | A5-T127, A5-T128, A5-T135 |
 | R9-5 (LOW) | U16-31: raw inputs and an all-OS parser guard were specified. **Partial at this pin:** rev-11 assigns each mutation to the layer that executes or inspects it (R10-4). | D56 raw-metadata seam and adapter source guard (5277–5317) | A5-T137 (with A5-T127, A5-T132, A5-T135, A5-T136) |
 
-Rev-11 closure map (U16-33–U16-39; PROPOSED). Review `b492105a`
+Rev-11 closure map (U16-33–U16-39; written at `2bcc767`, anchors are
+section names). Review `b492105a`
 (`bin/a3-contract-rev10-review-20261130/review-result.txt`) observed on
 macOS that the released prior prune can remove A before A's delegate
 returns nil, and that Git in an ordinary subdirectory can report clean
@@ -2625,6 +2635,24 @@ not executed. No new native Windows result is claimed.
 | R10-6 MED | U16-38: phase role and fixed `root identity` detail; no path or new sub-reason. | AE1, AE8 “Root-local detail”; D53 | A5-T100, A5-T114, A5-T133 |
 | R10-7 LOW | U16-39: acquisition, comparison, Continue and first cause distinguished; success count is not a converse. Source and native leaves have separate oracles. | AE3, AE4, AE9, D56 manifest and fixture partition | A5-T119, A5-T124, A5-T132–A5-T138 |
 | R10-8 LOW | U16-39: label historical line ranges with their actual pins. | A5.2 rev-9 and rev-10 maps | Pin-to-text comparison (no runtime row) |
+
+Rev-12 closure map for review `0d4db7ad` of rev-11 (U16-41–U16-45;
+PROPOSED). Report `bin/a3-contract-rev11-review-20261130/review-result.txt`
+(SHA-256 `d1419016…8a96`). The **finding** coordinates are the
+reviewer's line ranges at `2bcc767`; resolution anchors are section
+names in this revision. R10-1, R10-2 and R10-4–R10-8 were closed at
+`2bcc767` and keep their resolutions; R10-3 closes with R11-1–R11-3. The
+reviewer executed the static registration and alias fixtures on macOS
+with real Git; nothing in rev-12 is executed A3 behavior, and no native
+Linux or Windows result is claimed.
+
+| Finding (lines at `2bcc767`) | Decision and resolution | Normative anchor | Tests |
+|---|---|---|---|
+| R11-1 HIGH (2896–2909, 2911–2943, 2945–2956, 4322–4333, 5127–5135, 5874) | U16-41: one success order at admission and every publication; registration reads (`commondir`, backlink, their resolutions) sit between the Equal endpoints; only pure comparisons follow the last Equal. Same price; stability inside the bracket stays an assumption. | D47 “Bracket order”; AE9 “Outside W”; D54 step 2; D56 m7 | A5-T141 (e), (e′), (f), (g) |
+| R11-2 MED (2873–2885, 2903–2913, 2924–2949, 3014–3029, 3100–3106, 5874) | U16-42: an independent caller-spelling preflight before the first Equal; noncanonical → local `noncanonical-root`, no loss flag, cleanup by its own Equal (`prune-completed`). Never authorizes or repairs. A3 unavailable under a noncanonical root. | D47 “Caller-spelling preflight” and binding table; D53 local D47 detail; Consequences | A5-T142 |
+| R11-3 MED (4191–4206, 4243–4246, 5084–5110, 5130–5148, 5227–5246, 5257–5287, 5874) | U16-43: name the first failing context, withdraw the whole assessment through the released eligibility constructor, clear promotion state; report-wide fallback; one disclosure rule. | D54 step 2 “publishing bracket Local”; D55 item 2 exception | A5-T143 |
+| R11-4 LOW (4870–4872, 5366–5385, 5851) | U16-44: assert 1.3 and 1.4, lift only the version with D56's rule, blank the clock, compare the rest, the human report and exit. | A5-T118 | A5-T118 |
+| R11-5 LOW (2863–2873, 2945–2949, 3841–3848, 4991–4997, 5479–5496, 5831, 5853, 5872) | U16-45: acquisition counted outside W; its local failure uses the D47 local diagnostic; T98's counter is W-only. | D47 “Allocation ownership”; D53; AE9 | A5-T98 |
 
 ## Decision (Amendment 5, D46–D57)
 
@@ -2865,7 +2893,10 @@ whose answers an A3-assisted report relies on:
 without following its final component (AE3's Unix `Stat_t` or Windows
 `FileIdInfo` adapter). Freeze owner, exact absolute path and this result in
 one ownership record. This is **first acquisition**, not an equality test;
-an unknown tuple stays unknown. It runs even on lexical veto, dormant and
+an unknown tuple stays unknown. Acquisition is counted **outside W**
+(AE9; U16-45). A local acquisition failure, once A3 needs that
+allocation, renders D53's local D47 diagnostic with class
+`identity-unavailable`, exactly as a bracket-endpoint failure does. It runs even on lexical veto, dormant and
 forward paths, an earlier admission refusal/latch, and early unwind. It
 is **separate from W1**: do not count it in W's 4+3+3, reuse it as a
 bracket endpoint or defer it until a dependency is read. W1, if reached,
@@ -2884,9 +2915,9 @@ allocation's loss nor a generic Git-query failure proves this one lost.
 The mutable ownership record is shared by allocation ID; immutable AE4
 record copies cannot reset this flag.
 
-**Linked-worktree binding (rev-11, U16-35).** Do not run A3 Git probes
-on a missing/invalid original tuple or known-lost allocation. At initial
-shadow admission, after the existing probes succeed, execute exactly this argv
+**Linked-worktree binding (rev-11, U16-35; ordered in rev-12, U16-41/U16-42).**
+Do not run A3 Git probes on a missing/invalid original tuple or
+known-lost allocation. The **binding query** is exactly this argv
 (separate arguments, no shell) in the captured cwd:
 
 ```
@@ -2896,64 +2927,109 @@ git rev-parse --path-format=absolute --show-toplevel --absolute-git-dir
 Use the gated offline path (`verify_gitgate.go:200-205`,
 `gitutil/trailers.go:68-80,86-92,910-914`); the
 [Git 2.36 manual](https://github.com/git/git/blob/v2.36.0/Documentation/git-rev-parse.txt)
-specifies both absolute path outputs. Bracket this one read-only query immediately with two
-fresh no-follow observations of the captured path, each Equal to the
-allocation tuple. Close each observation's handle before proceeding.
-Neither endpoint can be shared with acquisition, W1, or another bracket.
-On the success path require exactly two nonempty absolute path records
-terminated by LF, top-level then per-worktree Git directory. No
-`TrimSpace`, splitting on spaces, case folding, or guessed cwd. Refuse
-ambiguous framing, embedded NUL or CR. Compare native absolute path
-spellings componentwise (convert Git's `/` to the host separator only;
-refuse a spelling that needs alias resolution). Keep the **original
+specifies both absolute path outputs. On the success path require exactly
+two nonempty absolute path records terminated by LF, top-level then
+per-worktree Git directory. No `TrimSpace`, splitting on spaces, case
+folding, or guessed cwd. Refuse ambiguous framing, embedded NUL or CR.
+Compare native absolute path spellings componentwise (convert Git's `/`
+to the host separator only; never resolve an alias). Keep the **original
 stdout bytes, including both terminators**, privately and immutably.
 
-Require top-level = captured path and admin dir = exactly
-`<root-common>/worktrees/<one nonempty name>` (not `.` or `..`).
-Establish `<root-common>` once from the **admitted caller root**, never
-from the candidate's answer or by assuming the root's `.git` is a
-directory. Use the trusted root's `.git` directory or parse its gitfile
-(`gitdir:` followed by a space and path, relative to its containing
-directory unless absolute); use that admin directory's
-`commondir` path (relative to that admin directory unless absolute), or
-the admin directory itself only when `commondir` is absent. Require a
-valid directory and retain its canonical absolute path. An unsupported
-layout, malformed metadata, or inaccessible expected common directory is
-a D47 failure (`query-failed/context-cwd@root`), never a guess. This
-reads private Git metadata, not dependency paths; it adds no Git process.
-For a registered link, require that admin dir's `commondir` to resolve
-to the captured root common directory and its `gitdir` backlink to
-identify precisely the captured path's `.git` file (relative metadata
-paths resolved against the admin dir). Validate these in addition to the
-reported paths, not by accepting a matching basename. Trust Git's registration metadata to the same
-extent as D47 trusts other linked-worktree metadata. Reject ambiguous
-metadata, do not search for a different registration. Read the backlink
-only for an already well-formed in-common admin path; no read at a
-reported foreign path. Store no binding unless both endpoint observations
-and all binding checks succeed. Use canonical-root spellings for native
-positive fixtures (not an alias to the system temp directory).
+*Trusted root-common.* Establish `<root-common>` once per run from the
+**admitted caller root**, before any shadow bracket, never from a
+candidate's answer or by assuming the root's `.git` is a directory. Use
+the trusted root's `.git` directory or parse its gitfile (`gitdir:`
+followed by a space and path, relative to its containing directory
+unless absolute); use that admin directory's `commondir` path (relative
+to that admin directory unless absolute), or the admin directory itself
+only when `commondir` is absent. Require a valid directory and retain
+its canonical absolute path. An unsupported layout, malformed metadata,
+or inaccessible expected common directory is a D47 failure
+(`query-failed/context-cwd@root`), never a guess. This reads private Git
+metadata of the trusted root, not dependency paths or a candidate's
+registration; it adds no Git process.
 
-At **each publishing revalidation, per consumer, per retained context**,
-including every depended-on cached child, run in order: fresh Equal;
-the existing effective-name/replace/grafts probes in their D47 order,
-then this same binding query; fresh Equal. Require the registered
-binding again and its raw bytes byte-equal to those captured at admission.
-Short-circuit on a refusal; never cache the bracket, substitute clean
-root answers or rerun a W phase. The caller root still runs only its
-original probes. Neither bracket reads dependency data or fills a record.
+*Caller-spelling preflight (U16-42).* Once per allocation, at admission,
+after acquisition and before the first Equal, decide **independently of
+any candidate answer** whether the trusted caller spelling of the
+captured allocation path is canonical: Go's `filepath.EvalSymlinks` of
+that spelling (`path/filepath/symlink.go:16-104`; on Windows also
+`evalSymlinks` → `toNorm`/`normBase`/`normVolumeName`,
+`path/filepath/symlink_windows.go:15-41,61-118`, which normalize
+long-name case through `FindFirstFile` and upper-case the drive letter) must return byte-identical native spelling. The result
+can **only refuse**: it never authorizes Equal or a binding, never
+replaces the captured spelling, is never passed to Git or stored, and
+never repairs, case-folds or follows a candidate. A differing result
+makes the binding **inconclusive** (`noncanonical-root`); an error from
+the call is likewise inconclusive (`identity-unavailable`). Either
+refuses this allocation's admission locally before the first Equal, any
+shadow probe or the binding query, and sets no `lost` from that fact
+alone; the finalizer decides cleanup on its own fresh Equal. A3 is
+therefore unavailable under a caller root spelled through a symlink,
+junction, short name, non-canonical case or other alias (Consequences).
+Native positive fixtures use canonical roots, not an alias of the system
+temporary directory. Windows behavior here is reasoned from Go 1.26.5
+source, not executed.
+
+*Bracket order (U16-41).* At initial shadow admission **and** at each
+publishing revalidation, per consumer, per retained context (including
+every depended-on cached child), the success path is exactly:
+
+1. *Trusted inputs already established:* `<root-common>` and, at
+   admission, this allocation's passed spelling preflight. Publication
+   requires the binding committed at admission and repeats neither.
+2. *First Equal:* a fresh no-follow observation of the captured path,
+   Equal to the allocation tuple; close its handle.
+3. *Applicable D47 probes* in their D47 order: the shadow's existing
+   config/replace/grafts admission probes at admission; the
+   effective-name/replace/grafts probes at publication.
+4. *Binding query*, once.
+5. *Parse* the frozen stdout: framing, top-level = captured path, admin
+   dir lexically `<root-common>/worktrees/<one nonempty name>` (not `.`
+   or `..`). A malformed or foreign admin path is refused here, before
+   anything at it is opened.
+6. *Registration reads:* read that admin dir's `commondir` and `gitdir`
+   files and perform **every** filesystem resolution they need. Relative
+   metadata paths resolve against the admin dir. `commondir` must
+   resolve to the directory `<root-common>`; the `gitdir` backlink must
+   identify precisely the captured path's `.git` file (not a matching
+   basename). Reject ambiguous metadata; never search for a different
+   registration.
+7. *Last Equal:* a fresh no-follow observation Equal to the allocation
+   tuple; close its handle.
+8. *Commit:* at admission store the original stdout bytes as the
+   binding; at publication require them byte-equal to the saved binding
+   and allow this consumer to publish.
+
+The closing observation follows the **complete binding operation**
+(steps 3–6), not merely the Git process. No registration or other
+filesystem read happens after step 7; only pure comparisons of values
+frozen in steps 4–6 may finish in step 8. Neither endpoint is shared
+with acquisition, W1, the finalizer or another bracket. A refusal at
+any step short-circuits every later step, including the last Equal, and
+the first observed cause is kept. Never cache a bracket, substitute
+clean root answers or rerun a W phase. The caller root still runs only
+its original probes. No step reads dependency data or fills a record.
+Rev-11's admission bracket around the query alone is widened to enclose
+the admission probes and the registration reads, at the same price: two
+observations and one Git process (AE9). Trust Git's registration
+metadata to the same extent as D47 trusts other linked-worktree metadata.
 
 | Binding observation (at admission or publication) | Disposition |
 |---|---|
-| Path not-exist, wrong type/reparse, two valid IDs differ, differing binding bytes, or affirmative foreign/non-linked/unregistered Git context | Set **this allocation's** `lost` and D54 (`query-failed/context-cwd@<label>`). No publication, promotion or rebinding. |
-| A local identity error in acquisition or either bracket endpoint (including unsupported ID or close error), with no earlier affirmative change | No admission/publication for the dependent consumer; no loss flag, D54 latch or R30. No retry/refill. A different consumer's independent publishing bracket is not poisoned; a missing initial tuple/binding remains unusable. |
-| Binding query fails to run, exits nonzero, produces malformed output, or registration cannot be checked conclusively | D47 Git-view failure: latch D54 `query-failed/context-cwd@<label>`, no publication. Inconclusive alone is not affirmative allocation loss; a successful query whose bytes differ from an already saved binding is affirmative change even if the new output is malformed. Earlier independent D47 failures keep their original first cause. |
+| Path not-exist, wrong type/reparse, two valid IDs differ, differing binding bytes, or an affirmative foreign/non-linked/unregistered Git context: a foreign admin path in step 5, or in step 6 a `commondir` resolving to a different valid directory or a backlink naming a different `.git` | Set **this allocation's** `lost` and D54 (`query-failed/context-cwd@<label>`). No publication, promotion or rebinding. |
+| Inconclusive local result with no earlier affirmative change: the spelling preflight (`noncanonical-root` or `identity-unavailable`), or a local identity error at acquisition or at either bracket endpoint (`identity-unavailable`, including an unsupported ID or close error) | Local refusal for the dependent admission or consumer; D53's local D47 diagnostic. No loss flag, D54 latch or R30. No retry/refill. A different consumer's independent publishing bracket is not poisoned; a missing initial tuple/binding remains unusable. |
+| Binding query fails to run, exits nonzero, produces malformed output, or a step-6 registration read cannot be completed conclusively | D47 Git-view failure: latch D54 `query-failed/context-cwd@<label>`, no publication. Inconclusive alone is not affirmative allocation loss; a successful query whose bytes differ from an already saved binding is affirmative change even if the new output is malformed. Earlier independent D47 failures keep their original first cause. |
 
-These are samples around **separate** commands. Stability of the
-directory, its `.git` link and registration *during* the bracket is an
-assumption (initial admission also assumes stability across its preceding
-config/rewrite probes): replacement and restoration entirely inside it, reproducing
-the binding bytes and endpoint IDs, can go undetected. No atomic Git
-view, fourth evidence phase, or check after publication is promised.
+These are samples around **separate** commands and reads. Stability of
+the directory, its `.git` link and its registration *during* steps 3–6
+is an accepted, disclosed assumption: replacement and restoration
+entirely inside the bracket, reproducing the binding bytes, registration
+files and endpoint IDs, can go undetected. A change that persists across
+either endpoint, including a foreign `commondir` installed before the
+first Equal and restored after the last, is decided inside the bracket.
+No atomic Git view, fourth evidence phase, or check after publication is
+promised.
 
 **Context lifetime.** Move verify's shadow cleanup from the inner
 arbitration return (`verify_anchored.go:507`) to report-finalization
@@ -3015,7 +3091,10 @@ same owner. The rev-9 review (R9-3) demonstrated this.
      without reopening the path (even if it now looks equal); if no
      valid allocation tuple exists, record `identity-unavailable`.
      Neither branch delegates. Another allocation's D54 latch is not a
-     cleanup veto.
+     cleanup veto, and neither is a local D47 refusal of this
+     allocation (including `noncanonical-root`, U16-42): such an
+     allocation proceeds to steps 3–4, so a healthy alias-spelled
+     allocation ends `prune-completed`.
   3. Immediately before delegating, make one fresh no-follow path
      observation with the same AE3 adapter. Not-exist sets `lost` and
      returns `absent`. A wrong type, reparse point or different valid ID
@@ -4319,15 +4398,22 @@ lexically admitted execution set and C the effective closure size:
     open handle (D47).
   - No Git process, phase or retry is added. Rev-9's statement that "W1's
     former extra post-open path check is subsumed" is withdrawn.
-- **Outside W (U16-33/U16-35):** one no-follow pathname acquisition
-  per production allocation, whether W runs or not, and at most one
+- **Outside W (U16-33/U16-35/U16-41/U16-45):** acquisition is counted
+  here, never in W's 4+3+3: one no-follow pathname acquisition per
+  production allocation, whether W runs or not, and at most one
   finalizer pre-delegate pathname observation. At each reached shadow
-  admission add **one Git process + two path observations**; the same
-  increment per retained context **per publishing consumer**, even on
-  cache hits. Resolve caller-root common-directory metadata once when
-  first needed; each successful binding also reads admin `commondir`
-  and `gitdir`. Early
-  vetoes can short-circuit. Each extra path observation costs the path
+  admission, one caller-spelling preflight (`EvalSymlinks`: one `Lstat`
+  per path component plus one `Readlink` per link met; on Windows also
+  one `FindFirstFile` per component), then **one Git process + two path
+  observations**; the same Git/observation increment per retained
+  context **per publishing consumer**, even on cache hits. Resolve
+  caller-root common-directory metadata once per run when first needed.
+  Each bracket that reaches step 6 reads the candidate's `commondir` and
+  `gitdir` files once each plus the resolutions they need (at most one
+  directory-identity check of the resolved `commondir` and one of the
+  backlink target), all before the last Equal. Rev-11 already priced
+  these reads; rev-12 moves them inside the bracket without adding any.
+  Early refusals short-circuit. Each extra path observation costs the path
   adapter operations/close above (more short Windows handle intervals).
   Count these separately from 4+3+3, the prefix reads and the existing
   config/replace/grafts probes. No dependency capture, late refill or W4.
@@ -4990,10 +5076,20 @@ using the following exhaustive reason → probe pairs:
 
 `<context>` is `root` or D47's `shadow:<slug>:<allocation ordinal>`
 (`root` for HEAD/inventory). `context-cwd` includes the D47 binding query
-and a vanished or foreign retained context. A local bracket-ID failure
-is a `query-failed` refusal naming `context-cwd`, the label and
-`identity-unavailable`, **not** a sticky first cause and not a W-phase
-diagnostic. `grafts-path` resolves the path, `grafts-stat` checks its
+and a vanished or foreign retained context. A **local D47 result**
+(D47's inconclusive binding row: initial acquisition, either bracket
+endpoint, or the caller-spelling preflight; U16-42/U16-45) is a
+`query-failed` refusal whose entire detail is exactly
+`context-cwd@<label>: <class>`, with `<class>` one of
+`identity-unavailable` or `noncanonical-root`. The V7 suffix therefore
+reads `; historical closure (ADR-013 Amendment 5) could not explain it —
+query-failed: context-cwd@shadow:<slug>:<allocation ordinal>: noncanonical-root`
+for the spelling case. At E6 the consumer-veto wrapper prefixes `self`
+or `child:<slug>` and one ASCII space (AE8). It is **not** a sticky
+first cause, not a cause pair, and not a W-phase diagnostic. The two
+classes are error-class detail words under the `query-failed` row, not
+R29 tokens or `path-alias-hazard` sub-reasons; both counts are
+unchanged. `grafts-path` resolves the path, `grafts-stat` checks its
 existence. Keep the **first observed** cause; D47 probe order, D54
 finalize order and stable context-label order break ties. These names
 are detail components, not additional R29 refusal tokens.
@@ -5129,23 +5225,57 @@ At **each publishing report's** finalize (`verify.go:345-355`):
    (`verify_gitgate.go:122-131`). If closure evidence exists, also
    re-run D47's config/rewrite admission probes in **every depended-on
    context**, unmemoized and in stable context-label order. For each
-   retained allocation enclose those probes **and** the binding query
-   in the fresh Equal bracket specified in D47, per consumer,
+   retained allocation run those probes, the binding query and its
+   registration reads inside D47's ordered bracket (steps 2–8), per consumer,
    even if the only dependency is a child's previously cached pass.
    The inherited selector names remain the captured set; tpatch must not
    change process-wide selection/config environment during a run.
    - Without closure evidence, preserve today's HEAD/assessment behavior;
      if an existing check observes unconfirmed HEAD, latch for later A3
      use. A prior local discard alone causes no probe, R30 or latch.
-   - On D47 bracket **Local** alone, refuse publication in this consumer.
-     No field, R28, dependent promotion/disclosure or stale R27 suffix.
-     For own evidence, use AE6's first provisional skip's frozen D13
-     failure plus the local D53 R29; carry that snapshot privately until
-     finalize. For inherited-only evidence, veto the dependent E6 use
-     with the consumer-veto detail; do not synthesize a skipped member.
-     No R30, cache poisoning, or rewrite of a previously returned report;
-     a different consumer must run its own bracket. Independently
-     observed instability still takes precedence.
+   - On a publishing bracket **Local** alone (D47's inconclusive row;
+     U16-43), this consumer publishes **no** A3-dependent claim. The
+     short-circuit stops at the first failing context in this list's
+     stable context-label order (the D54 union order); that context is
+     the one named below. Never R30, a memo/cache mutation, a second
+     verify, a synthesized skipped member, or a rewrite of a previously
+     returned report; a different consumer runs its own bracket.
+     Independently observed instability still takes precedence.
+     - *Report with own A3 evidence:* return AE6's first provisional
+       skip's frozen D13 failure plus the local D53 R29 (carried privately
+       until finalize), whichever context failed. That snapshot's V8 is
+       the released skipped form, so no assessment is published.
+     - *Otherwise, an A3-assisted E6 assessment* (one or more candidates,
+       any of them A3 or ordinary) is **withdrawn as a whole** and rebuilt
+       from frozen inputs by the released eligibility constructor
+       (`verify_overlap.go:216-221`): class `invalid-or-missing-evidence`,
+       step `eligibility`; candidate rows in their frozen order with
+       their frozen `failed_rule`/`detail`, **no** `closure_explanations`
+       on any row; no R25, no R27 or its suffix, no R28. Clear the
+       private promotion state (pending promotion, `explainedAdvisory`,
+       and the assessment's `closureEvidenceMembers` and context IDs) and
+       rebuild V8's remediation by the released builder from the rebuilt
+       assessment.
+       - *Named candidate:* if the failing context is `child:<slug>` and
+         `<slug>` is a candidate of this assessment, that row gets
+         `failed_rule` `E6` and the AE8 consumer-veto detail
+         `its own same-run verify passed, but historical closure (ADR-013 Amendment 5) cannot rely on it — query-failed: child:<slug> context-cwd@<label>: <class>`;
+         the assessment detail is the released
+         `descendant <slug> cannot be used as an explanation (E6: <that row detail>)`.
+       - *Report-wide fallback:* if no single candidate can be named
+         truthfully (the failing context is `self`, or a transitive
+         `child:<slug>` that is not a candidate of this assessment), no
+         row gains a failed rule and the assessment detail is exactly
+         `historical closure (ADR-013 Amendment 5) cannot rely on this run's evidence for descendants <s1>, <s2> — query-failed: <prefix> context-cwd@<label>: <class>`,
+         where the slugs are the candidates in frozen order joined by
+         `, ` and `<prefix>` is `self` or `child:<slug>`.
+     - **Disclosure rule (stated once).** This branch publishes no A3
+       disclosure for the withdrawn assessment, on any row, although
+       some candidates' own verifies passed through A3. D55's rule that
+       failure returns carry `closure_explanations` applies only to
+       assessments that are not withdrawn here; this branch is its sole
+       exception. The candidates' standalone reports and memo entries
+       are unchanged.
    - **Only with still-dependent closure evidence**, an already-set
      instability latch, unconfirmed HEAD, positive admission finding
      **or failed D47 Git-view probe** withdraws
@@ -5231,7 +5361,8 @@ report must disclose this:
    passed has it set by deep copy from `nested.closure`, and latches
    `nested.closureEvidenceMembers` and context IDs in the consuming phase. Every
    `candidateOutputs` use
-   then reports it: on failure, ordering, replay and success
+   then reports it: on failure, ordering, replay and success (the sole
+   exception is D54's publishing-Local withdrawal, which strips it)
    (`verify_overlap.go:220`, `verify_overlap.go:229`,
    `verify_overlap.go:236`, `verify_overlap.go:247`). The JSON path is
    `overlap_assessment.descendants[i].closure_explanations`, under schema
@@ -5532,6 +5663,7 @@ path-targeted gitutil gateway delegate, in the same slice:
   | m4: resolve owner-to-newest instead of dispatching the frozen path | `(*verifyRunContext).pruneShadowAt`, shared gateway, above gitutil delegate | Real T136(ii) selects B rather than A. |
   | m5: close a dot file with `CloseHandle(f.Fd())` (with handle conversion) | `windowsRootMeta.closeDot`, **inside real Windows adapter**, below seam | T137 positive close-owner/operand guard. No fake close trace is evidence of this instruction. |
   | m6: omit `FILE_FLAG_OPEN_REPARSE_POINT` | `windowsRootMeta.pathOpen`, **inside real Windows adapter**, below seam | T137 positive `CreateFile` flag/operand guard fails, even on a host without links. |
+  | m7 (rev-12, U16-41): perform a step-6 registration read (`commondir` or `gitdir`) after the last Equal | `a3BindContext`, shared bracket ordering, above seam | T141(g)'s real operation trace has a registration read after the closing observation, and T141(e)'s foreign `commondir` restored after the last Equal is accepted. |
 
   T136 and T138 additionally run the real wrappers positively on each
   native OS. The parser cannot stand in for any behavioral leaf.
@@ -5565,7 +5697,9 @@ suite is untouched.
   outcome-table, recheck, stale-finalizer, adapter-guard and native
   identity leaves (A5-T132–A5-T138), rev-11 ownership decisions (A5-T139),
   real prior-prune interleaving (A5-T140), and all admission and
-  cached-consumer binding variants (A5-T141), plus mutation rows
+  cached-consumer binding variants (A5-T141), rev-12's injected
+  caller-spelling leaf (A5-T142) and publishing-Local report goldens
+  (A5-T143), plus mutation rows
   (A5-T92, A5-T120).
 - **Mandatory on every OS:** injected root-loss, directory replacement,
   initial non-link/non-reparse admission and confinement leaves in
@@ -5586,7 +5720,12 @@ suite is untouched.
   and T141's real registered-context/discovery and injected local/query
   error controls are mandatory on each OS, including `windows-latest`.
   They need no symlink/junction privilege or case-insensitivity probe
-  and cannot skip or substitute an injected observer.
+  and cannot skip or substitute an injected observer. Rev-12: T141's
+  (e)–(g) registration and read-order cases, T142's injected spelling
+  case and T143's goldens are mandatory on each OS. T142's real alias
+  case is required where the platform provides one without privilege
+  (macOS `/var` → `/private/var`; a test-created directory symlink above
+  the root on Linux) and is optional on Windows.
 - **Optional physical evidence only:** A5-T88's volume-alias evidence,
   and the real symlink/junction variants of A5-T97/A5-T98/A5-T101,
   are assigned to A5-T121. Probe the actual filesystem/creation
@@ -5828,7 +5967,7 @@ separately rather than changing ordinary verify to reach D46.
 | A5-T95 | **Capture comparator, not fully A3 off** (U16-37). Same ordinary non-consuming fixture and D47 execution in all three arms, including root probes, allocation acquisition, shadow admission probes, two Equal checks and the binding query. Only switches: capture **on** / **off** / **faulted**, and the test cleanup/lifetime arm (on/faulted: captured-path finalizer; off: released defer at verify_anchored.go:507). Fault only dependency-prefix `Root.Lstat` with a non-ENOENT error; all identity checks/open/close succeed. Standalone, nested E6 (both memo orders), `--all` both orders; forward, clean landed, ordinary early fail-fast. Pin clock/blank `verified_at`, no concurrent prune. T131 separately tests triggered sensitivity. | For each fixture compare byte-identical JSON **and** human reports, exits and actual **full** shim Git counts across all arms. Assert the same reached D47 argv/cwd sequence and counts, including the binding query, no post-hoc deduction; both stable finalizers issue the same two Git commands. Assert actual forward lexical and on/faulted capture; no case consumes it. | Turning off D47 with capture; counting cleanup only; discounting binding queries; faulting a root/close; requiring equality on a consuming run | D47, D48 |
 | A5-T96 | Sparse shadow (R6-1), as in the rev-6 review's fixture: the repository's sparse-checkout configuration omits `src/`, so `createShadow` materializes no tree-present M preimage. Control: the same fixture fully materialized. | Sparse: G1 refuses `path-alias-hazard`/`execution-missing` at `shadow-base@W1`, prefix `"src"`; B1 shape; no latch. Fully materialized: admitted and explained. Sparse mode, the caller's index and V10 are unchanged; with A3 not triggered, released output is identical. | One-way (absence-only) witness; consulting sparse config; materializing missing files | D48 |
 | A5-T97 | Wrong physical type, injected on every platform: tree blob observed as `dir`, as a symlink, as an irregular/reparse class; tree directory observed as `file`; a junction class injected. Also inject metadata whose reparse status cannot be established despite directory-like Go mode bits. Real no-link variants are mandatory; real symlink/junction variants belong only to optional T121. | Known mismatches refuse `execution-type` with the tree type and observed class; unsupported classification refuses `evidence-unavailable`. No read below either prefix. | Accepting any present entry for a blob; following the link; treating Go directory bits alone as non-reparse proof | D48 |
-| A5-T98 | Confinement (R6-5/R7-3): mandatory recording-observer variants on every OS make `src` a link/reparse entry pointing outside, and inject initial root non-link/non-reparse admission failures. Lexically bad paths: `a/../b`, `:x`, `a\b`. The real symlink/junction version is optional T121, not a required leaf. | The observer sees only root-relative, lexically admitted prefixes, never `..`, an absolute path or a name below `src`; `src` refuses `execution-type`. A known linked/reparse root is never opened; unsupported stable-root classification refuses locally. A lexically vetoed envelope records `lexical-veto` with **zero** observer calls. No `os.Lstat` of a joined path occurs. | Unconfined `os.Lstat`; traversing a link; observing before lexical admission; substituting an optional real-link case for injected admission | D48 |
+| A5-T98 | Confinement (R6-5/R7-3): mandatory recording-observer variants on every OS make `src` a link/reparse entry pointing outside, and inject initial root non-link/non-reparse admission failures. Lexically bad paths: `a/../b`, `:x`, `a\b`. The real symlink/junction version is optional T121, not a required leaf. | The observer sees only root-relative, lexically admitted prefixes, never `..`, an absolute path or a name below `src`; `src` refuses `execution-type`. A known linked/reparse root is never opened; unsupported stable-root classification refuses locally. A lexically vetoed envelope records `lexical-veto` with **zero W-observer** calls; the counter is W-only (U16-45). The shared raw metadata adapter still sees the allocation's acquisition (outside W) and any reached D47 bracket/finalizer observations, counted separately. No `os.Lstat` of a joined path occurs. | Unconfined `os.Lstat`; traversing a link; observing before lexical admission; substituting an optional real-link case for injected admission | D48 |
 | A5-T99 | Ancestor-derived absence: `gen/` absent at W1 with `gen/fresh.go` relied on; variant with `gen` inconclusive; variants with the phase-end path observation failing as an AE3 **Latch** (not found) and as an AE3 **Local** result (rev-10: an ID-read failure). | One read for `gen`, `gen/fresh.go` recorded `absent-by-ancestor` and admitted. Inconclusive `gen` refuses `execution-inconclusive` at `"gen"`; the child is `not-observed`. Failed phase-end root check: never absence. The phase's reads (including the `gen` read already made) are discarded and nothing is published; the Latch variant latches D54 (A5-T101), the Local variant is `evidence-unavailable` with no latch. | Deriving absence under a non-directory or unverified root; reading the child anyway | D48 |
 | A5-T100 | Missing W2, missing W1 prefix, foreign allocation/phase record; separately `OpenRoot` at W1 fails after good precheck with access or nonportable `"not a directory"` (not-found is T134). | Gaps use the original tuple/prefix detail; the W1 root failure's exact inner bytes are `A3 requires physical evidence for dependency paths: evidence-unavailable: root identity in shadow-base@W1`. All local: no latch or R30. | Treating a gap as absence; naming a fabricated prefix at a root failure; reusing a foreign map | D48, D54 |
 | A5-T101 | Root loss **after the first provisional skip** (post-skip B11; rev-9 R8-3/U16-25 split: the pre-skip initial-root refusal is A5-T126): mandatory injected cases on every OS remove the allocation between W1 and W2 (or W2 and W3), replace its identity at the same path, or substitute a link/reparse entry, after G1 provisionally skipped the first member. Record opens and dependency reads. Include a warning before the first provisional skip and distinguishable warnings appended by M and later members. Real ordinary-directory cases are mandatory T122; real symlink/junction cases are optional T121. | D54 latch with first cause `query-failed/context-cwd@shadow:<slug>:<n>`; B11 shape; later triggers refuse `context-invalidated`; no `ENOENT` under the lost root is absence. Known replacements/links are not opened or read. Compare the B11 advisory list byte-for-byte with the same fixture under A3-off: only the first-skip saved advisories, no M/later additions, no member baselines, released `fail()` value plus R29 (AE6). | Interpreting root loss as absence or local unavailability; skipping identity; opening a known replacement/link; using drained advisories or baselines; exercising only a pre-skip root fault | D48, D54 |
@@ -5848,7 +5987,7 @@ separately rather than changing ordinary verify to reach D46.
 | A5-T115 | Determinism: A5-T113/A5-T114 under `--all` in both orders and in JSON round-trip. | Identical details and order. | Order-dependent reporting | D48 |
 | A5-T116 | Policy recompute vs missing data: a memo entry under `alias-v1` (or no stamp) with a complete physical record; the same with no physical record. | First: cache miss, tree checks recomputed from recorded OIDs, admitted (clean positive). Second: `evidence-unavailable`. | Failing a recomputable miss; passing without physical data | D48, D51 |
 | A5-T117 | Cost: 4- and 256-entry directories; dormant landed, forward and triggered runs. Count Git argv, bytes, observer calls and returns. | Listings ≤ distinct ancestor OIDs, bytes scale with width; K–3K prefix calls on clean reached fixtures, ≤3 opens/closes and 4+3+3 W identity observations. One Git-free lexical derivation per `(T, overlap-enabled)`. **Capture alone** adds zero Git processes. Count D47 acquisition, each binding query and both endpoints at admission and per publishing consumer, plus final precheck, on separate counters. | Mixing binding calls into W costs; omitting dormant work; recursive reads; Git during capture | D47, D48 |
-| A5-T118 | **Fully A3-off release comparator**, not T95-off. Run each ordinary standalone fixture T96–T111 and the faulty child standalone, same repo state, A3 entirely disabled and original cleanup/lifetime. Compare to v0.22.0; separately itemize the ordinary A3-on vs fully-off command trace. | Release report/exit parity (blank `verified_at`). Off has zero D47 admission, binding or publishing re-probes, no W capture/listings/proof and no new finalizer. Clean ordinary on adds 3 root config/replace/grafts calls once per run and 3 such calls **plus 1 binding query** per admitted shadow (count short-circuits as actually reached); no publishing probes without dependent evidence. Ownership/lexical/W work adds zero Git, stable cleanup uses the same two commands. If comparing a consuming trace, itemize the extra proof/listings, publishing root 3 and each retained shadow 3+1 separately, not as ordinary parity. No equal full-count claim across on vs fully off. | Using T95-off as fully off; omitting admission work or accounting for it by hiding commands | D47, D52, D55 |
+| A5-T118 | **Fully A3-off release comparator**, not T95-off. Run each ordinary standalone fixture T96–T111 and the faulty child standalone, same repo state, A3 entirely disabled and original cleanup/lifetime. Compare to v0.22.0; separately itemize the ordinary A3-on vs fully-off command trace. | Release report/exit parity under D56's existing ordinary-golden rule (U16-44): assert the release JSON carries `"schema_version": "1.3"` and the candidate's real serializer `"1.4"`; lift only the release version with `a3ExpectedVerifySchemaGolden` and blank `verified_at` in both; then require the remaining JSON byte-equal, the human report byte-equal and the exit codes equal. No test-only serializer, dropped field or production change. Off has zero D47 admission, binding or publishing re-probes, no W capture/listings/proof and no new finalizer. Clean ordinary on adds 3 root config/replace/grafts calls once per run and 3 such calls **plus 1 binding query** per admitted shadow (count short-circuits as actually reached); no publishing probes without dependent evidence. Ownership/lexical/W work adds zero Git, stable cleanup uses the same two commands. If comparing a consuming trace, itemize the extra proof/listings, publishing root 3 and each retained shadow 3+1 separately, not as ordinary parity. No equal full-count claim across on vs fully off. | Using T95-off as fully off; omitting admission work or accounting for it by hiding commands; comparing without asserting both versions, lifting anything but the version, or a test-only serializer | D47, D52, D55, D56 |
 | A5-T119 | Windows gate guard (future, D56): `ci.yml` parser and leaf partition. | Fails if missing/non-blocking/outside the existing Windows job, missing manifest/PASS-exactly-once/no-SKIP/count/package-exit checks or any required leaf; fails if any real T122/T123/T136/T138/T140 or real T141 leaf is replaced by injected/optional evidence. AVP-175 and S7/S8 guards keep their mutation failures. | Weakening a CI guard; silently substituting injected evidence for a native positive | D56 |
 | A5-T120 | Rev-7 mutations, one at a time: absence-only observation; no W3; no root identity check; following links; reading a dependency prefix before lexical admission (not the D47 allocation tuple); publishing on snapshot or reset error; one-direction consumer gate; Boolean/OID stand-in; no non-ASCII-run prefix (Deviation 3); listing-order precedence. | Each turns a named row of A5-T96–A5-T117 red. | A rev-7 check with no failing test | D48 |
 | A5-T121 | Probe-gated real-volume controls (optional, D56): real case-insensitive volume alias, real junction/symlink variants of T97/T98/T101, including a linked root and replacement by a link between phases. | Logged capability probe; when available, refusal matches the injected row; when unavailable, a logged skip never counted as a required leaf. Plain directory removal/replacement and handle-release controls T122/T123 are not probe-gated. | Counting a skip as evidence; GOOS branching; putting mandatory native positives in the optional section | D48, D56 |
@@ -5867,11 +6006,13 @@ separately rather than changing ordinary verify to reach D46.
 | A5-T134 | Local versus sticky (rev-10 R9-2/U16-28), injected at the raw-metadata seam on every OS, three separate fixtures: (i) genuine `fs.ErrNotExist` from `os.OpenRoot` after an Equal pre-open tuple; (ii) an inaccessible, `"not a directory"` or unsupported open; (iii) a post-open handle ID failure. Each is followed by a **later independent A3 attempt** in the same process: a later D46 trigger in the same run, and separately a later `--all` entry. | (i) Latches D54; the later attempt refuses `context-invalidated` (R29) and never regains A3. (ii) and (iii) are local `evidence-unavailable` for that allocation only; the later independent attempt, with its own successful allocation, admits and publishes normally (no R29 `context-invalidated`, no R30). | Making a local failure sticky; letting a latched run regain A3; conflating (i) with (ii) | D48, D54 |
 | A5-T135 | W1 after Equal handle: pathname (a) distinct directory, (b) renamed away, (c) link/junction; (d) install B **before** the recheck, keep B in place **through its sampling**, restore A afterwards. Controls: stable, and separately only the last W3 ID query or close fails. | (a)–(d) recheck observes change and latches before any read; restoring A cannot clear it. Stable W1 order: fresh path → `OpenRoot` → handle → pathname recheck → reads → end → close. W bound 4+3+3, full success executes 10; last-ID/close fault can also attempt 10 but cannot complete W3. Ownership and binding costs excluded. | Dropping/reordering recheck; making an undetectable swap a required detection; equating count with success | D48, D54, D56 |
 | A5-T136 | Real stale finalizer on each OS, bare owner and separately nested nonce owner: (i) B's prior prune removes A **before** A's unflagged precheck; (ii) A and distinct later B both registered (test-side later-timestamp worktree add); (iii) file at A's spelling; (iv) distinct pre-created ordinary directory with marker at A: once seen by W, separately introduced after last W with no intervening publisher. Run A's finalizer. | Receipts respectively `absent` (zero Git), `prune-completed`, `not-owned`, and `not-owned` in both (iv) arms. Separately check (i)/(ii) A gone; B present and registered, its own `--show-toplevel` matches B and `status` succeeds. In (iii)/(iv) replacement file/directory and marker contents as applicable survive; no delegate. W-seen case uses flag, late case fresh unequal tuple. m4 selects B in (ii). | Resolving owner-to-newest; deleting a marked replacement; attributing removal from nil; substituting a fake | D47, D56 |
-| A5-T137 | On every OS run D56's positive operand/data-flow source guard on real adapter files irrespective of build tags. Mutation inventory, in D56 order: m1 `a3TupleFromRaw` legacy tuple; m2 `a3CheckOpenedRoot` late path operand; m3 `a3CaptureW1` missing recheck; m4 `(*verifyRunContext).pruneShadowAt` owner-to-newest; m5 `windowsRootMeta.closeDot` wrong close owner; m6 `windowsRootMeta.pathOpen` missing no-follow flag. | Shared m1 → T132, m2 → T127, m3 → T135, m4 → real T136(ii). Adapter-only m5/m6 → T137 itself on all OSes. Unmutated guard verifies required operations, constants, flags, same-handle operands, ID validity and ownership, accepts only the stated safe encoding/ABI conversions and distinguishes them from calls. Native T136/T138 remain positives, not substitutes for the guard. | A name-only allow-list; demanding fake traces of bypassed wrappers; inspecting source twice instead of running shared behavior | D56 |
+| A5-T137 | On every OS run D56's positive operand/data-flow source guard on real adapter files irrespective of build tags. Mutation inventory, in D56 order: m1 `a3TupleFromRaw` legacy tuple; m2 `a3CheckOpenedRoot` late path operand; m3 `a3CaptureW1` missing recheck; m4 `(*verifyRunContext).pruneShadowAt` owner-to-newest; m5 `windowsRootMeta.closeDot` wrong close owner; m6 `windowsRootMeta.pathOpen` missing no-follow flag; m7 `a3BindContext` registration read after the bracket (rev-12). | Shared m1 → T132, m2 → T127, m3 → T135, m4 → real T136(ii), m7 → T141(g) (behavioral, not this guard). Adapter-only m5/m6 → T137 itself on all OSes. Unmutated guard verifies required operations, constants, flags, same-handle operands, ID validity and ownership, accepts only the stated safe encoding/ABI conversions and distinguishes them from calls. Native T136/T138 remain positives, not substitutes for the guard. | A name-only allow-list; demanding fake traces of bypassed wrappers; inspecting source twice instead of running shared behavior | D56 |
 | A5-T138 | Required native identity positive on each CI volume, including Windows: real adapters, clean landed fixture with successful reset actually reaching W3. | Valid distinguishing source on all samples (Windows non-sentinel `FileIdInfo`; Unix `Stat_t`). Allocation tuple acquired; all required comparisons Equal; 10 W observations separately from D47 costs; fixture publishes. Unsupported volume or failed call **FAILs**, never SKIPs. | Inferring Equal from GOOS/legacy fields; skipping or substituting injection | D48, D56 |
 | A5-T139 | Ownership trace on every OS: dormant/forward, vetoed before W, early V7 and nested unwind. Acquire once immediately after every successful create. Exercise invalid original tuple (later valid ID is not a refill), lexical veto of cleanup pathname, wrong type/reparse, previously flagged A now back to its original ID, missing, mismatched and locally unreadable pre-delegate ID/close; independent B behind A's run latch. | No W event substitutes for acquisition. Lexical/known loss veto before fresh observation; fresh absence → `absent`, mismatch/type/reparse → `not-owned`, missing original/failed observation → `identity-unavailable`, gate error → `gate-refused`. None delegates. B can delegate once on its own clean flag and valid Equal with handle already closed. Public behavior and first cause unchanged. | Using the run latch for ownership; late ID fill; delegating while a handle is open, or after uncertainty | D47, D56 |
 | A5-T140 | Deterministic **real Git** interleaving on all OSes, bare and nested owner: one test barrier after A's final Equal **and close**, before path delegate. Invoke normal same-owner `CreateShadowEnv` for later B; observe A already gone **before** resuming A's unchanged delegate. No sleeps, retries or fake return. | One nil delegate, receipt `prune-completed`, never a removal attribution. Independently A is absent, B is registered, its top-level equals B and `status` succeeds. Contrast T136(i): already absent at precheck → `absent` with no delegate. | Attributing deletion to A's finalizer; conflating absence before and after the check | D47, D56 |
-| A5-T141 | Bind initial admission and per-consumer publication, with real registered A and a completed-phase cached child. Two independent consumers of the same cache entry; count actual cwd/argv and both endpoint samples each time. After child's last W, before parent finalize, keep the pathname present: (a) substitute ordinary directory under main repo, (b) keep A's directory and ID but remove its `.git` file, (c) substitute another live linked worktree. Independent fixture queries show clean config/replace/grafts despite wrong discovery; no production query after known ID mismatch. (d) Inject local ID failure separately at each bracket endpoint. Also cover nonzero query exit, malformed/changed stdout, wrong `commondir` or backlink, and clean admission with main and linked caller roots. | Store initial binding only after both Equals and registration checks. (a)–(c) set this allocation's loss flag and D54, no disclosure, promotion, rebind or W refill; (b) catches wrong Git bytes despite Equal IDs, finalizer vetoes on flag. Later independent attempt sees sticky cause. (d) local-only: no publication/latch/R30/cache poisoning. Bad initial bracket leaves no binding; on a **publishing** Local a different consumer with clean bracket succeeds. Own-only publishing Local restores frozen first skip; inherited-only vetoes E6. Failed query latches, affirmative changed bytes/foreign registration flag A too. Assert no W call at publication; +1 Git/+2 observations per successful admission/revalidation in addition to original probes. | Trusting enclosing discovery, directory alone, or a stale binding; accepting foreign registration; caching brackets; poisoning independent consumers | D47, D54, D56 |
+| A5-T141 | Bind initial admission and per-consumer publication, with real registered A and a completed-phase cached child. Two independent consumers of the same cache entry; count actual cwd/argv and both endpoint samples each time. After child's last W, before parent finalize, keep the pathname present: (a) substitute ordinary directory under main repo, (b) keep A's directory and ID but remove its `.git` file, (c) substitute another live linked worktree. Independent fixture queries show clean config/replace/grafts despite wrong discovery; no production query after known ID mismatch. (d) Inject local ID failure separately at each bracket endpoint. Also cover nonzero query exit, malformed/changed stdout, wrong `commondir` or backlink, and clean admission with main and linked caller roots. Rev-12 (U16-41), each at admission and at a cached-child publication: (e) static wrong `commondir` naming another valid repository's common dir, in place before the first Equal; (f) static wrong `gitdir` backlink; in both, a fixture-side assertion shows the binding query's stdout byte-identical to the healthy bytes and clean config/replace/grafts answers; (e′) as (e) but restored by an injected hook after the last Equal. (g) Record one ordered trace of real operations (Equal endpoints, probes, query, parse, each `commondir`/`gitdir` read and resolution, commit) for admission and publication. | Store initial binding only after both Equals and registration checks. (a)–(c) set this allocation's loss flag and D54, no disclosure, promotion, rebind or W refill; (b) catches wrong Git bytes despite Equal IDs, finalizer vetoes on flag. Later independent attempt sees sticky cause. (d) local-only: no publication/latch/R30/cache poisoning. Bad initial bracket leaves no binding; on a **publishing** Local a different consumer with clean bracket succeeds. Own-only publishing Local restores frozen first skip; inherited-only vetoes E6. Failed query latches, affirmative changed bytes/foreign registration flag A too. Assert no W call at publication; +1 Git/+2 observations per successful admission/revalidation in addition to original probes. (e), (e′) and (f) set this allocation's loss flag and D54 via step 6, never through the bytes; no binding stored, no publication, finalizer `not-owned`. (g) trace order is exactly D47's steps 2–8; every registration read precedes the closing Equal and nothing but pure comparison follows it; a refusal stops the trace. | Trusting enclosing discovery, directory alone, or a stale binding; accepting foreign registration; caching brackets; poisoning independent consumers; m7 (registration read after the last Equal) turns (g) and (e′) red | D47, D54, D56 |
+| A5-T142 | Caller-spelling preflight (U16-42). (a) Injected on every OS: the preflight seam returns a different spelling for a healthy, canonical, real linked allocation; separately it returns an error. (b) Real alias where the platform provides one: a caller root under macOS `/var` (physical `/private/var`), or on Linux a test-created directory symlink above a real root; optional on Windows. Positive fixtures elsewhere keep canonical roots. | Admission refuses locally before the first Equal, any shadow probe or the binding query (zero binding Git processes, zero bracket observations): V7 is the released failure plus `; historical closure (ADR-013 Amendment 5) could not explain it — query-failed: context-cwd@shadow:<slug>:1: noncanonical-root` ((a) error variant: `identity-unavailable`). `lost` clear, no D54 latch, no R30; a later independent A3 attempt is not sticky-refused. The finalizer runs its own fresh Equal: private receipt `prune-completed`; external postconditions asserted separately (directory absent, registration gone). A real foreign `commondir` (T141(e)) under a canonical root still sets loss. | Treating the spelling as loss (receipt `not-owned`, leftover); authorizing, repairing, case-folding or following a candidate; storing or passing the resolved spelling; running the preflight after the first Equal; reusing it at publication | D47, D53, D56 |
+| A5-T143 | Publishing-Local report goldens (U16-43), JSON and human, real renderer: (a) ordinary parent, inherited A3 child D (cached pass with disclosure) plus ordinary sibling S; S's publishing bracket returns an injected local ID failure at its last Equal, while D's passes. (b) The same with the parent P's own retained context (`self`, `shadow:P:1`) failing its bracket and D's and S's passing. (c) A subsequent clean consumer in the same `--all` run consuming the same cached D and S entries. | (a) `S` is the first failing context in D54 order: assessment `invalid-or-missing-evidence`/`eligibility`, S's row `failed_rule` `E6` with detail `its own same-run verify passed, but historical closure (ADR-013 Amendment 5) cannot rely on it — query-failed: child:S context-cwd@shadow:S:1: identity-unavailable`; D's row has no `closure_explanations` and no failed rule; no R25/R27/R28/R30; V8 remediation from the released builder; `schema_version` 1.4. (b) Report-wide detail `historical closure (ADR-013 Amendment 5) cannot rely on this run's evidence for descendants D, S — query-failed: self context-cwd@shadow:P:1: identity-unavailable`; no row gains a failed rule, none carries `closure_explanations`. (c) Brackets pass; publishes D's disclosure and R25/R27 as released + D55. In all three: memo/cache entries unchanged byte-for-byte, no second verify of D or S, no latch. | Keeping R25 or a stale disclosure; failing D for S's context; naming a non-candidate; R30, cache mutation or rerun; a contradictory D55 disclosure | D54, D55, AE8 |
 
 ## Amendment 5 — consequences
 
@@ -5897,7 +6038,9 @@ separately rather than changing ordinary verify to reach D46.
     three for the caller-root context and four **per retained context
     per publishing consumer**, even for a cached child. The two fresh
     Equal endpoints of each binding bracket are not W reads; neither
-    is the allocation tuple or finalizer precheck (AE9). HEAD revalidation is
+    is the allocation tuple, the caller-spelling preflight or the
+    finalizer precheck (AE9). Rev-12 encloses the admission probes and
+    registration reads in the bracket without adding a process. HEAD revalidation is
     shared with overlap's existing check. Until context close, budget
     for the **sum of retained worktree checkouts and indexes**, not just
     context IDs. Same-owner cross-process prune can force a conservative
@@ -6039,6 +6182,20 @@ separately rather than changing ordinary verify to reach D46.
   run's A3 evidence. None is a new public final-prune error. T95 measures
   equal full counts **with D47 on**; T118 separately accounts for the
   extra admission calls versus release. No native A3 run is claimed.
+- **Bracket, spelling and late Local (rev-12).** Registration reads now
+  decide inside the Equal bracket, so a foreign `commondir` or backlink
+  that persists across either endpoint latches; a replace-and-restore
+  wholly inside the bracket remains the accepted residual. A3 is
+  unavailable when the caller root is spelled through a symlink,
+  junction, short name, non-canonical case or other alias (for example
+  macOS `/var`): admission refuses locally with `noncanonical-root`,
+  without loss, and cleanup proceeds on its own Equal; operators should
+  run verify from the canonical root. A publishing Local withdraws a
+  multi-descendant assessment as a whole rather than keeping part of an
+  A3 explanation, so an ordinary sibling's transient metadata fault can
+  cost the whole promotion in that report; a later clean consumer is
+  unaffected. T118 now compares release and candidate only after an
+  explicit 1.3 → 1.4 lift. None of this is executed A3 behavior.
 - **Residual outside A3.** Released verify without an A3 trigger keeps
   the alias false pass the rev-5 review measured: V10's exact-case
   absence plus shadow replay. Confirmation 11 and U16-11 keep shared

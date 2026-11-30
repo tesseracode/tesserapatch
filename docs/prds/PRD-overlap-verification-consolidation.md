@@ -29,10 +29,13 @@ U16-19–U16-22 with phase-scoped observation handles, exact first-skip
 failure output and dormant/forward capture costs. Rev-9 (2026-11-30)
 addressed R8-1–R8-4 under U16-23–U16-26 with a resolved pre-open W1 root
 identity, a private cleanup-owner outcome and split T101/T95 test
-oracles. Amendment 5 is **rev-11 PROPOSED** (2026-11-30): U16-33–U16-39
-retain rev-10's distinguishing `FileIdInfo`/`Stat_t` identity and W1
-recheck, require positive ownership before cleanup, and bind each
-publishing consumer's Git queries to the retained linked worktree.
+oracles. Rev-11 (2026-11-30) addressed R10-1–R10-8 under U16-33–U16-39 with
+positive ownership before cleanup and per-consumer linked-worktree
+binding. Amendment 5 is **rev-12 PROPOSED** (2026-11-30): U16-41–U16-45
+put registration reads inside one ordered identity bracket, refuse a
+noncanonical caller spelling locally, withdraw a whole multi-descendant
+assessment on a publishing Local, pin T118's schema lift and scope
+acquisition outside W.
 A fresh independent review and pinned approval are
 required before implementation (U16-10).
 **Date**: 2026-11-05
