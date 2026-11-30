@@ -1,3 +1,52 @@
+## Review and decision — #25 A3 contract rev-11 needs revision — 2026-11-30T12:47Z
+
+**Reviewer:** fresh independent reviewer `0d4db7ad` (no prior A3 role).
+**Subject:** `2bcc767` against `9479633`. Report
+`bin/a3-contract-rev11-review-20261130/review-result.txt`, SHA-256
+`d1419016b126f45bc74f1ed78dd66dcabb4fda7fb8fa56bf02011261a49d8a96`; I
+verified it against its `.sha256` file. Reviewer checks: standing guard
+exit 0 (16.54 s wall); `git diff --check 9479633 2bcc767` exit 0. Real-Git
+probes ran on macOS only, in private scratch clones; no native Linux or
+Windows run is claimed.
+
+### Verdict: NEEDS REVISION
+
+R10-1, R10-2 and R10-4–R10-8 are closed. The reviewer confirmed that
+cleanup cannot pass a known replacement on name and type, and that no
+receipt claims removal. R10-3 is partial. Findings:
+
+- **R11-1 HIGH:** a different valid `commondir` gave byte-identical
+  top-level and per-worktree git-dir output with clean D47 answers. The
+  registration reads (`commondir`, backlink) can therefore decide outside
+  the Equal bracket. Restoring the original after the last Equal passes
+  every check.
+- **R11-2 MED:** a healthy allocation under a symlinked caller root gives
+  a stable spelling mismatch at the first comparison. Refusal is safe,
+  but the loss flag and cleanup receipt are not pinned.
+- **R11-3 MED:** a publishing-time Local for one context of a
+  multi-child E6 assessment leaves the vetoed candidate, the attribution
+  and the removal of an already-built R25 unspecified.
+- **R11-4 LOW:** T118 must name the 1.3 → 1.4 schema difference.
+- **R11-5 LOW:** T98's "zero observer calls" should be W-only, and D53
+  should name an initial-acquisition Local.
+
+### Decisions (supervisor, operator asleep; option A each time unless noted)
+
+| ID | Question | Decision | Rationale |
+|---|---|---|---|
+| U16-41 | R11-1 / Q1: which reads belong to the bracket? | **A.** One fixed success order at admission and at every publication: trusted root-common already established → first Equal and close → applicable D47 probes → binding query → parse, rejecting foreign admin paths before following them → read and validate the candidate's `commondir` and backlink, including any filesystem resolution → last Equal and close → commit the binding or result. Pure comparisons of frozen values may finish later; no registration read may. The closing observation follows the complete binding operation. Early refusal and first cause are kept; no new W phase or extra Git command; same budget. Extend T141 with static wrong-`commondir` and wrong-backlink cases with unchanged query bytes, plus a read-order assertion that fails if a deciding read moves after the bracket. | Same priced primitives; the endpoints then bound the actual decision. Stability inside the bracket remains the accepted assumption. B would widen an unobserved interval. |
+| U16-42 | R11-2 / Q2: disposition of an unsupported initial spelling | **A.** Before the candidate comparison, identify independently whether the trusted caller spelling of the allocation path is noncanonical. If so, binding is **inconclusive**: local refusal, no loss flag from that fact alone, so cleanup proceeds only on its own fresh Equal. The check may only refuse; it never authorizes, repairs, case-folds or follows a candidate. An actual foreign, non-linked or changed binding still sets loss. Pin the public cause and private receipt. Add an injected all-OS spelling case and a real alias case where the platform provides one (macOS `/var`; a symlinked root on Linux). Positive fixtures keep canonical roots. Disclose that A3 is unavailable under a symlinked or otherwise noncanonical caller root. | Safe either way; A avoids routine nested-nonce leftovers on healthy volumes. Exact comparison and real-foreign handling are unchanged. |
+| U16-43 | R11-3 / Q3: publishing Local in a multi-descendant assessment | **A with B fallback.** Name the context whose publishing bracket failed (`self` or `child:<slug>`, the first in the existing deterministic D54 union order), using the existing consumer-veto rendering with the D47 Local detail. Withdraw the whole A3-assisted assessment: no R25, no R27, private promotion state cleared, V8 remediation rebuilt from frozen inputs. When no single candidate can truthfully be named (including a self-context Local), use a specified report-wide fallback. Either way: no R30, no memo or cache mutation, no second verify, own evidence restored at the frozen first skip, and the D54/D55 disclosure rule stated once without contradiction. Pin JSON and human goldens: inherited A3 plus an ordinary sibling, self-context Local, and a subsequent clean consumer. | The failing context is known, so it can be named truthfully. Withdrawing the whole assessment avoids keeping stale explanations. |
+| U16-44 | R11-4 / Q4: T118 bytes | **A.** Assert 1.3 for the release and 1.4 for the candidate. Lift only the version and blank the clock under D56's existing rule, then compare the remaining report, the human output and the exit code. | Keeps the real proposed serializer under test. |
+| U16-45 | R11-5 / Q5: naming acquisition | **A.** Count acquisition explicitly outside W. T98's counter is W-only. An acquisition Local gets the same D47 local diagnostic as a bracket-ID Local (`query-failed`, `context-cwd`, label, `identity-unavailable`). | No new public vocabulary. |
+| U16-46 | Rev-12 dispatch and schedule | Same designer, same file limits. Draft by 13:05Z, hard handback 13:12Z. Edit existing rows where possible; any new rows start at T142. Then pin and a fresh reviewer. The 13:45Z checkpoint stands: approval recorded later means no gate this window, but revision rounds continue toward approval. | The rev-11 round took 12 min to draft and 14 min to review. |
+
+### Action Taken
+
+Rev-11 stays pinned at `2bcc767` as PROPOSED. Implementation remains
+blocked. Rev-12 request sent to designer continuation (see the next
+entry).
+
 ## Delivery and dispatch — A3 contract rev-11 pinned for independent review — 2026-11-30T12:31Z
 
 **Pin:** `2bcc76728180500509e263f48b0f0554898b9f93`, pushed to `origin/main`

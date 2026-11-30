@@ -44,9 +44,10 @@ identity (HIGH), final-prune compatibility (MED) and two test
 clarifications. Rev-9 (`5b8e256`, T1–T131) returned NEEDS REVISION
 (LOG 11:42Z). Rev-10 (`9479633`, T1–T138) returned NEEDS REVISION
 (LOG 12:15Z): cleanup ownership and publication-time context binding.
-U16-33–U16-40 directed a bounded rev-11, now pinned at `2bcc767`
-(T1–T141) and under fresh review (LOG 12:31Z); approval after 13:45Z
-rules out a gate this window. No implementation
+U16-33–U16-40 directed rev-11 (`2bcc767`, T1–T141), which returned
+NEEDS REVISION (LOG 12:47Z): registration reads can decide outside the
+identity bracket. U16-41–U16-46 direct a bounded rev-12; approval after
+13:45Z rules out a gate this window. No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.
 

@@ -88,8 +88,10 @@ rollback without the operator's later permission.
   D47 revalidation can accept answers from another worktree at that path
   (HIGH). U16-33–U16-40 direct a bounded rev-11; the original designer
   (`7b622a0e`, LOG 12:17Z) delivered it, pinned at `2bcc767`
-  (A5-T1–A5-T141). Fresh reviewer `0d4db7ad` is reviewing it (LOG
-  12:31Z; handback 13:10Z, hard limit 13:20Z).
+  (A5-T1–A5-T141). Fresh reviewer `0d4db7ad` returned **NEEDS
+  REVISION** (LOG 12:47Z): cleanup and receipts are fixed, but the
+  registration reads can decide outside the identity bracket (HIGH).
+  U16-41–U16-46 direct a bounded rev-12 to the same designer.
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -262,6 +264,17 @@ unchanged.
   by layer. T95 keeps D47 identical across arms. Local root failures use
   the existing D53 roles. New rows start at T139. The 13:45Z checkpoint
   stands.
+- **U16-41–U16-46 — contract rev-12 direction (LOG 12:47Z):** All
+  registration reads (`commondir`, backlink) happen inside the
+  Equal-to-Equal bracket, in one fixed order. A noncanonical trusted
+  caller spelling is an inconclusive local refusal without a loss flag,
+  and A3 is disclosed as unavailable under such roots. A publishing-time
+  Local names the failing context through the existing consumer-veto
+  rendering and withdraws the whole A3-assisted assessment (no R25, R27
+  or R30), with a report-wide fallback. T118 states the 1.3 → 1.4 lift.
+  T98's counter is W-only, and acquisition Local uses the D47 local
+  diagnostic. New rows start at T142. Draft by 13:05Z, hard limit
+  13:12Z; the 13:45Z checkpoint stands.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -470,10 +483,11 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-11 is pinned at `2bcc767` (LOG 12:31Z). Await fresh reviewer
-   `0d4db7ad` (output in `bin/a3-contract-rev11-review-20261130/`) and
-   verify its report checksum. Without recorded approval by 13:45Z,
-   no gate this window. Rev-10 report:
+2. Obtain rev-12 from the original designer against `2bcc767` under
+   U16-41–U16-46 (draft 13:05Z, hard limit 13:12Z). Verify, pin and
+   dispatch a fresh reviewer. Without recorded approval by 13:45Z, no
+   gate this window. Rev-11 report:
+   `bin/a3-contract-rev11-review-20261130/review-result.txt`. Rev-10 report:
    `bin/a3-contract-rev10-review-20261130/review-result.txt`.
    Rev-8 report: `bin/a3-contract-rev8-review-20261130/review-result.txt`.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES
@@ -497,8 +511,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 ## Blockers
 
 Rev-10 (`9479633`) returned NEEDS REVISION: cleanup ownership and
-publication-time context binding block approval. Rev-11 (`2bcc767`) is
-under independent review (`0d4db7ad`). No A3 code
+publication-time context binding block approval. Rev-11 (`2bcc767`)
+returned NEEDS REVISION: registration reads outside the identity
+bracket (HIGH). Rev-12 required. No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.
