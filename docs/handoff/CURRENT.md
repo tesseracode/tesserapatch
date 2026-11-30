@@ -4,19 +4,17 @@
 
 **Cluster state**: IN PROGRESS
 
-**20:43Z — A3 product R2 returned NEEDS REVISION; bounded R3 is in
-progress (hard handback 22:10Z).** Independent review observed two P1
-production defects (an Equal tuple with a failed close still deletes the
-allocation; a changed binding is downgraded to Local by a later close
-failure) plus two P1 guard weaknesses and one P2 E6 ordering defect.
-T95/forward was a comparator-oracle error: the product is correct and
-T95 passes 7/7 with the oracle fixed in the integration clone. Native
-Windows execution and G1–G10 residuals remain open. No product or CI push.
-20:58Z: the oracle fix and CI-selector guard follow-up were APPROVED WITH
-NOTES (U16-84/85); both are accepted for integration. 21:20Z: R3 handed
-back claiming F1–F5 fixed; frozen and under fresh independent review
-(U16-86, hard 22:25Z). 21:34Z: the R3 integration build is green on
-macOS; hosted CI runs on draft do-not-merge PR #31 (U16-87).
+**21:38Z — R3 is frozen and awaiting independent review; integration
+CI is running, not yet accepted.** R3 claims all five R2 findings fixed
+and its sealed evidence verifies; the shared checkout still matches all
+78 frozen product paths. Product reviewer `73f63828` and wiring reviewer
+`6801bf8a` are due by 22:25Z. The integration at `3b9ad9c` passed its
+macOS checks and is on draft do-not-merge PR #31, CI run `46518164516`.
+No product changes have landed on `main`. G1–G10 acceptance gaps and the
+pre-evidence-envelope ordering assertion (integration review N1) remain
+open; native Windows/Linux execution is pending, not proven by cross-vet.
+The R3, freeze and integration evidence seals were reverified on resume.
+No gate, tag or release this window (U16-55/U16-73).
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
@@ -645,13 +643,18 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    report `bin/a3-contract-rev16-review-20261130/review-result.txt`).
    Rev-17 (`262949c`) returned APPROVED WITH NOTES (`1e3a547c`, LOG
    14:44Z; report `bin/a3-contract-rev17-review-20261130/review-result.txt`);
-   Amendment 5 is accepted (U16-71). Resolve the first-handback findings,
-   integrate the comparator tests and check the actual cases against D56
-   as well as against the manifest. Only after the composed-tip positive
-   and unrecorded-edit negative hold, combine the completed product with
-   `bin/a3-ci-rev17-20261130/ci.patch`. Commit by explicit path, push, then run a
-   fresh independent code review and exact-head CI toward an unreleased,
-   CI-green candidate. No v0.23.0 gate this window. Rev-14 report:
+   Amendment 5 is accepted (U16-71). R3 is frozen; process the existing
+   product review `73f63828` and wiring review `6801bf8a` on completion
+   (hard 22:25Z), verify their evidence and record each verdict immediately.
+   The comparator and CI patches are integrated at `3b9ad9c`; PR #31 is
+   evidence-only, not an accepted candidate. Record CI run `46518164516`,
+   including the blocking Windows A3 step's actual required-leaf results
+   rather than the Windows job badge (the separate full-suite step may
+   fail). Close #31 without merging after its evidence is recorded, and
+   unwatch before final handback. Resolve G1–G10 and integration N1 before
+   claiming full A3 acceptance; passing the registered manifest alone does
+   not close missing D56 cases. Preserve the frozen R3 and integration
+   commits while their reviews run. No v0.23.0 gate this window. Rev-14 report:
    `bin/a3-contract-rev14-review-20261130/review-result.txt`. Rev-13 report:
    `bin/a3-contract-rev13-review-20261130/review-result.txt`. Rev-12 report:
    `bin/a3-contract-rev12-review-20261130/review-result.txt`.
@@ -689,12 +692,15 @@ NEEDS REVISION: a lexical root-common can bind a foreign registration
 root-common check permits foreign binding after a metadata change (HIGH);
 rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z).
 Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 (`262949c`) was APPROVED WITH NOTES (LOW only, LOG 14:44Z) and
-Amendment 5 is accepted. R2 repairs the composed-tip control and raw
-classification/close paths, but has not passed independent review. The
-R2 review returned NEEDS REVISION (R2-F1–F5, U16-80, LOG 20:43Z); bounded
-R3 is due 22:10Z. T95/forward was an oracle error (U16-81). G1/G2/G4–G10
-residuals and exact-head platform validation remain open.
-See U16-78–U16-81; U16-76 reviewed the first delivery only. No
+Amendment 5 is accepted. R2 returned NEEDS REVISION (R2-F1–F5, U16-80,
+LOG 20:43Z). R3 claims those fixes and is frozen under independent review
+(U16-86); do not apply R2's verdict to R3 or call R3 approved yet.
+T95/forward was an oracle error (U16-81), now corrected and reviewed.
+G1–G10 remain open as itemized in `bin/a3-product-r3/handback.txt`, including
+G3's remaining raw acquisition/finalizer cases. Integration review N1
+(envelope ordering) also remains open. PR #31 is collecting native
+platform evidence for `3b9ad9c`, not exact-head candidate acceptance.
+The wiring review is also pending (U16-88). See U16-84–U16-88. No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.

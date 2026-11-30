@@ -1,3 +1,20 @@
+## Checkpoint — #25 A3 R3 handback and integration preserved on resume — 2026-11-30T21:38Z
+
+Reverified every entry in the R3 handback, frozen-product and integration
+`SHA256SUMS`, plus all 78 shared product paths against
+`all-product-paths.sha256`. The integration checkout is clean at
+`3b9ad9ccc573a5b5f910c75bf3e13d193b385e0c`; the shared index is empty.
+PR #31 is open and draft at that head. CI run `46518164516` is running;
+its Windows A3 step has not yet supplied native evidence. No duplicate
+review was launched: existing product review `73f63828` and wiring review
+`6801bf8a` remain the pending reviews, both due by 22:25Z.
+
+Corrected stale CURRENT/ROADMAP wording that still called R3 in progress
+or said no CI push. This is a preservation/status checkpoint, not a
+review verdict. G1–G10 and integration N1 remain open; the no-gate,
+no-tag, no-release decision for this window is unchanged. The pending
+reviews and CI must be recorded before any candidate-acceptance claim.
+
 ## Decision — #25 A3 wiring-r3 review dispatched — 2026-11-30T21:35Z
 
 **U16-88:** `wiring-r3.patch` is supervisor-authored test code, so fresh

@@ -66,10 +66,14 @@ proof/cache and native-evidence guard defects (U16-76, LOG 18:46Z).
 Product R2 restores the composed-tip control while refusing the unrecorded
 edit, but independent review returned NEEDS REVISION (two P1 cleanup and
 binding-precedence defects, two P1 guard gaps, one P2 E6 order defect;
-U16-80); bounded R3 is in progress. T95/forward was a comparator-oracle
-error, now 7/7 (U16-81); that fix and the CI-selector guard follow-up
-passed independent review with LOW notes (U16-84/85). Mandatory fixtures
-and Windows execution remain open.
+U16-80). R3 claims all five fixes and is frozen under independent review
+(U16-86). T95/forward was a comparator-oracle error, now 7/7 (U16-81);
+that fix and the CI-selector guard follow-up passed independent review
+with LOW notes (U16-84/85). Integration at `3b9ad9c` passed macOS checks;
+draft do-not-merge PR #31 collects hosted CI evidence (U16-87), while its
+typed-binding wiring is under separate review (U16-88). G1–G10, the
+pre-evidence-envelope ordering assertion and native platform evidence
+remain open. Neither R3 nor the integration is an accepted A3 candidate.
 The 13:45Z
 checkpoint passed without approval, so no v0.23.0 gate runs this window;
 the goal is an unreleased, reviewed, CI-green candidate (U16-73).
