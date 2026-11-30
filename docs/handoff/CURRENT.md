@@ -46,8 +46,11 @@ rollback without the operator's later permission.
   returned NEEDS REVISION (LOG 2026-11-30T08:09Z): R4-1 HIGH all-ASCII
   pathspec-magic and non-canonical paths still reach lossy D18/V10
   lookups; R4-2 MED ordinary fail-fast sets the sticky latch; R4-3–R4-7
-  LOW. Decisions U16-4–U16-8 answer its questions; rev-5 is requested
-  from the original designer. No A3 code until the contract closes.
+  LOW. Rev-5 from the original designer is delivered (LOG 08:28Z),
+  addressing R4-1–R4-7 under U16-4–U16-8. It adds
+  `non-canonical-path` (24 R29 tokens) and T69–T77, with ordinary
+  fail-fast discards local rather than sticky. Fresh independent review
+  is next; the contract remains PROPOSED. No A3 code until it approves.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
   changes remain preserved. Reconcile them only after a fresh independent
@@ -196,6 +199,12 @@ CHANGELOG must describe both directions.
   remains open, and future seals must list the root rev1 manifest. Fresh
   remote readiness passed (LOG 08:25Z). No candidate or WAVE_BASE is
   approved.
+- Amendment 5 rev-5 is delivered for independent review (LOG 08:28Z).
+  It tightens dependency-path refusal without repairing shared D18/V10,
+  separates ordinary proof failure from observed instability, and closes
+  the config/diagnostic/retained-context requirements raised in rev-4.
+  T69–T77 are contract requirements, not implemented product tests.
+  The stopped implementation checkout remains untouched.
 - Amendment 5 draft: trigger only D13's landed-member block row with D42
   ancestry yes; first-parent walk A→L (≤1024, no merges or hidden
   parents in the walked range after L);
@@ -261,6 +270,12 @@ Rev-3 contract guards (supervisor): the doc guard command passed
 Rev-4 contract guards (supervisor): the same command passed
 (24.510 s package / 26.06 s wall), with clean formatting and diff checks.
 These guard checks do not execute the proposed A3 behavior.
+Rev-5 designer evidence: the same uncached guard command passed
+(24.131 s package / 26.055 s wall); formatting and diff checks were clean.
+The recipe probe confirmed both decoders admit dot/empty path segments
+that `BlobAtTree` reads as absent; the four-spelling glob probe exercised
+the widening argument. These are helper-level probes, not native A3
+behavior or independent contract approval.
 
 Pre-change regression baseline: `GOMAXPROCS=1 go test -p=1 -count=1
 ./internal/workflow -run '^(TestA1|TestA4|TestOverlap)' -timeout 10m`
@@ -328,10 +343,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-4 of Amendment 5 (LOG 2026-11-30T07:35Z) needs revision (LOG
-   08:09Z: R4-1 HIGH, R4-2 MED, R4-3–R4-7 LOW). Next: rev-5 from the
-   original designer per U16-4–U16-8, then a fresh independent delta
-   review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
+2. Rev-5 of Amendment 5 is delivered (LOG 2026-11-30T08:28Z),
+   addressing rev-4's R4-1 HIGH, R4-2 MED and R4-3–R4-7 LOW under
+   U16-4–U16-8. Pin it and obtain a fresh independent delta review.
+   Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
    review and old-Mac readiness (LOG 08:25Z). Never launch a full gate
@@ -351,9 +366,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-A3 contract rev-4 needs revision (R4-1 HIGH, R4-2 MED); rev-5 and a
-fresh independent delta review come next; no A3 code until a revision
-approves. The new 16-hour authorization supersedes the old
+A3 contract rev-5 is delivered but remains PROPOSED pending fresh
+independent review; no A3 code until its approval is recorded and pinned.
+The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
 Full gate blocked pending a reviewed product candidate with passing
 exact-head CI and fresh guarded admission. Independent review closed

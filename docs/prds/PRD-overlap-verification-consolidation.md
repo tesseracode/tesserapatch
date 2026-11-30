@@ -15,9 +15,10 @@ remain planning only.
 **Amendment 5** (D46–D57) and accepted explaining landings without a hard
 edge when fully proven (so N12's "red in v1" does not apply to A3); A3
 remains planning only until its design review approves it. Amendment 5
-rev-4 (2026-11-30) addresses R3-1–R3-4 with an ASCII-only A3 dependency
-boundary, lossless shared replay includes, per-context admission and sticky
-A3 invalidation; still PROPOSED, with no release in this review window.
+rev-5 (2026-11-30) addresses R4-1–R4-7 under U16-4–U16-8, including
+non-canonical dependency paths and the distinction between local proof
+failure and observed instability; still PROPOSED, with fresh independent
+review and pinned approval required before implementation (U16-10).
 **Date**: 2026-11-05
 **Owner**: Core
 **Issue**: [GH #25](https://github.com/tesseracode/tesserapatch/issues/25)

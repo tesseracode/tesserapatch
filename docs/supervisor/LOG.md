@@ -1,3 +1,41 @@
+## Delivery — A3 contract rev-5; independent review pending — 2026-11-30T08:28Z
+
+**Designer:** original contract delegate `b3b691b7`, continuation task
+`581a0f09`. Amendment 5 remains **PROPOSED**. Delivery changes only
+ADR-013, the overlap PRD status sentence and the anchored citation ledger;
+no production code, staging, commits or pushes by the designer.
+
+### Claimed resolution (not yet independently approved)
+- R4-1: the same complete dependency set receives both path predicates;
+  pathspec-magic and non-canonical tree operands refuse. Glob bytes remain
+  admissible with the superset argument; shared D18/V10 are unchanged.
+- R4-2: only observed instability latches; ordinary explain-then-fail
+  discards remain local and preserve the original failure.
+- R4-3–R4-7: relative/empty GLOBAL/SYSTEM config selectors refuse;
+  diagnostic vocabularies and byte quoting are explicit; recipe NUL
+  refuses; retained-checkout cost, prune races and pathspec-mode
+  interactions are documented.
+
+R29 has 24 tokens (new `non-canonical-path`). T1–T68 retain their IDs;
+T69–T77 are new implementation requirements. The citation ledger gains
+one pinned row (Amendment 5: 45 rows / 83 occurrences).
+
+### Evidence
+The designer's uncached doc guards passed (24.131 s package / 26.055 s
+wall; `bin/gh25-a3-20261129/rev5-doc-guards-final.log`, read by supervisor).
+Formatting was empty and diff checks clean; supervisor `git diff --check`
+also passed. `rev5-probe.log` measures recipe-decoder admission and real
+blob lookup for dot/empty segments; `rev5-glob.log` measures four widened
+pathspec spellings. Neither is native A3, latch or prune behavior.
+
+### Action Taken
+Pin the three-file contract revision and dispatch a fresh independent
+delta review of R4-1–R4-7 closure, prior non-regression and implementability.
+U16-9 remains rescinded; U16-10 requires recorded, pinned APPROVED or
+APPROVED WITH NOTES (LOW only) before any implementation. No replacement
+implementer is started. Rev8 readiness already passed; product gates remain.
+ROADMAP's stale readiness and drafting wording is corrected in this phase.
+
 ## Readiness — rev8 old-Mac fixtures and guarded smokes — 2026-11-30T08:25Z
 
 **Delegate:** `52278398` (authorized at 08:06Z under U16-3). Private

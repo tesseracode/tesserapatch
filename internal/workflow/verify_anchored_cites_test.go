@@ -84,6 +84,7 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeADR013, "667", 2, "", "f0bd7ba"},
 	{citeADR013, "669-674", 1, "", "2354df9"},
 	{citeADR013, "674-683", 2, "", "f0bd7ba"},
+	{citeADR013, "674-692", 1, "", "f0bd7ba"},
 	{citeADR013, "699-712", 2, "", "f0bd7ba"},
 	{citeADR013, "700-701", 1, "case store.StateUpstreamMerged:", ""},
 	{citeADR013, "714", 2, "", "f0bd7ba"},
