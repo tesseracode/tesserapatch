@@ -24,9 +24,12 @@ under U16-14–U16-18: two-way confined physical evidence in every
 materialized phase (W1–W3), private per-execution records checked in
 both E6 directions, publication only after completed admission, composed
 sibling checks, one outcome table (still 25 tokens) and a future blocking
-Windows per-leaf step. Amendment 5 is **rev-8 PROPOSED** (2026-11-30):
-U16-19–U16-22 address R7-1–R7-3 with phase-scoped observation handles,
-exact first-skip failure output and dormant/forward capture costs; a fresh
+Windows per-leaf step. Rev-8 (2026-11-30) addressed R7-1–R7-3 under
+U16-19–U16-22 with phase-scoped observation handles, exact first-skip
+failure output and dormant/forward capture costs. Amendment 5 is **rev-9
+PROPOSED** (2026-11-30): U16-23–U16-26 address R8-1–R8-4 with a resolved
+pre-open W1 root identity, a private cleanup-owner outcome that keeps
+released public verify behavior, and split T101/T95 test oracles; a fresh
 independent review and pinned approval are required before implementation
 (U16-10).
 **Date**: 2026-11-05
