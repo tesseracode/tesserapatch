@@ -1,3 +1,34 @@
+## Delivery and dispatch — A3 contract rev-15 pinned for independent review — 2026-11-30T13:58Z
+
+**Pin:** `f31f96ff964885ee81a28f5e2896f2989253dd30`, pushed (still PROPOSED).
+Designer continuation `d05f7229` delivered at 13:57Z. Only the ADR and the
+PRD status sentence changed (+129/−37); the ledger is unchanged.
+
+Hashes match the report:
+- ADR `ec3d5bb1…2385`;
+- PRD `0c569e4e…cb6a`;
+- ledger `41a27344…4552`;
+- `rev15-consistency-source.log`
+  `ad52c2979f173ba17086ff479c0d626254462e0269eda6b959831453f05a4fce`;
+- `rev15-final-doc-guards.log`
+  `3c135d328409a314e52fffba1a0016133bb3a1bc450e2f58be3985530a51f06e`.
+
+My uncached guard rerun passed (13.854 s package / 15 s wall). `git diff
+--check` is clean. There are 12 D headings; A5-T1–T144 are sequential
+(T144 added; T137 and T142 edited). "exactly ten" does not occur.
+
+Declared deviations, for the reviewer to adjudicate:
+- the new step is numbered 6a;
+- a NUL, CR or LF left inside a value after stripping is refused as
+  malformed (stricter than Git);
+- Git's `setup.c` was fetched read-only to check the cites.
+
+These checks cover delivery hygiene only; they are not approval.
+
+**Review dispatch:** fresh reviewer `03c9e7fd` is reviewing `f31f96f`
+against `f486d0f` in `bin/a3-contract-rev15-review-20261130/`. Handback by
+14:15Z, hard limit 14:20Z. No v0.23.0 gate this window.
+
 ## Dispatch — A3 contract rev-15 to original designer — 2026-11-30T13:52Z
 
 Rev-15 request sent to the original designer (continuation `d05f7229`)
