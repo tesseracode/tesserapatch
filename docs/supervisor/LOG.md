@@ -1,3 +1,43 @@
+## Review — Window-only runner rev8 — 2026-11-30T08:05Z
+
+**Reviewer:** fresh independent delegate `9963abde` (no prior rev8 role).
+Private result: `bin/a3-rev8-review-20261130/review-result.txt`
+(`98b95dd3103c0f365ed61d874fe3f449089fbb280f58c8bea22b09099d0aa767`,
+hash verified by the supervisor). Tracking head reviewed: `d6a840a`.
+
+### Checklist
+- [x] Exact pins: delivery `4bd8e1c7…7424`, validation `a1f86543…36c1`,
+      template `9cc5e533…3cdf`; 23 manifest artifacts and 3,032 raw
+      records matched.
+- [x] Runtime delta: only the three authorized date literals versus rev7.
+- [x] Boundaries: all three modes refuse a new workload at 19:25:52Z;
+      completion at or after 23:25:52Z cannot pass.
+- [x] Independent local suite: 116/116 in 300.389 s; 6/6 supplemental
+      control groups; zero failures, errors, skips or retries.
+- [x] No remote command, template execution or product workload.
+- n/a Compiles/tests/formatting of the product (runner-only review).
+
+### Verdict: APPROVED WITH NOTES (LOW only)
+
+### Notes
+- **LOW N1 (historical, open):** rev7 attempt 02's missing detached-child
+  note still has no diagnosed cause. That test passed here. On recurrence:
+  stop, retain raw evidence, do not retry it away.
+- **LOW N2 (evidence scope):** the implementer's preservation inventory
+  enumerated numbered delivery directories only and omitted the root-level
+  rev1 delivery. The reviewer independently verified rev1's manifest
+  (`bc4d3066…a7e`), its seven runtime files and both fixture-log pins; no
+  drift. Future seals should list the root manifest explicitly.
+Neither note changes the sealed bytes.
+
+### Action Taken
+Approved for the exact rev8 pins only. Fresh old-Mac remote readiness is
+authorized: fixtures once, census, fresh capture, normal and escaped-writer
+smokes, with `bfc5a84` as a fixture/smoke reference only. Full gate remains
+blocked pending that readiness, contract approval, an approved product
+candidate and WAVE_BASE, product code review, exact-head CI and fresh
+guarded admission before 19:25:52Z.
+
 ## Delivery — Window-only runner rev8 — 2026-11-30T07:55Z
 
 **Implementer:** `885ad98d`. Unreviewed private delivery:

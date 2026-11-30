@@ -47,10 +47,10 @@ rollback without the operator's later permission.
   Runner rev7 passed independent review with notes and old-Mac readiness:
   116/116 fixtures, fresh baseline and both smokes passed (LOG
   2026-11-29T21:09Z). This validates the runner, not a product candidate.
-  Window-only rev8 is delivered for fresh independent review (LOG
-  2026-11-30T07:55Z); its implementer reports 116/116 fake fixtures and
-  6/6 supplemental checks. Remote readiness remains pending. No full
-  gate is authorized until runner and product prerequisites pass.
+  Window-only rev8 (LOG 2026-11-30T07:55Z) passed fresh independent
+  review, APPROVED WITH NOTES with two LOW notes (LOG 08:05Z). Fresh
+  old-Mac remote readiness is authorized and pending. No full gate is
+  authorized until runner and product prerequisites pass.
 
 ## Operator Decision — A3 explaining features
 
@@ -155,8 +155,10 @@ CHANGELOG must describe both directions.
   delivery. Resource policy remains unchanged.
 - Private rev8 is sealed under `bin/on-20261128/runner/rev8/`. The claimed
   runtime change is only the three dates; manifests and local evidence
-  are pinned in LOG 2026-11-30T07:55Z. Independent review comes next,
-  then fresh remote readiness. No candidate or WAVE_BASE is approved.
+  are pinned in LOG 2026-11-30T07:55Z. Independent review approved it
+  with LOW notes only (LOG 08:05Z): rev7's unexplained missing child note
+  remains open, and future seals must list the root rev1 manifest. Fresh
+  remote readiness comes next. No candidate or WAVE_BASE is approved.
 - Amendment 5 draft: trigger only D13's landed-member block row with D42
   ancestry yes; first-parent walk A→L (≤1024, no merges or hidden
   parents in the walked range after L);
@@ -260,8 +262,10 @@ evidence hashes verified. `f0bd7ba` was a smoke reference only.
 Rev8 implementer evidence only: 116/116 fake-suite cases passed in
 305.015 s and 6/6 supplemental checks in 0.420 s; zero failures, errors,
 skips or retries. The supervisor verified delivery, validation, template
-and handback hashes. Independent runner review and remote readiness are
-pending; no template execution, real workload or full gate occurred.
+and handback hashes. Independent rev8 review reproduced 116/116 in
+300.389 s and 6/6 supplemental control groups, verified both cutoffs and
+23 manifest artifacts (LOG 08:05Z). Remote readiness is pending; no
+template execution, real workload or full gate occurred.
 
 On public downstream pin `2e458960` the installed Go module v0.22.0
 refused Fusion and its split client with exit 2, `parent-landing-drift`.
@@ -286,8 +290,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    confirmation 11 and the 07:25Z direction. Next: a fresh independent
    delta review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Rev7 readiness is complete for its original bounds;
-   preserve that delivery and independently review the sealed window-only
-   rev8 delivery, then validate it remotely. Never launch a full gate on
+   preserve that delivery. Sealed window-only rev8 passed independent
+   review; validate it remotely next. Never launch a full gate on
    the smoke pin.
    A documentation-only release must not be presented as fixing the native
    verdict.
