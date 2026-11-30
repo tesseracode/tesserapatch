@@ -1,3 +1,54 @@
+## Decision — A3 non-ASCII paths (R3-1) and window schedule — 2026-11-30T07:25Z
+
+**Operator:** A3 refuses whenever a path it depends on contains a
+non-ASCII byte. Those features keep today's `parent-landing-drift`
+result. The pinned downstream case is still covered: the only six
+non-ASCII tracked paths at `2e458960` are in a vendored fixture under
+`.repos/`, outside the 28 provider footprint paths. Rejected: making the
+shared D18 identity and V10 lookups byte-exact for A3 decisions (broader
+code and review risk).
+
+**Schedule:** the question was asked at about 22:25Z and answered at
+07:20Z. A full gate must be admitted by 12:00Z and takes about 3 h. A
+reviewed, implemented candidate with exact-head CI cannot be ready
+before then, so **v0.23.0 will not be released in this window**. No
+dates or limits are extended. The contract work continues until the
+16:00Z tail. Anything unfinished is handed back without a release.
+
+**Supervisor direction for rev-4:**
+- R3-2: make `WildmatchLiteral` copy every non-metacharacter byte
+  exactly (it currently walks runes, turning invalid UTF-8 bytes into
+  U+FFFD).
+- R3-3: probe config in every Git context A3 relies on, or refuse.
+  Don't blanket-refuse `include`/`includeIf`.
+- R3-4: once a run sees history or selection become unstable, no later
+  success in that run may depend on A3.
+- Correct the CHANGELOG wording: the byte-exact proof can turn a failure
+  into a pass, not just a pass into a failure.
+
+## Review — A3 contract rev-3 delta (ADR-013 Amendment 5) — 2026-11-29T22:17Z
+
+**Reviewer:** fresh independent reviewer `284d6ae6`. **Verdict: NEEDS
+REVISION.** No A3 implementation is authorized. Subject `12a3123`.
+Result: `bin/a3-contract-rev3-review-20261129/review-result.txt`
+(`547b79a0fd82eba09a6069fa2442ec49f7016a46a3b2b69583ff3df952a3e196`).
+Doc guards passed (14.089 s), `git diff --check` was clean, and the
+reviewer counted 21 R29 tokens and 61 test rows (T1–T50 retained).
+
+| Finding | Severity | Summary |
+|---|---|---|
+| R3-1 | HIGH | Existing D18 identity diffs and V10 `cat-file <tree>:<path>` lookups for M still use precomposed argv. Two non-equivalent M attestations on an NFD path can be classed as duplicate-equivalent, and an NFD new-file collision can read as "absent", which V10 accepts. Either way A3 could skip M where released D13 blocks. Git-level evidence plus code-path inference. |
+| R3-2 | HIGH | `WildmatchLiteral` (`trailers.go:561`) replaces invalid UTF-8 bytes with U+FFFD. With the rev-3 flag, an E-series include of `x<ff>` silently skips that hunk (apply exit 0) and the compare reports "equal". That makes a false replay match. The scratch test against the real parser and encoder failed as expected. |
+| R3-3 | MED | Root-only admission misses config that only a linked shadow selects, such as `includeIf "gitdir:**/worktrees/**"` in an absolute `GIT_CONFIG_GLOBAL` file that sets `core.worktree` or `core.bare`. Reproduced at the Git level. |
+| R3-4 | HIGH | After a nested descendant withdraws on a detected rewrite, a later `--all` top-level verify of the same target can reuse the shared (D,M,A) proof and the same suspect capture, then pass a clean final probe. This is a call-order counterexample, not an executed race. |
+
+N4–N6 closed. N1–N3 and the F1/F3 residuals are partially closed through
+R3-1–R3-4. Other checks: the three-command NFD inventory is right; D47's
+13 direct names are complete for the variables inspected; D54 ordering is
+correct for a single publishing report; the cite ledger reads 39 `f0bd7ba`
+rows covering 77 occurrences. Rev-3 itself passed hosted CI 46315888789
+(docs-only, not a candidate).
+
 ## Delivery — A3 contract rev-3 (ADR-013 Amendment 5) — 2026-11-29T22:10Z
 
 **Designer:** original Amendment 5 author, revising in place. Still

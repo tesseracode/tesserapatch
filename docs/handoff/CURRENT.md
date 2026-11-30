@@ -9,6 +9,10 @@ Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
 only if contract and code review, exact-head CI, the serial gate and
 `make release-check` all pass. No candidate, tag or Mac gate yet. ON
 acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
+**v0.23.0 will not be released in this window** (LOG
+2026-11-30T07:25Z): no reviewed candidate can reach exact-head CI and
+gate admission before 12:00Z. Contract work continues until 16:00Z;
+the rest is handed back.
 
 ## Active Task
 
@@ -28,8 +32,13 @@ acceptance applies to `2fd0eea` only; prior handoff is in HISTORY.
   arguments, N2 MED inherited Git repository selectors, N3 MED
   invalidation of inherited explanations, N4–N6 LOW. Rev-3 from the
   original designer (LOG 2026-11-29T22:10Z) answers N1–N6. It adds the
-  `repository-selection` token (21 tokens) and T51–T61. It awaits a fresh
-  independent delta review. No A3 code until the contract closes.
+  `repository-selection` token (21 tokens) and T51–T61. Its fresh delta
+  review returned NEEDS REVISION (LOG 2026-11-29T22:17Z): R3-1 HIGH
+  lossy D18/V10 path lookups, R3-2 HIGH `WildmatchLiteral` byte loss in
+  the E-series replay, R3-3 MED shadow-only config selection, R3-4 HIGH
+  reuse of a withdrawn proof under `--all`. Rev-4 goes to the original
+  designer with confirmation 11, then another fresh delta review. No A3
+  code until the contract closes.
   Runner rev7 passed independent review with notes and old-Mac readiness:
   116/116 fixtures, fresh baseline and both smokes passed (LOG
   2026-11-29T21:09Z). This validates the runner, not a product candidate.
@@ -79,11 +88,18 @@ unchanged.
     is set, so the result stays today's `parent-landing-drift`. The
     existing shadow-index defect is filed as #30 and is outside v0.23.0
     and v0.23.1.
+11. **Non-ASCII paths (2026-11-30T07:20Z, delta review R3-1):** A3
+    refuses whenever a path it depends on contains a non-ASCII byte, so
+    those features keep today's `parent-landing-drift`. Shared D18
+    identity and V10 lookups are not made byte-exact. The pinned
+    downstream footprint is ASCII-only.
 
-**Supervisor direction (N1):** the byte-preserving Unicode fix goes in
-the shared Git helpers, so it also corrects the released overlap replay;
-this is expected only to turn false passes into failures and will be
-listed as a fix in the CHANGELOG.
+**Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
+Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
+(R3-2), so it also corrects the released overlap replay. A byte-exact
+replay can turn a false failure into a pass as well as a false pass into
+a failure (for example, when only an outside NFC twin changed). The
+CHANGELOG must describe both directions.
 
 ## Session Summary
 
@@ -165,8 +181,8 @@ including the ADR-index repair. Tracking CI 46304287145 at `491de52`,
 Subsequent tracking runs at `7cbc95f`, `b8acaba` and `3b4b17c` were
 also cancelled. Rev-2 CI 46309363431 at `16a8df1` and readiness CI
 46310637230 at `164f202` were cancelled by later pushes. Tracking CI
-46314649183 at `ba472d0` was in progress at the rev-3 delivery. None of
-these is candidate CI.
+46314649183 at `ba472d0` was cancelled by the rev-3 push. Rev-3 commit
+`12a3123` passed hosted CI 46315888789. None of these is candidate CI.
 
 Rev-3 contract guards (supervisor): the doc guard command passed
 (13.986 s); `gofmt -l` and `git diff --check` were clean.
@@ -224,9 +240,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-3 of Amendment 5 (original designer, LOG 2026-11-29T22:10Z)
-   answers N1–N6 per LOG 2026-11-29T21:35Z and confirmation 10. Next is
-   a fresh independent delta review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
+2. Rev-4 of Amendment 5 (original designer) answers R3-1–R3-4 per LOG
+   2026-11-29T22:17Z, confirmation 11 and the 07:25Z direction. Then a
+   fresh independent delta review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Old-Mac runner readiness is complete; do not repeat it
    or launch a full gate on the smoke pin.
    A documentation-only release must not be presented as fixing the native
@@ -240,8 +256,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-A3 contract rev-3 awaits a fresh independent delta review; no A3 code
-until it approves.
+A3 contract rev-3 needs revision (R3-1, R3-2, R3-4 HIGH; R3-3 MED); no
+A3 code until a fresh delta review approves rev-4. v0.23.0 cannot make
+this window's 12:00Z gate admission cutoff.
 Full gate blocked pending a reviewed product candidate with passing
 exact-head CI and fresh guarded admission. Independent review closed
 rev6 R1 on rev7. The earlier attempt-02 fixture failure did not recur,
