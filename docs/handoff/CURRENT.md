@@ -60,9 +60,12 @@ rollback without the operator's later permission.
   delivered (LOG 09:34Z), with T78–T95 and 25 R29 tokens. U16-13 permits
   its two declared deviations (eager W1 capture and tightened skeleton
   suffix matching) to proceed to fresh independent review, not to
-  implementation. Rev-6 is pinned and pushed at `4c3c9b3`; fresh
-  independent reviewer `34a3162a` is running, due 10:25Z. The contract
-  remains PROPOSED; no implementation until approval is recorded.
+  implementation. Fresh reviewer `34a3162a` returned **NEEDS REVISION**
+  at `4c3c9b3` (LOG 09:54Z). R6-1–3 HIGH: sparse materialization can
+  miss a preimage, nested E6 can consume an unchecked pass, and a
+  snapshot failure can publish provisional evidence. Rev-7 is required
+  under U16-14–U16-18. No implementation until approval is recorded
+  and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
   changes remain preserved. Reconcile them only after a fresh independent
@@ -192,6 +195,14 @@ unchanged.
   approval. Full ordinary-report/exit/Git-process-count parity remains
   required by T95; helper-level evidence is not a substitute. Question,
   alternatives and rationale: LOG 09:34Z.
+- **U16-14–U16-18 — rev-7 direction (LOG 09:54Z):** require positive
+  presence/type as well as absence in confined physical observations;
+  bind evidence to each contributing allocation and phase in both
+  directions of E6; withhold publication until admission completes and
+  witness the post-reset state; compose the platform checks, account
+  for actual costs and require blocking Windows leaf evidence. Revise
+  all nine findings and obtain fresh independent approval before code.
+  The LOG records each question, decision and rationale.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -202,10 +213,10 @@ CHANGELOG must describe both directions.
 
 ## Session Summary
 
-- A3 contract rev-6 is delivered, still PROPOSED (LOG 09:34Z). It
-  addresses R5-1/R5-2 under U16-11/U16-12, with two declared deviations
-  dispositioned for review under U16-13. T78–T95 are requirements, not
-  implemented product tests. No product implementation has resumed.
+- A3 contract rev-6 is still PROPOSED and needs revision (LOG 09:54Z).
+  Direct alias controls and the narrowed citation were confirmed, but
+  three HIGH, four MED and two LOW findings remain. T78–T95 are
+  requirements, not implemented product tests. No code has resumed.
 - #25 takes release priority. The reported parent's landing precedes the
   dependent's historical base. The question is whether *intervening recorded
   transformations* explain the missing parent postimage, not whether an
@@ -319,8 +330,10 @@ test-side probes exercised alias admission, real V10 controls, eager W1
 capture ordering, platform spellings and the tightened skeleton suffix.
 The supervisor verified the evidence hashes (LOG 09:34Z). Native A3
 and full T95 parity remain implementation requirements; fresh independent
-contract review is still required. The supervisor's uncached rerun passed
-(24.513 s package), with clean ledger formatting and diff checks.
+contract review subsequently returned NEEDS REVISION. The supervisor's
+uncached rerun passed (24.513 s package), with clean ledger formatting
+and diff checks. Independent guards passed (27.87 s wall) and diff
+check passed (0.03 s); they do not establish A3 correctness.
 
 Pre-change regression baseline: `GOMAXPROCS=1 go test -p=1 -count=1
 ./internal/workflow -run '^(TestA1|TestA4|TestOverlap)' -timeout 10m`
@@ -388,11 +401,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-5 (`e6b70c2`) returned NEEDS REVISION (LOG 08:51Z: R5-1 HIGH
-   case aliases, R5-2 LOW cite). Rev-6 is delivered (LOG 09:34Z) under
-   U16-11/U16-12, with U16-13's proposed deviations. Pinned subject
-   `4c3c9b3` is under fresh independent review by `34a3162a`, due
-   10:25Z; await its notification, including the deviations assessment.
+2. Rev-6 (`4c3c9b3`) returned NEEDS REVISION (LOG 09:54Z). Rev-7 from
+   the original designer must address R6-1–R6-9 under U16-14–U16-18,
+   retaining all earlier test IDs. Pin the new proposal and send it
+   for fresh independent review.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
@@ -413,9 +425,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-A3 contract rev-5 at `e6b70c2` needs revision (R5-1 HIGH, LOG 08:51Z);
-rev-6 at `4c3c9b3` remains PROPOSED while fresh independent reviewer
-`34a3162a` runs (due 10:25Z).
+A3 contract rev-6 at `4c3c9b3` needs revision (R6-1–3 HIGH, LOG
+09:54Z); rev-7 and a fresh independent review are required.
 No A3 code until approval is recorded and pinned.
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.

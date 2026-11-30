@@ -1,3 +1,63 @@
+## Decision — requirements for A3 contract rev-7 (U16-14–U16-18) — 2026-11-30T09:54Z
+
+These are answers to the independent reviewer's questions, for the
+operator to inspect on return. They direct a **contract revision only**.
+
+| Question | Decision | Why not the alternative? |
+|---|---|---|
+| Q1: Reject sparse checkouts altogether, or check the materialized paths? | **U16-14 (R6-1/5):** check both directions, for each required path and strict prefix in each actual materialized phase. A tree-present entry needs positive evidence of the right physical type; a tree-absent entry needs evidence of absence under the identified root. Keep tree-only proxies distinct. Refuse dependent use if the observation cannot be made safely. | A sparse flag is neither proof of materialization nor a reason to reject a complete relied-on subtree. Presence/type is not proof of arbitrary checkout-filter byte equivalence; the specification must say what it proves. Do not repair V10 or materialize missing files. |
+| Q2: How can ordinary nested results contribute to an A3-assisted result, or vice versa? | **U16-15 (R6-2/5/7):** retain private observations for each potentially contributing report, keyed to the actual allocation, phase, role/tree and covered operands. Qualify the entire dependent use in **both** directions, fresh or cached. Incomplete coverage cannot promote or disclose. | A saved Boolean, another tree with the same OID, or a later reading of the same path cannot establish a past filesystem state. Ordinary standalone verdicts remain unchanged. |
+| Q3: Can an early error or a successful reset stand in for admission? | **U16-16 (R6-3/4/7):** provisional arbitration may continue, but only completed applicable admission may publish an explanation or authorize reuse. Preserve an ordinary snapshot/reset failure as such; discard provisional evidence. Require W3 after successful reset before V8 uses that materialization. Specify also the no-reset path. | The snapshot failure has no tree to check; reset success says nothing conclusive about physical residue. Do not replace the original failure, strengthen cleanup, set a sticky latch or issue R30 for an ordinary error. |
+| Q4: Narrow platform support or compose the rules and test them? | **U16-17 (R6-6/8/9):** keep the justified suffix tightening; apply both ASCII-fold and Unicode-skeleton checks to the documented visible full-entry and separator-prefix forms. Give deterministic ordering. Require blocking native Windows execution of the deterministic rows, with per-leaf PASS evidence. | The test transcription was stricter than the draft. The existing allowed-failure Windows full suite, or a selector with no matching leaves, is not release evidence. Use the existing matrix job, no new job/service; leave other blocking guards and GH #17 intact. |
+| Q5: Does green documentation CI or the remaining window justify starting code? | **U16-18:** no. Have the original designer reconcile all nine findings in rev-7, preserve prior row IDs, then pin it and obtain a new independent verdict. | The three HIGH findings affect whether the verifier is allowed to publish or consume evidence. Neither schedule nor documentation tests answer that question. |
+
+**Clarifications for rev-7:**
+
+- Physical capture is confined to the verified allocation, root to leaf,
+  after lexical admission. Never probe outside it, traverse an
+  unverified link/reparse point, or fill a missing earlier observation
+  by sampling after replay. A safely established missing prefix may
+  imply absence below it; loss/replacement of the root is not absence.
+  Distinguish incomplete local evidence from observed D54 instability.
+- Keep immutable historical proof content separate from permission to
+  use it. A different policy version or missing stamp is a cache miss,
+  not a collision. Recompute from valid phase-bound inputs or refuse
+  dependent use. A genuine failing child retains its existing public
+  failure shape. Specify one outcome table covering own, inherited,
+  late and cached cases, including `object-missing` vs `query-failed`.
+  Keep the 25 R29 tokens if possible; specify closed details for missing,
+  wrong-type and inconclusive observations rather than calling them all
+  aliases. No new public schema beyond the approved additive plan.
+- Qualify resource claims: number of Git reads is not directory width,
+  bytes, comparisons, sorting, memory or dormant capture cost. Price
+  ordinary landed/no-trigger runs; require T95 comparable reports,
+  exits and no extra Git commands on those paths. No new resource limit.
+- D56 may specify a **narrow future** blocking test step in the existing
+  Windows job if necessary; no workflow change in this draft round.
+  Record real-volume conditional controls separately from deterministic
+  mandatory leaves. No release without actual exact-candidate evidence.
+
+## Review — A3 contract rev-6 — NEEDS REVISION — 2026-11-30T09:54Z
+
+**Subject:** `4c3c9b3d590d1cd40457606d546c6594df7fd2e6`.
+**Reviewer:** fresh independent delegate `34a3162a`. Supervisor verified
+`bin/a3-contract-rev6-review-20261130/review-result.txt`, SHA-256
+`96ff01fd50860a3b10e015ffe068114645b080b4369b2f5a8dc12b406b377c0d`.
+
+| Severity | Result |
+|---|---|
+| HIGH R6-1 | A sparse shadow omitted a tree-present preimage. Released `RunVerify` passed while `ExecuteRecipe` rejected the missing file. The proposed one-sided witness would not refuse this mismatch. |
+| HIGH R6-2 | An ordinary nested pass was returned fresh and cached; the child's actual tree did not satisfy the proposed admission. The E6 contract lacks phase-bound evidence for both producer and consumer, including an inherited-only parent. |
+| HIGH R6-3 | The snapshot failure returned no tree; completing the snapshot in the same fixture exposed a W2 refusal. D52 nevertheless directs the error path to carry a provisional explanation. Publication is inferred from the draft, not observed in native A3. |
+| MED R6-4–7 | Missing post-reset witness; incomplete/unconfined eager-capture semantics; Unicode/Win32 prefix rules do not compose; conflicting listing, cache and E6 failure shapes. |
+| LOW R6-8–9 | Cost bounds omit sibling width and no-trigger work; Windows deterministic leaves and sole-anchor controls are not yet specified as blocking execution evidence. |
+
+The two original case-alias controls now refuse under the transcribed
+direct check, and R5-2's citation is closed. Review supports the early
+W1 timestamp and the suffix tightening in isolation, not approval of
+rev-6. Documentation/overlap guards passed (27.87 s wall); diff check
+passed (0.03 s). No native A3 result, full T95 parity, candidate or gate.
+
 ## Dispatch — A3 contract rev-6 fresh independent review — 2026-11-30
 
 **Subject:** `4c3c9b3d590d1cd40457606d546c6594df7fd2e6`, pushed to

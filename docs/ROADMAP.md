@@ -32,11 +32,10 @@ smokes. No product candidate or full gate yet.
 **A3 implementation gate (08:17Z correction):** U16-9's premature
 worktree implementation was stopped and its checkout preserved. Rev-5
 (`e6b70c2`) returned NEEDS REVISION (R5-1 HIGH case aliases, LOG 08:51Z);
-rev-6 under U16-11/U16-12 is pinned at `4c3c9b3` (LOG 09:34Z:
-25 R29 tokens, T78–T95), still PROPOSED. Fresh independent reviewer
-`34a3162a` is running, due 10:25Z. U16-13 permits
-the eager W1 capture and skeleton-suffix deviations to proceed to that
-review, not to implementation. No implementation
+rev-6 (`4c3c9b3`, 25 R29 tokens, T1–T95) also returned **NEEDS
+REVISION** (LOG 09:54Z): sparse shadow preimages, unchecked nested E6
+passes and publication before snapshot admission are HIGH. Rev-7 must
+address all nine findings under U16-14–U16-18. No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.
 
