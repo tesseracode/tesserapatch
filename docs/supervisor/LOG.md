@@ -1,3 +1,147 @@
+## Decision — U16-11/U16-12: A3 path-alias boundary, cite precision — 2026-11-30T09:05Z
+
+The operator is asleep under confirmation 12. These answers bind rev-6 and
+are recorded for review on return.
+
+**Q1 (R5-1): which fail-closed boundary keeps tree-absent but
+execution-present dependency paths out of A3?**
+**U16-11:** add an A3-only admission step, refusing with the new R29 token
+`path-alias-hazard` (25 tokens). It applies to D48's whole dependency set:
+F, member and target recipe paths, inherited-only E6 publishing-envelope
+paths, and every path whose D18, V10 or preimage answer, or shadow replay,
+A3 relies on. The checks run before any skip, explanation, cache write,
+promotion or disclosure.
+1. **Tree checks (host-independent).** They apply to every tree that is
+   materialized into, or stands in for, an execution context A3 relies on.
+   That includes member-anchor trees for V10 and preimage answers, each
+   shadow base tree and the closure-baseline snapshot for target V10.
+   Rev-6 must name and justify any tree it excludes. Historical trees used
+   only for tree-to-tree comparisons may be excluded.
+   Let fold = ASCII lowercase after stripping trailing `.` and space.
+   (a) Case sibling: refuse if an ancestor listing has an entry that
+   differs from the component in bytes but has the same fold. For an
+   entry containing `\` or `:`, also compare the part before that byte.
+   (b) Non-ASCII sibling: build a skeleton from the entry's ASCII bytes,
+   folded, and replace each run of non-ASCII bytes with a wildcard
+   matching any string, including an empty one. Refuse if that skeleton
+   matches the component's fold.
+   (c) Non-directory component: refuse if a non-final component is not a
+   tree, or if the final component is a symlink or gitlink.
+   Each listing is read once per tree object, without recursion, using
+   only ancestor directories of relied-on paths and the offline
+   discipline. A missing or unreadable listing refuses.
+2. **Lexical checks.** (d) Platform spelling: refuse a component that
+   contains `\` or `:`, ends in `.` or a space, or contains `~` followed
+   by a digit. Also refuse a DOS device base name: `CON`, `PRN`, `AUX`,
+   `NUL`, `COM0`–`COM9`, `LPT0`–`LPT9`, `CONIN$` or `CONOUT$`. Matching
+   is case-insensitive and ignores trailing spaces. Refuse a component
+   whose fold is `.git`. This narrows U16-7 only for `\`; `*`, `?`,
+   `[` and `]` stay admissible.
+   (e) Dependency collision: refuse two byte-distinct relied-on paths
+   whose components at the same depth differ in bytes but have the same
+   fold, under byte-equal parents. This covers files created by earlier
+   replays.
+3. **Execution witness.** This runs in every shadow context whose replay
+   A3 relies on, after materialization (for the target, after
+   arbitration) and before replay. `os.Lstat` must report "not exist"
+   for every relied-on path, and every strict prefix of it, that the
+   context's tree reports absent. If the entry exists, or Lstat returns
+   any other error, A3 refuses. Admission never relies on GOOS or
+   `core.ignorecase`.
+4. Shared D18, V10, `BlobAtTree`, shadow replay and #30 stay unchanged;
+   released verify without A3 is unchanged.
+5. A refusal is an admission result, not observed instability: no latch
+   and no `context-invalidated`. Today's `parent-landing-drift` remains.
+   Within one path, `non-ascii-path` takes precedence over
+   `non-canonical-path`, which takes precedence over `path-alias-hazard`.
+   Use a closed list of sub-reasons, C-quoted paths (R4-5) and
+   context roles (R4-4).
+6. Cost grows linearly with the relied-on path components times the
+   relied-on trees. No new operator bound and no recursive or unrelated
+   scan. The inventory-only preflight keeps the lexical checks; the
+   tree checks are a separate, bounded step.
+7. Caching: cached proofs record the policy version and inputs. A
+   consumer re-runs the witness in every context it executes.
+   Inherited-only E6 succeeds only if the publishing envelope passed.
+
+**Q2: which filesystem and platform contexts does A3 admit?** All of them,
+without presuming case sensitivity. The tree and lexical rules cover a
+superset of these equivalences:
+- ASCII and Unicode case folding (simple, full and Turkic)
+- canonical and compatibility normalization
+- HFS+ ignorable code points
+- Win32 trailing dots and spaces
+- 8.3 short names and device names
+- `\` and `:` used as separators or stream markers
+
+Filesystems with wider equivalences are outside the guarantee, but the
+witness still refuses when a path absent from the tree exists on disk.
+Windows is covered by these rules, not by a GOOS refusal.
+
+**Rejected alternatives:**
+- Refusing whenever a filesystem is case-insensitive would disable A3 on
+  default macOS and Windows, including the downstream case.
+- The witness alone misses tree-only proxy contexts and collisions
+  created during replay.
+- GOOS or `core.ignorecase` rules fail on case-insensitive Linux mounts
+  and on case-sensitive APFS.
+- Repairing shared V10 would break confirmation 11's no-repair boundary
+  and change released verify.
+
+**Rationale:** the rules fail closed and give the same result on every
+host for all modeled aliases. They are bounded and testable on all three
+CI platforms. Over-refusal, for example of internationalized ancestor
+names, `aux.go` or `file~1`, only withholds an explanation.
+
+**Tests:** T1–T77 keep their IDs; new rows start at T78. Cover member,
+target and inherited-only aliases, including a different directory
+component. Include an exact-spelling collision (admitted, then rejected
+by V10 as released) and a genuinely absent path (admitted). Add
+replay-created collisions, and refused and admitted non-ASCII siblings.
+Cover platform spellings, non-directory and link components, the witness
+on both a real and an injected filesystem, precedence and diagnostics,
+non-recursive reads, and mutations that remove each check. Glob controls
+for `*`, `?`, `[` and `]` stay admitted. T75's backslash control is
+respecified as a refusal.
+
+**Q3 (R5-2): U16-12:** accept. Tighten the cite to `674-683` and adjust
+the ledger; the historical pin `f0bd7ba` stays unchanged.
+
+**Action Taken:** request rev-6 from the original designer, due 10:05Z,
+then a new fresh independent review. U16-10 remains in force.
+
+## Review — A3 contract rev-5 delta — NEEDS REVISION — 2026-11-30T08:51Z
+
+**Reviewer:** fresh independent delegate `551d102f` (read-only for tracked
+files). **Subject:** `e6b70c2cb17ed326a46092cae769a116b68e5bea` against
+rev-4 `bfc5a84`. **Result:**
+`bin/a3-contract-rev5-review-20261130/review-result.txt`
+(`0a2959235495ab5b0d10d9b8dd749ca518a220f534e3787d0aad2fd02d472cd6`;
+the supervisor verified the hash).
+
+### Verdict: NEEDS REVISION
+- **R5-1 HIGH:** D48 admits canonical ASCII case aliases such as
+  `src/New.go` and `SRC/new.go` beside an existing `src/new.go`.
+  `BlobAtTree` reports them absent, so V10's new-file veto passes and shadow
+  replay overwrites the existing file on this case-insensitive Mac. This
+  was executed with unchanged helpers. In a released native RunVerify
+  control, the alias recipe gave `verdict=passed` and exit 0; the exact
+  spelling failed V10. `ExecuteRecipe`'s precheck refuses correctly, so no
+  caller-worktree overwrite is claimed. The A3 scenario, in which a skip
+  exposes the false pass where D13 used to stop, is inferred from the
+  contract.
+- **R5-2 LOW (optional):** tighten the new fail-fast cite `674-692` to
+  `674-683` and its ledger row.
+- R4-2–R4-7 are closed; R4-1 remains incomplete only through R5-1. F1–F9,
+  N1–N6 and R3-1–R3-4 did not regress. The required guards passed
+  (24.400 s package / 26.21 s wall) and the diff check was clean.
+- The reviewer's earlier private APPROVED WITH NOTES draft is withdrawn
+  and preserved; it is not an approval.
+
+### Action Taken
+Recorded immediately. No implementation under U16-10; U16-11 and U16-12
+answer the supervisor questions above.
+
 ## Dispatch — A3 contract rev-5 fresh independent review — 2026-11-30
 
 **Subject:** `e6b70c2cb17ed326a46092cae769a116b68e5bea`, pushed to

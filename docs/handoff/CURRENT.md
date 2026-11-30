@@ -50,8 +50,15 @@ rollback without the operator's later permission.
   addressing R4-1–R4-7 under U16-4–U16-8. It adds
   `non-canonical-path` (24 R29 tokens) and T69–T77, with ordinary
   fail-fast discards local rather than sticky. It is pinned and pushed
-  at `e6b70c2`; fresh independent reviewer `551d102f` is running, due
-  by 09:20Z. The contract remains PROPOSED. No A3 code until it approves.
+  at `e6b70c2`. Its fresh independent review returned NEEDS REVISION
+  (LOG 08:51Z): R5-1 HIGH canonical ASCII case aliases still read as
+  absent and turn V10's new-file veto into a false pass (executed on this
+  Mac, including a released native RunVerify control); R5-2 LOW cite
+  precision. U16-11 and U16-12 decide the fix (LOG 09:05Z): an A3-only
+  `path-alias-hazard` refusal (25 tokens), using host-independent tree
+  and spelling checks plus a real-filesystem absence witness. Rev-6 is
+  requested from the original designer, due 10:05Z.
+  The contract remains PROPOSED. No A3 code until it approves.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
   changes remain preserved. Reconcile them only after a fresh independent
@@ -161,6 +168,20 @@ unchanged.
   implementer before fresh independent APPROVED / LOW-only-notes contract
   review. Then pin the approved revision and reconcile any preserved work
   before continuing. Questions and rationale: LOG 08:17Z.
+- **U16-11 — path aliases (R5-1, Q1/Q2):** A3 refuses with
+  `path-alias-hazard` when, in any tree materialized into or standing in
+  for an execution context, a relied-on path has an ancestor sibling with
+  the same ASCII fold or a matching non-ASCII skeleton, or a non-directory
+  or link component. It also refuses platform spellings: `\`, `:`, a
+  trailing dot or space, `~` plus a digit, DOS device names or a `.git`
+  fold. Byte-distinct relied-on paths with the same fold collide, and the
+  real-filesystem witness must find every tree-absent path and prefix
+  absent before replay. No context is admitted on GOOS or
+  `core.ignorecase`. U16-7 narrows only for `\`. Shared D18, V10 and
+  replay are unchanged.
+- **U16-12 — cite precision (R5-2, Q3):** tighten `674-692` to
+  `674-683` and adjust its ledger row; keep the historical pin.
+  Questions, alternatives and rationale for U16-11–U16-12: LOG 09:05Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -205,7 +226,8 @@ CHANGELOG must describe both directions.
   separates ordinary proof failure from observed instability, and closes
   the config/diagnostic/retained-context requirements raised in rev-4.
   T69–T77 are contract requirements, not implemented product tests.
-  The stopped implementation checkout remains untouched.
+  The stopped implementation checkout remains untouched. Its review found
+  R5-1 HIGH (LOG 08:51Z); rev-6 follows U16-11/U16-12.
 - Amendment 5 draft: trigger only D13's landed-member block row with D42
   ancestry yes; first-parent walk A→L (≤1024, no merges or hidden
   parents in the walked range after L);
@@ -344,10 +366,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-5 of Amendment 5 is delivered (LOG 2026-11-30T08:28Z),
-   addressing rev-4's R4-1 HIGH, R4-2 MED and R4-3–R4-7 LOW under
-   U16-4–U16-8. Pinned subject `e6b70c2` is under fresh independent
-   delta review by `551d102f` (due 09:20Z); await its notification.
+2. Rev-5 (`e6b70c2`) returned NEEDS REVISION (LOG 08:51Z: R5-1 HIGH
+   case aliases, R5-2 LOW cite). Rev-6 from the original designer must
+   implement U16-11/U16-12 in the contract (LOG 09:05Z), due 10:05Z.
+   Then pin it and dispatch a new fresh independent review.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
@@ -368,8 +390,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-A3 contract rev-5 at `e6b70c2` remains PROPOSED while fresh independent
-review `551d102f` runs; no A3 code until approval is recorded and pinned.
+A3 contract rev-5 at `e6b70c2` needs revision (R5-1 HIGH, LOG 08:51Z);
+rev-6 under U16-11/U16-12 is pending, then a fresh independent review.
+No A3 code until approval is recorded and pinned.
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
 Full gate blocked pending a reviewed product candidate with passing
