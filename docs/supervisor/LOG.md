@@ -1,3 +1,52 @@
+## Review — #25 A3 integration oracle and CI-selector guard APPROVED WITH NOTES — 2026-11-30T20:58Z
+
+**Reviewer:** fresh delegate `bd79ad91` (isolated worktree, review role).
+**Report:** `bin/a3-integration-r2-review/report.md`, SHA-256
+`ac57d7922c3d539c8b98309d640cafb55f49e08a1956e894b3a579d96d77351e`
+(`SHA256SUMS` verified, 23 entries). Recorded `ci.patch` as `c05ea6a0…`.
+macOS only; test-side review, no gate, CI or release.
+
+### Verdict: APPROVED WITH NOTES (LOW only)
+
+- **Change 1:** the U16-81 reading is confirmed (ADR 3622–3633, AE1 4141,
+  AE9 4628–4631, T117 6327). Reverting the oracle key to `false`, or
+  dropping recipe-op tuples from `a3BuildEnvelope`, fails all three T95
+  arms. T95/T118: 43/43 leaves pass, exactly the 43 new manifest lines;
+  `TestA5LeafManifestMatchesWindowsGate` passes. The wiring calls the
+  real `closeA3`; the hook is reassigned only in tests and restored.
+- **Change 2:** 75 pass, 0 fail; real `ci.yml` and shard script accepted;
+  all 12 new mutants rejected for the intended reason. With only the
+  rewrite reverted, the old function accepted the `-skip=` and
+  exact-package mutants in both files, so the holes were real.
+- **N1:** T95/T117 do not prove the envelope is built before evidence
+  classification: removing the `verify.go:327` pre-build still passes,
+  because `a3BeginExec` builds the `true` entry in forward mode.
+- **N2:** the wiring adds `var a3NewRunState = newA3RunState` and one call
+  site in two production files outside frozen R2.
+- **N3:** the A3 guard alone accepts 24 zero-run or double-run forms
+  (`-list`, `-n`, `-exec`, `-count=0/2`, `-cpu`, `GOFLAGS`, trailing-slash
+  package, `cd`/control flow/wrappers); the S7 guards reject every one
+  today, so none is live.
+- **N4:** `-c=false` counts as compile-only (false-failure direction only).
+
+**U16-84: accept both changes for integration.** `wiring-r2.patch` and
+`ci-guard-followup.patch` remain the integration inputs. N3/N4 stay LOW
+follow-ups: S7 already fails closed on every listed form, and N4 can only
+fail. **N1** is routed as a T95/T117 test gap: after R3, add an ordering
+assertion (envelope entry built before the evidence decision, observable
+without relying on `a3BeginExec`) to the comparator or product tests.
+
+**U16-85: N2 seam accepted, owned by the product candidate.** T118 forbids
+a production change that alters what the comparison measures (it sits in
+the list "no test-only serializer, dropped field or production change").
+`a3NewRunState` is a package variable initialised to the existing
+constructor; production never reassigns it, so release and candidate
+behaviour are identical, and it is the comparator's required cut point.
+The seam ships in the product commit, not as a comparator-only edit; the
+final code review must confirm no non-test assignment exists. If a reviewer
+reads T118 more strictly, the fallback is a test-only constructor in the
+comparator with no production edit.
+
 ## Decision — #25 A3 CI-selector guard follow-up; integration review dispatched — 2026-11-30T20:47Z
 
 **U16-82: tighten the non-Windows selection guard (integration clone

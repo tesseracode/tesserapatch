@@ -12,6 +12,8 @@ failure) plus two P1 guard weaknesses and one P2 E6 ordering defect.
 T95/forward was a comparator-oracle error: the product is correct and
 T95 passes 7/7 with the oracle fixed in the integration clone. Native
 Windows execution and G1–G10 residuals remain open. No product or CI push.
+20:58Z: the oracle fix and CI-selector guard follow-up were APPROVED WITH
+NOTES (U16-84/85); both are accepted for integration.
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
@@ -404,6 +406,16 @@ unchanged.
   of `a3CountTopLevelSelections` in the integration clone
   (`ci-guard-followup.patch`, 12 new mutants). Fresh reviewer `bd79ad91`
   checks it and `wiring-r2.patch` (hard 21:50Z). Neither is pushed.
+- **U16-84 — integration review APPROVED WITH NOTES (LOG 20:58Z):**
+  `bd79ad91` confirmed the oracle fix (mutation-sensitive), T95/T118
+  43/43 and the guard (75/75, 12 mutants rejected). Both patches are
+  accepted for integration. N3/N4 are LOW (S7 covers them). N1 (no test
+  proves the envelope is built before evidence classification) is a
+  T95/T117 test gap to close after R3.
+- **U16-85 — `a3NewRunState` seam (LOG 20:58Z):** accepted as a
+  behaviour-neutral production variable owned by the product candidate;
+  the final code review must confirm no non-test assignment. Fallback if
+  T118 is read strictly: a test-only constructor, no production edit.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`

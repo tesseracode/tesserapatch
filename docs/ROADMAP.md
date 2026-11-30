@@ -67,8 +67,9 @@ Product R2 restores the composed-tip control while refusing the unrecorded
 edit, but independent review returned NEEDS REVISION (two P1 cleanup and
 binding-precedence defects, two P1 guard gaps, one P2 E6 order defect;
 U16-80); bounded R3 is in progress. T95/forward was a comparator-oracle
-error, now 7/7 (U16-81). Mandatory fixtures and Windows execution remain
-open.
+error, now 7/7 (U16-81); that fix and the CI-selector guard follow-up
+passed independent review with LOW notes (U16-84/85). Mandatory fixtures
+and Windows execution remain open.
 The 13:45Z
 checkpoint passed without approval, so no v0.23.0 gate runs this window;
 the goal is an unreleased, reviewed, CI-green candidate (U16-73).
