@@ -11,6 +11,8 @@ the native-evidence guard accepts required-case deletion/substitution.
 These are additional to the known nested-verification and comparator
 gaps. Product and comparator revisions continue under U16-76; fixes to
 ordinary lifetime come first. No product or CI patch has been pushed.
+**19:31Z:** the T95/T118 comparator patch is preserved and held
+unapplied (U16-77); its 43 leaves pass only with a private overlay.
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
@@ -381,6 +383,11 @@ unchanged.
   evidence/cache bindings, raw identity outcomes and independent native
   case guards. Do not treat later edits as reviewed by this report.
   Evidence: `bin/a3-first-handback-review/`. Deadlines unchanged.
+- **U16-77 — comparator handback (LOG 19:31Z):** hold
+  `bin/a3-comparator-r2/delivery-20261130T1930Z/comparator.patch`
+  (`0ae15562…4226`) for integration. Count it only after product hooks
+  and real lifetime fixes pass all 43 required leaves without the private
+  overlay.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -642,7 +649,7 @@ Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:
 Amendment 5 is accepted. Ordinary shadow lifetime, proof/cache evidence,
 binding/raw adapter semantics and coverage guard defects also block a
 candidate, alongside nested E6, publishing and comparator gaps
-(U16-74–U16-76; frozen first-handback review, LOG 18:46Z). No
+(U16-74–U16-77; frozen first-handback review, LOG 18:46Z; comparator held, LOG 19:31Z). No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.

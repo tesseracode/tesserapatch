@@ -1,3 +1,34 @@
+## Handback — #25 A3 T95/T118 comparators held for integration — 2026-11-30T19:31Z
+
+**Implementer:** comparator `2119b781`, isolated worktree. Delivery:
+`bin/a3-comparator-r2/delivery-20261130T1930Z/comparator.patch`, SHA-256
+`0ae15562f54c03eed697d6889149d3fc745387a78bfae88539e2f0c8d4ee4226`,
+verified by its `SHA256SUMS`. It adds 108 new files only: two comparator
+test files and 106 offline reference files under
+`internal/workflow/testdata/a5-comparator/`. Apply-check with
+`--whitespace=error-all` passed on the shared tree at 19:30:28Z.
+
+### Decision: HOLD, not candidate evidence
+
+- **Results:** 43 required terminals: 7 T95, 28 T118 release, 7 T118
+  ordinary accounting and 1 reference-integrity leaf. They pass only with
+  a private lifetime overlay. With the frozen product plus hooks only,
+  29 pass and the expected 14 fail (all T95 and ordinary accounting).
+- **Integration remains product-owned:** register
+  `a5ComparatorLeaves(add)` and its 43 required manifest lines; add a
+  private `captureOff` reached only after root admission, not `a3=nil`;
+  add the `a3NewRunState` seam; wire `a3CloseRun` to the real shared
+  close; apply the actual U16-76 lifetime fixes.
+- **Not evidence:** the private overlay, cross-compilation and table and
+  manifest agreement do not prove product or Windows behavior. The
+  overlay must never be applied.
+
+### Action Taken
+
+Preserved and held unapplied. Product revision `512c568b` remains due
+at 20:15Z; supervisor will integrate and validate without the overlay
+only after the product handback.
+
 ## Review and decision — #25 A3 frozen first handback NEEDS REVISION — 2026-11-30T18:46Z
 
 **Reviewer:** fresh independent `484ac46d`. Subject: the preserved
