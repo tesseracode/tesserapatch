@@ -1,3 +1,17 @@
+## Redispatch — A3 contract rev-15 review after reviewer provider failure — 2026-11-30T14:03Z
+
+Reviewer `03c9e7fd` ended with "Provider turn failed" and no verdict. Its
+directory `bin/a3-contract-rev15-review-20261130/` holds only setup output
+(guard exit 0, 15.002 s; `git diff --check` exit 0) and is kept unchanged.
+It produced no finding, so this is not a review result.
+
+A new fresh independent reviewer (`9279f09b`, no prior A3 role) is
+reviewing `f31f96f` against `f486d0f` under the same scope (U16-56–U16-60
+and the three declared deviations), in
+`bin/a3-contract-rev15b-review-20261130/`. Handback by 14:25Z, hard limit
+14:30Z. Contract stays PROPOSED; implementation remains blocked. No v0.23.0
+gate this window (U16-55).
+
 ## Delivery and dispatch — A3 contract rev-15 pinned for independent review — 2026-11-30T13:58Z
 
 **Pin:** `f31f96ff964885ee81a28f5e2896f2989253dd30`, pushed (still PROPOSED).

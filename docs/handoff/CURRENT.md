@@ -106,8 +106,9 @@ rollback without the operator's later permission.
   positive root-common check lets a foreign registration bind after a
   between-allocation metadata change (HIGH). U16-56–U16-60 direct a
   bounded rev-15 to the same designer (`d05f7229`, LOG 13:52Z). Rev-15
-  is pinned at `f31f96f`, and fresh reviewer `03c9e7fd` is reviewing it
-  (LOG 13:58Z). **No v0.23.0 gate this window** (the 13:45Z
+  is pinned at `f31f96f`. Reviewer `03c9e7fd` failed with a provider
+  error and no verdict; fresh reviewer `9279f09b` is reviewing it
+  (LOG 14:03Z redispatch). **No v0.23.0 gate this window** (the 13:45Z
   approval checkpoint cannot be met); contract and candidate work
   continue toward an unreleased, CI-green candidate.
   No implementation until approval is recorded and pinned.
@@ -529,8 +530,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-15 is pinned at `f31f96f` (LOG 13:58Z). Await fresh reviewer
-   `03c9e7fd` (`bin/a3-contract-rev15-review-20261130/`) and verify its
+2. Rev-15 is pinned at `f31f96f` (LOG 13:58Z). Reviewer `03c9e7fd` failed
+   (no verdict). Await fresh reviewer `9279f09b`
+   (`bin/a3-contract-rev15b-review-20261130/`) and verify its
    checksum. No v0.23.0 gate this
    window; after approval, build an unreleased reviewed, CI-green
    candidate. Rev-14 report:
@@ -569,7 +571,7 @@ spelling preflight misses case aliases (MED). Rev-13 (`9fc4b9f`) returned
 NEEDS REVISION: a lexical root-common can bind a foreign registration
 (HIGH). Rev-14 (`f486d0f`) returned NEEDS REVISION: a frozen positive
 root-common check permits foreign binding after a metadata change (HIGH);
-rev-15 (`f31f96f`) is under independent review (`03c9e7fd`). No v0.23.0 gate this window. No A3 code
+rev-15 (`f31f96f`) is under independent review (`9279f09b`, after `03c9e7fd` failed with no verdict). No v0.23.0 gate this window. No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.
