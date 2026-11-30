@@ -1,3 +1,15 @@
+## Dispatch — A3 contract rev-8 to original designer — 2026-11-30T11:02Z
+
+The original designer thread (`b3b691b7`, new continuation `d824363d`)
+received the rev-7 review and U16-19–U16-22 at `9667112`. Scope: R7-3
+phase-scoped handles, identity and close-before-prune, Windows/injected
+test partition; R7-1 B4/B8/B11 advisory shape; R7-2 wording and dormant
+lexical cost; an R7 closure map. Only the ADR, PRD status sentence and
+citation ledger may change; nothing staged, committed or pushed by the
+designer. T1–T121 IDs are kept; new rows start at T122. Deliver by 11:50Z,
+report gaps by 12:00Z. Then the supervisor pins the draft for a fresh
+independent review. No implementation is authorized.
+
 ## Decision — requirements for A3 contract rev-8 (U16-19–U16-22) — 2026-11-30T11:00Z
 
 Answers to the rev-7 reviewer's two questions and its LOW note, for the

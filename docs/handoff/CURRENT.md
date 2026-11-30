@@ -423,7 +423,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
 2. Await contract rev-8 from the original designer (U16-19–U16-22),
-   pin it, then obtain a fresh independent delta review against
+   (continuation `d824363d`, due 11:50Z), pin it, then obtain a fresh
+   independent delta review against
    `975da48`. Implement A3 only after APPROVED, or APPROVED WITH NOTES
    with only LOW notes. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
