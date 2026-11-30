@@ -1,3 +1,25 @@
+## Delivery and dispatch — #25 A3 contract rev-16 pinned for independent review — 2026-11-30T14:21Z
+
+Rev-16 is **PROPOSED**, pinned and pushed at
+`ff6e9b36f661ec45e391adfa2df8b5b1b92f4251`. The designer (`8f1105a5`)
+changed only ADR-013 and the PRD status sentence. The closure map addresses
+R15-1–R15-7 under U16-61–U16-66; the designer reported no new deviations.
+The draft distinguishes local establishment failure, admission-time failure
+that preserves the detecting R29, and withdrawal of a dependent assessment
+at publication with D54/R30 `snapshot-unstable`.
+
+All five delivered SHA-256 values matched: ADR `5ac6a656…1e8b7`, PRD
+`4509fb5f…3b5ba`, unchanged ledger `41a27344…4552`, guard log
+`71cb63cd…02d4`, consistency/source log `583939b8…ce04`. The standing
+guard passed independently (13.767 s package, 14.79 s wall); whitespace
+was clean, D46–D57 were present, and T1–T144 remained sequential. This
+verifies delivery, not approval or execution of the proposed A3 behavior.
+
+Fresh independent reviewer `4876b444` has the delta from `f31f96f`.
+Report: `bin/a3-contract-rev16-review-20261130/review-result.txt` plus
+checksum; due 14:42Z, hard handback 14:47Z. Implementation remains blocked
+until independent approval is recorded and pinned. No v0.23.0 gate this window.
+
 ## Review and decision — #25 A3 contract rev-15 needs revision — 2026-11-30T14:15Z
 
 **Reviewer:** fresh independent reviewer `9279f09b` (no prior A3 role),

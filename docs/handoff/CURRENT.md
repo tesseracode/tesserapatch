@@ -111,9 +111,10 @@ rollback without the operator's later permission.
   REVISION** (LOG 14:15Z): five MED findings (m9 oracle, two publishing
   outcomes, two owners for malformed establishment, Windows raw-operand
   forms, lazy establishment anchor) and two LOW. U16-61–U16-66 direct a
-  bounded rev-16 to the same designer (`8f1105a5`, draft by 14:32Z, hard
-  limit 14:40Z). **No v0.23.0 gate this window** (the 13:45Z
-  approval checkpoint cannot be met); contract and candidate work
+  bounded rev-16. The designer delivered (`8f1105a5`); rev-16 is pinned
+  at `ff6e9b3` and under fresh independent review (`4876b444`, LOG 14:21Z).
+  **No v0.23.0 gate this window** (the 13:45Z approval checkpoint passed);
+  contract and candidate work
   continue toward an unreleased, CI-green candidate.
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
@@ -547,8 +548,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    specific incident independently reproduced.
 2. Rev-15 (`f31f96f`) returned NEEDS REVISION (`9279f09b`, LOG 14:15Z;
    report `bin/a3-contract-rev15b-review-20261130/review-result.txt`).
-   Await the rev-16 draft from the designer (`8f1105a5`), verify, pin and
-   send it to a fresh reviewer. No v0.23.0 gate this
+   Await the independent verdict on rev-16 (`ff6e9b3`) from `4876b444`;
+   verify `bin/a3-contract-rev16-review-20261130/review-result.txt` against
+   its checksum. Due 14:42Z, hard handback 14:47Z. No v0.23.0 gate this
    window; after approval, build an unreleased reviewed, CI-green
    candidate. Rev-14 report:
    `bin/a3-contract-rev14-review-20261130/review-result.txt`. Rev-13 report:
@@ -586,10 +588,9 @@ spelling preflight misses case aliases (MED). Rev-13 (`9fc4b9f`) returned
 NEEDS REVISION: a lexical root-common can bind a foreign registration
 (HIGH). Rev-14 (`f486d0f`) returned NEEDS REVISION: a frozen positive
 root-common check permits foreign binding after a metadata change (HIGH);
-rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z); rev-16 is being drafted under U16-61–U16-66. No v0.23.0 gate this window. No A3 code
-until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
-exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
-not, no gate this window.
+rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z).
+Rev-16 (`ff6e9b3`) is under independent review. No A3 implementation
+until approval is recorded and pinned; no v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
 Full gate blocked pending a reviewed product candidate with passing
