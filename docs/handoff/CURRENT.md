@@ -48,6 +48,12 @@ rollback without the operator's later permission.
   lookups; R4-2 MED ordinary fail-fast sets the sticky latch; R4-3–R4-7
   LOW. Decisions U16-4–U16-8 answer its questions; rev-5 is requested
   from the original designer. No A3 code until the contract closes.
+  A premature isolated implementation dispatch (`7448bc67`) was stopped
+  at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
+  changes remain preserved. Reconcile them only after a fresh independent
+  contract approval; do not start a replacement implementation meanwhile.
+  Read-only inspection found that worktree clean at `61877ba`, without
+  additional commits.
   Runner rev7 passed independent review with notes and old-Mac readiness:
   116/116 fixtures, fresh baseline and both smokes passed (LOG
   2026-11-29T21:09Z). This validates the runner, not a product candidate.
@@ -140,10 +146,15 @@ unchanged.
 - **U16-8 — retained shadows (R4-6):** disclose cost and the
   cross-process prune race; no nonce-qualified owners in v0.23.0.
   Questions, answers and rationale for U16-4–U16-8: LOG 08:09Z.
-- **U16-9 — early implementation:** implementation started at 08:20Z
-  in an isolated worktree against rev-4 plus U16-4–U16-8; nothing merges
-  to `main` or becomes a candidate before a contract revision approves.
-  See LOG 08:20Z.
+- **U16-9 — RESCINDED:** early implementation was dispatched at
+  08:15:39Z (previously mistimed as 08:20Z) and interrupted at 08:16:52Z.
+  Worktree isolation did not satisfy contract-before-implementation.
+  Preserve the branch, checkout and changes; the earlier decision is not
+  authority to continue.
+- **U16-10 — restore the contract gate:** no implementation or replacement
+  implementer before fresh independent APPROVED / LOW-only-notes contract
+  review. Then pin the approved revision and reconcile any preserved work
+  before continuing. Questions and rationale: LOG 08:17Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -341,7 +352,8 @@ exact-head CI and fresh guarded admission. Independent review closed
 rev6 R1 on rev7. The earlier attempt-02 fixture failure did not recur,
 but its cause remains unknown; preserve evidence and stop on recurrence.
 The operator extended the work window explicitly (confirmation 12).
-Resource limits are unchanged; new runner bounds need independent review.
+Resource limits are unchanged; rev8's new bounds passed independent review,
+but fresh remote readiness remains pending.
 
 ## Context for Next Agent
 
@@ -349,3 +361,11 @@ Keep the #25 downstream report, independent synthetic reproduction and
 native acceptance distinct. Use only disposable evidence workspaces and
 never rewrite downstream metadata. Do not retry lanes, signal external
 processes, or clean the validation Mac under this assignment.
+
+The interrupted implementation branch `t3/a3-verify-closure-history` is
+preserved at
+`/Users/jdbencardinop/.t3-fork-preview/worktrees/tpatch/t3-40935a89`.
+It was clean at `61877ba` when inspected after cancellation. Do not
+delete or reset it. After contract approval, inspect its state again
+and reconcile it to the approved revision before resuming implementation;
+do not use the rescinded U16-9 brief as dispatch authority.

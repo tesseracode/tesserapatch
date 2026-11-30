@@ -1,4 +1,44 @@
-## Dispatch — A3 early implementation (worktree) and decision U16-9 — 2026-11-30T08:20Z
+## Correction — U16-9 rescinded; implementation paused — 2026-11-30T08:17Z
+
+The early implementation dispatch violated the existing requirement that
+the contract be approved **before implementation**, not merely before
+merge or release. Worktree isolation does not satisfy this gate, and the
+operator's authority to resolve questions unattended does not waive it.
+U16-9 is rescinded; its original rationale is retained below as history.
+
+**Action:** cancelled implementation task `7448bc67` with an explicit
+preservation instruction. The child run is interrupted, with no active
+run; completion was recorded at `2026-11-30T08:16:52.399Z`. Its branch
+`t3/a3-verify-closure-history` and worktree
+`/Users/jdbencardinop/.t3-fork-preview/worktrees/tpatch/t3-40935a89`
+remain in place. No reset, discard, rollback, worktree removal, merge or
+replacement implementation task is authorized.
+Read-only inspection at 08:18Z found HEAD still at `61877ba`, an empty
+tracked/untracked status, no diff, and no new commits in that worktree.
+The checkout remains untouched; any ignored evidence is also preserved.
+
+**Autonomous decision U16-10**
+- **Question:** may schedule pressure justify implementing an unapproved
+  contract in a separate worktree?
+- **Answer:** no. Resume implementation only after a fresh independent
+  contract review returns APPROVED or APPROVED WITH NOTES (LOW only),
+  the verdict is recorded, and the accepted contract revision is pinned.
+  At that point inspect and reconcile any preserved work to that revision
+  before further implementation, testing and independent code review.
+- **Rationale:** the review gate is design-before-implementation. Preserve
+  useful work without treating it as approved or weakening the gate.
+  A missed release deadline is preferable to bypassing it.
+
+Rev-5 contract drafting and the already authorized rev8 remote-readiness
+task continue. The main-checkout review receipt matches
+`baf131535a9a786ee5ec4f463727fbfdb26d2eb96300e623ae1e307b11d01b9f`.
+The original dispatch timestamp below is corrected to the actual child
+creation time, `08:15:39.069Z`, rather than the erroneous `08:20Z`.
+
+## Dispatch — A3 early implementation (worktree) and decision U16-9 — 2026-11-30T08:15:39Z
+
+**Rescinded at 08:17Z; historical record only. Implementation is paused
+until independent contract approval.**
 
 Implementation delegate `7448bc67` started in an isolated worktree from
 `61877ba`. It implements Amendment 5 rev-4 as amended by U16-4–U16-8,
