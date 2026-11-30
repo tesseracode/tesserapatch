@@ -13,7 +13,9 @@ T95/forward was a comparator-oracle error: the product is correct and
 T95 passes 7/7 with the oracle fixed in the integration clone. Native
 Windows execution and G1–G10 residuals remain open. No product or CI push.
 20:58Z: the oracle fix and CI-selector guard follow-up were APPROVED WITH
-NOTES (U16-84/85); both are accepted for integration.
+NOTES (U16-84/85); both are accepted for integration. 21:20Z: R3 handed
+back claiming F1–F5 fixed; frozen and under fresh independent review
+(U16-86, hard 22:25Z).
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
@@ -416,6 +418,10 @@ unchanged.
   behaviour-neutral production variable owned by the product candidate;
   the final code review must confirm no non-test assignment. Fallback if
   T118 is read strictly: a test-only constructor, no production edit.
+- **U16-86 — R3 frozen and under review (LOG 21:20Z):** R3 claims F1–F5
+  fixed (367 macOS leaves, full gitutil+workflow PASS). Frozen at base
+  `1e10818`: `bin/a3-product-r3-frozen/product.patch` (`3700dfc3…5749`,
+  78 paths). Fresh reviewer `73f63828`, hard 22:25Z. G1–G10 still open.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`

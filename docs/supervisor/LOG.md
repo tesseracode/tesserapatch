@@ -1,3 +1,31 @@
+## Decision — #25 A3 product R3 frozen; independent review dispatched — 2026-11-30T21:20Z
+
+**R3 handback** (product thread, task `67e19845`): all five R2 findings
+claimed fixed — F1 `verify_closure_history_root.go:884–937`, F2 `:696–715,
+793–836`, F5 `verify_closure_history_consumer.go:73–131`, F3 typed leaf
+bindings (`testdata/a5-windows-bindings.tsv`, new
+`verify_closure_history_bindings_test.go`), F4 returned-provenance source
+guard. Red-before/green-after logs for each. macOS: `TestA5Windows` 367
+leaves (360 required, 7 optional, 0 skip) equal the manifest; standing
+guard 28.25 s; uncached gitutil+workflow PASS 990.84 s; gofmt, host and
+Windows/Linux cross-vet, CLI build pass. No native Windows/Linux run.
+G1–G10 stay open (none waived). `handback.txt` SHA-256
+`e559b0a97babacb213384a5f06230ff04fe57febc9b141779626aab5e03db11f`;
+`bin/a3-product-r3/SHA256SUMS` (32 entries) verified.
+
+**U16-86: freeze R3 and review it independently.** The worktree path set
+(78) equals the sealed `all-product-paths.sha256`, and every file matches
+its seal. Frozen with a private index at base `1e10818` into
+`bin/a3-product-r3-frozen/product.patch`, SHA-256
+`3700dfc39cda965f9bd23b72e7bf295746446e518464b1d5bb604fef55e55749`; it
+also applies at `f8f1b12` byte-identical to the worktree. Shared index
+empty. Fresh delegate `73f63828` (isolated worktree, review role) reviews
+F1–F5 closure, red-before on R2, regressions, product boundary, new false
+passes and binding-guard bypasses. Target 22:10Z, hard 22:25Z; evidence in
+`bin/a3-product-r3-review/`. Integration note: R3's typed bindings mean the
+comparator's 43 leaves must be re-registered through `a5Register` with TSV
+bindings, not the old `a5ComparatorLeaves(add)` hook.
+
 ## Review — #25 A3 integration oracle and CI-selector guard APPROVED WITH NOTES — 2026-11-30T20:58Z
 
 **Reviewer:** fresh delegate `bd79ad91` (isolated worktree, review role).
