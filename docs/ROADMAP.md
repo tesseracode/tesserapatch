@@ -60,7 +60,10 @@ fixes). Rev-17, pinned at `262949c` under U16-67–U16-70, returned
 APPROVED WITH NOTES (LOW only, LOG 14:44Z); Amendment 5 is accepted at
 rev-17 (U16-71). The first product handback is incomplete: nested
 verification still rejects the composed-tip control and mandatory Windows
-cases are absent. Revision is in progress (U16-74/U16-75). The 13:45Z
+cases are absent. Revision is in progress (U16-74/U16-75). Independent
+review additionally found ordinary admission/panic-cleanup,
+proof/cache and native-evidence guard defects (U16-76, LOG 18:46Z).
+The 13:45Z
 checkpoint passed without approval, so no v0.23.0 gate runs this window;
 the goal is an unreleased, reviewed, CI-green candidate (U16-73).
 

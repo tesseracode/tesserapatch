@@ -4,12 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
-**18:34Z — A3 is not a candidate.** The first product handback still
-rejects the composed-tip client because nested verification cannot use
-the recorded explanation. Mandatory Windows cases are missing from both
-the tests and their manifest. The first handback is preserved; product
-revision, comparator tests and independent gap review are in progress
-(U16-74/U16-75). No product or CI patch has been pushed.
+**18:46Z — A3 is not a candidate.** Independent review of the frozen
+first handback returned NEEDS REVISION: ordinary shadow admission and
+panic cleanup are defective, cross-member evidence is incomplete, and
+the native-evidence guard accepts required-case deletion/substitution.
+These are additional to the known nested-verification and comparator
+gaps. Product and comparator revisions continue under U16-76; fixes to
+ordinary lifetime come first. No product or CI patch has been pushed.
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
@@ -374,6 +375,12 @@ unchanged.
   do not integrate it as a candidate. Product revision and isolated T95
   and T118 comparators are due by 20:15Z; independent review of the
   frozen partial delivery is due by 19:15Z.
+- **U16-76 — independent gap review (LOG 18:46Z):** NEEDS REVISION on
+  the frozen first handback. Prioritize ordinary acquisition/admission,
+  all reached capture phases and panic-safe finalization; then proof
+  evidence/cache bindings, raw identity outcomes and independent native
+  case guards. Do not treat later edits as reviewed by this report.
+  Evidence: `bin/a3-first-handback-review/`. Deadlines unchanged.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -632,8 +639,10 @@ NEEDS REVISION: a lexical root-common can bind a foreign registration
 root-common check permits foreign binding after a metadata change (HIGH);
 rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z).
 Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 (`262949c`) was APPROVED WITH NOTES (LOW only, LOG 14:44Z) and
-Amendment 5 is accepted. Nested E6, publishing and contract-complete
-native leaf coverage block a candidate (U16-74/U16-75). No
+Amendment 5 is accepted. Ordinary shadow lifetime, proof/cache evidence,
+binding/raw adapter semantics and coverage guard defects also block a
+candidate, alongside nested E6, publishing and comparator gaps
+(U16-74–U16-76; frozen first-handback review, LOG 18:46Z). No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.

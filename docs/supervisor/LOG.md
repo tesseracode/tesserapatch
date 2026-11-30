@@ -1,3 +1,56 @@
+## Review and decision — #25 A3 frozen first handback NEEDS REVISION — 2026-11-30T18:46Z
+
+**Reviewer:** fresh independent `484ac46d`. Subject: the preserved
+64-file product patch against `fac78e4`, plus the CI patch, in the
+reviewer's isolated checkout. No later product revision was evaluated.
+Report `bin/a3-first-handback-review/report.md`, SHA-256
+`d29ccd1152ce88cdb9a783abeee33a243a7d1826890dbb6d79ff98f3b35e3a9e`;
+all ten evidence digests verified from the report directory. Coverage
+details and executable acceptance checks are in that directory.
+
+### Verdict: NEEDS REVISION
+
+- **Observed ordinary-lifetime defects:** first W1 dependency read
+  precedes shadow admission; ordinary clean executions omit W2/W3 and
+  captured-path cleanup receipts. A W1 panic closes the phase handle but
+  leaves the stable owned scratch worktree present.
+- **Source-confirmed proof/cache defects:** earlier members' discovered
+  paths are not retained for later cross-member collision checks; proof
+  cache and G3 bindings omit required input checks. No public false pass
+  was reproduced.
+- **Binding and native-adapter defects:** step 6 cleans a registration
+  operand before proving its original resolution; loss vs incomplete
+  evidence is misclassified in several arms. Raw adapter failures and
+  handle provenance are not covered by classified-observation injections;
+  the source guard accepts loss of Windows share-delete.
+- **Observed guard weaknesses:** simultaneous deletion of a required
+  T122 case from table and manifest, replacement of T138's native runner
+  under its unchanged name, and removal of required macOS policy all
+  pass the guard. Nine explicit D56 families, plus T79/T80 deterministic
+  refusals, have no selected terminal. Family presence alone is not
+  sufficient evidence.
+- **Other required fixes:** ordinary unconfirmed HEAD must latch future
+  A3 use; raw-record diagnostics must respect bytewise ordering;
+  metadata short/disappeared reads need correct classification. A real
+  alias fixture fails with physical TMPDIR. Windows separator/fixture
+  preemption risks remain predictions, not native execution results.
+
+The last-6a sample boundary is correct; do not add a lock, W4 or a
+post-publication read. Keep affirmative directory-identity equivalence
+where the contract permits it.
+
+**U16-76 — Revision priority:** ordinary acquisition/admission/phase
+capture and panic-safe finalization precede nested expansion. Next fix
+cross-member evidence, binding/raw adapter semantics, independent guard
+anchors and the actual required cases. Send the frozen findings to both
+active implementers; comparator tests must not bless the defective
+first-handback lifetime. Product owns existing source and manifest
+surfaces; comparator owns only its new test/fixture files. Supervisor
+retains the narrow CI-selector guard follow-up for integration. Deadlines
+and no-gate/no-release boundaries are unchanged. Any unresolved finding
+blocks a complete-candidate claim; preserving incomplete work is better
+than weakening acceptance to fit the window.
+
 ## Decision — #25 A3 first product handback incomplete; revision dispatched — 2026-11-30T18:34Z
 
 The supervisor received the product handback at 18:32Z. The synthetic
