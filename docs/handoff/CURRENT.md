@@ -59,8 +59,10 @@ rollback without the operator's later permission.
   2026-11-29T21:09Z). This validates the runner, not a product candidate.
   Window-only rev8 (LOG 2026-11-30T07:55Z) passed fresh independent
   review, APPROVED WITH NOTES with two LOW notes (LOG 08:05Z). Fresh
-  old-Mac remote readiness is authorized and pending. No full gate is
-  authorized until runner and product prerequisites pass.
+  old-Mac remote readiness passed on its first attempt (LOG 08:25Z):
+  116/116 fixtures, a fresh 61-sample baseline and both guarded smokes,
+  using `bfc5a84` as a smoke reference only. No full gate is authorized
+  until the product prerequisites pass.
 
 ## Operator Decision — A3 explaining features
 
@@ -192,7 +194,8 @@ CHANGELOG must describe both directions.
   are pinned in LOG 2026-11-30T07:55Z. Independent review approved it
   with LOW notes only (LOG 08:05Z): rev7's unexplained missing child note
   remains open, and future seals must list the root rev1 manifest. Fresh
-  remote readiness comes next. No candidate or WAVE_BASE is approved.
+  remote readiness passed (LOG 08:25Z). No candidate or WAVE_BASE is
+  approved.
 - Amendment 5 draft: trigger only D13's landed-member block row with D42
   ancestry yes; first-parent walk A→L (≤1024, no merges or hidden
   parents in the walked range after L);
@@ -298,8 +301,13 @@ Rev8 implementer evidence only: 116/116 fake-suite cases passed in
 skips or retries. The supervisor verified delivery, validation, template
 and handback hashes. Independent rev8 review reproduced 116/116 in
 300.389 s and 6/6 supplemental control groups, verified both cutoffs and
-23 manifest artifacts (LOG 08:05Z). Remote readiness is pending; no
-template execution, real workload or full gate occurred.
+23 manifest artifacts (LOG 08:05Z). Old-Mac rev8 readiness then passed
+every stage on its first attempt (LOG 08:25Z): 116/116 fixtures in
+261.944 s with no skips/errors; 61 ambient samples over 300.209 s, external
+Go median 0 and ceiling 3; normal (2/2) and escaped-writer (1/1) smokes at
++10 niceness with lanes off. The escaped writer exited naturally within
+grace; zero signals, no survivors, all 58 collected hashes and three lock
+identities verified. The template was never filled or run; no full gate.
 
 On public downstream pin `2e458960` the installed Go module v0.22.0
 refused Fusion and its split client with exit 2, `parent-landing-drift`.
@@ -326,8 +334,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Rev7 readiness is complete for its original bounds;
    preserve that delivery. Sealed window-only rev8 passed independent
-   review; validate it remotely next. Never launch a full gate on
-   the smoke pin.
+   review and old-Mac readiness (LOG 08:25Z). Never launch a full gate
+   on the smoke pin.
    A documentation-only release must not be presented as fixing the native
    verdict.
 3. Before release, include CHANGELOG and release pin in gated source,
@@ -352,8 +360,9 @@ exact-head CI and fresh guarded admission. Independent review closed
 rev6 R1 on rev7. The earlier attempt-02 fixture failure did not recur,
 but its cause remains unknown; preserve evidence and stop on recurrence.
 The operator extended the work window explicitly (confirmation 12).
-Resource limits are unchanged; rev8's new bounds passed independent review,
-but fresh remote readiness remains pending.
+Resource limits are unchanged; rev8's new bounds passed independent review
+and fresh remote readiness (LOG 08:25Z). Each gate still needs its own
+fresh guarded admission.
 
 ## Context for Next Agent
 

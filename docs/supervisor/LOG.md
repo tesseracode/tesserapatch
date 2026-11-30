@@ -1,3 +1,41 @@
+## Readiness — rev8 old-Mac fixtures and guarded smokes — 2026-11-30T08:25Z
+
+**Delegate:** `52278398` (authorized at 08:06Z under U16-3). Private
+handback `bin/a3-rev8-remote-20261130/handback.txt`
+(`60892ec126314ce7792e5e58fba88f059843b57f0c66e2318e55e1aec095416a`,
+hash verified by the supervisor at 08:24Z), with a 101-entry evidence
+hash list beside it.
+
+### Result: PASSED (every stage on its first attempt, ID 38)
+- **Preflight:** strict SSH route and identity matched; seven runtime
+  files, README, three authority pins, 23 validation artifacts and five
+  protected public inputs matched at both ends. One sample at 08:09:13Z:
+  pressure normal, 76% memory available, zero external Go.
+- **Fixtures:** 116/116 OK, zero skips/errors/failures, 261.944 s
+  (262.563 s wall). The historical LOW N1 case passed; the rev7 missing
+  child note did not recur and its cause remains unknown.
+- **Capture/prepare:** 61 samples over 300.209 s, external Go
+  min/median/peak 0, ceiling 3; pressure normal, no new swap-outs.
+- **Smokes:** normal 2/2 (`gofmt -l .`, `./internal/safety`) and
+  escaped-writer 1/1, both at +10 niceness with lanes explicitly 0.
+  The escaped writer exited naturally inside grace. Zero owned or
+  external signals, zero group sweeps, no survivors.
+- **Audit:** all 58 collected files matched by hash; the three lock
+  inodes were unchanged and none was created, replaced or probed.
+
+`bfc5a84` served only as the fixture and smoke reference; `f91e7e5` was
+used only for prepare's ancestry check. Neither is approved as a candidate
+or WAVE_BASE. The gate template was transferred and hashed but never
+filled or run.
+
+### Action Taken
+Runner prerequisites for this window are met. **The full gate remains
+blocked** on an approved A3 contract, implementation, independent code
+review, passing exact-head CI and fresh guarded admission; this baseline
+cannot be reused for that admission. Rev-5 contract drafting continues
+under the original designer. No settings change, machine cleanup, staging
+of designer files or release operation.
+
 ## Correction — U16-9 rescinded; implementation paused — 2026-11-30T08:17Z
 
 The early implementation dispatch violated the existing requirement that
