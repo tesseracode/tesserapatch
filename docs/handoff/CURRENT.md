@@ -95,7 +95,8 @@ rollback without the operator's later permission.
   (`02af2e9a`, LOG 12:48Z). It is pinned at `5b6bbea` (A5-T1–A5-T143).
   Fresh reviewer `1a10d55f` returned **NEEDS REVISION** (LOG 13:10Z):
   the registration bracket is fixed, but the spelling preflight misses
-  case aliases (MED). U16-47–U16-50 direct a bounded rev-13.
+  case aliases (MED). U16-47–U16-50 direct a bounded rev-13 to the same
+  designer (`51eec98b`, LOG 13:10Z).
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
