@@ -8,7 +8,8 @@
 A3 is not accepted.** The product verdict is APPROVED WITH NOTES
 (U16-91). Linux worktree replacement detection and config-read accounting
 still block R3 (U16-90). G1–G10, integration N1 and two new test findings
-remain open. Draft do-not-merge PR #31 is collecting native CI evidence
+remain open; the S7 Ubuntu observer failure is also unresolved (U16-92).
+Draft do-not-merge PR #31 is collecting native CI evidence
 at `befcc00` (run `46523201881`); its separate wiring-r4 review is due
 23:10Z. No product changes have landed on `main`.
 No gate, tag or release this window (U16-55/U16-73).
@@ -449,6 +450,13 @@ unchanged.
   binding guard can trust the wrong callback) before candidate acceptance;
   carry NEW-2 (LOW, unpinned separation of E6 expectations) into R4.
   Neither result clears the Linux blockers or approves PR #31.
+- **U16-92 — S7 Ubuntu remains unresolved (LOG 22:12Z):** failed PR
+  job `142199336168` reports 13 missing markers and PIB-431 RUN=1,
+  PASS=0. Main's matching S7 job `142205233815` at `5e7c6c6e` passed
+  despite the enclosing run's later cancellation. This does not establish
+  an unrelated failure or clear the PR. Await the existing candidate run;
+  if it recurs, capture nested JSON and exit diagnostics on Linux before
+  assigning a cause or changing budgets.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -744,8 +752,10 @@ platform evidence for `befcc00`, not exact-head candidate acceptance.
 The wiring review returned NEEDS REVISION (U16-89); the supervisor fix
 (`befcc00`, also fixing the git_version and Windows errno oracles) is
 under re-check. Native CI found two Linux-only R3 product gaps, T141(c)
-and ACL63, which block R3 regardless of its review (U16-90). See
-U16-84–U16-91. No
+and ACL63, which block R3 regardless of its review (U16-90).
+S7 Ubuntu's missing markers and incomplete PIB-431 execution also remain
+unresolved: main's completed control passed, but the PR failure cannot be
+dismissed as unrelated (U16-92). See U16-84–U16-92. No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.

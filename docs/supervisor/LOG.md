@@ -1,3 +1,37 @@
+## Decision — #31 Ubuntu failures and main S7 control — 2026-11-30T22:12Z
+
+**Supervisor:** U16-92. Rechecked both reported jobs from `46518164516`
+at `3b9ad9c`; this notification is not a result for `befcc00`.
+
+- `test (ubuntu-latest)` confirms U16-90: 28 T118 release failures,
+  T141(c) replacement detection and ACL63's 3 config reads against 2.
+  The T118 correction is on `befcc00`; the two Linux blockers remain.
+- **Correction to U16-90's S7 description:** the observer reported
+  **13 missing markers**, not one. Its nested
+  `TestS7PIB431RefusalCatalogRendererParityAndWrongInput` has RUN=1,
+  PASS=0; the other 13 diagnostic targets have RUN=0, PASS=0.
+  The log does not establish why the child stopped. The missing-marker
+  error reports counts and stderr but omits the child's full JSON output
+  and `runErr`; do not infer a timeout or an unrelated failure.
+- **Main control:** run `46519775040`, commit `5e7c6c6e`, S7 Ubuntu job
+  `142205233815` completed successfully at 21:59:16Z. The enclosing run
+  was later cancelled; this completed job is valid evidence, not proof
+  that all of main's CI passed. AM-AO took 81.023s, versus 385.22s on
+  the failed PR job. Both used Go 1.26.1, Ubuntu image 20261122.9.1
+  and the same observer commands. The observer source blob is identical,
+  and the workflow diff adds only the separate Windows A3 step.
+
+**Disposition:** S7 remains an unresolved CI blocker, not classified as
+unrelated or flaky. A passing main control does not clear a failing PR.
+Check the existing `befcc00` run `46523201881` on its next notification;
+on recurrence, recover the nested JSON/exit diagnostics in a bounded
+Linux reproduction before changing code or budgets. No speculative fix,
+retry, PR push or acceptance. The existing watch remains active.
+
+Evidence: `bin/a3-r3-integration/ci-46518164516/`, including the two
+failed job logs and `main-control-142205233815.{log,json}`, sealed in
+`SHA256SUMS-ubuntu-triage`.
+
 ## Review — #25 A3 frozen product R3 — 2026-11-30T22:09Z
 
 **Reviewer:** independent delegate `73f63828`. **Subject:** the 78-path

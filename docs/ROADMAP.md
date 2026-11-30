@@ -75,7 +75,9 @@ replacement worktree can go undetected (T141(c)), and the config-read
 budget fails (ACL63). Draft do-not-merge PR #31 collects native evidence
 on the test-only correction `befcc00`, under separate wiring review
 (U16-89/90). G1–G10 and the pre-evidence-envelope ordering assertion
-remain open. Neither R3 nor the integration is an accepted A3 candidate.
+remain open. S7 Ubuntu also remains unresolved: its main-branch control
+passed, which does not clear the failed PR observer (U16-92). Neither R3
+nor the integration is an accepted A3 candidate.
 The 13:45Z
 checkpoint passed without approval, so no v0.23.0 gate runs this window;
 the goal is an unreleased, reviewed, CI-green candidate (U16-73).
