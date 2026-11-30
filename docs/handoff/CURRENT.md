@@ -75,8 +75,12 @@ rollback without the operator's later permission.
   W1's unresolved pre-open directory identity (HIGH) and the public
   boundary for final-prune errors (MED) block implementation. U16-23–U16-26
   direct a bounded rev-9 correction, including two test clarifications.
-  Rev-9 is pinned at `5b8e256` (T1–T131) and is under fresh independent
-  review by `b5bd3a8e` (LOG 11:32Z).
+  Rev-9 (`5b8e256`, T1–T131) returned **NEEDS REVISION** from
+  `b5bd3a8e` (LOG 11:45Z). The lazy W1 comparison and the public
+  final-prune boundary are fixed. Blocking: non-unique Windows legacy
+  file IDs can authorize equality (HIGH), and a retained finalizer can
+  prune a newer same-owner allocation (HIGH). U16-27–U16-32 direct a
+  bounded rev-10, with a 13:45Z approval checkpoint for any gate.
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -231,6 +235,13 @@ unchanged.
   observable to its cleanup owner, not a new public verify failure.
   Split pre-/post-skip T101 and limit T95 fault injection to dependency
   reads. Original designer revises; fresh independent review before code.
+- **U16-27–U16-32 — contract rev-10 direction (LOG 11:45Z):** Equal
+  needs a supported, distinguishing ID (Windows `FileIdInfo` via
+  a stdlib lazy-DLL binding, else local refusal). Only affirmative
+  loss or change latches D54. A retained finalizer removes only its
+  captured path, never a newer same-owner allocation. Restore W1's
+  pre-read pathname check (at most ten observations). Make T127
+  adapter-sensitive. Approval after 13:45Z means no gate this window.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -439,9 +450,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Await the fresh independent review of contract rev-9 (`5b8e256`)
-   against `9f09ac5` by `b5bd3a8e` (due 12:00Z, hard limit 12:10Z;
-   report `bin/a3-contract-rev9-review-20261130/review-result.txt`).
+2. Obtain the rev-10 draft from the original designer against `5b8e256`
+   under U16-27–U16-32 (draft by 12:15Z, hard handback 12:25Z). Verify
+   and pin it, then dispatch a fresh independent reviewer.
    Rev-8 report: `bin/a3-contract-rev8-review-20261130/review-result.txt`.
    Implement A3 only after APPROVED, or APPROVED WITH NOTES
    with only LOW notes, recorded and pinned. Rev7 readiness is complete for its original bounds;
@@ -463,8 +474,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-Rev-8 (`9f09ac5`) returned NEEDS REVISION; rev-9 is pinned at `5b8e256`
-and under fresh independent review. No A3 code
+Rev-9 (`5b8e256`) returned NEEDS REVISION: Windows ID uniqueness and
+the retained finalizer's target block approval. Rev-10 required. No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.

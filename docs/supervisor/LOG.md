@@ -1,3 +1,32 @@
+## Review and decision — #25 A3 contract rev-9 needs revision — 2026-11-30T11:45Z
+
+Independent reviewer `b5bd3a8e` returned **NEEDS REVISION** on `5b8e256`.
+Supervisor verified the SHA-256 of `bin/a3-contract-rev9-review-20261130/review-result.txt`:
+`6f7dee6ae73c31c7f4cb51a2266be0a338335b904f3dd362885b77af20811251`
+(matches `review-result.sha256`). Closed: the original lazy W1
+comparison from R8-1; R8-2 as to the private/public error boundary;
+R8-3; R8-4. Remaining: R9-1 HIGH (Windows legacy 64-bit file index is
+not guaranteed unique on ReFS, yet equality authorizes publication),
+R9-3 HIGH (a retained finalizer resolves owner-to-newest, so it can
+prune a newer same-owner allocation; a read-only probe confirmed the
+selection, no removal attempted), R9-2 MED (AE3 and D54 disagree on
+when a root-query failure latches), R9-4 MED (rev-9 dropped rev-8's
+W1 post-open pre-read pathname check), R9-5 LOW (T127 can bypass the
+production identity adapter). Windows and Linux probes were compiled
+only, not run natively. The reviewer's guards passed (26.043 s package,
+40.15 s wall); `git diff --check` passed.
+
+| Question | Decision and rationale for rev-10 |
+|---|---|
+| R9-1 HIGH / Q1: What identity may authorize Equal? | **U16-27 (option A):** Only a supported, distinguishing ID read from the same no-follow object. On Windows, use a stdlib-only `syscall.NewLazyDLL("kernel32.dll")` binding (repository precedent `internal/candidatelock/lock_windows.go:38`) to `GetFileInformationByHandleEx` with `FileIdInfo`: 64-bit volume serial plus 128-bit file ID. If the call fails, the class is unsupported, or the ID is all zero, refuse locally as `evidence-unavailable`. Legacy `GetFileInformationByHandle` fields may classify type and reparse on the same handle but never authorize Equal. Unix keeps `Stat_t` Dev/Ino. State the lifetime assumption: tuples are compared only across samples of one allocation; ID reuse after deletion (path changed away and back) is a disclosed residual, not a proof. No cross-phase handle; no transaction promise. Reprice the extra calls. Rationale: a nil error proves neither ID support nor uniqueness, and prose disclaimers do not stop a published explanation. |
+| R9-2 MED / Q2: When does a root-query failure latch? | **U16-28 (option A):** Classify by operation and by what was actually observed. Only affirmative loss or change latches D54: `fs.ErrNotExist` from a path observation or from `OpenRoot` after a good pre-open tuple, a classified wrong type or reparse point, or a mismatch between valid IDs. Access, sharing, unsupported-class and other inconclusive errors, non-portable `OpenRoot` errors, handle-ID failures and phase-end ID failures refuse locally as `evidence-unavailable`. The phase's reads are discarded and nothing is published or consumed. An independently failed D47 admission stays D54 as already authorized. One per-operation table reconciles AE3, AE8, D47, D54 and T100. No retries. Rationale: local refusal is never a pass for this claim; a sticky latch should need affirmative evidence, not a metadata error that can hit an unchanged allocation. |
+| R9-3 HIGH / Q3: What may a retained finalizer remove? | **U16-29 (option A):** Only the allocation it captured: the exact absolute path `createShadow` returned, frozen with its owner, removed through the same `gitGate`/offline-env gateway. No owner-to-newest lookup in any finalizer whose lifetime A3 extends. If that path is gone, remove nothing and record a truthful private outcome; never `removed`. An additive exported path-targeted helper that reuses the unchanged `pruneShadowPath` is authorized. `CreateShadowEnv`, `PruneShadowEnv`, `ResolveShadow`, prior-prune behavior, naming, the one-attempt rule, error/panic handling and public compatibility stay unchanged. Disclose the microsecond same-path recreation residual. Require a stale-finalizer control where newer allocation B stays present and usable. Escalation is not needed: no contract term requires the owner-only final prune for lifetimes A3 itself extends. |
+| R9-4 MED / Q4: Restore W1's pathname checkpoint? | **U16-30 (option A):** Restore rev-8's W1 post-open, pre-read no-follow pathname comparison under U16-26 (no relaxation). Price at most ten logical identity observations (four at W1, three each at W2/W3). Say "at most" per reached phase and "exactly" only on the full success path. Assert the ordering. |
+| R9-5 LOW: Make T127 adapter-sensitive | **U16-31:** Put the deterministic seam below raw metadata acquisition, and add a source/AST guard that the production adapters use the authorized calls and never path-derived `os.SameFile` or lazy `FileInfo` comparison. A named production mutation must turn a specific leaf red. |
+| What can proceed, and when? | **U16-32:** The original designer revises only R9-1–R9-5. Keep T1–T131 IDs, vocabulary and admission boundaries; append new rows from T132. Draft by 12:15Z, hard handback 12:25Z. Then pin and a fresh independent review. Schedule checkpoint: if approval is not recorded by 13:45Z, no v0.23.0 gate is attempted in this window (about 3.5 h implementation plus about 1.5 h review and CI cannot reach the 19:25:52Z admission cutoff). Contract and candidate work continue toward a reviewed, CI-green candidate. |
+
+The 19:25:52Z gate-admission cutoff and the 23:40:52Z window stop are unchanged.
+
 ## Delivery and dispatch — A3 contract rev-9 pinned for independent review — 2026-11-30T11:32Z
 
 **Pin:** `5b8e25680a78cae07927d4d478679feb4772db07`, pushed to `origin/main`
