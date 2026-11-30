@@ -1,3 +1,37 @@
+## Decision — #25 A3 R3 integration build green on macOS; hosted CI on draft PR #31 — 2026-11-30T21:34Z
+
+**Integration** (`bin/a3-r3-integration/checkout`, detached at `1e10818`):
+frozen R3 + comparator (`0ae15562…`) + `ci.patch` (`c05ea6a0…`) +
+`ci-guard-followup.patch` (`714d2e4b…`) applied cleanly. `wiring-r2`
+applied except its table hunk: R3 (F3) replaced factory-identity anchors
+with typed bindings, so the comparator leaves were re-registered through
+`a5Bind1`/`a5Fixed` with name-keyed factories that resolve exactly one
+case at run time (`a5ComparatorT95Named`, `a5ComparatorT118Named`,
+`a5ComparatorOrdinaryTraceNamed`, `a5ComparatorReferenceIntegrity`), plus
+43 `required` anchors in `a5-windows-bindings.tsv` (additions only).
+Supervisor delta `wiring-r3.patch` SHA-256
+`e4a39bdbd728a396fb46908a0c3002aeee26822eae9a56cb55854db03e5353cf`
+(7 files); full `integration.patch` `615db449…1080` (188 paths).
+macOS results, 21:22Z–21:33Z: gofmt clean; vet host/Windows/Linux pass;
+`TestA5LeafManifestMatchesWindowsGate` PASS (every anchor-removal mutant
+still detected); T95/T118 PASS 61 s; the CI A3 step's own script, run
+locally with its env (`GOMAXPROCS=1`), verified **410 leaves (403
+required)**, 0 errors, 303 s; all 38 `ci.yml` guard tests in
+`internal/cli` PASS 114 s; standing guard PASS 25 s; CLI
+`Golden|Verify|Schema|ACL|A3|A5|AVP141` PASS 100 s; CLI build OK. Logs and
+`SHA256SUMS` in `bin/a3-r3-integration/`.
+
+**U16-87: run hosted CI now on a draft, do-not-merge PR.** CI runs only
+on pushes to `main` or PRs to `main`. Waiting for the R3 review (hard
+22:25Z) plus ~80 min CI would end after 23:40:52Z, and native Windows
+execution (G9) is the largest unverified risk. Pushed the integration as
+one commit `3b9ad9c` (trailer) to branch `a3/r3-integration-ci`; draft
+**#31** "A3 R3 integration — CI evidence only (DO NOT MERGE)"; run
+`46518164516`. Nothing product-side touches `main`. The evidence is for
+this exact build only; it is not a candidate (R3 review pending, G1–G10
+open, wiring-r3 not yet independently reviewed). Close #31 once its
+result is recorded.
+
 ## Decision — #25 A3 product R3 frozen; independent review dispatched — 2026-11-30T21:20Z
 
 **R3 handback** (product thread, task `67e19845`): all five R2 findings

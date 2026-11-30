@@ -15,7 +15,8 @@ Windows execution and G1–G10 residuals remain open. No product or CI push.
 20:58Z: the oracle fix and CI-selector guard follow-up were APPROVED WITH
 NOTES (U16-84/85); both are accepted for integration. 21:20Z: R3 handed
 back claiming F1–F5 fixed; frozen and under fresh independent review
-(U16-86, hard 22:25Z).
+(U16-86, hard 22:25Z). 21:34Z: the R3 integration build is green on
+macOS; hosted CI runs on draft do-not-merge PR #31 (U16-87).
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
@@ -422,6 +423,12 @@ unchanged.
   fixed (367 macOS leaves, full gitutil+workflow PASS). Frozen at base
   `1e10818`: `bin/a3-product-r3-frozen/product.patch` (`3700dfc3…5749`,
   78 paths). Fresh reviewer `73f63828`, hard 22:25Z. G1–G10 still open.
+- **U16-87 — integration CI evidence (LOG 21:34Z):** R3 integration
+  (comparator re-registered via typed bindings, `wiring-r3.patch`
+  `e4a39bdb…`) is green on macOS, including the CI A3 step's own script
+  (410 leaves, 403 required). Hosted CI runs on draft do-not-merge PR #31
+  (branch `a3/r3-integration-ci`, commit `3b9ad9c`, run `46518164516`)
+  for native Windows/Linux evidence. Not a candidate; close #31 after.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
