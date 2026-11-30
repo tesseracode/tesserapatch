@@ -1,3 +1,39 @@
+## Delivery and dispatch — A3 contract rev-12 pinned for independent review — 2026-11-30T12:58Z
+
+**Pin:** `5b6bbea28db1119ea70c0154e766485cad3f0bd9`, pushed to `origin/main`
+(still PROPOSED). Designer continuation `02af2e9a` delivered at 12:56Z,
+changing only the ADR (+256/−96 with the PRD) and the PRD status sentence;
+the ledger is unchanged. Supervisor delivery checks:
+
+- Hashes match the designer's report: ADR `a348fae8…3087`, PRD
+  `1d51974d…1f37`, ledger `41a27344…4552`. Evidence:
+  `rev12-final-doc-guards.log` `69b086094a314053f5906b5827a22e53e107e4e5d429366086d1f19aba7933f6`;
+  `rev12-consistency-source.log` `c4bc826663181236597cac75a06e743a95d6b5bf6aba2667a3f59ede1da437db`.
+- My uncached standing-guard rerun passed (13.769 s package / 14.95 s
+  wall). `gofmt -l` is empty and `git diff --check` is clean. There are
+  12 D46–D57 headings. A5-T1–A5-T143 are unique and sequential. "exactly
+  ten" does not occur.
+- The diff touches only Amendment 5: D47, D48, D53, D54, D55, D56,
+  consequences, the A5.2 map, tests and the header. New rows: A5-T142
+  (spelling preflight) and A5-T143 (publishing-Local goldens). Edited:
+  T98, T118, T137 and T141. Mutation m7 was added. The cited R28
+  remediation exists (ADR 2512).
+- Declared deviations, left to the reviewer:
+  - a new local detail class word, `noncanonical-root`, which is neither
+    an R29 token nor a sub-reason;
+  - the designer wrote the report-wide fallback wording;
+  - a consumer carrying its own A3 evidence restores the frozen first
+    skip.
+
+These checks verify delivery hygiene only; they are not approval.
+
+**Review dispatch:** fresh independent reviewer `1a10d55f` is reviewing
+`5b6bbea` against `2bcc767`. Scope: closure of R11-1–R11-5 (registration
+reads inside the bracket first), adjudication of the three deviations,
+regression checks of every earlier finding, consistency, and
+implementability. Output goes to `bin/a3-contract-rev12-review-20261130/`;
+handback by 13:30Z, hard limit 13:38Z. The 13:45Z checkpoint stands.
+
 ## Dispatch — A3 contract rev-12 to original designer — 2026-11-30T12:48Z
 
 Designer continuation `02af2e9a` received the rev-11 report (SHA-256

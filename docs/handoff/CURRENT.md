@@ -91,8 +91,10 @@ rollback without the operator's later permission.
   (A5-T1–A5-T141). Fresh reviewer `0d4db7ad` returned **NEEDS
   REVISION** (LOG 12:47Z): cleanup and receipts are fixed, but the
   registration reads can decide outside the identity bracket (HIGH).
-  U16-41–U16-46 direct a bounded rev-12 to the same designer
-  (`02af2e9a`, LOG 12:48Z).
+  U16-41–U16-46 directed a bounded rev-12 to the same designer
+  (`02af2e9a`, LOG 12:48Z). It is pinned at `5b6bbea` (A5-T1–A5-T143),
+  and fresh reviewer `1a10d55f` is reviewing it (LOG 12:58Z; handback
+  13:30Z, hard limit 13:38Z).
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -484,10 +486,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Obtain rev-12 from the original designer against `2bcc767` under
-   U16-41–U16-46 (draft 13:05Z, hard limit 13:12Z). Verify, pin and
-   dispatch a fresh reviewer. Without recorded approval by 13:45Z, no
-   gate this window. Rev-11 report:
+2. Rev-12 is pinned at `5b6bbea` (LOG 12:58Z). Await fresh reviewer
+   `1a10d55f` (`bin/a3-contract-rev12-review-20261130/`) and verify its
+   checksum. Without recorded approval by 13:45Z, no gate this window.
+   Rev-11 report:
    `bin/a3-contract-rev11-review-20261130/review-result.txt`. Rev-10 report:
    `bin/a3-contract-rev10-review-20261130/review-result.txt`.
    Rev-8 report: `bin/a3-contract-rev8-review-20261130/review-result.txt`.
@@ -514,7 +516,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 Rev-10 (`9479633`) returned NEEDS REVISION: cleanup ownership and
 publication-time context binding block approval. Rev-11 (`2bcc767`)
 returned NEEDS REVISION: registration reads outside the identity
-bracket (HIGH). Rev-12 required. No A3 code
+bracket (HIGH). Rev-12 (`5b6bbea`) is under independent review
+(`1a10d55f`). No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.
