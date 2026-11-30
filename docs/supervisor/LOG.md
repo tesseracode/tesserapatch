@@ -1,3 +1,12 @@
+## Dispatch — A3 contract rev-12 to original designer — 2026-11-30T12:48Z
+
+Designer continuation `02af2e9a` received the rev-11 report (SHA-256
+`d1419016…8a96`) and U16-41–U16-46, scoped to R11-1–R11-5. R10
+resolutions and the accepted deviations stay; new rows start at T142;
+the same three-file limit applies, with no staging. Draft by 13:05Z,
+hard handback 13:12Z. Then the supervisor verifies and pins the draft,
+and a fresh independent reviewer reviews it.
+
 ## Review and decision — #25 A3 contract rev-11 needs revision — 2026-11-30T12:47Z
 
 **Reviewer:** fresh independent reviewer `0d4db7ad` (no prior A3 role).

@@ -91,7 +91,8 @@ rollback without the operator's later permission.
   (A5-T1–A5-T141). Fresh reviewer `0d4db7ad` returned **NEEDS
   REVISION** (LOG 12:47Z): cleanup and receipts are fixed, but the
   registration reads can decide outside the identity bracket (HIGH).
-  U16-41–U16-46 direct a bounded rev-12 to the same designer.
+  U16-41–U16-46 direct a bounded rev-12 to the same designer
+  (`02af2e9a`, LOG 12:48Z).
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
