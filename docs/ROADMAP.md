@@ -75,6 +75,9 @@ replacement worktree can go undetected (T141(c)), and the config-read
 budget fails (ACL63). Draft do-not-merge PR #31 (now closed, branch kept)
 collected native evidence for the test-only corrections `befcc00` and
 wiring-r5 `395edbd4`. Wiring-r5 needs revision (U16-89/90/93/95).
+Bounded test-only wiring-r6 `7cb83894` adds the three missing behavioral
+assertions; six affected authentic leaves passed and fresh independent
+review/full-package validation is pending (U16-96).
 G1–G10 and the pre-evidence-envelope ordering assertion remain open.
 Hosted CI also showed the S6 source analyzer overflowing its stack on R3's
 tracked production files, failing `internal/cli` on macOS, Linux and

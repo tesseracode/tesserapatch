@@ -1,3 +1,27 @@
+## Decision — #25 A3 bounded wiring-r6 continuation — 2026-11-30T23:16Z
+
+**Supervisor:** U16-96 (unattended window; operator ratification pending).
+
+The resumed request directs continuation from the preserved work. Verified
+the r5 report and its complete seal; the integration checkout is clean at
+`395edbd4`, and #31 is closed at that same head. Supersede only U16-95's
+comparator deferral: add the three bounded observed-behavior assertions
+in the shared comparator receiver, preserving all existing lifetime,
+byte-comparison and no-work memo checks. No production or contract change.
+Use a fresh independent delta review and the affected full package within
+the remaining window. Do not claim acceptance if either is incomplete.
+No overlapping Go test processes, gate, release, PR merge or reopening.
+The 23:40:52Z stop still applies. Product blockers remain deferred.
+
+**Implementation and dispatch:** `7cb83894` (+19 lines in the integration
+comparator only). All six affected authentic leaves passed uncached
+(18.478 s). Delta and logs sealed in `bin/a3-r3-integration/wiring-r6/`.
+Fresh isolated reviewer `94457711` is dispatched against that exact commit,
+with the full workflow package and the four archived false-pass mutants
+in both comparator families. Deadline 23:38:30Z; report under
+`bin/a3-wiring-r6-review/`. The parent runs no concurrent Go workload.
+Review, full-package result and push remain pending.
+
 ## Decision — #25 A3 wiring-r5 disposition, Windows evidence and r5 push — 2026-11-30T23:11Z
 
 **Supervisor:** U16-95 (unattended window; operator ratification pending).

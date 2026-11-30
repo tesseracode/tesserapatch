@@ -4,7 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
-**23:14Z, window closing: A3 is not accepted.** R4 has four product
+**23:16Z, bounded wiring-r6 continuation: A3 is not accepted.** The resumed
+request supersedes U16-95's deferral for the three comparator assertions
+only (U16-96). Implement them on the isolated r5 integration checkout and
+obtain a fresh independent delta review, including the affected package
+if time permits. The 23:40:52Z stop and no-gate/no-release boundary remain.
+R4 has four product
 blockers:
 - T141(c) and ACL63 on Linux (U16-90);
 - an S6 analyzer stack overflow that crashes `internal/cli` on macOS,
@@ -16,7 +21,8 @@ blockers:
 A3's blocking native Windows step passed at `befcc00`. Test-only wiring-r5
 (`395edbd4`, pushed to the evidence branch; hosted run `46534304333` not
 yet harvested) returned NEEDS REVISION with three P1 coverage gaps, so
-wiring-r6 is next. G1–G10, integration N1, NEW-1/NEW-2 and the T118
+wiring-r6 is implemented at local `7cb83894`, awaiting independent review.
+G1–G10, integration N1, NEW-1/NEW-2 and the T118
 `git_version` contract question (U16-93, needs operator ratification)
 remain open. PR #31 is closed without merging. No product changes have
 landed on `main`. No gate, tag or release this window (U16-55/U16-73).
@@ -498,6 +504,19 @@ unchanged.
   unclassified RGAS5 failure. The local S6 probe traced the crash to
   `runAnchoredClosure`'s new deferred save/restore closure; the cause is
   a hypothesis, not proven. PR #31 is closed without merging.
+- **U16-96 — bounded wiring-r6 continuation (LOG 23:16Z):** the resumed
+  request supersedes the comparator deferral only. Local `7cb83894`
+  adds 19 lines in the integration comparator: require the clean current
+  V8 anchor; check the child's cache presence/pass before the parent,
+  independently of warm-up dispatch; require the parent's actual E6
+  promotion by the expected child. Existing assertions are retained.
+  Six affected authentic leaves passed in both comparator families
+  (18.478 s); the patch is sealed in `bin/a3-r3-integration/wiring-r6/`.
+  Fresh review/full-package validation remains required before any push.
+  Reviewer `94457711` is dispatched on the exact r6 commit, due by
+  23:38:30Z; report under `bin/a3-wiring-r6-review/`. The parent runs no
+  concurrent Go workload.
+  No production changes, gate, release or PR reopening; stop by 23:40:52Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -579,6 +598,11 @@ assessment, or proof of historical authorship. No downstream writes.
 
 ## Files Changed
 
+U16-96: integration-only
+`internal/workflow/verify_closure_history_comparator_test.go` at `7cb83894`
+(+19 lines); supervisor tracking in CURRENT and LOG. Shared product WIP
+and the frozen R3 subject are untouched.
+
 AGENTS, ADR-052 and ADR index; ADR-024 proposal; legacy migration PRD §10;
 overlap PRD §2.6; ROADMAP, CURRENT, HISTORY and supervisor LOG.
 Current baseline repair: `docs/adrs/README.md` and the exact Index-region
@@ -590,6 +614,11 @@ A3 contract draft: `docs/adrs/ADR-013-verify-freshness-overlay.md`
 acceptance ledger, docs-totality and overlap guards passed uncached (14.048 s).
 
 ## Test Results
+
+U16-96: all six affected authentic T95/T118 comparator leaves passed
+uncached on macOS at `7cb83894` (18.478 s), without skips. Formatting and
+`git diff --check` passed. Independent mutation re-check and the whole
+affected package are pending; no broad suite success is claimed.
 
 U16-95: Windows job `142217469054` (`befcc00`). The blocking
 `^TestA5Windows` step passed, with no failures and two optional T142
@@ -744,7 +773,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    Amendment 5 is accepted (U16-71). Frozen R3 review is complete (U16-91);
    wiring-r3 needed revision (U16-89), and so did the wiring-r4 re-check
    `750e1102` (U16-93) and wiring-r5 `8266b3c8` (U16-95; three P1
-   coverage gaps, so wiring-r6 is next). PR #31 was evidence-only and is
+   coverage gaps). Wiring-r6 `7cb83894` implements the bounded assertions;
+   record reviewer `94457711` before accepting that delta (U16-96).
+   PR #31 was evidence-only and is
    closed without merging; branch `a3/r3-integration-ci` keeps
    `395edbd4`. Harvest hosted run `46534304333` before reusing the branch.
    A3's blocking Windows step passed natively at `befcc00` (U16-95).
@@ -800,7 +831,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    five new R3 tests fail in the Windows full suite (A5-T64, T65, T66,
    T41, T75). Route each through the A5 capability model, or fix the
    product; classify T64, T65 and T66 before calling any of them test-only.
-   Start from integration `395edbd4` (R3 + comparator + CI guard +
+   Start from integration `7cb83894` once its separate review clears;
+   its parent `395edbd4` is the preserved pushed baseline (R3 + comparator + CI guard +
    wiring-r5), not from the shared checkout alone.
 6. Continue authorized rounds without asking the sleeping operator;
    append autonomous decisions to LOG and the register above. At
@@ -835,9 +867,11 @@ S7's missing markers and incomplete PIB-431 execution fit the S6 analyzer
 overflow that fails `internal/cli` on macOS, Linux and Windows (U16-94,
 superseding U16-92's open cause). The overflow reproduced locally, and the
 probe traced it to `runAnchoredClosure` (U16-95). Five new R3 tests fail in
-the Windows full suite (U16-95). Wiring-r5 needs revision (U16-95). T118
+the Windows full suite (U16-95). Wiring-r6 addresses the three r5 coverage
+gaps but still awaits independent review and full-package validation
+(U16-96). T118
 cannot pass in hosted CI until the operator decides the `git_version`
-question (U16-93). See U16-84–U16-95. No
+question (U16-93). See U16-84–U16-96. No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
