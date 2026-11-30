@@ -36,9 +36,10 @@ the rest is handed back.
   review returned NEEDS REVISION (LOG 2026-11-29T22:17Z): R3-1 HIGH
   lossy D18/V10 path lookups, R3-2 HIGH `WildmatchLiteral` byte loss in
   the E-series replay, R3-3 MED shadow-only config selection, R3-4 HIGH
-  reuse of a withdrawn proof under `--all`. Rev-4 goes to the original
-  designer with confirmation 11, then another fresh delta review. No A3
-  code until the contract closes.
+  reuse of a withdrawn proof under `--all`. Rev-4 (LOG
+  2026-11-30T07:35Z) answers R3-1–R3-4, adding `non-ascii-path` and
+  `context-invalidated` (23 tokens) and T62–T68. It awaits another fresh
+  delta review. No A3 code until the contract closes.
   Runner rev7 passed independent review with notes and old-Mac readiness:
   116/116 fixtures, fresh baseline and both smokes passed (LOG
   2026-11-29T21:09Z). This validates the runner, not a product candidate.
@@ -240,9 +241,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-4 of Amendment 5 (original designer) answers R3-1–R3-4 per LOG
-   2026-11-29T22:17Z, confirmation 11 and the 07:25Z direction. Then a
-   fresh independent delta review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
+2. Rev-4 of Amendment 5 (LOG 2026-11-30T07:35Z) answers R3-1–R3-4 per
+   confirmation 11 and the 07:25Z direction. Next: a fresh independent
+   delta review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Old-Mac runner readiness is complete; do not repeat it
    or launch a full gate on the smoke pin.
    A documentation-only release must not be presented as fixing the native
@@ -256,9 +257,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Blockers
 
-A3 contract rev-3 needs revision (R3-1, R3-2, R3-4 HIGH; R3-3 MED); no
-A3 code until a fresh delta review approves rev-4. v0.23.0 cannot make
-this window's 12:00Z gate admission cutoff.
+A3 contract rev-4 awaits a fresh independent delta review; no A3 code
+until it approves. v0.23.0 cannot make this window's 12:00Z gate
+admission cutoff.
 Full gate blocked pending a reviewed product candidate with passing
 exact-head CI and fresh guarded admission. Independent review closed
 rev6 R1 on rev7. The earlier attempt-02 fixture failure did not recur,

@@ -15,7 +15,9 @@ remain planning only.
 **Amendment 5** (D46–D57) and accepted explaining landings without a hard
 edge when fully proven (so N12's "red in v1" does not apply to A3); A3
 remains planning only until its design review approves it. Amendment 5
-rev-3 (same day) addresses delta-review N1–N6 after rev-2's F1–F9 response.
+rev-4 (2026-11-30) addresses R3-1–R3-4 with an ASCII-only A3 dependency
+boundary, lossless shared replay includes, per-context admission and sticky
+A3 invalidation; still PROPOSED, with no release in this review window.
 **Date**: 2026-11-05
 **Owner**: Core
 **Issue**: [GH #25](https://github.com/tesseracode/tesserapatch/issues/25)

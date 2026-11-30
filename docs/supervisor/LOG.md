@@ -1,3 +1,31 @@
+## Delivery — A3 contract rev-4 (ADR-013 Amendment 5) — 2026-11-30T07:35Z
+
+**Designer:** the original Amendment 5 author, revising in place. Still
+PROPOSED. No production code changed. Files: ADR-013, the PRD status
+sentence, and five new cite-ledger rows pinned to `f0bd7ba` (44 rows, 82
+occurrences).
+
+| Finding | Rev-4 answer |
+|---|---|
+| R3-1 | Confirmation 11: A3 refuses (`non-ascii-path`) on any non-ASCII byte across the full set of paths it depends on. Checks run on decoded raw bytes and show the path C-quoted. Shared D18/V10 lookups are unchanged. |
+| R3-2 | `WildmatchLiteral` copies byte by byte and keeps the Unicode flags. The CHANGELOG states both directions: false passes become failures, and false failures become passes. |
+| R3-3 | Admission and revalidation run in every Git context A3 relies on, covering conditional includes and relative config-file selectors. Also defines how long checked contexts stay valid. |
+| R3-4 | Sticky A3-only invalidation (`context-invalidated`) across cached and fresh proofs, nested runs and `--all`. It withdraws dependent disclosures and promotions. |
+
+The vocabulary is now 23 tokens. T55 is repaired and T62–T68 are added
+(68 rows, numbering kept). Probes A5-E16–E17 ran Git plumbing only: no
+corrected helper and no native A3 (log
+`bin/gh25-a3-20261129/rev4-probes-final.log`,
+`9e5fb45d5a93f505f321fe2ec3ae35b33743583868441a1d8d91b4519b4854a7`).
+Their two recorded temp roots were removed.
+
+**Supervisor checks:** doc guards passed (24.510 s package, 26.06 s wall).
+`gofmt -l` and `git diff --check` were clean. I counted 68 `A5-T` rows
+and confirmed the 23-token statement.
+
+**Action:** commit and push, then send to a fresh independent delta
+reviewer, not `c060ed67` or `284d6ae6`.
+
 ## Decision — A3 non-ASCII paths (R3-1) and window schedule — 2026-11-30T07:25Z
 
 **Operator:** A3 refuses whenever a path it depends on contains a
