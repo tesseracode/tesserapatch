@@ -400,7 +400,7 @@ unchanged.
   `overlap = !overlapNested` before evidence classification matches ADR
   3622–3633; keep it. `bin/a3-r2-integration/wiring-r2.patch` carries the
   corrected oracle (A5-T95 7/7 on macOS).
-- **U16-82–U16-83 — CI-selector guard (LOG 20:48Z):** fail-closed rewrite
+- **U16-82–U16-83 — CI-selector guard (LOG 20:47Z):** fail-closed rewrite
   of `a3CountTopLevelSelections` in the integration clone
   (`ci-guard-followup.patch`, 12 new mutants). Fresh reviewer `bd79ad91`
   checks it and `wiring-r2.patch` (hard 21:50Z). Neither is pushed.

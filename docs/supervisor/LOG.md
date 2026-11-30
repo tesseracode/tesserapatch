@@ -1,4 +1,4 @@
-## Decision — #25 A3 CI-selector guard follow-up; integration review dispatched — 2026-11-30T20:48Z
+## Decision — #25 A3 CI-selector guard follow-up; integration review dispatched — 2026-11-30T20:47Z
 
 **U16-82: tighten the non-Windows selection guard (integration clone
 only).** `a3CountTopLevelSelections` ignored `-skip=`/`--skip`/`-test.skip`
