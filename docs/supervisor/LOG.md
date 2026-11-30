@@ -1,3 +1,58 @@
+## Review and decision — #25 A3 contract rev-15 needs revision — 2026-11-30T14:15Z
+
+**Reviewer:** fresh independent reviewer `9279f09b` (no prior A3 role),
+redispatched after `03c9e7fd` failed without a verdict.
+**Subject:** `f31f96f` against `f486d0f`. Report
+`bin/a3-contract-rev15b-review-20261130/review-result.txt`, SHA-256
+`5a799b2adc083b6d8e9943d939d5eea7b1eb2535190fe538651f85cdb6f561d9`,
+verified against its `.sha256` file. Reviewer checks: standing guard
+exit 0 (22.85 s wall, 15.140 s package); `git diff --check f486d0f f31f96f`
+exit 0 (0.02 s); private real-Git controls `^TestRev15(SafeTransitions|Framing)$`
+exit 0 (2.89 s), a test-side transcription only. Git v2.36.0 `setup.c` cites
+independently verified (byte-identical fetch). All 94 historical ledger rows
+matched inside their cited ranges. No native Windows, Linux or Git 2.36 run.
+
+### Verdict: NEEDS REVISION
+
+Step 6a refused the changed-bytes, same-bytes and retained-consumer transitions
+(macOS, genuine registrations; the exact rev-14 foreign fixture was not
+rerun). R14-1 is closed for the stale-positive mechanism. R14-2, Q2 framing
+and D-3 wording are closed. All three declared deviations are accepted (step
+6a numbering; interior NUL/CR/LF refusal; read-only Git source).
+
+- **R15-1 MED:** m9's specified symptom (foreign storage and publication) is
+  impossible, because unmutated 6a refuses first.
+- **R15-2 MED:** a publishing 6a refusal has two incompatible public outcomes:
+  the U16-43 local rebuild (no R30), or D54 instability (R30,
+  snapshot-unstable).
+- **R15-3 MED:** malformed metadata at establishment is both a local frozen
+  refusal and a root-labelled `query-failed/context-cwd@root` result.
+- **R15-4 MED:** Git and Go classify Windows rooted-without-volume and
+  drive-relative metadata operands differently; raw operands are not
+  classified before prefixing.
+- **R15-5 MED:** "at run start" versus AE9's "when first needed" can anchor
+  different root-common directories.
+- **R15-6 LOW:** T144 does not isolate comparison (ii); missing read-error,
+  form-change and Git reader-bound controls.
+- **R15-7 LOW:** the "only" residual wording overstates what the last sample
+  guarantees.
+
+### Decisions (supervisor, operator asleep)
+
+| ID | Question | Decision | Rationale |
+|---|---|---|---|
+| U16-61 | R15-1 / Q4 | **A.** Restate m9's symptom as its real first divergence. With only the establishment comparison omitted, the foreign T142(b′) fixture reaches a bracket, and unmutated 6a refuses there: root instability, latch, no binding, storage or publication. T142 goes red for m9 because it requires a local refusal before the first Equal, zero bracket observations and no latch. Keep m10 independent and T137's owner/oracle mapping. Keep the healthy arm's distinct step-5 loss. Never weaken 6a to recover the old symptom. | Mutation oracles must describe what the unmutated remainder actually does. |
+| U16-62 | R15-2 / Q1 | **A.** A 6a refusal in a publishing bracket renders D54 instability: the assessment is removed, dependent cached passes are invalidated, R30 is emitted, and the result is snapshot-unstable. Borrow only the *scope* of withdrawal from U16-43 (the whole assessment and its promotion, never a partial disclosure). U16-43's local renderer stays for genuine local refusals only. A 6a refusal at admission with no pending dependent result keeps its specific detecting R29 under the latch. Pin `failed_at`, checks, assessment presence, memo semantics and later `context-invalidated` in T144, with a renderer assertion. | One public outcome per observation; instability after a positive establishment is a run-level fact. |
+| U16-63 | R15-3, R15-5 / Q2 | **A.** Pin establishment in the root constructor after ordinary root admission and before inventory, facts, HEAD capture and enumeration, on the eligible path and outside any shadow bracket. Remove "when first needed" and add an operation trace. If ordinary root admission already failed, keep ordinary verify and its first cause unchanged. Malformed bytes or a resolution mismatch found by the establishment reader are frozen and local: `noncanonical-root` per allocation, with `identity-unavailable` as a distinct class for I/O failure; no latch, no loss. The same condition found by 6a after a positive establishment is root-labelled and sticky (U16-57). The parser negative must run on every OS through the injected reader seam, without a CR-bearing filename or a failed root Git command. | One owner per disposition; a single fixed anchor before capture. |
+| U16-64 | R15-4 / Q3 | **A.** At establishment and at 6a, classify the raw gitdir and `commondir` operands before any prefixing. On Windows, refuse drive-relative (`C:x`) and rooted-without-volume (`\x`, `/x`) forms. Keep ordinary relative paths, fully qualified admitted drive paths, the current UNC/device refusal and POSIX semantics separate. Inherit Git v2.36.0's reader bounds before trimming (gitfile size limit; an empty or zero-byte `commondir` fails rather than reading as absent), with cites. The classifier is a pure function tested on every host, plus a native Windows check that needs no symlink privilege. Refusals are local at establishment and root instability at 6a. | Fail closed on forms where Git and Go disagree; full Windows emulation is out of scope. |
+| U16-65 | R15-6, R15-7 | Add a T144 leaf with a canonical, symlink-free change of the common directory, where both uncleaned checks pass and comparison (ii) refuses. Assert the exact refusal, that the retained path is not replaced, and no binding, publication or allocation loss (no new mutation number). Add read-error and form-change controls after a positive establishment, and the reader-bound controls. Qualify the residual wording to the sampled interval: a change made after the last 6a in a bracket is not sampled there, and a continuing change is detected at the next reached 6a, if any. No monitoring, lock or post-Equal read is promised. | Low-cost controls; honest disclosure. |
+| U16-66 | Rev-16 dispatch and schedule | Same designer and file limits (ADR, PRD status sentence, ledger only if cites move). Edit D47, D54, D56, AE9, T137, T142 and T144 and the Consequences in place, and add a rev-16 closure map. Draft by 14:32Z, hard handback 14:40Z. Then pin, and send to a fresh reviewer. No v0.23.0 gate this window (U16-55). | Bounded to R15-1–R15-7. |
+
+### Action Taken
+
+Rev-15 stays pinned at `f31f96f` as PROPOSED. Implementation remains
+blocked. Rev-16 request sent to the original designer.
+
 ## Redispatch — A3 contract rev-15 review after reviewer provider failure — 2026-11-30T14:03Z
 
 Reviewer `03c9e7fd` ended with "Provider turn failed" and no verdict. Its

@@ -53,8 +53,8 @@ returned NEEDS REVISION (LOG 13:29Z): a lexical root-common can bind a
 foreign registration. U16-51–U16-55 directed rev-14 (`f486d0f`), which
 returned NEEDS REVISION (LOG 13:51Z): a frozen positive root-common
 check survives a between-allocation metadata change. U16-56–U16-60
-direct a bounded rev-15, pinned at `f31f96f` and under fresh review
-(LOG 13:58Z). The 13:45Z
+direct a bounded rev-15, pinned at `f31f96f`, which returned NEEDS
+REVISION (LOG 14:15Z; five MED). U16-61–U16-66 direct a bounded rev-16. The 13:45Z
 checkpoint cannot be met, so no v0.23.0 gate runs this window. No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.

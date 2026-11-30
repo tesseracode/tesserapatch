@@ -107,8 +107,12 @@ rollback without the operator's later permission.
   between-allocation metadata change (HIGH). U16-56–U16-60 direct a
   bounded rev-15 to the same designer (`d05f7229`, LOG 13:52Z). Rev-15
   is pinned at `f31f96f`. Reviewer `03c9e7fd` failed with a provider
-  error and no verdict; fresh reviewer `9279f09b` is reviewing it
-  (LOG 14:03Z redispatch). **No v0.23.0 gate this window** (the 13:45Z
+  error and no verdict; fresh reviewer `9279f09b` returned **NEEDS
+  REVISION** (LOG 14:15Z): five MED findings (m9 oracle, two publishing
+  outcomes, two owners for malformed establishment, Windows raw-operand
+  forms, lazy establishment anchor) and two LOW. U16-61–U16-66 direct a
+  bounded rev-16 to the same designer (`8f1105a5`, draft by 14:32Z, hard
+  limit 14:40Z). **No v0.23.0 gate this window** (the 13:45Z
   approval checkpoint cannot be met); contract and candidate work
   continue toward an unreleased, CI-green candidate.
   No implementation until approval is recorded and pinned.
@@ -322,6 +326,17 @@ unchanged.
   fresh Equal. Add m10 and T144 (between-allocation, same-bytes and
   retained-consumer cases), Git-compatible CR/LF framing, and the
   D56/T137 order fix. Draft by 14:08Z, hard limit 14:15Z.
+- **U16-61–U16-66 — contract rev-16 direction (LOG 14:15Z):** m9's
+  symptom becomes its real first divergence (6a refuses; latch). A
+  publishing 6a refusal renders D54 instability (R30, snapshot-unstable);
+  U16-43 supplies only the withdrawal scope. Establishment is pinned in
+  the root constructor before capture; its malformed/mismatch result is
+  local and frozen, while the same condition at 6a is root-sticky. Raw
+  gitdir/`commondir` operands are classified before prefixing, refusing
+  Windows drive-relative and rooted-without-volume forms, and Git v2.36.0
+  reader bounds are inherited. T144 gains a comparison-(ii) leaf,
+  read-error, form-change and reader-bound controls; residual wording is
+  limited to the sampled interval. Draft by 14:32Z, hard limit 14:40Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -530,10 +545,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-15 is pinned at `f31f96f` (LOG 13:58Z). Reviewer `03c9e7fd` failed
-   (no verdict). Await fresh reviewer `9279f09b`
-   (`bin/a3-contract-rev15b-review-20261130/`) and verify its
-   checksum. No v0.23.0 gate this
+2. Rev-15 (`f31f96f`) returned NEEDS REVISION (`9279f09b`, LOG 14:15Z;
+   report `bin/a3-contract-rev15b-review-20261130/review-result.txt`).
+   Await the rev-16 draft from the designer (`8f1105a5`), verify, pin and
+   send it to a fresh reviewer. No v0.23.0 gate this
    window; after approval, build an unreleased reviewed, CI-green
    candidate. Rev-14 report:
    `bin/a3-contract-rev14-review-20261130/review-result.txt`. Rev-13 report:
@@ -571,7 +586,7 @@ spelling preflight misses case aliases (MED). Rev-13 (`9fc4b9f`) returned
 NEEDS REVISION: a lexical root-common can bind a foreign registration
 (HIGH). Rev-14 (`f486d0f`) returned NEEDS REVISION: a frozen positive
 root-common check permits foreign binding after a metadata change (HIGH);
-rev-15 (`f31f96f`) is under independent review (`9279f09b`, after `03c9e7fd` failed with no verdict). No v0.23.0 gate this window. No A3 code
+rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z); rev-16 is being drafted under U16-61–U16-66. No v0.23.0 gate this window. No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.
