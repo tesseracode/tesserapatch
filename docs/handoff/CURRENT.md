@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**18:34Z — A3 is not a candidate.** The first product handback still
+rejects the composed-tip client because nested verification cannot use
+the recorded explanation. Mandatory Windows cases are missing from both
+the tests and their manifest. The first handback is preserved; product
+revision, comparator tests and independent gap review are in progress
+(U16-74/U16-75). No product or CI patch has been pushed.
+
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
 Amendment 5 (slice A3) contract first, then implement. Release v0.23.0
 only if contract and code review, exact-head CI, the serial gate and
@@ -119,8 +126,8 @@ rollback without the operator's later permission.
   `1e3a547c` returned **APPROVED WITH NOTES** (LOW only, LOG 14:44Z);
   U16-71 applied both notes and **accepted Amendment 5 at rev-17**.
   The CI implementer (`17debc13`) delivered at 15:15Z. The patch passes
-  `git apply --check` but is held unapplied until the product handback
-  (`09c935c3`, target 19:45Z, hard 20:15Z). Native Windows results and
+  `git apply --check` but is held unapplied until a complete product
+  delivery (first handback incomplete at 18:32Z). Native Windows results and
   independent code review are pending (U16-72, LOG 15:16Z). U16-73 keeps
   release content out of this candidate. The shared checkout carries
   unstaged product edits; commit tracking only by explicit path.
@@ -362,6 +369,11 @@ unchanged.
   20:15Z; CI target 16:45Z, hard 17:15Z); no CHANGELOG release section or
   release pin in this candidate (draft kept in the CI implementer's
   private `bin/` directory).
+- **U16-74–U16-75 — first product handback (LOG 18:34Z):** preserve the
+  64-file partial product patch at `bin/a3-impl-rev17-first-handback/`;
+  do not integrate it as a candidate. Product revision and isolated T95
+  and T118 comparators are due by 20:15Z; independent review of the
+  frozen partial delivery is due by 19:15Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -576,9 +588,11 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    report `bin/a3-contract-rev16-review-20261130/review-result.txt`).
    Rev-17 (`262949c`) returned APPROVED WITH NOTES (`1e3a547c`, LOG
    14:44Z; report `bin/a3-contract-rev17-review-20261130/review-result.txt`);
-   Amendment 5 is accepted (U16-71). After the product handback, combine
-   it with `bin/a3-ci-rev17-20261130/ci.patch` and check the emitted test
-   leaves against the manifest. Commit by explicit path, push, then run a
+   Amendment 5 is accepted (U16-71). Resolve the first-handback findings,
+   integrate the comparator tests and check the actual cases against D56
+   as well as against the manifest. Only after the composed-tip positive
+   and unrecorded-edit negative hold, combine the completed product with
+   `bin/a3-ci-rev17-20261130/ci.patch`. Commit by explicit path, push, then run a
    fresh independent code review and exact-head CI toward an unreleased,
    CI-green candidate. No v0.23.0 gate this window. Rev-14 report:
    `bin/a3-contract-rev14-review-20261130/review-result.txt`. Rev-13 report:
@@ -618,7 +632,8 @@ NEEDS REVISION: a lexical root-common can bind a foreign registration
 root-common check permits foreign binding after a metadata change (HIGH);
 rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z).
 Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 (`262949c`) was APPROVED WITH NOTES (LOW only, LOG 14:44Z) and
-Amendment 5 is accepted; A3 implementation is in progress (U16-72). No
+Amendment 5 is accepted. Nested E6, publishing and contract-complete
+native leaf coverage block a candidate (U16-74/U16-75). No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.

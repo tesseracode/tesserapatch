@@ -1,3 +1,50 @@
+## Decision — #25 A3 first product handback incomplete; revision dispatched — 2026-11-30T18:34Z
+
+The supervisor received the product handback at 18:32Z. The synthetic
+client passes at its own landing, but still fails at the composed tip:
+the descendant's nested E6 verify cannot use A3. This is a demonstrated
+false failure. The reported controls found no false pass; they do not
+establish that no false pass is possible. The macOS run emitted 300
+manifest-matching leaves (294 required, 6 optional), but T143 and the
+T144(c) retained-child renderer are absent from both sides. No native
+Windows run. The generated row map has 18 `NONE` entries; some have
+partial or external evidence, so neither the leaf count nor the reported
+126 mapped rows is a count of fully satisfied contract rows.
+
+**U16-74 — Does the first delivery qualify for a candidate push? No.**
+Preserve the exact 64-file product overlay, without changing HEAD or the
+shared index: `bin/a3-impl-rev17-first-handback/product.patch` against
+`fac78e44680ec0ba9fe9a21060a0aca1e83e1116`, SHA-256
+`2ed0ee21464b2c52f942799121b8b4287030e84eb691e2e5744eb6b70b8f91b8`.
+Reverse apply check passed before revision. First handback SHA-256
+`939e118ae7aa3e9b251f56f8d1429b10630e2df5c0b1bb9d87c9c78a16e26bea`;
+keep the earlier CI patch separate. A green run on these bytes could
+conceal a contract failure. No product push, gate, tag or release.
+
+**U16-75 — Use the remaining implementation time without relaxing the
+contract.** Three bounded assignments:
+
+- Product revision `512c568b` (original product thread, shared checkout):
+  nested records, eligibility in both directions, disclosure/withdrawal,
+  mandatory leaves and other product gaps. Target 19:55Z; hard 20:15Z.
+  New evidence `bin/a3-product-r2/`.
+- Comparator implementer `2119b781` (isolated checkout): T95 capture
+  on/off/faulted vs T118 fully-off release baseline, only new comparator
+  test and fixture files. Product owns any common hook and registration;
+  supervisor integrates. Target 19:50Z; hard 20:15Z.
+  Evidence `bin/a3-comparator-r2/`.
+- Fresh reviewer `484ac46d` (isolated checkout): review the frozen first
+  product overlay plus CI patch against rev-17, including required cases
+  missing on both sides of the manifest check, registration and cleanup
+  semantics, and ordinary behavior. Target 19:00Z; hard 19:15Z.
+  Evidence `bin/a3-first-handback-review/`. This is not the final review.
+
+Do not count matching tables, an unexercised guard or cross-compilation
+as native evidence. Before a candidate push, reconcile each row and leaf
+against the contract and check the composed-tip positive and the
+unrecorded-edit negative. Final exact-head CI and independent review
+remain separate requirements; stop by 23:40:52Z.
+
 ## Handback — #25 A3 Windows CI patch held for integration — 2026-11-30T15:16Z
 
 CI implementer `17debc13` delivered at 15:15Z. The supervisor verified
