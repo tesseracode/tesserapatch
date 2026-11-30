@@ -8,7 +8,6 @@ import (
 	"io/fs"
 	"os"
 	"strings"
-	"syscall"
 	"testing"
 )
 
@@ -123,11 +122,11 @@ func a5T100Open(arm string) func(*testing.T, a5Leaf) {
 				if arm == "access" {
 					return &os.PathError{Op: "openat", Path: "shadow", Err: fs.ErrPermission}
 				}
-				return &os.PathError{Op: "openat", Path: "shadow", Err: syscall.ENOTDIR}
+				return &os.PathError{Op: "openat", Path: "shadow", Err: a5ErrNotADirectory()}
 			}
 		})
-		if errors.Is(&os.PathError{Err: syscall.ENOTDIR}, fs.ErrNotExist) {
-			t.Fatal("precondition: ENOTDIR must not read as not-found")
+		if errors.Is(&os.PathError{Err: a5ErrNotADirectory()}, fs.ErrNotExist) {
+			t.Fatal("precondition: the not-a-directory error must not read as not-found")
 		}
 		if m.opens != 0 || m.deps != 0 || len(rels) != 0 {
 			t.Fatalf("read after a failed OpenRoot: opens %d deps %d", m.opens, m.deps)

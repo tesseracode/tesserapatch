@@ -11,8 +11,10 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"reflect"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -217,7 +219,9 @@ func a5ComparatorGoldenCases(t *testing.T) []a5ComparatorGoldenCase {
 }
 
 func a5ComparatorT118(c a5ComparatorGoldenCase) func(*testing.T, a5Leaf) {
-	return func(t *testing.T, _ a5Leaf) {
+	return func(t *testing.T, leaf a5Leaf) {
+		a5ComparatorRequire(t, leaf, "A5-T118/release", c.Name)
+		hostGit := a5ComparatorHostGitVersion(t)
 		ref := a5ComparatorReferenceCheck(t)
 		for _, name := range []string{c.Fixture + ".tar.gz", c.Name + ".json.golden", c.Name + ".human.golden", c.Name + ".exit"} {
 			if _, ok := ref.Files[name]; !ok {
@@ -281,7 +285,7 @@ func a5ComparatorT118(c a5ComparatorGoldenCase) func(*testing.T, a5Leaf) {
 			t.Fatal(err)
 		}
 		want := a5ComparatorOutput{
-			json:  a5ComparatorBlankClock(t, a5ComparatorLiftRelease(t, a5ComparatorData(t, c.Name+".json.golden"))),
+			json:  a5ComparatorHostGit(t, a5ComparatorBlankClock(t, a5ComparatorLiftRelease(t, a5ComparatorData(t, c.Name+".json.golden"))), hostGit),
 			human: a5ComparatorData(t, c.Name+".human.golden"),
 			exit:  exit,
 		}
@@ -291,8 +295,38 @@ func a5ComparatorT118(c a5ComparatorGoldenCase) func(*testing.T, a5Leaf) {
 	}
 }
 
+var a5ComparatorGitVersionField = regexp.MustCompile(`("git_version": )"[^"]*"`)
+
+// a5ComparatorHostGitVersion reads this host's Git version directly, before
+// the recording shim is installed. Run it before the candidate does.
+func a5ComparatorHostGitVersion(t *testing.T) string {
+	t.Helper()
+	out, err := exec.Command("git", "--version").Output()
+	raw := strings.TrimSpace(string(out))
+	if err != nil || raw == "" {
+		t.Fatalf("git --version: %v %q", err, out)
+	}
+	return raw
+}
+
+// a5ComparatorHostGit replaces the one Git version the reference recorded
+// on its own host with this host's. Both releases report the Git that runs
+// them, so the field stays compared exactly, against the host's real value.
+func a5ComparatorHostGit(t *testing.T, golden []byte, host string) []byte {
+	t.Helper()
+	if n := len(a5ComparatorGitVersionField.FindAll(golden, -1)); n != 1 {
+		t.Fatalf("release golden has %d git_version fields, want one", n)
+	}
+	quoted, err := json.Marshal(host)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return a5ComparatorGitVersionField.ReplaceAllLiteral(golden, append([]byte(`"git_version": `), quoted...))
+}
+
 func a5ComparatorOrdinaryTrace(c a5ComparatorCase) func(*testing.T, a5Leaf) {
-	return func(t *testing.T, _ a5Leaf) {
+	return func(t *testing.T, leaf a5Leaf) {
+		a5ComparatorRequireCase(t, leaf, "A5-T118/ordinary-on-off-command-accounting", c)
 		a5ComparatorReferenceCheck(t)
 		s, slug := c.make(t)
 		rec := a5ComparatorShim(t)
@@ -312,7 +346,7 @@ func a5ComparatorOrdinaryTrace(c a5ComparatorCase) func(*testing.T, a5Leaf) {
 				return &a5ComparatorMeta{rootMeta: oldMeta(), t: t, recorder: rec,
 					phases: map[string]int{}, open: map[*os.Root]string{}}
 			}
-			got := a5ComparatorInvoke(t, s, slug, c.mode)
+			got := a5ComparatorInvoke(t, s, slug, c)
 			events := rec.read(t)
 			t.Logf("A3 enabled=%v raw events:\n%s", enabled, a5ComparatorTraceString(events))
 			trace := a5ComparatorGit(events, s.Root)
@@ -404,7 +438,8 @@ func a5ComparatorOrdinaryTraceNamed(name string) a5Callback {
 	}
 }
 
-func a5ComparatorReferenceIntegrity(t *testing.T, _ a5Leaf) {
+func a5ComparatorReferenceIntegrity(t *testing.T, leaf a5Leaf) {
+	a5ComparatorRequire(t, leaf, "A5-T118", "reference-integrity")
 	ref := a5ComparatorReferenceCheck(t)
 	var names []string
 	for _, c := range a5ComparatorGoldenCases(t) {

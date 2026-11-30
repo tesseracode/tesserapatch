@@ -10,7 +10,6 @@ import (
 	"os"
 	"reflect"
 	"strings"
-	"syscall"
 	"testing"
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
@@ -626,7 +625,7 @@ func a5T134(arm string) func(*testing.T, a5Leaf) {
 		case "ii-inaccessible":
 			m.openErr = &fs.PathError{Op: "openat", Path: a.path, Err: fs.ErrPermission}
 		case "ii-not-a-directory":
-			m.openErr = &fs.PathError{Op: "openat", Path: a.path, Err: syscall.ENOTDIR}
+			m.openErr = &fs.PathError{Op: "openat", Path: a.path, Err: a5ErrNotADirectory()}
 		case "iii-handle-id":
 			m.atHandle, m.fault = true, "id-error"
 		}

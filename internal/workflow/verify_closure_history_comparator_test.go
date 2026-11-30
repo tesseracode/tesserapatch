@@ -743,8 +743,9 @@ func a5ComparatorCases() []a5ComparatorCase {
 	}
 }
 
-func a5ComparatorInvoke(t *testing.T, s *store.Store, slug, mode string) a5ComparatorOutput {
+func a5ComparatorInvoke(t *testing.T, s *store.Store, slug string, c a5ComparatorCase) a5ComparatorOutput {
 	t.Helper()
+	mode := c.mode
 	if mode == "all" {
 		r, err := RunVerifyAll(s, VerifyOptions{NoWrite: true})
 		if err != nil || r == nil {
@@ -762,8 +763,11 @@ func a5ComparatorInvoke(t *testing.T, s *store.Store, slug, mode string) a5Compa
 				}
 			}
 		}
-		if (slug == "a-parent") != (slices.Index(order, slug) < slices.Index(order, "middle")) {
-			t.Fatalf("--all did not exercise requested order: %v", order)
+		// The case name, not the fixture's slug, fixes the required order.
+		parentFirst, known := map[string]bool{"all-parent-first": true, "all-parent-last": false}[c.name]
+		parentAt, middleAt := slices.Index(order, slug), slices.Index(order, "middle")
+		if !known || parentAt < 0 || middleAt < 0 || (parentAt < middleAt) != parentFirst {
+			t.Fatalf("--all case %s did not exercise its required order: %v", c.name, order)
 		}
 		var j, h bytes.Buffer
 		enc := json.NewEncoder(&j)
@@ -811,7 +815,8 @@ func a5ComparatorInvoke(t *testing.T, s *store.Store, slug, mode string) a5Compa
 }
 
 func a5ComparatorT95(c a5ComparatorCase) func(*testing.T, a5Leaf) {
-	return func(t *testing.T, _ a5Leaf) {
+	return func(t *testing.T, leaf a5Leaf) {
+		a5ComparatorRequireCase(t, leaf, "A5-T95", c)
 		s, slug := c.make(t)
 		initial := a5ComparatorRepositoryState(t, s.Root)
 		rec := a5ComparatorShim(t)
@@ -829,7 +834,7 @@ func a5ComparatorT95(c a5ComparatorCase) func(*testing.T, a5Leaf) {
 			}
 			a3RunStateHook = func(s *a3RunState) { st = s; s.captureOff = arm == "off" }
 			rec.reset(t)
-			got := a5ComparatorInvoke(t, s, slug, c.mode)
+			got := a5ComparatorInvoke(t, s, slug, c)
 			events := rec.read(t)
 			trace := a5ComparatorGit(events, s.Root)
 			if !reflect.DeepEqual(a5ComparatorRepositoryState(t, s.Root), initial) {
@@ -903,6 +908,33 @@ func a5ComparatorCaseNamed(t *testing.T, name string) a5ComparatorCase {
 		t.Fatalf("comparator case %s appears %d times", name, len(matches))
 	}
 	return matches[0]
+}
+
+// a5ComparatorRequire runs inside the comparator that does the work. The
+// typed binding authenticates the registered wrapper and its argument; this
+// checks that the wrapper handed this comparator its own family's leaf for
+// this case.
+func a5ComparatorRequire(t *testing.T, leaf a5Leaf, family, name string) {
+	t.Helper()
+	if want := family + "/" + name; leaf.path != want {
+		t.Fatalf("comparator for %s received leaf %q", want, leaf.path)
+	}
+}
+
+// a5ComparatorModes is the execution mode each case name requires, kept
+// apart from the case descriptors so that one edit cannot change both.
+var a5ComparatorModes = map[string]string{
+	"forward": "single", "clean-landed": "single", "early-fail-fast": "single",
+	"nested-memo-cold": "cold", "nested-memo-warm": "warm",
+	"all-parent-first": "all", "all-parent-last": "all",
+}
+
+func a5ComparatorRequireCase(t *testing.T, leaf a5Leaf, family string, c a5ComparatorCase) {
+	t.Helper()
+	a5ComparatorRequire(t, leaf, family, c.name)
+	if mode, ok := a5ComparatorModes[c.name]; !ok || c.mode != mode {
+		t.Fatalf("comparator case %s has mode %q, want %q", c.name, c.mode, mode)
+	}
 }
 
 func a5ComparatorT95Named(name string) a5Callback {

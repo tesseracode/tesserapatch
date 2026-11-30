@@ -5,10 +5,22 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"runtime"
 	"strings"
 	"syscall"
 	"testing"
 )
+
+// a5ErrNotADirectory is the nonportable "not a directory" open error that
+// A5-T87, T100, T133 and T134 inject. On Windows, syscall.ENOTDIR is
+// ERROR_PATH_NOT_FOUND, which errors.Is treats as fs.ErrNotExist, so it
+// cannot stand for "not a directory"; ERROR_DIRECTORY (267) is used there.
+func a5ErrNotADirectory() error {
+	if runtime.GOOS == "windows" {
+		return syscall.Errno(267)
+	}
+	return syscall.ENOTDIR
+}
 
 // Faults replace only raw operations. All AE3 classification and precedence
 // runs in a3RootAdapter, the same code used by both native adapters.
@@ -227,7 +239,7 @@ func (m *a5RawScript) setFault(w, name string) {
 	case "open-access-error":
 		m.openErr = &fs.PathError{Op: "open", Path: "root", Err: fs.ErrPermission}
 	case "open-not-a-directory":
-		m.openErr = &fs.PathError{Op: "open", Path: "root", Err: syscall.ENOTDIR}
+		m.openErr = &fs.PathError{Op: "open", Path: "root", Err: a5ErrNotADirectory()}
 	case "handle-id-failure":
 		m.atHandle, m.fault = true, "id-error"
 	case "handle-wrong-type":

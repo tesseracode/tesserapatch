@@ -283,7 +283,7 @@ func a5GroupWitness(t *testing.T, a5Sub a5Runner) {
 			{nil, perr(fs.ErrNotExist), "absent"},
 			{nil, perr(syscall.ENOENT), "absent"},
 			{nil, perr(syscall.EACCES), "inconclusive"},
-			{nil, perr(syscall.ENOTDIR), "inconclusive"},
+			{nil, perr(a5ErrNotADirectory()), "inconclusive"},
 			{nil, perr(errors.New("other")), "inconclusive"},
 		}
 		for _, c := range classes {
