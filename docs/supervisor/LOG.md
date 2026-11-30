@@ -1,3 +1,78 @@
+## Decision — #25 A3 hosted CI findings, wiring-r4 pushed, re-check dispatched — 2026-11-30T22:05Z
+
+**Supervisor**: U16-90 (unattended window; operator ratification pending).
+**Subject**: PR #31 run `46518164516` on `3b9ad9c` (first native
+Windows/Linux execution of the A3 leaves) and the supervisor's
+`wiring-r4` answer to U16-89.
+
+### Hosted CI run `46518164516` (`3b9ad9c`)
+Job logs saved in `bin/a3-r3-integration/ci-46518164516/`.
+- **All platforms:** the 28 A5-T118 release leaves fail only on
+  `git_version` (goldens recorded with `git version 2.55.0`; runners have
+  2.56.1). Human output and exit codes match. Oracle defect, not product.
+- **Windows** (`Test (Windows GH #25 A3 native leaves — blocking)`):
+  besides T118, A5-T87 injected-lstat, A5-T100 w1-open-access and
+  w1-open-not-a-directory, A5-T133 W1/W2/W3 open-not-a-directory and
+  A5-T134 ii-not-a-directory fail. Root cause: Go defines
+  `syscall.ENOTDIR = ERROR_PATH_NOT_FOUND` on Windows, which
+  `errors.Is(…, fs.ErrNotExist)` accepts, so the injected error cannot mean
+  the ADR's "nonportable not a directory". Test-oracle portability defect;
+  every leaf failed closed (T100's precondition guard caught it). All
+  other Windows A3 leaves passed.
+- **Linux only — genuine R3 product gaps (R3 blockers, owned by R4):**
+  - `A5-T141/real/c-other-worktree`: "publication <nil> want
+    context-invalidated". Reproduced deterministically in Docker
+    (`golang:1.26.5`, Git 2.47.3; `bin/a3-r3-integration/linux-repro/`).
+    Linux reuses the directory inode after remove + `worktree prune` +
+    `worktree add` at the same path, and the gitfile bytes are identical,
+    so `a3BindContext`'s first-equal tuple and binding query cannot see
+    the replacement worktree. A false negative on loss detection; needs a
+    per-allocation identity (R4 design + ADR reading).
+  - `TestACL63_InvocationBudget`: "promisor + D47 config read ×3 want
+    <= 2". The D47 root query runs for root and shadow on Linux; on macOS
+    the shadow probes do not run in this fixture (call traces in
+    `linux-repro/` and `linux-repro/acl63-mac.log`). The bound R3 set
+    (`<= 2`, previously `<= 1`) holds on one platform only. R4 must
+    either justify a platform-independent budget or bound per allocation.
+- `S7 observers (ubuntu-latest)`: `TestS7ObservedAMThroughAORegistrationAuthority`
+  missed an out-of-band marker in `internal/cli`; not A3 code. Main's run
+  at `5e7c6c6e` is the control.
+- `test (macos-latest)`: only the T118 release leaves failed.
+
+### Wiring-r4 (supervisor fix, test-only)
+Commit `befcc00` on `a3/r3-integration-ci`, 6 `_test.go` files, delta
+SHA-256 `4edb20164f2637575bdab20277ccb1149bc0f7fa8ca9f5570194efea4b832456`
+(`bin/a3-r3-integration/wiring-r4/`).
+1. Comparators require the receiving leaf path, each case's mode, and
+   the `--all` order by case name. M10–M12 and new M13 (mode change) now
+   fail for the intended reason.
+2. T118 release goldens substitute the host's real `git --version` for
+   the one recorded `git_version` field; the field is still compared
+   exactly. Supervisor reading of ADR T118: the field is kept and
+   compared, so this is not a "dropped field". The fixture README still
+   lists only two normalizations; the reviewer rates it.
+3. `a5ErrNotADirectory()` injects `ERROR_DIRECTORY` (267) on Windows and
+   `ENOTDIR` elsewhere; 267 matches no `fs` sentinel in Go's Windows
+   `Errno.Is`. Unix bytes unchanged.
+macOS: 122/122 affected leaves pass (T87, T100, T133, T134, T95, T118);
+gofmt clean; vet clean for darwin, windows and linux.
+
+Observation for R4/ADR: on real Windows, Go reports a not-a-directory open
+as `ERROR_PATH_NOT_FOUND`, so the product treats it as not-found (sticky
+D54) rather than local. Stricter, not a false pass.
+
+### Decision
+- U16-89's "let `46518164516` finish before any push" is superseded: every
+  A3 job had finished; only `S7 observers (macos-latest)` was running.
+  Pushed `befcc00`; hosted run `46523201881` collects the next native
+  evidence. Expected: Linux still fails T141(c) and ACL63.
+- Fresh independent reviewer `750e1102` re-checks the delta (M01–M13 plus
+  own mutants, git_version sensitivity, Windows errno). Hard 23:10Z.
+- R3 remains NEEDS-REVISION-bound on Linux regardless of the R3 review
+  verdict: T141(c) and ACL63 are product blockers for R4. No gate,
+  release or tag (U16-55, U16-73). PR #31 stays draft; close it with a
+  comment before the window ends.
+
 ## Review — #25 A3 wiring-r3 comparator registration — 2026-11-30T21:44Z
 
 **Reviewer**: fresh independent delegate `6801bf8a` (worktree, review role)

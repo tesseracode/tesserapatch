@@ -435,6 +435,18 @@ unchanged.
   `--all` order is inferred from the fixture slug). Supervisor fixes the
   receiving comparators as `wiring-r4`; a fresh delegate re-checks.
   Run `46518164516` finishes before any PR-branch push.
+- **U16-90 — hosted CI findings; wiring-r4 pushed (LOG 22:05Z):** run
+  `46518164516` failed all 28 T118 release leaves on `git_version` only
+  (2.55.0 goldens, 2.56.1 runners) and, on Windows, the injected
+  not-a-directory leaves of T87/T100/T133/T134 (Go's Windows `ENOTDIR` is
+  `ERROR_PATH_NOT_FOUND`, i.e. not-found). Both are test-oracle defects,
+  fixed test-only in `befcc00` (delta `4edb2016…`) with the U16-89
+  identity/mode/order checks; fresh reviewer `750e1102` re-checks by
+  23:10Z; run `46523201881`. **Linux-only R3 product blockers for R4:**
+  `A5-T141/real/c-other-worktree` (inode reuse defeats `a3BindContext`
+  replacement detection) and `TestACL63_InvocationBudget` (root+shadow D47
+  queries, 3 > 2). U16-89's wait-before-push is superseded (all A3 jobs
+  had finished).
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -707,7 +719,10 @@ G3's remaining raw acquisition/finalizer cases. Integration review N1
 (envelope ordering) also remains open. PR #31 is collecting native
 platform evidence for `3b9ad9c`, not exact-head candidate acceptance.
 The wiring review returned NEEDS REVISION (U16-89); the supervisor fix
-is pending re-check. See U16-84–U16-89. No
+(`befcc00`, also fixing the git_version and Windows errno oracles) is
+under re-check. Native CI found two Linux-only R3 product gaps, T141(c)
+and ACL63, which block R3 regardless of its review (U16-90). See
+U16-84–U16-90. No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
