@@ -96,7 +96,8 @@ rollback without the operator's later permission.
   Fresh reviewer `1a10d55f` returned **NEEDS REVISION** (LOG 13:10Z):
   the registration bracket is fixed, but the spelling preflight misses
   case aliases (MED). U16-47–U16-50 direct a bounded rev-13 to the same
-  designer (`51eec98b`, LOG 13:10Z).
+  designer (`51eec98b`, LOG 13:10Z). Rev-13 is pinned at `9fc4b9f`,
+  and fresh reviewer `f5e69d70` is reviewing it (LOG 13:15Z).
   No implementation until approval is recorded and pinned.
   A premature isolated implementation dispatch (`7448bc67`) was stopped
   at 08:16:52Z; U16-9 is rescinded (LOG 08:17Z). Its worktree and any
@@ -496,10 +497,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Obtain rev-13 from the original designer against `5b6bbea` under
-   U16-47–U16-50 (draft 13:20Z, hard limit 13:24Z). Verify, pin and
-   dispatch a fresh reviewer. Without recorded approval by 13:45Z, no
-   gate this window. Rev-12 report:
+2. Rev-13 is pinned at `9fc4b9f` (LOG 13:15Z). Await fresh reviewer
+   `f5e69d70` (`bin/a3-contract-rev13-review-20261130/`) and verify its
+   checksum. Without recorded approval by 13:45Z, there is no gate this
+   window. Rev-12 report:
    `bin/a3-contract-rev12-review-20261130/review-result.txt`.
    Rev-11 report:
    `bin/a3-contract-rev11-review-20261130/review-result.txt`. Rev-10 report:
@@ -529,7 +530,8 @@ Rev-10 (`9479633`) returned NEEDS REVISION: cleanup ownership and
 publication-time context binding block approval. Rev-11 (`2bcc767`)
 returned NEEDS REVISION: registration reads outside the identity
 bracket (HIGH). Rev-12 (`5b6bbea`) returned NEEDS REVISION: the
-spelling preflight misses case aliases (MED). Rev-13 required. No A3 code
+spelling preflight misses case aliases (MED). Rev-13 (`9fc4b9f`) is under
+independent review (`f5e69d70`). No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.

@@ -1,3 +1,24 @@
+## Delivery and dispatch — A3 contract rev-13 pinned for independent review — 2026-11-30T13:15Z
+
+**Pin:** `9fc4b9fe64088c68c6324bc282f18f6512489f40`, pushed (still PROPOSED).
+Designer continuation `51eec98b` delivered at 13:14Z; only the ADR and PRD
+status sentence changed (+134/−35), and the ledger is unchanged. The hashes
+match the report: ADR `8ade5abd…a439b`, PRD `116eac70…658d`; logs
+`rev13-final-doc-guards.log` `a8ce6181847e49ba00a40a87cbf1cf68a4c619c1d4a8fcb71d4e827a8aa9fb2a`,
+`rev13-consistency-source.log` `ad8afa8e3311f2d6971fa40628dec1fa03fe3b01456854873eb8d1d5f857ae70`.
+My uncached guard rerun passed (13.786 s package / 14.16 s wall);
+`git diff --check` is clean. There are 12 D headings; A5-T1–T143 are
+sequential (T137, T141 and T142 were edited in place); "exactly ten" does
+not occur. Declared deviations, left to the reviewer: mutation m8;
+root-common is built from the caller's spelling and goes through the same
+preflight; Windows non-drive volumes are refused as
+`identity-unavailable`. These checks cover delivery hygiene only; they
+are not approval.
+
+**Review dispatch:** fresh reviewer `f5e69d70` is reviewing `9fc4b9f`
+against `5b6bbea` in `bin/a3-contract-rev13-review-20261130/`. Handback by
+13:38Z, hard limit 13:43Z. The 13:45Z checkpoint stands.
+
 ## Dispatch — A3 contract rev-13 to original designer — 2026-11-30T13:10Z
 
 Designer continuation `51eec98b` received the rev-12 report (SHA-256
