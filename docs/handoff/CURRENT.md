@@ -101,8 +101,11 @@ rollback without the operator's later permission.
   the lexically cleaned root-common can differ from Git's physical
   common directory, letting a foreign registration bind (HIGH).
   U16-51–U16-55 directed a bounded rev-14 to the same designer
-  (`f062d81d`, LOG 13:31Z). Rev-14 is pinned at `f486d0f`, and fresh
-  reviewer `e90c62ed` is reviewing it (LOG 13:35Z). **No v0.23.0 gate this window** (the 13:45Z
+  (`f062d81d`, LOG 13:31Z). Rev-14 is pinned at `f486d0f`. Fresh
+  reviewer `e90c62ed` returned **NEEDS REVISION** (LOG 13:51Z): a frozen
+  positive root-common check lets a foreign registration bind after a
+  between-allocation metadata change (HIGH). U16-56–U16-60 direct a
+  bounded rev-15 to the same designer (`d05f7229`, LOG 13:52Z). **No v0.23.0 gate this window** (the 13:45Z
   approval checkpoint cannot be met); contract and candidate work
   continue toward an unreleased, CI-green candidate.
   No implementation until approval is recorded and pinned.
@@ -305,6 +308,17 @@ unchanged.
   (inventory wording, alias and NFD-floor disclosures, host-independent
   Windows volume classifier, one listing per distinct parent). Draft by
   13:42Z, hard limit 13:48Z. No v0.23.0 gate this window.
+- **U16-56–U16-60 — contract rev-15 direction (LOG 13:51Z):** Never
+  reuse a positive root-common result. Inside every binding bracket
+  (admission and each publishing consumer), after step 6 and before the
+  last Equal, re-read the caller's gitfile and `commondir`, re-run the
+  uncleaned `EvalSymlinks` check, and require the fresh common directory
+  to equal the retained root-common. Treat any failure after a positive
+  establishment as root instability: D54 run latch, unpublished
+  assessments withdrawn, no allocation loss flag, cleanup on its own
+  fresh Equal. Add m10 and T144 (between-allocation, same-bytes and
+  retained-consumer cases), Git-compatible CR/LF framing, and the
+  D56/T137 order fix. Draft by 14:08Z, hard limit 14:15Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -513,11 +527,12 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
    specific incident independently reproduced.
-2. Rev-14 is pinned at `f486d0f` (LOG 13:35Z). Await fresh reviewer
-   `e90c62ed` (`bin/a3-contract-rev14-review-20261130/`) and verify its
-   checksum. No v0.23.0 gate this
+2. Obtain rev-15 from the original designer (`d05f7229`) against
+   `f486d0f` under U16-56–U16-60 (draft 14:08Z, hard limit 14:15Z).
+   Verify, pin and dispatch a fresh reviewer. No v0.23.0 gate this
    window; after approval, build an unreleased reviewed, CI-green
-   candidate. Rev-13 report:
+   candidate. Rev-14 report:
+   `bin/a3-contract-rev14-review-20261130/review-result.txt`. Rev-13 report:
    `bin/a3-contract-rev13-review-20261130/review-result.txt`. Rev-12 report:
    `bin/a3-contract-rev12-review-20261130/review-result.txt`.
    Rev-11 report:
@@ -550,7 +565,9 @@ returned NEEDS REVISION: registration reads outside the identity
 bracket (HIGH). Rev-12 (`5b6bbea`) returned NEEDS REVISION: the
 spelling preflight misses case aliases (MED). Rev-13 (`9fc4b9f`) returned
 NEEDS REVISION: a lexical root-common can bind a foreign registration
-(HIGH); rev-14 (`f486d0f`) is under independent review (`e90c62ed`). No v0.23.0 gate this window. No A3 code
+(HIGH). Rev-14 (`f486d0f`) returned NEEDS REVISION: a frozen positive
+root-common check permits foreign binding after a metadata change (HIGH);
+rev-15 is required. No v0.23.0 gate this window. No A3 code
 until independent approval is recorded and pinned. Schedule risk: approval, implementation, code review and ~80 min
 exact-head CI must all precede gate admission's 19:25:52Z cutoff; if
 not, no gate this window.

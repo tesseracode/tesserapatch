@@ -1,3 +1,70 @@
+## Dispatch — A3 contract rev-15 to original designer — 2026-11-30T13:52Z
+
+Rev-15 request sent to the original designer (continuation `d05f7229`)
+under U16-56–U16-60, against `f486d0f`. Scope:
+- R14-1: an in-bracket root-common freshness check at admission and at
+  every publishing consumer; a run latch on instability after a positive
+  establishment; m10 and T144.
+- Q2: Git-compatible CR/LF framing.
+- R14-2 and the D-3 row wording.
+
+Same file limits. Draft by 14:08Z, hard handback 14:15Z. No v0.23.0
+gate this window (U16-55).
+
+## Review and decision — #25 A3 contract rev-14 needs revision — 2026-11-30T13:51Z
+
+**Reviewer:** fresh independent reviewer `e90c62ed` (no prior A3 role).
+**Subject:** `f486d0f` against `9fc4b9f`. Report
+`bin/a3-contract-rev14-review-20261130/review-result.txt`, SHA-256
+`563fa446486e7af4552dceca860b1d578a2e975822092a5a35fda62b9c1e1f97`,
+verified against its `.sha256` file. The reviewer replaced its own
+incorrect approval draft, which is preserved as
+`review-result.superseded-draft.txt`; the verified report is
+authoritative. Reviewer checks: standing guard exit 0 (15.81 s);
+`git diff --check 9fc4b9f f486d0f` exit 0 (0.02 s); real-Git probes
+`^TestRev14` exit 0 (2.15 s), including both transitions and the
+released `pruneShadowPath`. No Windows, Linux or Git 2.36 run is claimed.
+
+### Verdict: NEEDS REVISION
+
+R13-2, R13-3 and R13-4 are closed. R13-1 is closed only for a static
+layout. All Git-created canonical controls pass, and the static
+symlink-plus-`..` layout refuses before binding.
+
+- **R14-1 HIGH:** rev-14 freezes a *positive* uncleaned-resolution result
+  for the whole run. In two executed transitions, a persistent change to
+  the caller's metadata *between* allocations moves Git to another common
+  directory while the retained root-common still names `main/.git`. In
+  one of them the gitfile and `commondir` bytes stay identical. A later
+  allocation can then pass every admission predicate and two publishing
+  brackets with a foreign registration. HEAD matches, so
+  `headStillCaptured` cannot tell the repositories apart. This reopens
+  R10-3.
+- **R14-2 LOW:** D56 orders m7, m9, m8, but T137 claims D56 order m7,
+  m8, m9.
+
+Deviations:
+- **D-1** (frozen positive result): rejected.
+- **D-2** (the `.git`-directory layout is covered): accepted.
+- **D-3** (foreign b′ cleanup): verified end to end with the released
+  helper. The result is `prune-completed`, and main's foreign entry is
+  preserved, not removed.
+
+### Decisions (supervisor, operator asleep)
+
+| ID | Question | Decision | Rationale |
+|---|---|---|---|
+| U16-56 | R14-1 / Q1 | **A.** A positive root-common result is never reused as proof. Keep the run-start establishment check under U16-51: an initial failure is a local `noncanonical-root`, or `identity-unavailable` on error. Inside **every** binding bracket (admission and each publishing consumer), add a refusal-only freshness check after step 6 and before the last Equal. It re-reads the caller's gitfile and `commondir` bytes, forms the uncleaned strings, runs `EvalSymlinks`, and requires (i) each result to equal its freshly cleaned counterpart, and (ii) the freshly cleaned common directory to equal the immutable retained root-common, both byte for byte. Never rebind to a newly resolved repository or replace the retained spelling. Pin the step number and keep R11-1's no-reads-after-last-Equal rule. | It closes the between-allocation window and narrows the residual to the already-accepted change-and-restore inside a bracket. |
+| U16-57 | R14-1 dispositions, cost, oracles | After a positive establishment, any freshness refusal or error inside a bracket is root instability. It sets D54's monotone run latch through existing D47 per-run vocabulary (no new R29 token), so there are no further A3 admissions or publications this run, and any unpublished assessment is withdrawn under U16-43. It sets no allocation loss flag by that fact alone, and each allocation's cleanup runs on its own fresh Equal. Price: two small reads and two `EvalSymlinks` per bracket, replacing the once-per-run price. Add mutation **m10** (freshness check omitted). Add **T144**: the reviewer's between-allocation transition, its same-bytes variant, and a retained-consumer variant where the change happens after admission and before a publishing bracket. Each must refuse with no binding or publication; T144 is m10's oracle. State the remaining residual narrowly: change-and-restore inside one bracket, which is already accepted. | Every consumer rechecks, so a latch is conservative and avoids repeated work after observed instability. |
+| U16-58 | Q2 | **A.** Strip trailing CR and LF in a Git-compatible way before forming the uncleaned strings, citing Git's gitfile and `commondir` readers. Add relative and CRLF controls to T142 or T144. | It removes ambiguity about framing; this is not a substitute for fresh resolution. |
+| U16-59 | Deviations and R14-2 | D-1 rejected (superseded by U16-56). D-2 accepted. D-3 accepted: T142(b′)'s foreign postcondition says main's foreign entry stays in place and is not removed by A3. Do not apply the generic "registration gone" wording to it. R14-2: list D56 as m1–m10 in order, matching T137. Fix closure-map claim 2704. | Verified by the reviewer. |
+| U16-60 | Rev-15 dispatch and schedule | Same designer and file limits. Edit D47, D54/AE9 (if the latch wording needs it), D56, T137 and T142 in place, and add T144. Draft by 14:08Z, hard handback 14:15Z. Then pin and send to a fresh reviewer. There is still no v0.23.0 gate this window (U16-55). | Bounded to R14-1, R14-2 and Q2. |
+
+### Action Taken
+
+Rev-14 stays pinned at `f486d0f` as PROPOSED. Implementation remains
+blocked. The rev-15 request goes to the original designer.
+
 ## Delivery and dispatch — A3 contract rev-14 pinned for independent review — 2026-11-30T13:35Z
 
 **Pin:** `f486d0f19528ce73691c40346830807efab66a60`, pushed (still PROPOSED).
