@@ -23,6 +23,10 @@ and preserve unfinished work without discard or rollback. The older
 schedule-based release deferral is superseded; CURRENT confirmation 12
 and LOG record the window and conservative validation cutoffs.
 
+**Runner readiness:** window-only rev8 is delivered for fresh independent
+review (07:55Z; local implementer evidence 116/116 fixtures plus 6/6
+supplemental checks). No new-window remote readiness or full gate yet.
+
 | Priority | Deliverable | Boundary |
 |---|---|---|
 | First: #25 — 🚧 A3 | Refusal reproduced on released v0.22.0, with native downstream and synthetic controls. ADR-013 Amendment 5 rev-2 (`16a8df1`) answered review 1 (F1–F9), but the delta review needs revision: N1 HIGH macOS Unicode path arguments, N2 MED inherited Git repository selectors, N3 MED invalidation of inherited explanations, N4–N6 LOW. Rev-3 (`12a3123`) also needs revision: R3-1 lossy older path lookups, R3-2 byte loss in `WildmatchLiteral` (released replay), R3-4 reuse of a withdrawn proof (HIGH), and R3-3 shadow-only config (MED). Rev-4 delivered and awaiting a fresh delta review: A3 refuses on non-ASCII paths and when repository-selection variables are set (operator; #30 tracks the existing defect). The shared-helper path fixes also correct released overlap replay. Conditional v0.23.0 is again in scope under the new 16-hour authorization. Operator confirmations are in CURRENT. Runner rev7 passed independent review with notes and old-Mac readiness (116/116 fixtures and both smokes); the new window requires a separate reviewed runner delivery. Full gate blocked pending that readiness, a reviewed product candidate and passing exact-head CI. | Fix-cluster WAVE_BASE `f91e7e5`; conditional v0.23.0 for core A3. Proven recorded landings may explain changes with or without hard edges. A1/E1–E6 remain unchanged; no release before reviewed contract, implementation, controls and gates. |

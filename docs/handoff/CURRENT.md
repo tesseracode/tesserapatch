@@ -47,8 +47,10 @@ rollback without the operator's later permission.
   Runner rev7 passed independent review with notes and old-Mac readiness:
   116/116 fixtures, fresh baseline and both smokes passed (LOG
   2026-11-29T21:09Z). This validates the runner, not a product candidate.
-  A new window-bound runner delivery must be reviewed and validated before
-  use. No full gate is authorized until the product prerequisites pass.
+  Window-only rev8 is delivered for fresh independent review (LOG
+  2026-11-30T07:55Z); its implementer reports 116/116 fake fixtures and
+  6/6 supplemental checks. Remote readiness remains pending. No full
+  gate is authorized until runner and product prerequisites pass.
 
 ## Operator Decision — A3 explaining features
 
@@ -114,6 +116,11 @@ unchanged.
   15 minutes for shutdown, evidence and handoff before the overall pause.
   Preserve the four-hour tail and ADR-052 guards. Question, alternatives
   and rationale are recorded in LOG's 07:40:52Z authorization entry.
+- **U16-2 — runner preservation:** retain historical detection names,
+  require fresh review/readiness rather than inherit old approvals,
+  preserve recurrence evidence without weakening assertions, and keep
+  digest manifests acyclic. Questions, answers and rationale are in LOG's
+  07:55Z delivery entry.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -146,6 +153,10 @@ CHANGELOG must describe both directions.
   Remote readiness passed on the smoke reference only. Its pinned window
   is unchanged; the newly authorized window needs a separate reviewed
   delivery. Resource policy remains unchanged.
+- Private rev8 is sealed under `bin/on-20261128/runner/rev8/`. The claimed
+  runtime change is only the three dates; manifests and local evidence
+  are pinned in LOG 2026-11-30T07:55Z. Independent review comes next,
+  then fresh remote readiness. No candidate or WAVE_BASE is approved.
 - Amendment 5 draft: trigger only D13's landed-member block row with D42
   ancestry yes; first-parent walk A→L (≤1024, no merges or hidden
   parents in the walked range after L);
@@ -246,6 +257,12 @@ passed. The escaped writer exited within grace without a signal. Final
 same-user census was clear within its attribution limits. All 106 local
 evidence hashes verified. `f0bd7ba` was a smoke reference only.
 
+Rev8 implementer evidence only: 116/116 fake-suite cases passed in
+305.015 s and 6/6 supplemental checks in 0.420 s; zero failures, errors,
+skips or retries. The supervisor verified delivery, validation, template
+and handback hashes. Independent runner review and remote readiness are
+pending; no template execution, real workload or full gate occurred.
+
 On public downstream pin `2e458960` the installed Go module v0.22.0
 refused Fusion and its split client with exit 2, `parent-landing-drift`.
 Fusion also reported seven E6 failures. A 14-commit scoped proof at its
@@ -269,8 +286,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    confirmation 11 and the 07:25Z direction. Next: a fresh independent
    delta review. Implement A3 only after APPROVED, or APPROVED WITH NOTES with
    only LOW notes. Rev7 readiness is complete for its original bounds;
-   preserve that delivery and prepare, independently review and validate
-   a new window-only delivery. Never launch a full gate on the smoke pin.
+   preserve that delivery and independently review the sealed window-only
+   rev8 delivery, then validate it remotely. Never launch a full gate on
+   the smoke pin.
    A documentation-only release must not be presented as fixing the native
    verdict.
 3. Before release, include CHANGELOG and release pin in gated source,

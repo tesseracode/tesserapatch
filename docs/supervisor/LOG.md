@@ -1,3 +1,45 @@
+## Delivery — Window-only runner rev8 — 2026-11-30T07:55Z
+
+**Implementer:** `885ad98d`. Unreviewed private delivery:
+`bin/on-20261128/runner/rev8/`; evidence:
+`bin/on-20261128/runner/rev8-evidence/handback.txt`
+(`7cecd8847c6a7405665a306e16d0f05b245f645361b27cc66c7257c499f456d2`).
+The supervisor verified the three receipt hashes below and a clean tracked
+tree. Implementation claims still require independent review.
+
+| Artifact | SHA-256 |
+|---|---|
+| delivery.json | `4bd8e1c7c45d7bbf36afe6decc3252fa487dc435aa3dd380d75d164d8da87424` |
+| validation.json | `a1f86543d560193eaea5d1637157c578da54c1eb244d341e72600f137b1636c1` |
+| gate-launch.template | `9cc5e533b6b71afa7bce312d950b9ed6427bbbadebe4ddcffc11ddff249d3cdf` |
+
+Claimed runtime delta: only the three policy date literals, matching U16-1:
+start 07:40:53Z, admission cutoff 19:25:52Z, hard tail 23:25:52Z on
+2026-11-30. Six other Python files and five protected public inputs are
+unchanged. README, template roots/digest and manifests carry the new
+delivery identity. Prior deliveries and evidence are preserved.
+
+Local implementer evidence: one full fake-suite attempt, 116/116 passed
+in 305.015 s; one supplemental run, 6/6 passed in 0.420 s, including
+exact boundary times and correct/wrong prepare digests. No failures,
+errors, skips or retries. The template was syntax-checked, not executed.
+The fixture reference `bfc5a84` is not a product candidate. The original
+rev7 missing-child-note cause remains unknown.
+
+**Autonomous decisions U16-2 (runner implementation):**
+- Keep historical ON prefixes and diagnostic strings rather than renaming
+  runtime behavior; preserve prior-work recognition and a date-only delta.
+- Do not reuse rev7 readiness or the fixture reference as rev8 gate approval.
+- Preserve raw recurrence diagnostics before disposable fixture cleanup;
+  no assertion changes or automatic retry.
+- Keep evidence manifests acyclic, with validation/handback digests supplied
+  out of band rather than embedding a digest in its own inputs.
+
+**Action:** fresh independent review of these exact bytes, followed only
+on approval by fresh old-Mac readiness. Full gate remains blocked pending
+runner readiness and the separately approved product candidate, review,
+exact-head CI and fresh guarded admission.
+
 ## Authorization — A3 unattended 16-hour window — 2026-11-30T07:40:52Z
 
 **Operator:** continue unattended for 16 hours starting at the message
