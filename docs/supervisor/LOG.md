@@ -1,3 +1,27 @@
+## Dispatch — A3 early implementation (worktree) and decision U16-9 — 2026-11-30T08:20Z
+
+Implementation delegate `7448bc67` started in an isolated worktree from
+`61877ba`. It implements Amendment 5 rev-4 as amended by U16-4–U16-8,
+with provisional R4 tests, CHANGELOG v0.23.0 and the release pin, plus
+native synthetic and downstream controls. It may commit only on its own
+worktree branch (explicit paths, trailer), never `main`; hand back by
+13:15Z. Rev-5 contract drafting continues in the main checkout under the
+original designer (requested 08:14Z).
+
+**Autonomous decision U16-9**
+- **Question:** wait for the contract to approve before any code, or
+  start implementation in parallel?
+- **Answer:** start now in an isolated worktree. The code is not
+  reviewed, merged to `main` or treated as a candidate until a contract
+  revision is approved; the implementer then reconciles to the approved
+  text and a fresh independent code review follows.
+- **Rationale:** rev-4's findings are localized (a path predicate and
+  a latch trigger) and R3-1–R3-4 are closed, so most of the surface is
+  stable. Waiting would leave too little time for implementation, code
+  review and exact-head CI before the 19:25:52Z gate admission cutoff.
+  Worktree isolation avoids same-file overlap with the designer, and the
+  design-before-merge order is unchanged.
+
 ## Review — A3 contract rev-4 delta (ADR-013 Amendment 5) — 2026-11-30T08:09Z
 
 **Reviewer:** fresh independent delegate `d124cdfb` (no prior A3 role).

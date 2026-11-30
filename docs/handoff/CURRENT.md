@@ -140,6 +140,10 @@ unchanged.
 - **U16-8 — retained shadows (R4-6):** disclose cost and the
   cross-process prune race; no nonce-qualified owners in v0.23.0.
   Questions, answers and rationale for U16-4–U16-8: LOG 08:09Z.
+- **U16-9 — early implementation:** implementation started at 08:20Z
+  in an isolated worktree against rev-4 plus U16-4–U16-8; nothing merges
+  to `main` or becomes a candidate before a contract revision approves.
+  See LOG 08:20Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
