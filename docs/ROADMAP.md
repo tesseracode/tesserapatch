@@ -41,8 +41,8 @@ across allocation retention. Contract rev-8 (`9f09ac5`, T1–T125,
 phase-scoped handles under U16-19–U16-22) fixed between-phase cleanup
 but returned **NEEDS REVISION**: unresolved first-phase directory
 identity (HIGH), final-prune compatibility (MED) and two test
-clarifications. U16-23–U16-26 direct a bounded rev-9 and fresh
-independent review (LOG 11:16Z). No implementation
+clarifications. Rev-9 (`5b8e256`, T1–T131, under U16-23–U16-26) is
+under fresh independent review (LOG 11:32Z). No implementation
 may resume, even in isolation, before APPROVED or LOW-only-notes contract
 approval; U16-10 records the correction.
 

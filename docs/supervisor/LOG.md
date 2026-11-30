@@ -1,3 +1,36 @@
+## Delivery and dispatch — A3 contract rev-9 pinned for independent review — 2026-11-30T11:32Z
+
+**Pin:** `5b8e25680a78cae07927d4d478679feb4772db07`, pushed to `origin/main`
+(still PROPOSED). Designer continuation `0613ec0e` delivered at 11:27Z,
+changing only the three permitted files (ADR +184/−47, PRD status, two
+ledger counts: `496` 3→4, `507` 1→2). Supervisor delivery checks:
+
+- Draft hashes match the designer's report: ADR `d72084ee…0517`, PRD
+  `aacbd8d5…1a02`, ledger `e74628ad…213a`. Evidence:
+  `rev9-final-doc-guards.log` `378f485e2a61baf21191433b0bbcdd7af2d25fe620d7c3b1609affe7f811d74b`;
+  `rev9-consistency-source.log` `c5350c0b7300990c55327cd3535dad0983e50060f337220f751deeb72887e745`.
+- My uncached standing-guard rerun passed (24.213 s package / 24.97 s
+  wall); `gofmt -l` empty; `git diff --check` clean. 12 D46–D57 headings;
+  T1–T131 unique and sequential.
+- I read the whole diff. It stays within U16-23–U16-26: a resolved
+  no-follow identity before `OpenRoot` at every W phase (Unix `Stat_t`,
+  Windows metadata handle closed before return), tuple comparison
+  instead of `os.SameFile`, three outcomes (equal / D54 change or loss /
+  local `evidence-unavailable`); a private cleanup-owner outcome for
+  verify's own final prune with released public behavior; T101/T126 and
+  T95/T131 splits; new T126–T131. The Windows feasibility is reasoned
+  from Go 1.26.5 source, not executed.
+
+These checks verify delivery hygiene only; they are not approval.
+
+**Review dispatch:** fresh independent reviewer `b5bd3a8e` reviews
+`5b8e256` against `9f09ac5`: R8-1 closure first (stdlib feasibility on
+all three CI platforms, ordering, outcome assignment, controls), then
+R8-2 against released `f0bd7ba` behavior, R8-3/R8-4, regressions of
+every earlier finding, and consistency. Private output in
+`bin/a3-contract-rev9-review-20261130/`; handback by 12:00Z, hard limit
+12:10Z. Implementation stays blocked until approval is recorded and pinned.
+
 ## Dispatch — A3 contract rev-9 to original designer — 2026-11-30T11:17Z
 
 Designer continuation `0613ec0e` received the rev-8 report and U16-23–U16-26
