@@ -1,3 +1,34 @@
+## Review — #25 A3 frozen product R3 — 2026-11-30T22:09Z
+
+**Reviewer:** independent delegate `73f63828`. **Subject:** the 78-path
+frozen product patch `3700dfc3…5749`, not the integration on PR #31.
+**Verdict: APPROVED WITH NOTES** for the R2 repair review on macOS.
+Supervisor verified all 34 entries in `bin/a3-product-r3-review/SHA256SUMS`
+(`7f396db34c1f599db3c68b5fc9455363a0eca93bade96b16c1eea30116a12778`);
+report SHA-256 `3eddc00af18319b8cb8e8ddb53364127251a0b205e11b21c1b4e940a414e23f7`.
+
+- F1 (cleanup), F2 (changed binding) and F5 (E6 ordering): the product
+  tests reject R2 behavior and pass on R3. F3 and F4 reject the reported
+  registration and adapter substitutions. Broad selection: 808 passes;
+  367 product leaves match their bindings. The composed tip passed with a
+  warning; an unrecorded edit still exited 2 and named its commit.
+- NEW-1 (P2): a test wrapper can claim a registered identity but run a
+  different case. This weakens evidence, not the CLI verdict. Require a
+  source check for direct typed bindings and a canonical TSV key; include
+  the compiler-inlining-off case before trusting this guard for acceptance.
+- NEW-2 (LOW): the two E6 expectation maps are separate today, but even
+  the broad regression selection misses a change sharing them. Add a W1
+  case with different expectations at the same path for the two tree roles.
+
+**U16-91 — supervisor disposition:** close R2-F1–F5 for the reviewed
+subject; do not promote R3. The review did not cover Linux or Windows and
+does not supersede U16-90's T141(c) and ACL63 failures. Carry both new
+findings into R4 alongside G1–G10 and integration N1. Do not change the
+frozen product or the hosted evidence head (`befcc00`) for this verdict.
+The latter's local CI A3 step passed on macOS (410 manifest leaves, 403
+required); native CI `46523201881` and the separate wiring review remain
+pending. No merge, v0.23.0 gate, tag or release.
+
 ## Decision — #25 A3 hosted CI findings, wiring-r4 pushed, re-check dispatched — 2026-11-30T22:05Z
 
 **Supervisor**: U16-90 (unattended window; operator ratification pending).

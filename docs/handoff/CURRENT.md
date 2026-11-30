@@ -4,16 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
-**21:38Z — R3 is frozen and awaiting independent review; integration
-CI is running, not yet accepted.** R3 claims all five R2 findings fixed
-and its sealed evidence verifies; the shared checkout still matches all
-78 frozen product paths. Product reviewer `73f63828` and wiring reviewer
-`6801bf8a` are due by 22:25Z. The integration at `3b9ad9c` passed its
-macOS checks and is on draft do-not-merge PR #31, CI run `46518164516`.
-No product changes have landed on `main`. G1–G10 acceptance gaps and the
-pre-evidence-envelope ordering assertion (integration review N1) remain
-open; native Windows/Linux execution is pending, not proven by cross-vet.
-The R3, freeze and integration evidence seals were reverified on resume.
+**22:09Z — R3's five R2 fixes passed independent review on macOS;
+A3 is not accepted.** The product verdict is APPROVED WITH NOTES
+(U16-91). Linux worktree replacement detection and config-read accounting
+still block R3 (U16-90). G1–G10, integration N1 and two new test findings
+remain open. Draft do-not-merge PR #31 is collecting native CI evidence
+at `befcc00` (run `46523201881`); its separate wiring-r4 review is due
+23:10Z. No product changes have landed on `main`.
 No gate, tag or release this window (U16-55/U16-73).
 
 #25 overnight fix window authorized 2026-11-29T09:20Z: review an ADR-013
@@ -447,6 +444,11 @@ unchanged.
   replacement detection) and `TestACL63_InvocationBudget` (root+shadow D47
   queries, 3 > 2). U16-89's wait-before-push is superseded (all A3 jobs
   had finished).
+- **U16-91 — frozen product R3 APPROVED WITH NOTES (LOG 22:09Z):**
+  all five original R2 findings closed on macOS. Require NEW-1 (P2,
+  binding guard can trust the wrong callback) before candidate acceptance;
+  carry NEW-2 (LOW, unpinned separation of E6 expectations) into R4.
+  Neither result clears the Linux blockers or approves PR #31.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -539,6 +541,12 @@ A3 contract draft: `docs/adrs/ADR-013-verify-freshness-overlay.md`
 acceptance ledger, docs-totality and overlap guards passed uncached (14.048 s).
 
 ## Test Results
+
+Frozen R3 review (U16-91, macOS): 808 passes in the broad selection;
+367 product leaves matched their bindings. Separately, `befcc00`'s local
+CI A3 script verified 410 leaves (403 required) on macOS, exit 0. See
+`bin/a3-r3-integration/wiring-r4/SHA256SUMS-ci-step`; this is not native
+Windows evidence.
 
 Pre-investigation head `2c239e8` passed hosted CI 46225847513. Product code
 and shipped verify semantics have not changed. The accepted ON gate is not
@@ -661,11 +669,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    report `bin/a3-contract-rev16-review-20261130/review-result.txt`).
    Rev-17 (`262949c`) returned APPROVED WITH NOTES (`1e3a547c`, LOG
    14:44Z; report `bin/a3-contract-rev17-review-20261130/review-result.txt`);
-   Amendment 5 is accepted (U16-71). R3 is frozen; process the existing
-   product review `73f63828` and wiring review `6801bf8a` on completion
-   (hard 22:25Z), verify their evidence and record each verdict immediately.
-   The comparator and CI patches are integrated at `3b9ad9c`; PR #31 is
-   evidence-only, not an accepted candidate. Record CI run `46518164516`,
+   Amendment 5 is accepted (U16-71). Frozen R3 review is complete (U16-91);
+   wiring-r3 needed revision (U16-89). Record the independent wiring-r4
+   re-check `750e1102` when it returns (hard 23:10Z). PR #31 is
+   evidence-only, not an accepted candidate. Record CI run `46523201881`,
    including the blocking Windows A3 step's actual required-leaf results
    rather than the Windows job badge (the separate full-suite step may
    fail). Close #31 without merging after its evidence is recorded, and
@@ -693,7 +700,23 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
    Gate time alone was about three hours in recent runs.
 4. Separately: continue #19 inventory and compatibility/recovery design,
    then #20 + #29 joint receipt design, then #18 conversion assessment.
-5. Continue authorized rounds without asking the sleeping operator;
+5. **R4 product scope (U16-90), next window:** (a) T141(c) on Linux —
+   the fixture removes, prunes and re-adds a worktree at the same path, so
+   the inode, admin name and binding-query bytes all repeat. Decide by ADR
+   reading whether "another live linked worktree" requires a stronger
+   per-allocation identity in `a3BindContext`
+   (`verify_closure_history_root.go`) or a fixture guarantee of a distinct
+   object, then amend the ADR if needed. (b) ACL63 — the D47 query runs
+   for root and shadow on Linux (3 config reads); set a
+   platform-independent budget with a stated reason. (c) G1–G10 and N1.
+   (d) Windows: a genuine not-a-directory open reads as
+   `ERROR_PATH_NOT_FOUND` (sticky D54, stricter); check this interpretation
+   against native evidence before adding an ADR note. (e) U16-91: guard
+   the binding source and TSV keys (NEW-1); test W1 against differing
+   shadow-base and closure-baseline expectations (NEW-2). Start
+   from integration `befcc00` (R3 + comparator + CI guard + wiring-r4),
+   not from the shared checkout alone.
+6. Continue authorized rounds without asking the sleeping operator;
    append autonomous decisions to LOG and the register above. At
    2026-11-30T23:40:52Z pause, preserve every change and evidence file,
    record exact remaining blockers, and wait for the operator's return.
@@ -711,18 +734,18 @@ root-common check permits foreign binding after a metadata change (HIGH);
 rev-15 (`f31f96f`) returned NEEDS REVISION (five MED, LOG 14:15Z).
 Rev-16 (`ff6e9b3`) returned NEEDS REVISION (two MED test-contract fixes, LOG 14:32Z); rev-17 (`262949c`) was APPROVED WITH NOTES (LOW only, LOG 14:44Z) and
 Amendment 5 is accepted. R2 returned NEEDS REVISION (R2-F1–F5, U16-80,
-LOG 20:43Z). R3 claims those fixes and is frozen under independent review
-(U16-86); do not apply R2's verdict to R3 or call R3 approved yet.
+LOG 20:43Z). Frozen product R3 passed review with notes for those fixes on
+macOS (U16-91); NEW-1 and NEW-2 are open. This is not candidate approval.
 T95/forward was an oracle error (U16-81), now corrected and reviewed.
 G1–G10 remain open as itemized in `bin/a3-product-r3/handback.txt`, including
 G3's remaining raw acquisition/finalizer cases. Integration review N1
 (envelope ordering) also remains open. PR #31 is collecting native
-platform evidence for `3b9ad9c`, not exact-head candidate acceptance.
+platform evidence for `befcc00`, not exact-head candidate acceptance.
 The wiring review returned NEEDS REVISION (U16-89); the supervisor fix
 (`befcc00`, also fixing the git_version and Windows errno oracles) is
 under re-check. Native CI found two Linux-only R3 product gaps, T141(c)
 and ACL63, which block R3 regardless of its review (U16-90). See
-U16-84–U16-90. No
+U16-84–U16-91. No
 v0.23.0 gate this window (U16-55).
 The new 16-hour authorization supersedes the old
 schedule blocker, but does not approve any product candidate or runner.
