@@ -41,11 +41,11 @@ directory-entry spelling stage under U16-47–U16-49. Rev-14
 `EvalSymlinks` check of the trusted root-common so a non-Git symlink
 cancelled by `..` refuses locally, fixed wording, disclosed undetected
 mount/firmlink aliases, and pinned a host-independent volume classifier
-and one listing per parent. Amendment 5 is **rev-15 PROPOSED**
-(2026-11-30): U16-56–U16-59 never reuse a positive root-common result,
-re-prove it in a refusal-only freshness step inside every binding
-bracket (a refusal latches root instability), frame gitfile and
-`commondir` bytes as Git does, and add m10 and A5-T144.
+and one listing per parent. Amendment 5 is **rev-16 PROPOSED**
+(2026-11-30): U16-61–U16-65 pin root-common establishment before
+capture, bound and classify both metadata operands, and distinguish a
+local establishment refusal from run instability at a later binding
+sample; T142 and T144 specify the mutation, reporting and timing oracles.
 A fresh independent review and pinned approval are
 required before implementation (U16-10).
 **Date**: 2026-11-05
