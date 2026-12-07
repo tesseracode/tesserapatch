@@ -1267,5 +1267,14 @@ func a5WindowsTable() []a5Leaf {
 			add("A5-T141/operational/"+stage+"/"+fault, a5Bind2(a5T141Registration, stage, fault))
 		}
 	}
+	opt("A5-T142/real/b-prime/healthy", a5LinkPlatforms, a5Bind1(a5T142Linked, false))
+	opt("A5-T142/real/b-prime/foreign", a5LinkPlatforms, a5Bind1(a5T142Linked, true))
+	for _, kind := range []string{"symlink", "junction"} {
+		for _, position := range []string{"root", "ancestor", "leaf"} {
+			opt("A5-T121/real/"+kind+"/"+position+"/initial-W1", nil, a5Bind3(a5T121Links, kind, position, 1))
+			opt("A5-T121/real/"+kind+"/"+position+"/replacement-W2", nil, a5Bind3(a5T121Links, kind, position, 2))
+			opt("A5-T121/real/"+kind+"/"+position+"/replacement-W3", nil, a5Bind3(a5T121Links, kind, position, 3))
+		}
+	}
 	return ls
 }
