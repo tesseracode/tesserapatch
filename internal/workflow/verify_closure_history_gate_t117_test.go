@@ -101,6 +101,30 @@ func a5T117Dormant(t *testing.T, _ a5Leaf) {
 
 }
 
+// An ambiguous attestation terminates at classification, without a shadow
+// or a3BeginExec. The inventory still owes the target its real envelope.
+func a5T117BeforeEvidence(t *testing.T, _ a5Leaf) {
+	f, slug := a5Control(t)
+	mustWriteFile(t, filepath.Join(f.root, a5Client), a5Body("OTHER"))
+	mustGit(t, f.root, "add", "--", a5Client)
+	mustGit(t, f.root, "commit", "-q", "-C", f.fLanding)
+	ctx := a5Shared(t, f)
+	r := a5RunReport(t, ctx, f, slug)
+	if r.ExitCode != 2 || r.FailedAt != FailedAtLandingEvidence || r.LandingEvidence.State != EvidenceAmbiguous || len(ctx.a3.allocs) != 0 {
+		t.Fatalf("expected terminal ambiguous evidence without a shadow: exit=%d failed_at=%q evidence=%s allocations=%d",
+			r.ExitCode, r.FailedAt, r.LandingEvidence.State, len(ctx.a3.allocs))
+	}
+	env := ctx.a3.envelopeCache[slug+"\x00true"]
+	if env != nil && env.refusal == nil {
+		for _, tuple := range env.lexical {
+			if tuple.slug == slug && tuple.kind == "patch" && tuple.path == a5Client {
+				return
+			}
+		}
+	}
+	t.Fatalf("missing pre-evidence target patch envelope: %+v", env)
+}
+
 func a5T117Width(w int) a5Callback {
 	return func(t *testing.T, _ a5Leaf) {
 		c := a5T117Run(t, w, true)

@@ -1209,5 +1209,6 @@ func a5WindowsTable() []a5Leaf {
 	// A5-T121 optional real-volume controls.
 	opt("A5-T121/real/a5-t98-symlink-at-a", nil, a5Fixed(a5T121Symlink))
 	add("A5-T114/E6/distinct-W1-W2-expectations", a5Fixed(a5T114DistinctExpectations))
+	add("A5-T117/terminal-before-shadow", a5Fixed(a5T117BeforeEvidence))
 	return ls
 }
