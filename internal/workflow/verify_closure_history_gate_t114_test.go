@@ -6,6 +6,7 @@ package workflow
 
 import (
 	"errors"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -181,5 +182,31 @@ func a5T114BaselineBeforeW1(t *testing.T, _ a5Leaf) {
 	want := "ls-tree exited 129 for " + r.baseline + " in closure-baseline"
 	if ref == nil || ref.token != a3TokQueryFailed || ref.detail != want || len(reads) != 1 || reads[0] != r.baseline || ctx.a3.latch != nil {
 		t.Fatalf("tree roles must precede W1: refusal=%+v reads=%v want=%q", ref, reads, want)
+	}
+}
+
+// E6 must interpret each frozen phase against *its* tree, even after it
+// has successfully read both trees.
+func a5T114DistinctExpectations(t *testing.T, _ a5Leaf) {
+	n := newA5Nat(t, false)
+	t.Cleanup(n.ctx.closeA3)
+	a := n.alloc()
+	const path = "only-in-baseline.txt"
+	paths := []string{path}
+	n.ctx.a3CaptureW1(a, paths)
+	if ref := n.ctx.a3AdmitAllocation(a); ref != nil {
+		t.Fatalf("clean admission: %+v", ref)
+	}
+	mustWriteFile(t, filepath.Join(a.path, path), "after replay\n")
+	mustGit(t, a.path, "add", "--", path)
+	tree := mustGit(t, a.path, "write-tree")
+	a.w2 = n.ctx.a3CaptureW23(a, "W2", paths)
+	if a.w1.obs[path] != "absent" || a.w2.obs[path] != "file" {
+		t.Fatalf("wrong witness preconditions: W1=%v W2=%v", a.w1.obs, a.w2.obs)
+	}
+	env := &a3Envelope{execution: []a3PathTuple{{slug: n.slug, kind: "recipe-op", path: path, ops: []string{"write-file"}}}}
+	record := a3FreezeRecord(&a3Exec{target: n.slug, alloc: a, env: env, baselineTree: tree})
+	if ref := n.ctx.a3ValidateRecord(record, n.slug, nil); ref != nil {
+		t.Fatalf("E6 refused authentic W1/W2 witnesses from their respective trees: %+v", ref)
 	}
 }

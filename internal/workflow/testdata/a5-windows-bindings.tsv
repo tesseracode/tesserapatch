@@ -80,6 +80,7 @@ TestA5Windows/A5-T111/iii-target-replay-fails-before-reset	required	a5RowLeaf(a5
 TestA5Windows/A5-T112/composed-forms	required	a5RowLeaf(a5GroupSiblingForms,"A5-T112/composed-forms")
 TestA5Windows/A5-T113/precedence	required	a5RowLeaf(a5GroupSiblingForms,"A5-T113/precedence")
 TestA5Windows/A5-T114/E6/baseline-before-W1	required	a5T114BaselineBeforeW1()
+TestA5Windows/A5-T114/E6/distinct-W1-W2-expectations	required	a5T114DistinctExpectations()
 TestA5Windows/A5-T114/G3/complete	required	a5T114G3("complete")
 TestA5Windows/A5-T114/G3/misbound	required	a5T114G3("misbound")
 TestA5Windows/A5-T114/G3/partial	required	a5T114G3("partial")
