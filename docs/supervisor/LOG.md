@@ -1,3 +1,40 @@
+## Decision — #25 A3 rev-18 review NEEDS REVISION; rev-19 drafted — 2026-12-07T07:32Z
+
+**Review:** fresh contract reviewer `43002d94`, report
+`bin/a3-contract-rev18-review/report.md`, SHA-256
+`cf375d38ee70dc7498871f57f5a30659393def9a56fd123a8eea3a25118565ac`; seal
+verified. NEEDS REVISION: 0 P1, 0 P2, 1 MED, 4 LOW. U16-97, U16-98 and
+U16-99 are sound and fail closed, and the product boundary holds.
+
+- **R18-1 (MED):** about 25 `trailers.go` cites were shifted for
+  `7413f7e9` alone, ignoring `3b9ad9cc`. They match no pin. The rev-3/rev-4
+  audit records and the "code read at `f0bd7ba`" record were rewritten,
+  and the pin statements were already stale.
+- **R18-2 to R18-5 (LOW):**
+  - R18-2: D49 listed an A3 `apply exited -1` that cannot occur.
+  - R18-3: the T75 row cited the wrong allowance (T93 instead of T94).
+  - R18-4: the U16-97 text said "before code relies on it".
+  - R18-5: the T66 lossy false equal was stated unconditionally.
+
+**Supervisor (U16-103):** rev-19 `c4e191ac` (ADR only, on `a3/r4`) applies
+option (a):
+- a script reverted exactly the 25 diff pairs whose only difference was a
+  `trailers.go:N` number. The cite multiset now equals rev-17's plus two
+  new labelled cites (`125-142`, and `540-621` at `7cb8389`);
+- the status paragraph names the post-pin commits for each cited file;
+- the references section says passages naming another commit use its
+  coordinates;
+- D49 `verify_overlap.go` and D56 `verify_landed.go` cites are labelled
+  `7cb8389`;
+- the four LOW fixes;
+- a rev-19 closure map, and header, date and status updates.
+
+No rule, row expectation, token or test changes. Doc guards (ACL135,
+AcceptanceLedger, cite ledger, ACL128) pass 11/11. Rev-19 is pushed only
+to the local `a3/r4`; a GitHub push would cancel the in-progress
+`929d5422` CI run. A fresh rev-19 contract reviewer, `ec266100`, is
+dispatched (due 10:00Z).
+
 ## Decision — #25 A3 R4 integration; Windows argv and T118 adopted on the candidate — 2026-12-07T07:19Z
 
 **R4-g (delegate `5420dfae`):** report `bin/a3-r4-g/report.md`, SHA-256

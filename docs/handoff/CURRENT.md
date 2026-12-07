@@ -587,6 +587,16 @@ unchanged.
     before any release.
   - ADR rev-18 (`929d5422`) batches U16-97/98/99, PROPOSED.
   - PR #31 reopened as a draft for hosted CI.
+- **U16-103 — rev-18 review NEEDS REVISION; rev-19 drafted (LOG 07:32Z):**
+  - Reviewer `43002d94`: 0 P1/P2, 1 MED, 4 LOW.
+  - R18-1 (MED): rev-18 shifted `trailers.go` cites for `7413f7e9` only,
+    so they matched no pin and rewrote historical read records.
+  - Rev-19 `c4e191ac` takes option (a): restore every `f0bd7ba` cite,
+    qualify the pin statements, label new cites at `7cb8389`.
+  - It also closes the four LOW wording points (R18-2–R18-5).
+  - Doc guards 11/11 pass. Fresh rev-19 reviewer `ec266100` is due 10:00Z.
+  - Rev-19 is pushed only locally (`a3/r4`), so the hosted run for
+    `929d5422` is not cancelled.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
