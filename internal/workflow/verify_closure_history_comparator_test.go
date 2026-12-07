@@ -169,6 +169,7 @@ func a5ComparatorShim(t *testing.T) *a5ComparatorRecorder {
 	t.Setenv("A5_COMPARATOR_REAL_GIT", realGit)
 	t.Setenv("A5_COMPARATOR_TRACE", r.path)
 	t.Setenv("A5_COMPARATOR_GIT_FAULT", "")
+	t.Setenv("A5_COMPARATOR_MOVE_AT", "")
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	return r
 }

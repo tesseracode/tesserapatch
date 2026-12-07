@@ -137,7 +137,8 @@ func a5T142Linked(foreign bool) a5Callback {
 		}
 		a5RequireRefused(t, r, "provider", a3TokQueryFailed)
 		j, h := a5Rendered(t, r)
-		want := "; historical closure (ADR-013 Amendment 5) could not explain it — query-failed: context-cwd@" + a.label + ": noncanonical-root"
+		const local = "; historical closure (ADR-013 Amendment 5) could not explain it — query-failed: context-cwd@shadow:client:"
+		want := local + "1: noncanonical-root"
 		if !strings.HasSuffix(checkByID(t, r, CheckRecipeReplayClean).Remediation, want) ||
 			strings.Contains(j+h, "explained-by-") || strings.Contains(j+h, "closure_explanations") ||
 			strings.Contains(j+h, "is withdrawn") || r.OverlapAssessment != nil {
@@ -154,6 +155,18 @@ func a5T142Linked(foreign bool) a5Callback {
 		}
 		if got := mustGit(t, caller, "rev-parse", "HEAD"); !bytes.Equal([]byte(got), []byte(head)) {
 			t.Fatal("caller HEAD changed")
+		}
+		// The caller is still noncanonical. A new allocation in the same
+		// run must report its own local refusal, not the first one's latch.
+		verifyCreateShadowEnv = create
+		later := a5RunReport(t, ctx, f, slug)
+		a5RequireRefused(t, later, "provider", a3TokQueryFailed)
+		if got := checkByID(t, later, CheckRecipeReplayClean).Remediation; !strings.HasSuffix(got, local+"2: noncanonical-root") {
+			t.Fatalf("later V7 did not report its own refusal: %s", got)
+		}
+		if len(ctx.a3.allocs) != 2 || ctx.a3.latch != nil || m.samples != 0 || probes != 0 || queries != 0 {
+			t.Fatalf("later admission: allocs=%d latch=%v samples=%d probes=%d queries=%d",
+				len(ctx.a3.allocs), ctx.a3.latch, m.samples, probes, queries)
 		}
 	}
 }

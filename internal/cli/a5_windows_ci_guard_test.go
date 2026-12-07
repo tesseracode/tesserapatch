@@ -794,7 +794,7 @@ func TestA3WindowsCIStepGuardMutations(t *testing.T) {
 		{name: "cached", behavior: true, edits: []edit{{"-count=1 ", ""}}},
 		{name: "nonverbose", behavior: true, edits: []edit{{"-v -timeout", "-timeout"}}},
 		{name: "disabled-timeout", behavior: true, edits: []edit{{"-timeout 40m", "-timeout 0"}}},
-		{name: "timeout-restored-to-20m", edits: []edit{{"-timeout 40m", "-timeout 20m"}}},
+		{name: "timeout-restored-to-20m", behavior: true, edits: []edit{{"-timeout 40m", "-timeout 20m"}}},
 		{name: "skipped-leaf", behavior: true, edits: []edit{{"-count=1 -v", "-count=1 -v -skip '^TestA5Windows/T85$'"}}},
 		{name: "changed-manifest-path", behavior: true, edits: []edit{{`manifest="internal/workflow/testdata/a5-windows-leaves.txt"`, `manifest="internal/workflow/testdata/a5-windows-leaves.bak"`}}},
 		{name: "manifest-presence-check-removed", behavior: true, edits: []edit{{"if [ ! -s \"$manifest\" ]; then\n            echo \"::error::${manifest} is missing or empty\"\n            exit 1\n          fi\n", ""}}},

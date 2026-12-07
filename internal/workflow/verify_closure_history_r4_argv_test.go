@@ -55,7 +55,18 @@ func a5T117Symbols(t *testing.T, root string) map[string]string {
 		if err != nil {
 			continue
 		}
-		name(fmt.Sprintf("%x", sha256.Sum256(b)), "P["+e.Name()+"]")
+		hash := fmt.Sprintf("%x", sha256.Sum256(b))
+		if old, dup := sym[hash]; dup {
+			t.Fatalf("fixture patch %s has the same bytes as %s", e.Name(), old)
+		}
+		sym[hash] = "P[" + e.Name() + "]"
+	}
+	byName := make(map[string]string, len(sym))
+	for value, symbol := range sym {
+		if prior, dup := byName[symbol]; dup {
+			t.Fatalf("fixture symbol %s represents both %s and %s", symbol, prior, value)
+		}
+		byName[symbol] = value
 	}
 	return sym
 }

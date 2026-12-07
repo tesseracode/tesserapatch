@@ -276,8 +276,8 @@ jobs:
       # once, the reported leaves must equal the manifest entries, and any
       # FAIL line fails the step. Ubuntu and macOS run the same leaves in
       # their blocking `go test ./...` line above. The timeout is 40
-      # minutes, as for the full-suite lines: at `02444d89` the leaves took
-      # 1090 s here, near the former 20-minute limit, and R4 adds
+      # minutes, as for the full-suite lines: in run 47777079958 (`02444d89`)
+      # the leaves took 1090 s, near the former 20-minute limit, and R4 adds
       # real-repository leaves.
       - name: "Test (Windows GH #25 A3 native leaves — blocking)"
         if: runner.os == 'Windows'
