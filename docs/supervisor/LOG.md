@@ -1,3 +1,56 @@
+## Decision — #25 A3 reviews approved; R4-h integrated; ADR rev-20 — 2026-12-07T09:15Z
+
+**Rev-19 contract review** (`ec266100`; `bin/a3-contract-rev19-review/report.md`,
+SHA-256 `8e246c44a9631d9b22ea39d6ed93cf8f03bf922a3d52a0881094204c6c820f0b`;
+seal 1/1 OK): **APPROVED WITH NOTES**, 0 P1, 0 P2, 0 MED, 3 LOW. R18-1–R18-5
+are closed; every pre-existing `trailers.go` cite again matches rev-17 and
+resolves at `f0bd7ba`. R19-1: the pin paragraph omits `verify.go`,
+`verify_all.go` and `verify_gitgate.go` (changed in `3b9ad9cc`). R19-2: the
+references credit rev-18 with keeping the pin. R19-3: the rev-19 map says no
+row expectation changed, but the A5-T66 and A5-T75 cells were reworded. Doc
+guards 11/11 at `c4e191ac`.
+
+**R4 code review** (`a06e9368`; `bin/a3-r4-code-review/report.md`, SHA-256
+`0a4cdb1689fefa94e2ac9e51205859d7d574d2f8d6da8e1ec354084225f8ee4c`; seal
+107/107 OK): **APPROVED WITH NOTES** for `7cb83894..02444d89`, 0 P1, 0 P2,
+0 LOW. S6 restructure behavior preserved (19-case branch-asserted old/new
+differential); Windows argv refusal fails closed and keeps legal operands;
+`closeObject` rename mechanical; no production reassignment of
+`a3NewRunState` (U16-85); 36/36 external mutations killed by assertions; all
+460 registry leaves pass natively; product-boundary diff empty; no new
+false-pass path. Notes: U16-98 ratification and native Windows/Linux
+execution remain acceptance dependencies.
+
+**R4-h** (`b32cfa4c`; seal 163/163 OK; report SHA-256
+`7af83d7b7ea01511487b7ab373dde8fbc81090a3199f147470b51b97cb79c8a8`):
+`git am -3` onto `02444d89` was clean, giving `5499f769` (G4), `ce17ea30`
+(G6/m9), `e25cbd93` (G5/m10), `1058d0bd` (G10) and `5f08a249` (G3): 11 files,
++1554/−0, all `internal/workflow` tests and testdata; 34 new manifest leaves
+(12 required, 22 optional), none removed. Local on `5f08a249` (logs
+`bin/a3-r3-integration/r4-logs/step7-r4h-5f08a249.log`,
+`step7-a5windows-v.log`): vet on three platforms, the four registry and
+lifetime guards, and `TestA5Windows` with 676 PASS, 0 FAIL, 9 SKIP (T121
+junction leaves behind the `cmd.exe` probe).
+
+**Supervisor:**
+- **U16-106:** R4-h integrated as `5f08a249`. Fresh delta reviewer
+  `7911e37f` reviews `02444d89..5f08a249` (main-repo ref `a3/r4-next`; brief
+  SHA-256 `ba6790f745084c8eef28a73f8d1083e9f7d78db5a745d208cac4ab26125b9a18`;
+  report `bin/a3-r4-h-review/report.md`, target 11:45Z, hard 12:15Z).
+- **U16-107:** rev-20 `1a3a7caa` applies R19-1–R19-3 editorially, as U16-71
+  applied R17-1/R17-2, and renames the seam-list method to `closeObject`
+  (U16-104). No rule, row, token or test obligation changes; doc guards 11/11
+  (`step8-docguards-1a3a7caa.log`). Rev-18 to rev-20 stay PROPOSED until the
+  operator ratifies U16-98; not self-ratified.
+- **U16-108:** the R4 product range is code-review approved. Before an
+  accepted R4 candidate: the R4-h delta review, exact-head hosted CI on the
+  final head, and operator ratification of U16-98. Main-repo refs: `a3/r4` =
+  `02444d89` (code-reviewed), `a3/r4-next` = `5f08a249`, `a3/r4-cand` =
+  `1a3a7caa`. Hosted run `47777079958` (`02444d89`) at 09:15Z: `test
+  (ubuntu)` and both S7 observer jobs pass, every Windows blocking step
+  passes; the macOS `test` job and the non-blocking Windows full suite are
+  still running. `1a3a7caa` goes to `a3/r3-integration-ci` once macOS ends.
+
 ## Decision — #25 A3 R4 local shards green; code review dispatched — 2026-12-07T08:04Z
 
 **Local evidence on `02444d89`** (macOS, shared Go mutex, `-p=1`,

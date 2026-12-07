@@ -4,6 +4,19 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T09:15Z, reviews approved; R4-h integrated; ADR rev-20
+(U16-106–U16-108).** The R4 code review (`a06e9368`) of
+`7cb83894..02444d89` returned APPROVED WITH NOTES with no findings
+(36/36 external mutations killed, all 460 leaves pass, product boundary
+unchanged). The rev-19 contract review (`ec266100`) returned APPROVED
+WITH NOTES with three LOW notes; rev-20 `1a3a7caa` applies them and
+renames the seam-list method to `closeObject` (doc guards 11/11). R4-h's
+five test commits are integrated as `5f08a249` (local three-platform vet,
+registry guards, `TestA5Windows` 676 pass, 0 fail, 9 skip); fresh delta
+reviewer `7911e37f` is due 11:45Z. Candidate `1a3a7caa` (`a3/r4-cand`)
+goes to hosted CI once run `47777079958`'s macOS `test` job finishes.
+Rev-18 to rev-20 stay PROPOSED until the operator ratifies U16-98.
+
 **2026-12-07T08:04Z, R4 `02444d89` green on every shard so far (U16-105).**
 Hosted `929d5422` passed every shard on Ubuntu and macOS except PIB-445,
 and every Windows blocking step, including the A3 native leaves. Locally
@@ -640,6 +653,47 @@ unchanged.
   - `02444d89` pushed to `a3/r3-integration-ci` at 08:04Z (hosted run
     `47777079958`); it cancels only the non-blocking Windows full suite
     of `929d5422`, which reruns on the new head.
+- **U16-106 — R4-h integrated; delta review dispatched (LOG 09:15Z):**
+  - R4-h `b32cfa4c` seal verifies (163/163; report SHA-256
+    `7af83d7b…c8a8`). `git am -3` onto `02444d89` was clean:
+    `5499f769` G4, `ce17ea30` G6/m9, `e25cbd93` G5/m10, `1058d0bd` G10,
+    `5f08a249` G3 (11 files, +1554/−0, all `internal/workflow` tests and
+    testdata).
+  - 34 new manifest leaves (12 required, 22 optional), none removed;
+    total 494. Disclosed gaps: the Windows-only reparse flag on a real
+    reparse point (G3); the G10 command lists were transcribed from a
+    real run.
+  - Local on `5f08a249`: vet on three platforms, the registry and
+    lifetime guards, and `TestA5Windows` 676 pass, 0 fail, 9 skip (the
+    T121 junction leaves, gated by a `cmd.exe` probe).
+  - Fresh delta reviewer `7911e37f` reviews `02444d89..5f08a249` (ref
+    `a3/r4-next`; report `bin/a3-r4-h-review/report.md`, target 11:45Z,
+    hard 12:15Z).
+- **U16-107 — rev-19 approved with notes; rev-20 (LOG 09:15Z):**
+  - Reviewer `ec266100`: 0 P1/P2/MED, 3 LOW (report SHA-256
+    `8e246c44…0f0b`). R18-1–R18-5 are closed.
+  - Rev-20 `1a3a7caa` applies R19-1 (pin paragraph also names
+    `verify.go`, `verify_all.go`, `verify_gitgate.go`), R19-2 (references
+    credit rev-19 with the pin) and R19-3 (rev-19 map names the A5-T66 and
+    A5-T75 expectation-cell rewording) editorially, as U16-71 applied
+    R17-1/R17-2. It also renames the seam-list method to `closeObject`
+    (U16-104). No rule, row, token or test obligation changes; doc guards
+    11/11.
+  - Rev-18 to rev-20 stay PROPOSED until the operator ratifies U16-98.
+    The supervisor does not self-ratify that product choice.
+- **U16-108 — R4 code review approved (LOG 09:15Z):**
+  - Reviewer `a06e9368` of `7cb83894..02444d89`: APPROVED WITH NOTES,
+    0 P1/P2/LOW (report SHA-256 `0a4cdb16…ee4c`; seal 107/107).
+  - It found no new false-pass path. The S6 restructure preserves
+    behavior (19-case old/new differential), Windows argv refusal fails
+    closed, the rename is mechanical, and nothing outside tests reassigns
+    `a3NewRunState`.
+  - Remaining before an accepted R4 candidate: the R4-h delta review,
+    exact-head hosted CI on the final head (first Linux and Windows runs
+    of the R4-h leaves), and operator ratification of U16-98.
+  - Refs in the main repo: `a3/r4` = `02444d89` (code-reviewed),
+    `a3/r4-next` = `5f08a249` (R4-h review subject), `a3/r4-cand` =
+    `1a3a7caa` (candidate).
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -883,6 +937,17 @@ first-parent commits and refused that edit; it is not a native pass. The
 offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
+
+**Now (U16-108, 2026-12-07T09:15Z):** finish the R4-h delta review
+(`7911e37f`) and fix its findings; run exact-head hosted CI on the final
+candidate (currently `1a3a7caa`) and read the first Linux and Windows runs
+of the R4-h leaves; then close draft PR #31 with an evidence comment. The
+operator must ratify U16-97–U16-108, U16-98 in particular, before
+Amendment 5 rev-20 is accepted or anything is released. Item 5 below is
+covered by R4 (U16-99–U16-108). Open follow-ups outside R4: an S6
+analyzer selector-cycle guard; the D18 Windows residual; the pre-existing
+Windows ACL63 `git log ×0`; intermittent RGAS5 oversized on main; G3's
+Windows reparse-flag gap.
 
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that
