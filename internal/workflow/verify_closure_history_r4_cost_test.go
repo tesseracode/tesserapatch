@@ -84,5 +84,6 @@ func a5T117ActualCost(mode string) a5Callback {
 			t.Fatalf("%s: K=%d raw prefix calls=%d", mode, k, prefixCalls)
 		}
 		t.Logf("%s K=%d prefix calls=%d; identity/query order=%v", mode, k, prefixCalls, ops)
+		a5T117CheckArgv(t, mode, events, s.Root)
 	}
 }
