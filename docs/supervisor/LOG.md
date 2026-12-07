@@ -1,3 +1,37 @@
+## Decision — #25 A3 PIB-445 fixed by renaming the raw-seam method — 2026-12-07T07:40Z
+
+**Evidence:** hosted run `47770742092` for `929d5422`. Logs are in
+`bin/a3-r4-ci/929d5422/` (`s7-ubuntu.log`, `test-ubuntu.log`).
+- `test (ubuntu-latest)`: shards 1–12 pass, including main (`internal/cli`
+  235 s, `internal/workflow` 257 s, so T141(c) and ACL63 pass on Linux),
+  AVP, S6 (149 s) and S7 A[A-O] through AX (including PIB-431). Shard 13
+  failed only `TestS7PIB445DoctorD9SourceGuardAndWrongInput/baseline`.
+  The ARRev shards (14–24) never ran.
+- `S7 observers (ubuntu-latest)`: AR core, purge and claims pass. AM-AO
+  fails on the same PIB-445 baseline, so AP–AX never ran.
+- Windows, macOS and S7 macOS jobs were still running at 07:40Z.
+
+**Cause:** "PIB-445 reachable D9 call graph contains forbidden
+syscall.CloseHandle in close". The guard (`prepare_s7_ao_guard_test.go`)
+builds a name-based call graph over every non-test `internal/workflow`
+file, whatever its build tags. `spinner.go` `run`'s builtin `close(ch)`
+therefore resolves to every FuncDecl named `close`, including R3's
+`windowsRootMeta.close` (`verify_closure_history_windows.go:92`). A
+temporary probe listed every issue; this was the only one. R3's
+`3b9ad9cc` introduced it, and the S6 crash had hidden it.
+
+**Supervisor (U16-104):** `02444d89` renames the A3 raw-metadata seam
+method `close` to `closeObject`: the interface and its call site, both
+adapters, the positive adapter guard table and the A5-T137 mutation
+fixture, and the two test fakes. The PIB-445 guard is not changed.
+Trace strings and the A5-T135 leaf label keep the data value `"close"`.
+Local checks pass: PIB-445, three-platform vet, build,
+`TestA5ReviewAllocationLifetime`, `TestA5LeafManifestMatchesWindowsGate`
+and `TestA5Windows` (198 s). The ADR-013 seam list (~6121) still names
+`close`. That list is descriptive, so the rename goes into the next ADR
+revision and the R4 code review. The S7 observer shards AM-AO and AP–AX
+are running locally on `02444d89`.
+
 ## Decision — #25 A3 rev-18 review NEEDS REVISION; rev-19 drafted — 2026-12-07T07:32Z
 
 **Review:** fresh contract reviewer `43002d94`, report

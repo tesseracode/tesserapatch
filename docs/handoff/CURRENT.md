@@ -4,6 +4,16 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T07:40Z, PIB-445 fixed by rename (U16-104).** Hosted CI for
+`929d5422` (run `47770742092`): on Ubuntu, the S6 shard, PIB-431, T141(c),
+ACL63 and S7 shards A–AX now pass. Both Ubuntu jobs failed only on the
+S7 PIB-445 D9 source guard. Its name-based call graph followed the
+builtin `close(ch)` in `spinner.go` to R3's `windowsRootMeta.close`
+(`syscall.CloseHandle`). `02444d89` renames the raw-seam method to
+`closeObject`; the guard is unchanged and passes locally, with vet on
+three platforms, build and all `TestA5Windows` leaves. The local S7
+observer shards are running.
+
 **2026-12-07T07:19Z, R4 candidate `929d5422` on draft PR #31 (U16-102).**
 `a3/r4` (integration checkout, 16 commits over `7cb83894`) holds:
 - T141(c), ACL63 and the S6 restructure;
@@ -597,6 +607,20 @@ unchanged.
   - Doc guards 11/11 pass. Fresh rev-19 reviewer `ec266100` is due 10:00Z.
   - Rev-19 is pushed only locally (`a3/r4`), so the hosted run for
     `929d5422` is not cancelled.
+- **U16-104 — PIB-445 fixed by renaming the raw-seam method (LOG 07:40Z):**
+  - Hosted `929d5422` on Ubuntu: main, AVP, S6 and S7 A–AX shards pass.
+    Both Ubuntu jobs fail only `TestS7PIB445DoctorD9SourceGuardAndWrongInput`.
+  - Cause: the guard resolves calls by name. `spinner.go`'s builtin
+    `close(ch)` reached R3's `windowsRootMeta.close`, which calls the
+    forbidden `syscall.CloseHandle`. The S6 crash had hidden it.
+  - Fix `02444d89`: rename the seam method `close` to `closeObject`
+    (3 product files, 3 test files). The guard is untouched. Trace strings
+    and the A5-T135 label keep the data value `"close"`.
+  - Local checks pass: PIB-445, three-platform vet, build, the lifetime
+    and manifest guards, and all `TestA5Windows` leaves (198 s).
+  - The ADR-013 seam list (~6121) still says `close`. The list is
+    descriptive (it also names `pathOpen`/`rootDotOpen`), so the rename
+    goes into the next ADR revision and the R4 code review.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
