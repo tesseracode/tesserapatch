@@ -113,6 +113,7 @@ TestA5Windows/A5-T120/mutation/prefix-before-lexical	required	a5MutationCase("A5
 TestA5Windows/A5-T120/mutation/publish-on-reset-error	required	a5MutationCase("A5-T120","A5-T110","publish-on-reset-error")
 TestA5Windows/A5-T120/mutation/publish-on-snapshot-error	required	a5MutationCase("A5-T120","A5-T106","publish-on-snapshot-error")
 TestA5Windows/A5-T121/real/a5-t98-symlink-at-a	optional:	a5T121Symlink()
+TestA5Windows/A5-T121/real/case-volume-alias	optional:	a5T121VolumeAlias()
 TestA5Windows/A5-T122/native/W2/removal	required	a5T122("W2",false)
 TestA5Windows/A5-T122/native/W2/replacement	required	a5T122("W2",true)
 TestA5Windows/A5-T122/native/W3/removal	required	a5T122("W3",false)

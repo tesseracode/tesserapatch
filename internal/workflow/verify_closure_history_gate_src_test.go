@@ -1227,6 +1227,7 @@ func a5WindowsTable() []a5Leaf {
 	add("A5-T134/later/not-directory/aggregate", a5Bind2(a5T134Later, "not-directory", "aggregate"))
 	add("A5-T134/later/handle-id/same-run", a5Bind2(a5T134Later, "handle-id", "same-run"))
 	add("A5-T134/later/handle-id/aggregate", a5Bind2(a5T134Later, "handle-id", "aggregate"))
+	opt("A5-T121/real/case-volume-alias", nil, a5Fixed(a5T121VolumeAlias))
 	add("A5-T139/raw-acquisition/not-found", a5Bind2(a5T139RawEndpoint, "acquisition", "not-found"))
 	add("A5-T139/raw-acquisition/access", a5Bind2(a5T139RawEndpoint, "acquisition", "access"))
 	add("A5-T139/raw-acquisition/sharing", a5Bind2(a5T139RawEndpoint, "acquisition", "sharing"))

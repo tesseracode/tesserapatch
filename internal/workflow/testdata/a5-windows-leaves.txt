@@ -458,3 +458,4 @@ TestA5Windows/A5-T142/real/c/case-alias
 TestA5Windows/A5-T144/real-symlink/a/between-allocations
 TestA5Windows/A5-T144/real-symlink/b/unchanged-bytes
 TestA5Windows/A5-T121/real/a5-t98-symlink-at-a
+TestA5Windows/A5-T121/real/case-volume-alias
