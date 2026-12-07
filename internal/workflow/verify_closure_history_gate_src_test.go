@@ -1279,5 +1279,6 @@ func a5WindowsTable() []a5Leaf {
 	opt("A5-T144/real-symlink/a/public-d46", a5LinkPlatforms, a5Bind1(a5T144Public, "a"))
 	opt("A5-T144/real-symlink/b/public-d46", a5LinkPlatforms, a5Bind1(a5T144Public, "b"))
 	add("A5-T144/real/f/constructor-order", a5Fixed(a5T144fOrder))
+	add("A5-T97/injected/unsupported-sys-directory-bits", a5Fixed(a5T97UnsupportedSys))
 	return ls
 }

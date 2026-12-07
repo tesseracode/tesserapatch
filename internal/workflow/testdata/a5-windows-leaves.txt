@@ -467,6 +467,7 @@ TestA5Windows/A5-T141/operational/publication/e
 TestA5Windows/A5-T141/operational/publication/e-prime
 TestA5Windows/A5-T141/operational/publication/f
 TestA5Windows/A5-T144/real/f/constructor-order
+TestA5Windows/A5-T97/injected/unsupported-sys-directory-bits
 [optional]
 TestA5Windows/A5-T142/real/b-prime/healthy
 TestA5Windows/A5-T142/real/b-prime/foreign

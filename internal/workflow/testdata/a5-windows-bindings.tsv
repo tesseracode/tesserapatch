@@ -493,3 +493,4 @@ TestA5Windows/A5-T121/real/junction/leaf/replacement-W3	optional:	a5T121Links("j
 TestA5Windows/A5-T144/real-symlink/a/public-d46	optional:darwin,linux	a5T144Public("a")
 TestA5Windows/A5-T144/real-symlink/b/public-d46	optional:darwin,linux	a5T144Public("b")
 TestA5Windows/A5-T144/real/f/constructor-order	required	a5T144fOrder()
+TestA5Windows/A5-T97/injected/unsupported-sys-directory-bits	required	a5T97UnsupportedSys()
