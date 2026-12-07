@@ -534,6 +534,13 @@ unchanged.
   first) and S6 (minimize, restructure R3, else bound analyzer); asked why
   ACL63 needs a third config read (pre-A3 ≤1). New window 06:10Z–16:00Z.
   Isolated investigators first, then R4 from `7cb83894` with fresh reviews.
+- **U16-98 — CI/Windows classification (LOG 06:24Z):** r5 hosted run
+  `46534304333` adds nothing new (S6 overflow is a real mutual recursion;
+  S7 follows from it; T141(c)/ACL63 Ubuntu). Windows T64/T75/T41 are
+  test-fixture defects; RGAS5 is pre-existing on main. T65/T66: Windows
+  argv turns 0xFF into U+FFFD, so the released overlap replay can compare
+  a lookalike path (pre-existing since v0.22.0). Recommend fail-closed
+  with ADR text and contract review; operator ratification pending.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`

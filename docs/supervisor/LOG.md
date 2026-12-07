@@ -1,3 +1,35 @@
+## Investigation — #25 A3 hosted CI and Windows classification — 2026-12-07T06:24Z
+
+**Investigator:** read-only delegate `e51e4052`. Report
+`bin/a3-r4-investigate/ci/report.md`, SHA-256
+`fdccbb87c2a2f09abd0b0e60f2b64241681c2c136d98e776be93dfa8f810ac66`; seal
+verified by the supervisor.
+- r5 run `46534304333` differs from `befcc00` only in T94 now passing.
+  Blocking: S6 overflow (Ubuntu and macOS; a real mutual recursion between
+  two `s6SnapshotDeferred*` functions with identical arguments); S7
+  PIB-431 RUN=1 PASS=0 as its consequence; T141(c) and ACL63 on Ubuntu.
+  T118 `git_version` confirmed fixed. ACL63 also fails on Windows at an
+  earlier pre-existing check (`git log ×0`, identical on main).
+- Windows full suite (`continue-on-error`, GH #17): T64, T75 and T41 are
+  test-fixture defects (raw 0xFF in argv; `*` illegal on NTFS; bare `git`
+  shim ignored by `PATHEXT`, identical to main's released test). RGAS5 is
+  pre-existing and intermittent on main.
+- **T65/T66 expose a Windows product limitation:** Go's Windows argv
+  encoding turns byte 0xFF into U+FFFD, so `ApplyCached --include` and
+  `DiffCachedQuiet` pathspecs can select a lookalike and report a false
+  equal. A3 is protected by its ASCII-path refusal. The released overlap
+  replay (`verify_overlap.go` D22/D24) has no such guard. Supervisor check:
+  v0.22.0's rune-based `WildmatchLiteral` already collapsed 0xFF on every
+  platform, so this is pre-existing; R3's byte-preserving fix (D49) closes
+  it except on Windows.
+
+**Supervisor (U16-98):** S6 remains the S6 investigator's scope. Carry
+T64/T75/T41 as test-side Windows fixes in R4. T65/T66 need a contract
+decision: recommend fail-closed (unanswered, so never a pass) when any
+pathspec would not survive Windows argv encoding, with matching ADR row
+text and a fresh contract review; operator ratification pending. No
+change to the blocking CI structure.
+
 ## Decision — #25 A3 operator answers; R4 window opens — 2026-12-07T06:12Z
 
 **Operator (2026-12-07T06:10Z, UTC−8):**
