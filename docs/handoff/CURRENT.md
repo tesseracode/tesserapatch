@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T06:42Z, R4 implementation under way (U16-100).** The operator
+ratified U16-85–U16-96 at 06:39Z. ACL63 is a test-only budget fix (exactly
+3 config reads). T141(c) is a test-only fixture fix (U16-99). S6, T118 and
+Windows-argv investigations are still running.
+
 **2026-12-07T06:12Z, R4 window open until 16:00:00Z (U16-97).** The
 operator chose: T118 → narrow expected-only `git_version` ADR exception
 (host probe before any shim, V01–V07 retained); T141(c) → ADR reading
@@ -546,6 +551,11 @@ unchanged.
   ID-reuse residual, not a (c) substitute. R4 takes the test-only patch
   (hold A renamed aside; assert distinct tuple; refuse at first Equal)
   plus a one-sentence T141 clarification, batched into ADR rev-18.
+- **U16-100 — ratification; ACL63; R4 starts (LOG 06:42Z):** operator
+  ratified U16-85–U16-96 and approved code work. ACL63 is budget-only:
+  promisor + root D47 + one per admitted shadow = exactly 3 (macOS hid the
+  third via the `/var` alias refusal). R4 branch `a3/r4` from `7cb83894`;
+  one isolated implementer owns NEW-1/NEW-2/N1/G1–G10 test gaps.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`

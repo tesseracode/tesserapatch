@@ -1,3 +1,31 @@
+## Decision — #25 A3 ratification; ACL63 result; R4 implementation starts — 2026-12-07T06:42Z
+
+**Operator (06:39Z):** U16-85 through U16-96 are ratified ("those
+decisions are fine"); start the unattended window with code. U16-97–U16-99
+and the ACL63/S6/T118/Windows findings are not yet read by the operator.
+
+**ACL63 investigation:** delegate `524da17a`, report
+`bin/a3-r4-investigate/acl63/report.md`, SHA-256
+`b1c1f56285cd8bddd94ebaf87ea86d434f32d0aa01c44592bd4243e34072b244`; seal
+verified. **Verdict: budget-only fix.** Pre-A3 the fixture made one config
+read (D16 promisor). D47 adds one root config-names read per run and one
+per admitted shadow (A5-T118: 3+1 per shadow); a shadow's effective config
+can differ (includeIf/worktree config), so the root read cannot replace
+it. macOS passed only because `/var` → `/private/var` made root
+establishment `noncanonical-root`, refusing the shadow before its probes;
+the physical path on the same Mac reproduces config ×3 and the failure.
+Proposed test-only patch: canonicalize the fixture root, require an
+ordinary pass, and assert exactly three config reads with exact argv in
+order, logging argv/cwd. No production change.
+
+**Supervisor (U16-100):** R4 starts on the integration checkout from
+`7cb83894` (branch `a3/r4`). Supervisor applies the T141(c) and ACL63
+test patches now, then S6, T118 and Windows-argv results as they land.
+One isolated implementer takes NEW-1, NEW-2, N1 and G1–G10 test gaps in
+priority order (file partition below; no shared files with the
+supervisor's patches). G8/G9 platform evidence comes from hosted CI. All
+Go runs share `bin/.go-test-lock`. Release still requires every gate.
+
 ## Investigation — #25 A3 T141(c) identity reading — 2026-12-07T06:28Z
 
 **Investigator:** delegate `115a8b8d`. Report
