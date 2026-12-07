@@ -4,6 +4,20 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T07:19Z, R4 candidate `929d5422` on draft PR #31 (U16-102).**
+`a3/r4` (integration checkout, 16 commits over `7cb83894`) holds:
+- T141(c), ACL63 and the S6 restructure;
+- an RGAS5 fix for my own `9b8cc93f` regression;
+- R4-g's 10 test commits;
+- the T118 probe test;
+- Windows argv fail-closed (product, pending operator ratification) with its test fixes;
+- ADR rev-18 (PROPOSED).
+
+Local format, three-platform vet, build, gitutil, guards and all
+`TestA5Windows` leaves pass. Hosted CI, rev-18 contract review
+(`43002d94`) and R4-h G4/partials implementer (`b32cfa4c`, due 11:30Z)
+are running.
+
 **2026-12-07T06:42Z, R4 implementation under way (U16-100).** The operator
 ratified U16-85–U16-96 at 06:39Z. ACL63 is a test-only budget fix (exactly
 3 config reads). T141(c) is a test-only fixture fix (U16-99). S6, T118 and
@@ -561,6 +575,18 @@ unchanged.
   now returns unnamed and attaches `ex` via `withExec`/`publish` on every
   post-allocation return (`e8a038d4` on `a3/r4`). Analyzer guard is a
   later follow-up; R4 code review covers the restructure.
+- **U16-102 — R4 integration; Windows argv and T118 adopted on the
+  candidate (LOG 07:19Z):**
+  - RGAS5's failure was my `9b8cc93f` (CWD after GIT_INDEX_FILE), not
+    pre-existing; fixed in test (`199713c7`).
+  - R4-g applied (10 test commits; DONE NEW-1/NEW-2/N1/G1/G7; partial
+    G2/G3/G5/G6/G10; G4 open).
+  - T118 probe test applied (`e4af1e97`).
+  - Windows argv fail-closed product (`7413f7e9`) and tests (`12bbb9ab`)
+    applied on the candidate only; operator ratification is still needed
+    before any release.
+  - ADR rev-18 (`929d5422`) batches U16-97/98/99, PROPOSED.
+  - PR #31 reopened as a draft for hosted CI.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`

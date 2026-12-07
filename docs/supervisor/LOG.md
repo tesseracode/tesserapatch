@@ -1,3 +1,62 @@
+## Decision — #25 A3 R4 integration; Windows argv and T118 adopted on the candidate — 2026-12-07T07:19Z
+
+**R4-g (delegate `5420dfae`):** report `bin/a3-r4-g/report.md`, SHA-256
+`731a51b6d3d0fa70af4cd642d8c826ada7e87aa81a4cd667c563a84403b56e8e`; seal
+verified. DONE NEW-1, NEW-2, N1, G1, G7; PARTIAL G2, G3, G5, G6, G10;
+G4 not started (dispatch boundary); G8/G9 need hosted runs. Applied with
+`git am` onto `a3/r4` (`118245af..6a3d9d6e`); no file overlap.
+
+**RGAS5:** the implementer's one package failure,
+`TestRGAS5Rung3AndDoctorCaptureGitEnvelope`, also failed on its base
+`9b8cc93f`, but that base is my own ACL63 commit. Appending `CWD` after
+`GIT_INDEX_FILE` broke the S5 test's exact script match. It is a
+regression from this window, not pre-existing. `199713c7` moves `CWD`
+before `GIT_INDEX_FILE` (the parser is order-independent); the test passes.
+
+**T118 (investigator; U16-97):** report `bin/a3-r4-investigate/t118/report.md`,
+SHA-256 `6c5b73e6…8237`; seal verified. Verdict: test patch needed. The
+code did not enforce probe-before-shim, same-path delegate, or the
+pinned recorded value; GV08, GV09b and GV13 stayed green. With
+`test.patch` (`e4af1e97`), all 16 controls are red and 28/28 release
+leaves pass on Git 2.55.0 and Apple 2.54.0.
+
+**Windows argv (investigator; U16-98):** report
+`bin/a3-r4-investigate/windows-argv/report.md`, SHA-256 `b155ee05…5f3c`;
+seal verified. Verdict: fail-closed, because no byte channel exists at Git
+2.36 or 2.55. `gitutil.ArgvCarries` guards `ApplyCached`,
+`DiffCachedQuiet` and `DiffTreeTouches`, and the refusal is unanswered.
+POSIX is unchanged. The test fixes cover:
+- T64: stdin staging;
+- T75: capability-gated;
+- T41 and released `TestOverlapDroppedWhenHeadMoves`: a shared self-exec
+  Git shim;
+- T65/T66/T57: an argv echo probe plus injected re-encoding.
+
+**Supervisor (U16-102):** adopt both on the candidate: `7413f7e9`
+(product) and `12bbb9ab` (tests). The product choice still needs operator
+ratification before any release. The D18 Windows residual stays backlog.
+ADR rev-18 `929d5422` batches U16-97, U16-98 and U16-99, plus the
+header/status/date and two adjudication maps. It is PROPOSED and stays on
+the candidate branch until contract review.
+
+**Local validation (lock held, `bin/a3-r3-integration/r4-logs/step3-quick.log`)
+at `929d5422`:** all exit 0, covering:
+- gofmt;
+- vet (native, windows, linux);
+- build;
+- `./internal/gitutil`;
+- workflow guards, doc guards, ACL46–71/134, `TestOverlap*`, T64/T75/T41
+  and RGAS5 (30 s);
+- `^TestA5Windows$` (184 s).
+
+**Dispatch:**
+- Pushed `a3/r3-integration-ci` `395edbd4..929d5422` and reopened draft
+  PR #31 (do not merge; U16-87 practice) for hosted CI.
+- Fresh rev-18 contract reviewer `43002d94` (due 10:30Z).
+- Test-only implementer R4-h `b32cfa4c` for G4 plus the G2/G3/G5/G6/G10
+  remainders (branch `a3/r4-h` from `929d5422`, due 11:30Z).
+- The R4 code review follows R4-h.
+
 ## Decision — #25 A3 S6 overflow: production restructure adopted — 2026-12-07T06:48Z
 
 **Investigation:** delegate `88c4f40c`, report
