@@ -231,6 +231,9 @@ func a5ComparatorT118(c a5ComparatorGoldenCase) func(*testing.T, a5Leaf) {
 		s := a5ComparatorRestore(t, c.Fixture)
 		initial := a5ComparatorRepositoryState(t, s.Root)
 		rec := a5ComparatorShim(t)
+		if real := os.Getenv("A5_COMPARATOR_REAL_GIT"); real != hostGit.path {
+			t.Fatalf("recording shim delegates to %q, but the host Git probe ran %q", real, hostGit.path)
+		}
 		t.Setenv("A5_COMPARATOR_GIT_FAULT", c.Fault)
 		oldNew, oldMeta, oldLs, oldPrune := a3NewRunState, a3NewRootMeta, a3LsTreeHook, a3PathDelegate
 		defer func() {
@@ -280,40 +283,67 @@ func a5ComparatorT118(c a5ComparatorGoldenCase) func(*testing.T, a5Leaf) {
 		if bytes.Count(got.json, []byte(`"schema_version": "1.4"`)) != 1 {
 			t.Fatalf("candidate's real serializer is not schema 1.4:\n%s", got.json)
 		}
+		if err := a5ComparatorGitVersionOnce(got.json, hostGit.version); err != nil {
+			t.Errorf("candidate report: %v", err)
+		}
 		var exit int
 		if _, err := fmt.Sscanf(string(a5ComparatorData(t, c.Name+".exit")), "%d", &exit); err != nil {
 			t.Fatal(err)
 		}
 		want := a5ComparatorOutput{
-			json:  a5ComparatorHostGit(t, a5ComparatorBlankClock(t, a5ComparatorLiftRelease(t, a5ComparatorData(t, c.Name+".json.golden"))), hostGit),
+			json:  a5ComparatorHostGit(t, a5ComparatorBlankClock(t, a5ComparatorLiftRelease(t, a5ComparatorData(t, c.Name+".json.golden"))), hostGit.version),
 			human: a5ComparatorData(t, c.Name+".human.golden"),
 			exit:  exit,
 		}
 		a5ComparatorEqual(t, c.Name, got, want)
-		t.Logf("v0.22.0 %s: JSON 1.3->1.4 only + clock blank, human and exit %d; fully-off Git=%d\n%s",
-			ref.Commit, exit, len(trace), a5ComparatorTraceString(trace))
+		t.Logf("v0.22.0 %s: JSON 1.3->1.4 + clock blank + expected-only git_version %q (probe %s, U16-97), human and exit %d; fully-off Git=%d\n%s",
+			ref.Commit, hostGit.version, hostGit.path, exit, len(trace), a5ComparatorTraceString(trace))
 	}
 }
+
+// a5ComparatorRecordedGitVersion is the raw value every frozen release
+// golden recorded on the reference host. U16-97 replaces only this value.
+const a5ComparatorRecordedGitVersion = "git version 2.55.0"
 
 var a5ComparatorGitVersionField = regexp.MustCompile(`("git_version": )"[^"]*"`)
 
-// a5ComparatorHostGitVersion reads this host's Git version directly, before
-// the recording shim is installed. Run it before the candidate does.
-func a5ComparatorHostGitVersion(t *testing.T) string {
+type a5ComparatorHostGitProbe struct {
+	path, version string
+}
+
+// a5ComparatorHostGitVersion resolves "git" once on the unshimmed PATH and
+// runs that binary itself, independently of product code (U16-97). It must
+// run before a5ComparatorShim, whose delegate the caller then requires to be
+// the same path.
+func a5ComparatorHostGitVersion(t *testing.T) a5ComparatorHostGitProbe {
 	t.Helper()
-	out, err := exec.Command("git", "--version").Output()
+	if v := os.Getenv("A5_COMPARATOR_REAL_GIT"); v != "" {
+		t.Fatalf("host Git probe would run under a recording shim (A5_COMPARATOR_REAL_GIT=%q)", v)
+	}
+	path, err := exec.LookPath("git")
+	if err == nil {
+		path, err = filepath.Abs(path)
+	}
+	if err != nil {
+		t.Fatalf("resolve host git: %v", err)
+	}
+	out, err := exec.Command(path, "--version").Output()
 	raw := strings.TrimSpace(string(out))
 	if err != nil || raw == "" {
-		t.Fatalf("git --version: %v %q", err, out)
+		t.Fatalf("%s --version: %v %q", path, err, out)
 	}
-	return raw
+	return a5ComparatorHostGitProbe{path: path, version: raw}
 }
 
 // a5ComparatorHostGit replaces the one Git version the reference recorded
-// on its own host with this host's. Both releases report the Git that runs
-// them, so the field stays compared exactly, against the host's real value.
+// on its own host with this host's, in the expected bytes only. Both
+// releases report the Git that runs them, so the field stays compared
+// exactly, against the host's real value.
 func a5ComparatorHostGit(t *testing.T, golden []byte, host string) []byte {
 	t.Helper()
+	if err := a5ComparatorGitVersionOnce(golden, a5ComparatorRecordedGitVersion); err != nil {
+		t.Fatalf("release golden: %v", err)
+	}
 	if n := len(a5ComparatorGitVersionField.FindAll(golden, -1)); n != 1 {
 		t.Fatalf("release golden has %d git_version fields, want one", n)
 	}
@@ -321,7 +351,68 @@ func a5ComparatorHostGit(t *testing.T, golden []byte, host string) []byte {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return a5ComparatorGitVersionField.ReplaceAllLiteral(golden, append([]byte(`"git_version": `), quoted...))
+	out := a5ComparatorGitVersionField.ReplaceAllLiteral(golden, append([]byte(`"git_version": `), quoted...))
+	if err := a5ComparatorGitVersionOnce(out, host); err != nil {
+		t.Fatalf("expected report: %v", err)
+	}
+	return out
+}
+
+type a5ComparatorMember struct {
+	path  string
+	value any
+}
+
+// a5ComparatorGitVersionOnce requires exactly one decoded git_version member
+// in b, at .repository.git_version, whose value is exactly want. Keys are
+// counted after JSON decoding, at any depth, so a compact, escaped or
+// duplicate spelling counts too.
+func a5ComparatorGitVersionOnce(b []byte, want string) error {
+	dec := json.NewDecoder(bytes.NewReader(b))
+	var found []a5ComparatorMember
+	var walk func(path string) (any, error)
+	walk = func(path string) (any, error) {
+		tok, err := dec.Token()
+		if err != nil {
+			return nil, err
+		}
+		d, ok := tok.(json.Delim)
+		if !ok {
+			return tok, nil
+		}
+		for i := 0; dec.More(); i++ {
+			key, next := "", fmt.Sprintf("%s[%d]", path, i)
+			if d == '{' {
+				k, err := dec.Token()
+				if err != nil {
+					return nil, err
+				}
+				key, _ = k.(string)
+				next = path + "." + key
+			}
+			v, err := walk(next)
+			if err != nil {
+				return nil, err
+			}
+			if d == '{' && key == "git_version" {
+				found = append(found, a5ComparatorMember{next, v})
+			}
+		}
+		if _, err := dec.Token(); err != nil {
+			return nil, err
+		}
+		return d, nil
+	}
+	if _, err := walk(""); err != nil {
+		return err
+	}
+	if _, err := dec.Token(); err != io.EOF {
+		return fmt.Errorf("data after the report: %v", err)
+	}
+	if len(found) != 1 || found[0].path != ".repository.git_version" || found[0].value != want {
+		return fmt.Errorf("want exactly one .repository.git_version %q, got %d: %+v", want, len(found), found)
+	}
+	return nil
 }
 
 func a5ComparatorOrdinaryTrace(c a5ComparatorCase) func(*testing.T, a5Leaf) {

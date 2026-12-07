@@ -17,11 +17,16 @@ file records their common actual process exit. cases.json maps each
 named case to its repository snapshot, target and optional Git fault.
 
 Tests use the candidate's actual workflow serializers. The only report
-normalizations are the agreed one-field release schema lift (1.3 to 1.4)
-and blanking verified_at. Human bytes and exits are compared separately
-without normalization. Candidate schema 1.4 is required before lifting
-the reference. The unicode-ordinary control uses an actual non-ASCII
-dependency name and a real release golden, not an ASCII proxy.
+normalizations are the agreed one-field release schema lift (1.3 to 1.4),
+blanking verified_at, and (U16-97) replacing the expected golden's single
+repository.git_version, recorded as "git version 2.55.0", with the exact
+trimmed `git --version` output of the Git binary that PATH resolves before
+the recording shim is installed; the shim must delegate to that same path.
+Candidate bytes are never edited beyond the clock. Human bytes and exits
+are compared separately without normalization. Candidate schema 1.4 is
+required before lifting the reference. The unicode-ordinary control uses
+an actual non-ASCII dependency name and a real release golden, not an
+ASCII proxy.
 
 T118 sets the constructor seam to nil before root admission. A3 metadata,
 tree listings and captured-path cleanup are forbidden in that arm; the
