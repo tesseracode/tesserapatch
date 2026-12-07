@@ -1,7 +1,7 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 ACCEPTED 2026-11-30 at rev-17 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; independent design review rev-17 APPROVED WITH NOTES (two LOW notes, R17-1 and R17-2, applied at acceptance under U16-71); implementation started under U16-10; rev-18 2026-12-07 records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation); rev-19 2026-12-07 addresses R18-1–R18-5 under U16-103; both are PROPOSED pending a fresh contract review)**
-**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-17) · 2026-12-07 (Amendment 5 rev-18, implementation adjudications U16-97–U16-99; PROPOSED) · 2026-12-07 (Amendment 5 rev-19, R18-1–R18-5 under U16-103; PROPOSED)
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 ACCEPTED 2026-11-30 at rev-17 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; independent design review rev-17 APPROVED WITH NOTES (two LOW notes, R17-1 and R17-2, applied at acceptance under U16-71); implementation started under U16-10; rev-18 2026-12-07 records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation); rev-19 2026-12-07 addresses R18-1–R18-5 under U16-103; independent contract review of rev-19 APPROVED WITH NOTES (three LOW notes, R19-1–R19-3); rev-20 2026-12-07 applies them and the raw seam's `closeObject` rename under U16-107; rev-18 to rev-20 stay PROPOSED until the operator ratifies U16-98)**
+**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-17) · 2026-12-07 (Amendment 5 rev-18, implementation adjudications U16-97–U16-99; PROPOSED) · 2026-12-07 (Amendment 5 rev-19, R18-1–R18-5 under U16-103; PROPOSED) · 2026-12-07 (Amendment 5 rev-20, R19-1–R19-3 and the `closeObject` seam rename under U16-107; PROPOSED)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
@@ -2313,7 +2313,7 @@ Each fixture must fail under the named mutation. T1–T4 also run under
 
 # Amendment 5 (2026-11-29; ACCEPTED 2026-11-30 at rev-17) — Historical closure: a landed hard parent's postimage explained by recorded linear landings — GH #25 A3
 
-**Status of this amendment**: PROPOSED 2026-11-29; **ACCEPTED 2026-11-30 at rev-17** (`262949c`; fresh independent review APPROVED WITH NOTES, report `bin/a3-contract-rev17-review-20261130/review-result.txt`, SHA-256 `202f87e6…3857`; LOW notes R17-1 and R17-2 applied at acceptance under U16-71, with no rule, row, token or test change). Rev-18 (2026-12-07) records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation). Rev-19 (2026-12-07) addresses that review's R18-1–R18-5 under U16-103. Both are PROPOSED until a fresh contract review accepts them.
+**Status of this amendment**: PROPOSED 2026-11-29; **ACCEPTED 2026-11-30 at rev-17** (`262949c`; fresh independent review APPROVED WITH NOTES, report `bin/a3-contract-rev17-review-20261130/review-result.txt`, SHA-256 `202f87e6…3857`; LOW notes R17-1 and R17-2 applied at acceptance under U16-71, with no rule, row, token or test change). Rev-18 (2026-12-07) records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation). Rev-19 (2026-12-07) addresses that review's R18-1–R18-5 under U16-103. A fresh contract review of rev-19 returned APPROVED WITH NOTES (report `bin/a3-contract-rev19-review/report.md`, SHA-256 `8e246c44…0f0b`; three LOW notes). Rev-20 (2026-12-07) applies those notes, R19-1–R19-3, and the raw seam's `closeObject` rename under U16-107, with no rule, row, token or test obligation change. Rev-18 to rev-20 stay PROPOSED until the operator ratifies U16-98.
 The independent design review approved rev-17, and the operator's
 2026-11-30 unattended-window authorization schedules the slice for
 implementation (no release gate in that window, U16-55).
@@ -2496,7 +2496,8 @@ that the baseline A1, Amendment 4 and overlap tests passed uncached in
 coordinates. Implementation after that pin changed cited production
 files: `internal/gitutil/trailers.go` (`3b9ad9cc`, `7413f7e9`),
 `internal/workflow/verify_overlap.go` and `verify_landed.go`
-(`3b9ad9cc`), and `verify_anchored.go` (`3b9ad9cc`, `e8a038d4`). Their
+(`3b9ad9cc`), `verify_anchored.go` (`3b9ad9cc`, `e8a038d4`), and
+`verify.go`, `verify_all.go` and `verify_gitgate.go` (`3b9ad9cc`). Their
 pinned cites still read at `f0bd7ba`.
 
 **Issue**: [GH #25](https://github.com/tesseracode/tesserapatch/issues/25).
@@ -2847,8 +2848,10 @@ Coordinates are at `7cb8389`.
 Rev-19 closure map (2026-12-07, U16-103) for independent contract review
 `43002d94` of rev-18 `929d5422` (NEEDS REVISION, 0 P1, 0 P2, 1 MED,
 4 LOW; `bin/a3-contract-rev18-review/report.md`, SHA-256 `cf375d38…5ac`).
-Coordinates below are at `929d5422`. No rule, row expectation, token or
-test changes. This revision remains PROPOSED.
+Coordinates below are at `929d5422`. No rule, token or test changes;
+R18-3 and R18-5 reword the A5-T75 and A5-T66 expectation cells to match
+D49 and the existing tests, with no change to what any test asserts
+(wording corrected in rev-20, R19-3). This revision remains PROPOSED.
 
 | Finding (lines at `929d5422`) | Decision and resolution | Normative anchor | Tests |
 |---|---|---|---|
@@ -2857,6 +2860,21 @@ test changes. This revision remains PROPOSED.
 | R18-3 LOW (6454) | U16-103: the A5-T75 skip cites A5-T94's probe-gated real-filesystem allowance within the A5-T93 glob family; the unrecorded A5-T69 precedent is dropped. | A5-T75 | Disclosure only |
 | R18-4 LOW (2461–2462) | U16-103: the U16-97 paragraph now says acceptance or release, not code, waits for the fresh contract review. | Amendment 5 status | Disclosure only |
 | R18-5 LOW (6437) | U16-103: the A5-T66 lossy negative's exit-0 skipped hunk and false equal are required only where argv is byte-transparent, matching the test and D49. | A5-T66 | Disclosure only |
+
+Rev-20 map (2026-12-07, U16-107) for independent contract review
+`ec266100` of rev-19 `c4e191ac` (APPROVED WITH NOTES, 0 P1, 0 P2, 0 MED,
+3 LOW; `bin/a3-contract-rev19-review/report.md`, SHA-256 `8e246c44…0f0b`).
+Coordinates below are at `c4e191ac`. The notes are applied editorially,
+as R17-1 and R17-2 were under U16-71. No rule, row, token or test
+obligation changes. This revision remains PROPOSED until the operator
+ratifies U16-98.
+
+| Finding (lines at `c4e191ac`) | Decision and resolution | Normative anchor | Tests |
+|---|---|---|---|
+| R19-1 LOW (2496–2500) | U16-107: the Amendment 5 status also names `verify.go`, `verify_all.go` and `verify_gitgate.go` (`3b9ad9cc`) among the cited production files changed after the pin. | Amendment 5 status | Disclosure only |
+| R19-2 LOW (6934–6938) | U16-107: the references section says rev-19, not rev-18, restored the `f0bd7ba` pin for every pre-existing cite, and that several, not all, cited production files changed later. | References | Disclosure only |
+| R19-3 LOW (2850–2851) | U16-107: the rev-19 map names the A5-T66 and A5-T75 expectation-cell rewording instead of saying that no row expectation changed. | Rev-19 closure map | Disclosure only |
+| Raw seam method name (6121) | U16-107: `02444d89` renamed the raw seam's `close` method to `closeObject`, because the S7 PIB-445 source guard's name-based call graph resolved the builtin `close(ch)` to it (U16-104). The seam list follows the code; the raw call, its errors and the trace label `close` are unchanged. | D56 “Raw-metadata seam” | A5-T135, A5-T137 (unchanged) |
 
 ## Decision (Amendment 5, D46–D57)
 
@@ -6118,7 +6136,8 @@ path-targeted gitutil gateway delegate, in the same slice:
   - `fileID` (Unix `Stat_t`; Windows `FileIdInfo`);
   - `openRoot`;
   - `rootDotOpen`/`rootStat`;
-  - `close`.
+  - `closeObject` (rev-20: renamed from `close` in `02444d89`; the raw
+    call, its errors and the trace label `close` are unchanged).
 
   The production adapters (one Unix file, one Windows file) are thin
   wrappers that make exactly the authorized calls and return raw results
@@ -6931,7 +6950,8 @@ rev-3 cites were revalidated at `ba472d0`, rev-4 cites at `97ce228` /
 Every Amendment 5
 `verify_anchored.go` cite has a ledger row
 pinned to `f0bd7ba` (`internal/workflow/verify_anchored_cites_test.go`).
-Rev-18 keeps that pin for every pre-existing cite, although the cited
+From rev-19, every pre-existing cite keeps that pin (rev-19 restored the
+`trailers.go` cites that rev-18 had remapped), although several cited
 production files changed later (see the Amendment 5 status). Only
 passages that name another commit (the implementation adjudication maps,
 D49 “Platform argv encoding” and D56 “Release comparator host Git”) use
