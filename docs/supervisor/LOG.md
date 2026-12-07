@@ -1,3 +1,44 @@
+## Decision — #25 A3 Windows diagnostic complete; recommend removing only the duplicate GH #17 run — 2026-12-07T10:01Z
+
+**U16-112.** Diagnostic draft #33 is evidence only. [Run 47789321899,
+job 146527346482](https://github.com/tesseracode/tesserapatch/actions/runs/47789321899/job/146527346482)
+tested merge `9ea3f369` (head `3fdeaf28`, candidate `1a3a7caa` plus a
+replacement `ci.yml`). Keep the branch and close without merging.
+
+**Native results.** Both targeted commands exited 0. A5-T41, A5-T64,
+`TestOverlapDroppedWhenHeadMoves`, both A5-T65 tests, A5-T66/A5-T57 and
+both argv tests passed. A5-T75's parent reported PASS, but all six leaves
+reported SKIP after their filename probes failed. This is evidence for
+the Windows capability exception, not for execution of those six bodies.
+
+**GH #17 inventory.** With only `-skip '^TestA5Windows$'` added, the
+inventory finished in 2060 s (34:20); `internal/workflow` took 1954 s
+(32:34), leaving 7:26 on its 40-minute package timeout. Exit 1 is real:
+the diagnostic deliberately preserved the output and exited 0. Of 307
+failing top-level tests, 299 also failed on main `b99e9772` (300 there);
+the other eight explicitly rejected the diagnostic's replacement CI
+workflow. Main's one absent failure, `TestOverlapDroppedWhenHeadMoves`,
+passed in the targeted run. Comparing subtests also exposed two RGAS5
+`global/diff=document` failures (tracked and untracked) absent at
+`b99e9772`; both failed at the same assertion on earlier main `12a31235`
+(job `141512743476`). No unexplained new failure in this comparison.
+Raw log SHA-256: `071217a7c373edf85a51c9bf70b5c555c488c1b8ba971add47587e0814da21c2`.
+Logs and package-qualified failure-set comparisons: `bin/a3-r4-ci/windiag/`.
+
+**Recommendation, not an R4 change.** Choose A: exclude exactly that
+top-level test from the allowed-failure inventory, keeping its separate
+manifest-verified Windows step blocking. B raises the inventory timeout
+but still runs the same tests twice; C leaves later results unknown when
+the package times out. A or B needs an operator decision, ADR-013/ADR-051
+alignment and updated command guards. One diagnostic is not a timing
+guarantee; verify the full inventory with the normal workflow if adopted.
+
+**Separate candidate evidence.** On #31 (`1a3a7caa`, run `47790949606`)
+the blocking A3 step passed at 09:58:48Z in 16:45 wall time under the
+original 20-minute limit. Both S7 observer jobs passed. Keep this run;
+inspect its manifest totals and optional leaves after the Windows job
+finishes. No emergency timeout push; `950d5347` remains under review.
+
 ## Decision — #25 A3 native Windows step timeout raised to 40 minutes — 2026-12-07T09:40Z
 
 **Problem.** The blocking "Test (Windows GH #25 A3 native leaves —

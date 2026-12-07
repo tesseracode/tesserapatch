@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T10:01Z, diagnostic #33 complete (U16-112).** The targeted
+Windows tests passed except for six documented A5-T75 capability skips.
+Skipping only the duplicate `TestA5Windows` let the GH #17 inventory
+finish in 34:20; it still exited 1. Recommend that change outside R4,
+subject to ratification. On candidate #31 the separate blocking A3 step
+passed in 16:45 under its original limit; the full run is still pending.
+
 **2026-12-07T09:40Z, A3 Windows step timeout (U16-111).** At `02444d89`
 the blocking A3 Windows step used 1090 s of its 20-minute timeout, and
 R4-h's leaves project to about 1200 s. `950d5347` (local, on `1a3a7caa`)
@@ -783,6 +790,22 @@ unchanged.
     `bin/a3-r4-timeout-review/brief.md`, due 10:15Z). It ships with the
     R4-h review's fixes as the next candidate, or alone if run
     `47790949606`'s A3 step times out.
+- **U16-112 — Windows diagnostic result and GH #17 proposal (LOG 10:01Z):**
+  - Draft #33, head `3fdeaf28`, run `47789321899`: T41, T64,
+    `TestOverlapDroppedWhenHeadMoves`, T65, T66/T57 and argv tests passed.
+    All six T75 leaves skipped on the actual filename capability probes.
+  - With `-skip '^TestA5Windows$'`, the allowed-failure inventory
+    completed in 34:20 (workflow package 32:34 of 40:00), exit 1.
+    Of 307 failing top-level tests, 299 also failed on main `b99e9772`;
+    the other eight flagged the diagnostic-only CI replacement. Two
+    additional RGAS5 subtest failures match earlier main `12a31235`.
+    Raw logs and failure-set diffs: `bin/a3-r4-ci/windiag/`.
+  - Recommend A: skip that exact duplicate in the inventory only, retain
+    the blocking A3 gate. B raises the timeout; C accepts truncation.
+    Defer any workflow/ADR/guard change to operator ratification.
+  - #31's blocking A3 step passed in 16:45 wall time (09:42:03–09:58:48Z);
+    both S7 jobs passed. Await the Windows job log for manifest counts
+    and per-leaf results. Keep the current run; no emergency timeout push.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1027,14 +1050,14 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-110, 2026-12-07T09:33Z):** finish the R4-h delta review
-(`7911e37f`) and fix its findings; read candidate `1a3a7caa`'s hosted run
-`47790949606`, especially the first Windows runs of the R4-h junction
-and linked-caller leaves; read diagnostic PR #33 and close it; then close
-draft PR #31 with an evidence comment. The operator must ratify
-U16-97–U16-110, U16-98 in particular, before Amendment 5 rev-20 is
-accepted or anything is released, and must choose a fix for the GH #17
-Windows inventory timeout (U16-109). Item 5 below is covered by R4
+**Now (U16-112, 2026-12-07T10:01Z):** finish the R4-h and timeout
+reviews, address their findings, and read candidate `1a3a7caa`'s hosted
+run `47790949606`, especially the Windows junction and linked-caller
+leaves. Validate the final reviewed head on draft #31 before closing
+without merging. #33's diagnostic is complete; retain its evidence branch.
+The operator must ratify U16-97–U16-112, U16-98 in particular, before
+Amendment 5 rev-20 is accepted or anything is released, and must choose
+the GH #17 inventory policy (A recommended, U16-112). Item 5 below is covered by R4
 (U16-99–U16-108). Open follow-ups outside R4: an S6 analyzer
 selector-cycle guard; the D18 Windows residual; the pre-existing Windows
 ACL63 `git log ×0`; intermittent RGAS5 oversized on main; G3's Windows
