@@ -28,7 +28,7 @@ type a5Leaf struct {
 	// requiredOn lists GOOS values where a failed capability probe of an
 	// optional leaf FAILs instead of skipping (test-only policy).
 	requiredOn []string
-	run        a5Case
+	run        *a5Bound
 }
 
 func TestA5Windows(t *testing.T) {
@@ -95,7 +95,7 @@ func a5RunTree(t *testing.T, n *a5Node) {
 					}
 				}()
 			}
-			l.run(t, l)
+			l.run.execute(t, l)
 		})
 	}
 }

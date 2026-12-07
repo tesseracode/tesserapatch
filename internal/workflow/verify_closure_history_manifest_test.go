@@ -258,6 +258,9 @@ func a5SkipSites(t *testing.T) []string {
 }
 
 func TestA5LeafManifestMatchesWindowsGate(t *testing.T) {
+	if err := a5CheckBindingSources(t); err != nil {
+		t.Fatal(err)
+	}
 	raw, err := os.ReadFile(a5ManifestPath)
 	if err != nil {
 		t.Fatal(err)

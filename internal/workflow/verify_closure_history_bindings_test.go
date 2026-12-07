@@ -3,8 +3,13 @@ package workflow
 import (
 	_ "embed"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"reflect"
+	"regexp"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -17,6 +22,8 @@ type a5Register func(string, a5Case)
 //
 //go:embed testdata/a5-windows-bindings.tsv
 var a5BindingInventory string
+
+var a5BindingName = regexp.MustCompile(`^[A-Za-z0-9_]+$`)
 
 type a5Anchor struct {
 	binding    string
@@ -32,13 +39,17 @@ func a5Policy(l a5Leaf) string {
 }
 
 var a5MandatoryAnchors = sync.OnceValues(func() (map[string]a5Anchor, error) {
+	return a5ParseAnchors(a5BindingInventory)
+})
+
+func a5ParseAnchors(text string) (map[string]a5Anchor, error) {
 	m := map[string]a5Anchor{}
-	for n, line := range strings.Split(strings.ReplaceAll(a5BindingInventory, "\r\n", "\n"), "\n") {
+	for n, line := range strings.Split(strings.ReplaceAll(text, "\r\n", "\n"), "\n") {
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
 		v := strings.Split(line, "\t")
-		if len(v) != 3 || !a5ManifestEntry.MatchString(v[0]) || v[2] == "" {
+		if len(v) != 3 || !a5ManifestEntry.MatchString(v[0]) || !a5CanonicalKey(v[2]) {
 			return nil, fmt.Errorf("invalid evidence anchor at line %d", n+1)
 		}
 		if _, ok := m[v[0]]; ok {
@@ -58,17 +69,87 @@ var a5MandatoryAnchors = sync.OnceValues(func() (map[string]a5Anchor, error) {
 		m[v[0]] = a
 	}
 	return m, nil
-})
+}
+
+// Parse the same vocabulary a5Key emits. A syntactically valid call is
+// insufficient: a TSV row must round-trip byte-for-byte, including escaping.
+func a5CanonicalKey(key string) bool {
+	e, err := parser.ParseExpr(key)
+	c, ok := e.(*ast.CallExpr)
+	if err != nil || !ok || c.Ellipsis.IsValid() {
+		return false
+	}
+	id, ok := c.Fun.(*ast.Ident)
+	if !ok || !a5BindingName.MatchString(id.Name) {
+		return false
+	}
+	var args []string
+	for _, a := range c.Args {
+		s, ok := a5KeyArg(a)
+		if !ok {
+			return false
+		}
+		args = append(args, s)
+	}
+	return key == id.Name+"("+strings.Join(args, ",")+")"
+}
+
+func a5KeyArg(e ast.Expr) (string, bool) {
+	switch v := e.(type) {
+	case *ast.Ident: // boolean or package-level callback
+		return v.Name, a5BindingName.MatchString(v.Name)
+	case *ast.BasicLit:
+		switch v.Kind {
+		case token.STRING:
+			s, err := strconv.Unquote(v.Value)
+			return strconv.Quote(s), err == nil
+		case token.INT:
+			i, err := strconv.Atoi(v.Value)
+			return strconv.Itoa(i), err == nil
+		}
+	case *ast.CompositeLit: // %#v of a named workflow struct, e.g. a5Op
+		typ, ok := v.Type.(*ast.SelectorExpr)
+		if !ok {
+			return "", false
+		}
+		pkg, ok := typ.X.(*ast.Ident)
+		if !ok || pkg.Name != "workflow" {
+			return "", false
+		}
+		var fields []string
+		for _, elt := range v.Elts {
+			kv, ok := elt.(*ast.KeyValueExpr)
+			if !ok {
+				return "", false
+			}
+			k, named := kv.Key.(*ast.Ident)
+			s, valid := a5KeyArg(kv.Value)
+			if !named || !valid {
+				return "", false
+			}
+			fields = append(fields, k.Name+":"+s)
+		}
+		return pkg.Name + "." + typ.Sel.Name + "{" + strings.Join(fields, ", ") + "}", true
+	}
+	return "", false
+}
 
 // The same factory and arguments construct both the executable and its
 // evidence key. Do not recover captured arguments from a closure's PC.
-type a5Case func(*testing.T, a5Leaf) string
+type a5Case *a5Bound
 
-func (c a5Case) binding() string {
+type a5Bound struct {
+	a5BoundKey      string
+	a5BoundCallback a5Callback
+}
+
+func (c *a5Bound) execute(t *testing.T, l a5Leaf) { c.a5BoundCallback(t, l) }
+
+func (c *a5Bound) binding() string {
 	if c == nil {
 		return ""
 	}
-	return c(nil, a5Leaf{})
+	return c.a5BoundKey
 }
 
 func a5Symbol(f any) string {
@@ -89,51 +170,21 @@ func a5Key(factory any, args ...any) string {
 }
 
 func a5Fixed(f a5Callback) a5Case {
-	return func(t *testing.T, l a5Leaf) string {
-		if t == nil {
-			return a5Key(f)
-		}
-		f(t, l)
-		return ""
-	}
+	return &a5Bound{a5Key(f), f}
 }
 
 func a5Bind1[A any](f func(A) a5Callback, a A) a5Case {
-	return func(t *testing.T, l a5Leaf) string {
-		if t == nil {
-			return a5Key(f, a)
-		}
-		f(a)(t, l)
-		return ""
-	}
+	return &a5Bound{a5Key(f, a), func(t *testing.T, l a5Leaf) { f(a)(t, l) }}
 }
 
 func a5Bind2[A, B any](f func(A, B) a5Callback, a A, b B) a5Case {
-	return func(t *testing.T, l a5Leaf) string {
-		if t == nil {
-			return a5Key(f, a, b)
-		}
-		f(a, b)(t, l)
-		return ""
-	}
+	return &a5Bound{a5Key(f, a, b), func(t *testing.T, l a5Leaf) { f(a, b)(t, l) }}
 }
 
 func a5Bind3[A, B, C any](f func(A, B, C) a5Callback, a A, b B, c C) a5Case {
-	return func(t *testing.T, l a5Leaf) string {
-		if t == nil {
-			return a5Key(f, a, b, c)
-		}
-		f(a, b, c)(t, l)
-		return ""
-	}
+	return &a5Bound{a5Key(f, a, b, c), func(t *testing.T, l a5Leaf) { f(a, b, c)(t, l) }}
 }
 
 func a5Bind4[A, B, C, D any](f func(A, B, C, D) a5Callback, a A, b B, c C, d D) a5Case {
-	return func(t *testing.T, l a5Leaf) string {
-		if t == nil {
-			return a5Key(f, a, b, c, d)
-		}
-		f(a, b, c, d)(t, l)
-		return ""
-	}
+	return &a5Bound{a5Key(f, a, b, c, d), func(t *testing.T, l a5Leaf) { f(a, b, c, d)(t, l) }}
 }
