@@ -1,3 +1,33 @@
+## Decision — #25 A3 operator answers; R4 window opens — 2026-12-07T06:12Z
+
+**Operator (2026-12-07T06:10Z, UTC−8):**
+- **T118 `git_version` (U16-93):** adopt the narrow ADR exception. The
+  expected-only `repository.git_version` comes from an independent host
+  probe made before any shim; V01–V07 controls retained. Needs ADR text
+  and a fresh contract review before code relies on it.
+- **T141(c) (U16-90):** decide by ADR reading first whether "another live
+  linked worktree" needs a stronger per-allocation identity or whether the
+  fixture's guarantee of a distinct object suffices.
+- **S6 overflow (U16-94/95):** minimize the construct first, then
+  restructure R3 if possible; otherwise bound the analyzer's recursion
+  without weakening S6. No skip, budget change or allowlist.
+- **ACL63:** question, not a decision: why is the third config read
+  needed, and how many were there before? Answer: pre-A3 budget was ≤1
+  (`v0.22.0` and `main`: the promisor read only). R3's test raised it to
+  ≤2 for D47's single root config-names query; hosted Linux observed 3
+  (root plus shadow admission). Disposition awaits investigation.
+- **U16-85 – U16-96:** shown to the operator; ratification pending.
+- **New unattended window:** 2026-12-07T06:10Z through
+  2026-12-07T16:00:00Z (8 am local).
+
+**Supervisor (U16-97):** dispatch isolated investigators for T118, T141(c),
+ACL63 and S6, plus a read-only Windows/CI classifier. Only one Go test
+process at a time across all agents (`bin/.go-test-lock` mutex in the
+shared checkout). Then implement R4 from `7cb83894` with fresh reviews.
+Release stays conditional on every gate; a Mac gate needs an independently
+reviewed runner for this window (ADR-052), otherwise defer. Pause by
+15:45Z, preserve all evidence, and push tracking.
+
 ## Review — #25 A3 wiring-r6 delta — 2026-11-30T23:38Z
 
 **Reviewer:** independent delegate `94457711`. **Subject:** `7cb83894`

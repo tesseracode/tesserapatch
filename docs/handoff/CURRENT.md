@@ -4,6 +4,17 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T06:12Z, R4 window open until 16:00:00Z (U16-97).** The
+operator chose: T118 → narrow expected-only `git_version` ADR exception
+(host probe before any shim, V01–V07 retained); T141(c) → ADR reading
+first; S6 → minimize, then restructure R3, else bound the analyzer without
+weakening S6. ACL63 is an operator question (pre-A3 config budget ≤1; R3
+test ≤2; Linux observed 3), not a decision. U16-85–U16-96 await
+ratification. Investigators run first; one Go test process at a time
+(`bin/.go-test-lock`). Release only if every gate passes; pause by 15:45Z.
+
+**Previous window (2026-11-30), superseded status follows.**
+
 **23:16Z, bounded wiring-r6 continuation: A3 is not accepted.** The resumed
 request supersedes U16-95's deferral for the three comparator assertions
 only (U16-96). Implement them on the isolated r5 integration checkout and
@@ -518,6 +529,11 @@ unchanged.
   23:38:30Z; report under `bin/a3-wiring-r6-review/`. The parent runs no
   concurrent Go workload.
   No production changes, gate, release or PR reopening; stop by 23:40:52Z.
+- **U16-97 — operator answers; R4 window (LOG 2026-12-07T06:12Z):**
+  operator decided T118 (narrow ADR exception), T141(c) (ADR reading
+  first) and S6 (minimize, restructure R3, else bound analyzer); asked why
+  ACL63 needs a third config read (pre-A3 ≤1). New window 06:10Z–16:00Z.
+  Isolated investigators first, then R4 from `7cb83894` with fresh reviews.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
