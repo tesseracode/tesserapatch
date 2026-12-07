@@ -1,3 +1,30 @@
+## Decision — #25 A3 native Windows step timeout raised to 40 minutes — 2026-12-07T09:40Z
+
+**Problem.** The blocking "Test (Windows GH #25 A3 native leaves —
+blocking)" step runs `go test … -timeout 20m`. At `02444d89` its package
+took 1090 s on the hosted runner (step 18 min 14 s). R4-h adds 34 manifest
+leaves, mostly real repositories (10 A5-T141 operational, 18 A5-T121
+symlink/junction); locally `TestA5Windows` grew from about 181 s to about
+200 s, which at the observed ratio projects to about 1200 s on Windows.
+A timeout would fail the blocking step, and a near miss would make it
+flaky on release candidates.
+
+**Change.** `950d5347` on `1a3a7caa` (integration checkout; not pushed):
+the step's timeout becomes 40 minutes, as for the full-suite lines, and
+`internal/cli/a5_windows_ci_guard_test.go` moves its three pins with it
+and adds a `timeout-restored-to-20m` control. The selector, manifest
+verifier, environment and blocking status are unchanged. ADR-013 D56
+gives the command without a timeout, so the contract is unaffected, and
+the GH #17 step is untouched.
+
+**Validation.** `TestA3WindowsCIStepGuard` and its mutations pass (74
+subtests), as do the other `ci.yml` guards (S7 timeout/platform/BSD, S8,
+PIB golden provenance, S5 platform rows, release notes, AVP, ROC S0).
+
+**Action.** Fresh reviewer `4681c660` (due 10:15Z). Run `47790949606`'s
+A3 step reports about 10:03Z: if it times out, `950d5347` goes to PR #31
+once reviewed; otherwise it ships with the R4-h review's fixes.
+
 ## Decision — #25 A3 `02444d89` green on every hosted job; candidate `1a3a7caa` in CI — 2026-12-07T09:33Z
 
 **Run `47777079958` (`02444d89`) passed every job.** `test (macos)` passed

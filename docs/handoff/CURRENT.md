@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T09:40Z, A3 Windows step timeout (U16-111).** At `02444d89`
+the blocking A3 Windows step used 1090 s of its 20-minute timeout, and
+R4-h's leaves project to about 1200 s. `950d5347` (local, on `1a3a7caa`)
+raises it to 40 minutes with the guard updated; every `ci.yml` guard
+passes and fresh reviewer `4681c660` is due 10:15Z. Run `47790949606`'s
+A3 step reports about 10:03Z.
+
 **2026-12-07T09:33Z, `02444d89` green on every hosted job; candidate in CI
 (U16-109–U16-110).** Run `47777079958` passed every job: Ubuntu and
 macOS `test` (258 `ok` each), S7 observers 12/12 on both, and every
@@ -756,6 +763,26 @@ unchanged.
     row: (b) `var-alias` is optional on Windows, and (c) `case-alias`
     needs `EvalSymlinks` to return the alias spelling byte for byte,
     which the probe did not get on the runner.
+- **U16-111 — A3 native Windows step timeout raised to 40 minutes (LOG
+  09:40Z):**
+  - The step's `go test` took 1090 s at `02444d89`, against its
+    20-minute timeout. R4-h adds 34 manifest leaves, mostly
+    real-repository ones; locally `TestA5Windows` grew from about 181 s
+    to about 200 s, which projects to about 1200 s on the hosted runner.
+  - `950d5347` (integration checkout, on `1a3a7caa`; not pushed) raises
+    the step's timeout to 40 minutes, as for the full-suite lines, and
+    updates `a5_windows_ci_guard_test.go`'s three pins plus a new
+    `timeout-restored-to-20m` control. Selector, verifier, environment and
+    blocking status are unchanged. ADR-013 D56 states the command without
+    a timeout, so no amendment is needed; GH #17's step is untouched.
+  - Local: `TestA3WindowsCIStepGuard` and `…Mutations` pass (74
+    subtests) and every other `ci.yml` guard passes (`internal/cli`,
+    `internal/intent`, `TestROCS0`). Logs:
+    `bin/a3-r3-integration/r4-logs/{timeout-guard,ci-guards}-950d5347.log`.
+  - Fresh reviewer `4681c660` (brief
+    `bin/a3-r4-timeout-review/brief.md`, due 10:15Z). It ships with the
+    R4-h review's fixes as the next candidate, or alone if run
+    `47790949606`'s A3 step times out.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
