@@ -4,6 +4,17 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T09:33Z, `02444d89` green on every hosted job; candidate in CI
+(U16-109–U16-110).** Run `47777079958` passed every job: Ubuntu and
+macOS `test` (258 `ok` each), S7 observers 12/12 on both, and every
+Windows blocking step, including the A3 native leaves. The non-blocking
+GH #17 Windows inventory no longer completes: `internal/workflow` hits
+its 40-minute timeout, partly because it reruns `TestA5Windows` (1090 s),
+so A5-T75 never ran there. Throwaway draft PR #33 (run `47789321899`)
+measures the inventory without that rerun; changing the GH #17 step needs
+an ADR amendment and the operator's ratification. Candidate `1a3a7caa` is
+on PR #31 (run `47790949606`), the first hosted run of the R4-h leaves.
+
 **2026-12-07T09:15Z, reviews approved; R4-h integrated; ADR rev-20
 (U16-106–U16-108).** The R4 code review (`a06e9368`) of
 `7cb83894..02444d89` returned APPROVED WITH NOTES with no findings
@@ -722,6 +733,29 @@ unchanged.
     run `47789321899`) runs the five item (i) tests and the argv tests
     with `-v`, then times the inventory with `-skip '^TestA5Windows$'`.
     Never merged; closed with an evidence comment.
+- **U16-110 — `02444d89` green; candidate CI; junction cleanup residual
+  (LOG 09:33Z):**
+  - `02444d89`'s macOS `test` job passed (258 `ok`, no failure; Test
+    step 08:06–09:29Z), so run `47777079958` passed every job. Log:
+    `bin/a3-r4-ci/02444d89/macos-test.log`.
+  - Candidate `1a3a7caa` pushed to `a3/r3-integration-ci` as a
+    fast-forward (PR #31, run `47790949606`). This is the first hosted
+    run of the R4-h leaves, including the nine A5-T121 junction leaves
+    that Darwin skipped for lack of `cmd.exe`.
+  - The `ancestor` and `leaf` junction leaves require cleanup to leave
+    the junction's target untouched. Cleanup is `pruneShadowPath`
+    (`git worktree remove --force`, then `os.RemoveAll`, then
+    `git worktree prune`). Go 1.26's `RemoveAll` does not follow
+    junctions, but Git for Windows' `git worktree remove` traversed them
+    until 2.54.0 (git-for-windows/git#6151, April 2026); the hosted
+    runner has 2.56.1.windows.1. At the 2.36 floor, the released prune
+    can therefore empty the target of a junction found inside a shadow.
+    This predates A3 and is outside R4's boundary (no `PruneShadowEnv`
+    change), so it is recorded as a follow-up, not fixed here.
+  - Both optional Windows skips on `02444d89` match ADR-013's A5-T142
+    row: (b) `var-alias` is optional on Windows, and (c) `case-alias`
+    needs `EvalSymlinks` to return the alias spelling byte for byte,
+    which the probe did not get on the runner.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -966,16 +1000,20 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-108, 2026-12-07T09:15Z):** finish the R4-h delta review
-(`7911e37f`) and fix its findings; run exact-head hosted CI on the final
-candidate (currently `1a3a7caa`) and read the first Linux and Windows runs
-of the R4-h leaves; then close draft PR #31 with an evidence comment. The
-operator must ratify U16-97–U16-108, U16-98 in particular, before
-Amendment 5 rev-20 is accepted or anything is released. Item 5 below is
-covered by R4 (U16-99–U16-108). Open follow-ups outside R4: an S6
-analyzer selector-cycle guard; the D18 Windows residual; the pre-existing
-Windows ACL63 `git log ×0`; intermittent RGAS5 oversized on main; G3's
-Windows reparse-flag gap.
+**Now (U16-110, 2026-12-07T09:33Z):** finish the R4-h delta review
+(`7911e37f`) and fix its findings; read candidate `1a3a7caa`'s hosted run
+`47790949606`, especially the first Windows runs of the R4-h junction
+and linked-caller leaves; read diagnostic PR #33 and close it; then close
+draft PR #31 with an evidence comment. The operator must ratify
+U16-97–U16-110, U16-98 in particular, before Amendment 5 rev-20 is
+accepted or anything is released, and must choose a fix for the GH #17
+Windows inventory timeout (U16-109). Item 5 below is covered by R4
+(U16-99–U16-108). Open follow-ups outside R4: an S6 analyzer
+selector-cycle guard; the D18 Windows residual; the pre-existing Windows
+ACL63 `git log ×0`; intermittent RGAS5 oversized on main; G3's Windows
+reparse-flag gap; G10's command lists, transcribed from a real run; and
+`pruneShadowPath` traversing junctions with Git for Windows before 2.54
+(U16-110).
 
 1. Synthetic result and controls are captured. Obtain immutable
    downstream inputs for the **new** 34-commit case before calling that

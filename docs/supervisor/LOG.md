@@ -1,3 +1,32 @@
+## Decision — #25 A3 `02444d89` green on every hosted job; candidate `1a3a7caa` in CI — 2026-12-07T09:33Z
+
+**Run `47777079958` (`02444d89`) passed every job.** `test (macos)` passed
+(258 `ok`, 0 failures; Test step 08:06–09:29Z; log
+`bin/a3-r4-ci/02444d89/macos-test.log`), completing the evidence recorded
+at 09:24Z. The only regression is the non-blocking GH #17 Windows
+inventory timeout (U16-109), which awaits the operator's choice of fix.
+
+**Candidate `1a3a7caa` pushed to PR #31** (fast-forward from `02444d89`;
+run `47790949606`). It adds the R4-h leaves (`5f08a249`) and rev-20, and
+gives the nine A5-T121 junction leaves and the G6 linked-caller leaves
+their first native Windows run. The R4-h delta review (`7911e37f`) is
+still open; any fix it needs lands on top and is re-run on PR #31.
+
+**Junction cleanup residual (follow-up, outside R4).** The `ancestor` and
+`leaf` junction leaves require `pruneShadowPath` to leave a junction's
+target untouched. Go 1.26's `RemoveAll` does not follow junctions, but
+Git for Windows' `git worktree remove --force` traversed them until 2.54.0
+(git-for-windows/git#6151). The runner has 2.56.1.windows.1, so the leaves
+should pass there; at the 2.36 floor the released prune can empty a
+junction target found in a shadow. This predates A3 and would need a
+`PruneShadowEnv` change, which R4's boundary excludes.
+
+**Optional Windows skips** on `02444d89` (`A5-T142/real/b/var-alias`,
+`A5-T142/real/c/case-alias`) both match ADR-013's A5-T142 row.
+
+**Action:** U16-110 recorded in CURRENT. Next: read run `47790949606`,
+diagnostic PR #33 and the R4-h delta review.
+
 ## Decision — #25 A3 hosted evidence on `02444d89`; Windows diagnostic PR #33 — 2026-12-07T09:24Z
 
 **Run `47777079958` (`02444d89`)**, logs `bin/a3-r4-ci/02444d89/`:
