@@ -1,3 +1,45 @@
+## Decision — #25 A3 hosted Windows evidence and both review dispositions — 2026-12-07T11:10Z
+
+**U16-113: first green R4-h candidate.** Draft #31 [run 47790949606](https://github.com/tesseracode/tesserapatch/actions/runs/47790949606)
+tested merge `36ff5655` of head `1a3a7caa`. Ubuntu and macOS each had 258
+`ok` results and 12 successful S7 observer invocations. Windows' blocking
+manifest verifier reported 494 leaves (464 required): 492 passed and only
+`A5-T142/real/b/var-alias` and `A5-T142/real/c/case-alias` skipped. All
+34 new leaves passed on Git for Windows 2.56.1, including all nine real
+junctions and both T142(b′) linked callers. A3 took 1002.73 s (16:45 step).
+The separate GH #17 inventory exited 1 on its 40-minute workflow timeout
+while `TestACL23_FullRevertBlocks` was running; that is not evidence that
+this test hung. Release was skipped. Five job logs and their checksums:
+`bin/a3-r4-ci/1a3a7caa/`.
+
+**U16-114: R4-h review, APPROVED WITH NOTES.** Independent review of
+`02444d89..5f08a249`: six LOW findings, 10 implementer and nine independent
+mutation controls rejected. Report: `bin/a3-r4-h-review/report.md`,
+SHA-256 `6e6375cace57c19f125e9cb2864622a6f9e426abd1ceeb1bbdc632d9236bf6f5`.
+`6c76e1c0` addresses L1/L2 with a second real verify in the same run: V7
+must name `shadow:client:1` and then `shadow:client:2`, both local
+`noncanonical-root` refusals, without crossing the bracket. L3 now
+rejects two values mapping to one fixture symbol or identical patch
+bytes under different feature names. L5 clears the shim's move hook
+before each fixture. U16-113 resolves L6 for this Windows runner, not the
+older-Git cleanup risk. L4's specific Windows adapter branch is still
+not isolated by a mutation on native metadata; keep as a follow-up.
+
+**U16-115: timeout review, APPROVED WITH NOTES; candidate pushed.**
+Independent review of `1a3a7caa..950d5347`: three LOW notes, no blocking
+findings. Report: `bin/a3-r4-timeout-review/report.md`,
+SHA-256 `27f74d5118b637d8ee885998e66f071f951e9d186a260f8934e71225cb1e3be7`.
+Keep the 40-minute timeout for headroom, not because U16-113 timed out.
+The follow-up also executes the restored-20m negative control, cites
+the hosted timing source in the workflow, and records the newer timing
+above. Git diff from the last green head touches only CI and tests; no
+change to selectors, required leaves, product, or the GH #17 command.
+Targeted follow-up leaves, timeout and registry guards, gofmt, native
+vet of `internal/cli` and `internal/workflow`, and CLI build passed.
+Logs: `bin/a3-r3-integration/r4-logs/review-notes*.log`.
+Draft #31 now points to `6c76e1c0`; [run 47807334210](https://github.com/tesseracode/tesserapatch/actions/runs/47807334210)
+is its evidence run. Do not promote the prior green to this head or merge.
+
 ## Decision — #25 A3 Windows diagnostic complete; recommend removing only the duplicate GH #17 run — 2026-12-07T10:01Z
 
 **U16-112.** Diagnostic draft #33 is evidence only. [Run 47789321899,

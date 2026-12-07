@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T11:10Z, candidate `1a3a7caa` green; review follow-ups in CI
+(U16-113–115).** All five test jobs passed, including all 34 new Windows
+leaves; release skipped. R4-h and the A3 step timeout each received
+APPROVED WITH NOTES. Draft #31 now tests `6c76e1c0` (run `47807334210`),
+which includes the 40-minute timeout and test-only hardening. No product
+or GH #17 inventory change since the green head. No merge or release.
+
 **2026-12-07T10:01Z, diagnostic #33 complete (U16-112).** The targeted
 Windows tests passed except for six documented A5-T75 capability skips.
 Skipping only the duplicate `TestA5Windows` let the GH #17 inventory
@@ -806,6 +813,26 @@ unchanged.
   - #31's blocking A3 step passed in 16:45 wall time (09:42:03–09:58:48Z);
     both S7 jobs passed. Await the Windows job log for manifest counts
     and per-leaf results. Keep the current run; no emergency timeout push.
+- **U16-113 — hosted evidence on `1a3a7caa` (LOG 11:10Z):** Run
+  `47790949606`: five test jobs passed, release skipped. Windows verified
+  494 leaves: all 464 required passed; 28 optional passed and two T142
+  aliases skipped. All 34 additions ran, including the nine junctions and
+  both linked callers. The separate non-blocking inventory timed out in
+  `internal/workflow` after 40 minutes; U16-112 remains the proposal.
+- **U16-114 — R4-h review disposition:** APPROVED WITH NOTES (six LOW).
+  In `6c76e1c0`, both T142(b′) leaves drive a second independent report
+  in the same run and require literal allocation labels; the G10 oracle
+  rejects ambiguous symbols and patch bytes; the shim clears its move
+  hook on setup. Native execution closes L6 for this runner. L4 remains
+  a distinct untested Windows reparse-classifier branch, not a skipped
+  junction fixture. No production changes.
+- **U16-115 — A3 timeout review and final evidence head:** APPROVED WITH
+  NOTES (three LOW). Retain `950d5347`'s 40-minute timeout; the last two
+  observed A3 test durations were 1090.00 s and 1002.73 s. `6c76e1c0`
+  executes the restored-20m negative control and cites the historic run.
+  Targeted workflow and CI/registry guards, formatting, native vet and
+  CLI build passed. Draft #31 fast-forwarded; exact-head validation is
+  run `47807334210`. No ratification inferred from either review.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1050,12 +1077,12 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-112, 2026-12-07T10:01Z):** finish the R4-h and timeout
-reviews, address their findings, and read candidate `1a3a7caa`'s hosted
-run `47790949606`, especially the Windows junction and linked-caller
-leaves. Validate the final reviewed head on draft #31 before closing
-without merging. #33's diagnostic is complete; retain its evidence branch.
-The operator must ratify U16-97–U16-112, U16-98 in particular, before
+**Now (U16-115, 2026-12-07T11:10Z):** inspect exact-head run `47807334210`
+on `6c76e1c0`; archive its logs and distinguish the GH #17 non-blocking
+inventory from the A3 manifest gate. Address any blocking failure; only
+after a green final head close draft #31 without merging and retain its
+branch. #33 is closed without merging; its evidence branch is retained.
+The operator must ratify U16-97–U16-115, U16-98 in particular, before
 Amendment 5 rev-20 is accepted or anything is released, and must choose
 the GH #17 inventory policy (A recommended, U16-112). Item 5 below is covered by R4
 (U16-99–U16-108). Open follow-ups outside R4: an S6 analyzer
