@@ -351,7 +351,7 @@ func installGitWrapper(t *testing.T) *gitWrapper {
 {
   printf '%%s' "ARGS"
   for a in "$@"; do printf '\037%%s' "$a"; done
-  printf '\037ENV\037GIT_NO_LAZY_FETCH=%%s\037LC_ALL=%%s\037GIT_INDEX_FILE=%%s\037CWD=%%s\n' "${GIT_NO_LAZY_FETCH-}" "${LC_ALL-}" "${GIT_INDEX_FILE-}" "$PWD"
+  printf '\037ENV\037GIT_NO_LAZY_FETCH=%%s\037LC_ALL=%%s\037CWD=%%s\037GIT_INDEX_FILE=%%s\n' "${GIT_NO_LAZY_FETCH-}" "${LC_ALL-}" "$PWD" "${GIT_INDEX_FILE-}"
 } >> %q
 exec %q "$@"
 `, logPath, realGit)
