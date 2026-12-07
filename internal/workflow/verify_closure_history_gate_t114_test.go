@@ -210,3 +210,49 @@ func a5T114DistinctExpectations(t *testing.T, _ a5Leaf) {
 		t.Fatalf("E6 refused authentic W1/W2 witnesses from their respective trees: %+v", ref)
 	}
 }
+
+func a5T114OrdinaryTree(arm string) a5Callback {
+	return func(t *testing.T, _ a5Leaf) {
+		f := a5OwnOrdinary(t)
+		ctx := a5Shared(t, f)
+		child := ctx.sameRunDescendantVerify(f.s, "dclient")
+		if !child.passed || len(child.closure) != 0 || child.record == nil {
+			t.Fatal("expected an ordinary contributor with a retained record")
+		}
+		oid := mustGit(t, f.root, "rev-parse", child.record.base+"^{tree}")
+		if _, seen := ctx.a3.listings[oid]; seen {
+			t.Fatal("ordinary contributor's base tree already listed")
+		}
+		old := a3LsTreeHook
+		defer func() { a3LsTreeHook = old }()
+		var result gitutil.EvidenceGitResult
+		var detail string
+		switch arm {
+		case "missing":
+			result = gitutil.EvidenceGitResult{Ran: true, ExitCode: 128, Stderr: "fatal: not a tree object"}
+			detail = "object-missing: child:dclient tree " + oid + " in shadow-base could not be read (ls-tree); run git fetch --refetch"
+		case "exec":
+			result = gitutil.EvidenceGitResult{Ran: true, ExitCode: 129}
+			detail = "query-failed: child:dclient ls-tree exited 129 for " + oid + " in shadow-base"
+		case "parse":
+			result = gitutil.EvidenceGitResult{Ran: true, ExitCode: 0}
+			detail = "query-failed: child:dclient ls-tree output for " + oid + " in shadow-base could not be parsed"
+		default:
+			t.Fatal(arm)
+		}
+		hits := 0
+		a3LsTreeHook = func(root, tree string) ([]gitutil.TreeEntry, gitutil.EvidenceGitResult, error) {
+			if tree == oid {
+				hits++
+				return nil, result, errors.New("injected listing error")
+			}
+			return old(root, tree)
+		}
+		r := a5RunReport(t, ctx, f, "client")
+		want := "its own same-run verify passed, but historical closure (ADR-013 Amendment 5) cannot rely on it — " + detail
+		if hits != 1 || !a5RecordVeto(r, detail) || len(r.OverlapAssessment.Descendants) != 1 ||
+			r.OverlapAssessment.Descendants[0].Detail != want || ctx.a3.latch != nil || !ctx.overlapVerifyMemo["dclient"].passed {
+			t.Fatalf("uncached ordinary tree at E6: hits=%d assessment=%+v latch=%v; want %q", hits, r.OverlapAssessment, ctx.a3.latch, want)
+		}
+	}
+}

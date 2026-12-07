@@ -450,6 +450,12 @@ TestA5Windows/A5-T139/raw-finalizer/unavailable
 TestA5Windows/A5-T139/raw-finalizer/wrong-type
 TestA5Windows/A5-T139/raw-finalizer/wrong-type-close
 TestA5Windows/A5-T139/raw-finalizer/equal-raw-close
+TestA5Windows/A5-T114/E6/ordinary-tree/missing
+TestA5Windows/A5-T114/E6/ordinary-tree/exec
+TestA5Windows/A5-T114/E6/ordinary-tree/parse
+TestA5Windows/A5-T117/full-argv/forward
+TestA5Windows/A5-T117/full-argv/dormant
+TestA5Windows/A5-T117/full-argv/triggered
 [optional]
 TestA5Windows/A5-T144/real-symlink/c/retained-consumer
 TestA5Windows/A5-T142/real/b/symlink-alias

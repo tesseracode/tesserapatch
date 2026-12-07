@@ -1252,5 +1252,11 @@ func a5WindowsTable() []a5Leaf {
 	add("A5-T139/raw-finalizer/wrong-type", a5Bind2(a5T139RawEndpoint, "finalizer", "wrong-type"))
 	add("A5-T139/raw-finalizer/wrong-type-close", a5Bind2(a5T139RawEndpoint, "finalizer", "wrong-type-close"))
 	add("A5-T139/raw-finalizer/equal-raw-close", a5Bind2(a5T139RawEndpoint, "finalizer", "equal-raw-close"))
+	add("A5-T114/E6/ordinary-tree/missing", a5Bind1(a5T114OrdinaryTree, "missing"))
+	add("A5-T114/E6/ordinary-tree/exec", a5Bind1(a5T114OrdinaryTree, "exec"))
+	add("A5-T114/E6/ordinary-tree/parse", a5Bind1(a5T114OrdinaryTree, "parse"))
+	add("A5-T117/full-argv/forward", a5Bind1(a5T117ActualCost, "forward"))
+	add("A5-T117/full-argv/dormant", a5Bind1(a5T117ActualCost, "dormant"))
+	add("A5-T117/full-argv/triggered", a5Bind1(a5T117ActualCost, "triggered"))
 	return ls
 }
