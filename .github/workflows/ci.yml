@@ -275,7 +275,10 @@ jobs:
       # PASS exactly once, every [optional] leaf must PASS or SKIP exactly
       # once, the reported leaves must equal the manifest entries, and any
       # FAIL line fails the step. Ubuntu and macOS run the same leaves in
-      # their blocking `go test ./...` line above.
+      # their blocking `go test ./...` line above. The timeout is 40
+      # minutes, as for the full-suite lines: at `02444d89` the leaves took
+      # 1090 s here, near the former 20-minute limit, and R4 adds
+      # real-repository leaves.
       - name: "Test (Windows GH #25 A3 native leaves — blocking)"
         if: runner.os == 'Windows'
         shell: bash
@@ -293,7 +296,7 @@ jobs:
             echo "::error::${manifest} is missing or empty"
             exit 1
           fi
-          go test -count=1 -v -timeout 20m -run '^TestA5Windows' ./internal/workflow 2>&1 | tee "$log"
+          go test -count=1 -v -timeout 40m -run '^TestA5Windows' ./internal/workflow 2>&1 | tee "$log"
           LC_ALL=C awk -v manifest="$manifest" '
             function fail(message) {
               print "::error::" message

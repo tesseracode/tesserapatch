@@ -25,7 +25,7 @@ import (
 
 const (
 	a3WindowsCIStep     = "Test (Windows GH #25 A3 native leaves — blocking)"
-	a3WindowsCICommand  = "go test -count=1 -v -timeout 20m -run '^TestA5Windows' ./internal/workflow"
+	a3WindowsCICommand  = "go test -count=1 -v -timeout 40m -run '^TestA5Windows' ./internal/workflow"
 	a3WindowsCIManifest = "internal/workflow/testdata/a5-windows-leaves.txt"
 	a3WindowsCITopLevel = "TestA5Windows"
 )
@@ -37,7 +37,7 @@ if [ ! -s "$manifest" ]; then
   echo "::error::${manifest} is missing or empty"
   exit 1
 fi
-go test -count=1 -v -timeout 20m -run '^TestA5Windows' ./internal/workflow 2>&1 | tee "$log"
+go test -count=1 -v -timeout 40m -run '^TestA5Windows' ./internal/workflow 2>&1 | tee "$log"
 LC_ALL=C awk -v manifest="$manifest" '
   function fail(message) {
     print "::error::" message
@@ -242,7 +242,7 @@ func a3ValidateWindowsCIStep(workflow string) error {
 			if len(args) > 0 && args[len(args)-1] == "2>" {
 				args = args[:len(args)-1]
 			}
-			want := []string{"-count=1", "-v", "-timeout", "20m", "-run", "^TestA5Windows", "./internal/workflow"}
+			want := []string{"-count=1", "-v", "-timeout", "40m", "-run", "^TestA5Windows", "./internal/workflow"}
 			if strings.Join(args, "\x00") != strings.Join(want, "\x00") {
 				return fmt.Errorf("A3 native Windows go test argv = %q, want %q", args, want)
 			}
@@ -793,7 +793,8 @@ func TestA3WindowsCIStepGuardMutations(t *testing.T) {
 		{name: "changed-package", behavior: true, edits: []edit{{"./internal/workflow 2>&1", "./internal/... 2>&1"}}},
 		{name: "cached", behavior: true, edits: []edit{{"-count=1 ", ""}}},
 		{name: "nonverbose", behavior: true, edits: []edit{{"-v -timeout", "-timeout"}}},
-		{name: "disabled-timeout", behavior: true, edits: []edit{{"-timeout 20m", "-timeout 0"}}},
+		{name: "disabled-timeout", behavior: true, edits: []edit{{"-timeout 40m", "-timeout 0"}}},
+		{name: "timeout-restored-to-20m", edits: []edit{{"-timeout 40m", "-timeout 20m"}}},
 		{name: "skipped-leaf", behavior: true, edits: []edit{{"-count=1 -v", "-count=1 -v -skip '^TestA5Windows/T85$'"}}},
 		{name: "changed-manifest-path", behavior: true, edits: []edit{{`manifest="internal/workflow/testdata/a5-windows-leaves.txt"`, `manifest="internal/workflow/testdata/a5-windows-leaves.bak"`}}},
 		{name: "manifest-presence-check-removed", behavior: true, edits: []edit{{"if [ ! -s \"$manifest\" ]; then\n            echo \"::error::${manifest} is missing or empty\"\n            exit 1\n          fi\n", ""}}},
