@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T12:43Z, R4 candidate evidence complete; awaiting operator
+ratification (U16-116).** [Final CI](https://github.com/tesseracode/tesserapatch/actions/runs/47807334210)
+passed all five test jobs on `6c76e1c0`; release skipped. The Windows A3
+gate passed all 464 required cases and 28 optional ones. Its test took
+1244.89 s, beyond the former 20-minute limit. The separate #17 inventory
+still timed out. [Draft #31 closed without merging](https://github.com/tesseracode/tesserapatch/pull/31#issuecomment-7482382824);
+`a3/r3-integration-ci` retains the candidate. No release gate, tag or release.
+
 **2026-12-07T11:10Z, candidate `1a3a7caa` green; review follow-ups in CI
 (U16-113–115).** All five test jobs passed, including all 34 new Windows
 leaves; release skipped. R4-h and the A3 step timeout each received
@@ -833,6 +841,16 @@ unchanged.
   Targeted workflow and CI/registry guards, formatting, native vet and
   CLI build passed. Draft #31 fast-forwarded; exact-head validation is
   run `47807334210`. No ratification inferred from either review.
+- **U16-116 — final CI and evidence handback (LOG 12:43Z):** Run
+  `47807334210` tested PR merge `a7bde8b6` for head `6c76e1c0`.
+  Ubuntu/macOS: 258 successful package results and 12 S7 observer
+  invocations each. Windows: 492 manifest cases passed, only the two
+  optional T142 aliases skipped, and all 34 additions ran. Checksummed
+  logs: `bin/a3-r4-ci/6c76e1c0/`. The separate #17 inventory exited 1
+  after its 40-minute package timeout; none of its 267 printed top-level
+  failures was new by package/test name against main `b99e9772`.
+  Drafts #31 and #33 are closed, both branches retained. This completes
+  the evidence window, not A3 acceptance or release.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1077,14 +1095,14 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-115, 2026-12-07T11:10Z):** inspect exact-head run `47807334210`
-on `6c76e1c0`; archive its logs and distinguish the GH #17 non-blocking
-inventory from the A3 manifest gate. Address any blocking failure; only
-after a green final head close draft #31 without merging and retain its
-branch. #33 is closed without merging; its evidence branch is retained.
-The operator must ratify U16-97–U16-115, U16-98 in particular, before
-Amendment 5 rev-20 is accepted or anything is released, and must choose
-the GH #17 inventory policy (A recommended, U16-112). Item 5 below is covered by R4
+**Now (U16-116, 2026-12-07T12:43Z):** No R4 CI or PR work remains.
+The operator decision register since the last ratification is U16-97–116.
+The material product decision is U16-98: on Windows, refuse a path that
+cannot reach Git byte-for-byte rather than risk reporting false equality.
+Rev-18–20 remain proposed pending ratification. Separately, decide the #17
+inventory policy (A recommended: skip the duplicate top-level test there
+only, U16-112). Neither CI nor this handback authorizes a v0.23.0 gate or
+release. Item 5 below is covered by R4
 (U16-99–U16-108). Open follow-ups outside R4: an S6 analyzer
 selector-cycle guard; the D18 Windows residual; the pre-existing Windows
 ACL63 `git log ×0`; intermittent RGAS5 oversized on main; G3's Windows
@@ -1171,6 +1189,12 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
    record exact remaining blockers, and wait for the operator's return.
 
 ## Blockers
+
+**Current (U16-116):** R4's blocking CI is green. Product ratification and
+the later release gates are still outstanding. The #17 inventory decision
+is separate; its allowed-failure job step is not a development gate for R4.
+
+**Earlier revision history (superseded for R4):**
 
 Rev-10 (`9479633`) returned NEEDS REVISION: cleanup ownership and
 publication-time context binding block approval. Rev-11 (`2bcc767`)

@@ -1,3 +1,34 @@
+## Decision — #25 A3 R4 final CI green; evidence PR closed without merge — 2026-12-07T12:43Z
+
+**U16-116.** [Run 47807334210](https://github.com/tesseracode/tesserapatch/actions/runs/47807334210)
+tested merge `a7bde8b6` of head `6c76e1c04726a4d590424f4a7fe5c78a781657d6`
+into `af14fd20`. Five test jobs passed; the release job was skipped.
+Ubuntu and macOS each returned 258 successful package results and 12
+successful S7 observer invocations.
+
+**Native Windows.** Cross-checked the log against the manifest from the
+candidate commit: all 464 required and 28 of 30 optional cases passed
+exactly once. Only `A5-T142/real/b/var-alias` and `A5-T142/real/c/case-alias`
+skipped. All 34 new leaves passed, including all nine real junctions and
+both linked-caller arms. `TestA5Windows` took 1244.89 s (20:47 wall time
+for the step), 44.89 s over the former Go timeout; the new 40-minute
+limit was needed on this run.
+
+**GH #17 is not green.** The separate allowed-failure inventory exited 1
+at its 40-minute package timeout while `TestA5ClosureRows` was running.
+Its 267 printed top-level failure names all occur in main `b99e9772`'s
+inventory; truncation prevents a conclusion about the remaining tests.
+U16-112 option A is still recommended and not applied.
+
+**Handback.** [Closed #31 without merging](https://github.com/tesseracode/tesserapatch/pull/31#issuecomment-7482382824)
+and verified `origin/a3/r3-integration-ci` retains the exact head.
+All five job logs and `SHA256SUMS` are in `bin/a3-r4-ci/6c76e1c0/`
+(checksum-file SHA-256 `0788563c544c476a1b44316e5f37adf1d47e156e3c454edf06a036997d6423bb`).
+The operator still owns ratification, in particular the U16-98 Windows
+argv refusal and the corresponding contract revision. Neither product
+acceptance nor release follows from green candidate CI. No full release
+gate, tag or release; #25 remains open.
+
 ## Decision — #25 A3 hosted Windows evidence and both review dispositions — 2026-12-07T11:10Z
 
 **U16-113: first green R4-h candidate.** Draft #31 [run 47790949606](https://github.com/tesseracode/tesserapatch/actions/runs/47790949606)
