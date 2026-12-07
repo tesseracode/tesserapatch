@@ -51,6 +51,17 @@ func init() {
 		fmt.Fprintln(os.Stderr, err)
 		os.Exit(125)
 	}
+	// A5-T144(f): remove a fixture path when one exact argv starts, so a
+	// Git-free step's position relative to that command is observable.
+	if spec := os.Getenv("A5_COMPARATOR_MOVE_AT"); spec != "" {
+		parts := strings.Split(spec, "\n")
+		if len(parts) == 3 && strings.Join(e.Argv, "\x1f") == parts[0] {
+			if err := os.Rename(parts[1], parts[2]); err != nil {
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(125)
+			}
+		}
+	}
 	if a5ComparatorFault(os.Getenv("A5_COMPARATOR_GIT_FAULT"), cwd, e.Argv) {
 		fmt.Fprintln(os.Stderr, "a5-comparator-injected")
 		os.Exit(128)

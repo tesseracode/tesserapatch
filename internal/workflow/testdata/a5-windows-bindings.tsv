@@ -490,3 +490,6 @@ TestA5Windows/A5-T121/real/junction/ancestor/replacement-W3	optional:	a5T121Link
 TestA5Windows/A5-T121/real/junction/leaf/initial-W1	optional:	a5T121Links("junction","leaf",1)
 TestA5Windows/A5-T121/real/junction/leaf/replacement-W2	optional:	a5T121Links("junction","leaf",2)
 TestA5Windows/A5-T121/real/junction/leaf/replacement-W3	optional:	a5T121Links("junction","leaf",3)
+TestA5Windows/A5-T144/real-symlink/a/public-d46	optional:darwin,linux	a5T144Public("a")
+TestA5Windows/A5-T144/real-symlink/b/public-d46	optional:darwin,linux	a5T144Public("b")
+TestA5Windows/A5-T144/real/f/constructor-order	required	a5T144fOrder()

@@ -466,6 +466,7 @@ TestA5Windows/A5-T141/operational/admission/f
 TestA5Windows/A5-T141/operational/publication/e
 TestA5Windows/A5-T141/operational/publication/e-prime
 TestA5Windows/A5-T141/operational/publication/f
+TestA5Windows/A5-T144/real/f/constructor-order
 [optional]
 TestA5Windows/A5-T142/real/b-prime/healthy
 TestA5Windows/A5-T142/real/b-prime/foreign
@@ -495,3 +496,5 @@ TestA5Windows/A5-T144/real-symlink/a/between-allocations
 TestA5Windows/A5-T144/real-symlink/b/unchanged-bytes
 TestA5Windows/A5-T121/real/a5-t98-symlink-at-a
 TestA5Windows/A5-T121/real/case-volume-alias
+TestA5Windows/A5-T144/real-symlink/a/public-d46
+TestA5Windows/A5-T144/real-symlink/b/public-d46

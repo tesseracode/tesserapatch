@@ -1276,5 +1276,8 @@ func a5WindowsTable() []a5Leaf {
 			opt("A5-T121/real/"+kind+"/"+position+"/replacement-W3", nil, a5Bind3(a5T121Links, kind, position, 3))
 		}
 	}
+	opt("A5-T144/real-symlink/a/public-d46", a5LinkPlatforms, a5Bind1(a5T144Public, "a"))
+	opt("A5-T144/real-symlink/b/public-d46", a5LinkPlatforms, a5Bind1(a5T144Public, "b"))
+	add("A5-T144/real/f/constructor-order", a5Fixed(a5T144fOrder))
 	return ls
 }
