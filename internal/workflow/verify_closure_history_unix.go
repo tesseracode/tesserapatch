@@ -49,7 +49,7 @@ func (unixRootMeta) rootStat(r *os.Root) (a3RawObject, error) {
 	return a3RawObject{info: fi}, err
 }
 
-func (unixRootMeta) close(a3RawObject) error { return nil }
+func (unixRootMeta) closeObject(a3RawObject) error { return nil }
 
 func (unixRootMeta) depLstat(r *os.Root, rel string) string {
 	fi, err := a3RootLstat(r, rel)

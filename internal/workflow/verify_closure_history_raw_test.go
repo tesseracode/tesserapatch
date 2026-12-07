@@ -124,9 +124,9 @@ func (m *a5RawScript) fileID(o a3RawObject) (a3RawID, error) {
 	return raw, err
 }
 
-func (m *a5RawScript) close(o a3RawObject) error {
+func (m *a5RawScript) closeObject(o a3RawObject) error {
 	m.trace = append(m.trace, m.current+":close")
-	err := m.rootRawMeta.close(o)
+	err := m.rootRawMeta.closeObject(o)
 	if m.hit() && (m.fault == "wrong-type-close" || m.fault == "mismatch-raw-close" || m.fault == "equal-raw-close") {
 		return fs.ErrPermission
 	}

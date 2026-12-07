@@ -13,7 +13,7 @@ type rootRawMeta interface {
 	rootStat(*os.Root) (a3RawObject, error)
 	classify(a3RawObject) (a3RawClass, error)
 	fileID(a3RawObject) (a3RawID, error)
-	close(a3RawObject) error
+	closeObject(a3RawObject) error
 	openRoot(string) (*os.Root, error)
 	closeRoot(*os.Root) error
 	depLstat(*os.Root, string) string
@@ -52,7 +52,7 @@ func (m a3RootAdapter) observe(open func() (a3RawObject, error), handle bool) (o
 		return a3RootObs{kind: a3ObsLocal}
 	}
 	defer func() {
-		if err := m.raw.close(obj); err != nil && obs.kind == a3ObsDir {
+		if err := m.raw.closeObject(obj); err != nil && obs.kind == a3ObsDir {
 			obs.closeFailed = true
 		}
 	}()

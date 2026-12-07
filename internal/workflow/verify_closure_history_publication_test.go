@@ -109,8 +109,8 @@ func (m *a5PublicationRawClose) pathLstat(path string) (a3RawObject, error) {
 	return m.rootRawMeta.pathLstat(path)
 }
 
-func (m *a5PublicationRawClose) close(o a3RawObject) error {
-	err := m.rootRawMeta.close(o)
+func (m *a5PublicationRawClose) closeObject(o a3RawObject) error {
+	err := m.rootRawMeta.closeObject(o)
 	a := m.alloc
 	if m.path == a.path && a.trace[len(a.trace)-1] == "6a" && m.hits == 0 {
 		m.hits++

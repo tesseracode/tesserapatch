@@ -252,7 +252,7 @@ func a5AdapterGuard(src map[string]string) []string {
 	// cannot hide behind an otherwise-present required operation.
 	for _, spec := range []struct{ recv, name, want string }{
 		{"windowsRootMeta", "closeDot", `{ return f.Close() }`},
-		{"windowsRootMeta", "close", `{ if o.file != nil { return m.closeDot(o.file) }; return syscall.CloseHandle(syscall.Handle(o.handle)) }`},
+		{"windowsRootMeta", "closeObject", `{ if o.file != nil { return m.closeDot(o.file) }; return syscall.CloseHandle(syscall.Handle(o.handle)) }`},
 		{"windowsRootMeta", "pathLstat", `{ h, err := m.pathOpen(path); return a3RawObject{handle: uintptr(h)}, err }`},
 		{"windowsRootMeta", "rootStat", `{ f, err := r.Open("."); if err != nil { return a3RawObject{}, err }; return a3RawObject{file: f, handle: f.Fd()}, nil }`},
 		{"windowsRootMeta", "classify", `{ var bhfi syscall.ByHandleFileInformation; if err := syscall.GetFileInformationByHandle(syscall.Handle(o.handle), &bhfi); err != nil { return a3RawClass{}, err }; return a3RawClass{attributes: bhfi.FileAttributes, windows: true}, nil }`},
@@ -283,7 +283,7 @@ func a5AdapterGuard(src map[string]string) []string {
 		strings.Contains(ob, "if !dir { return a3RootObs{kind: a3ObsWrongType} }") &&
 		strings.Index(ob, "if !dir {") < strings.Index(ob, "m.raw.fileID(obj)"),
 		"shared classifier refuses wrong type before the raw ID read")
-	need(strings.Contains(ob, "defer func() { if err := m.raw.close(obj); err != nil && obs.kind == a3ObsDir {"),
+	need(strings.Contains(ob, "defer func() { if err := m.raw.closeObject(obj); err != nil && obs.kind == a3ObsDir {"),
 		"shared observer closes on unwind without erasing an affirmative cause")
 	need(strings.Contains(ob, "tuple, ok := a3TupleFromRaw(raw)") &&
 		strings.Contains(ob, "if !ok { return a3RootObs{kind: a3ObsLocal} }"),
@@ -351,7 +351,7 @@ var a5T137Mutants = []struct {
 	{"exok-before-check", "verify_closure_history_windows.go", "raw.exOK = true\n", "raw.exOK = r1 != 0 || true\n"},
 	{"share-delete-dropped", "verify_closure_history_windows.go", "syscall.FILE_SHARE_WRITE|syscall.FILE_SHARE_DELETE,", "syscall.FILE_SHARE_WRITE,"},
 	{"classify-after-id", "verify_closure_history_raw.go", "if !dir {", "if false {"},
-	{"close-error-erases-cause", "verify_closure_history_raw.go", "err := m.raw.close(obj); err != nil && obs.kind == a3ObsDir", "err := m.raw.close(obj); err != nil"},
+	{"close-error-erases-cause", "verify_closure_history_raw.go", "err := m.raw.closeObject(obj); err != nil && obs.kind == a3ObsDir", "err := m.raw.closeObject(obj); err != nil"},
 	{"unix-root-open-dot", "verify_closure_history_unix.go", `fi, err := r.Stat(".")`, `f, _ := r.Open("."); fi, err := f.Stat()`},
 	{"windows-volume-truncated", "verify_closure_history_windows.go", "raw.exVol = info.VolumeSerialNumber", "raw.exVol = uint64(uint32(info.VolumeSerialNumber))"},
 	{"windows-id-clobbered", "verify_closure_history_windows.go", "raw.exID = info.FileID", "raw.exID = info.FileID\nraw.exID[15] = 0"},

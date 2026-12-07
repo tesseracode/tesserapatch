@@ -89,7 +89,7 @@ func (windowsRootMeta) rootStat(r *os.Root) (a3RawObject, error) {
 	return a3RawObject{file: f, handle: f.Fd()}, nil
 }
 
-func (m windowsRootMeta) close(o a3RawObject) error {
+func (m windowsRootMeta) closeObject(o a3RawObject) error {
 	if o.file != nil {
 		return m.closeDot(o.file)
 	}
