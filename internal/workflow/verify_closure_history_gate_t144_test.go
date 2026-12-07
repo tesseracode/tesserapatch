@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -185,6 +186,16 @@ func a5T144dGitWritten(t *testing.T, _ a5Leaf) {
 		t.Fatal(err)
 	}
 	t.Logf("Git-written gitfile %q", b)
+	// Unknown -c keys are silently ignored by Git. Use the installed
+	// Git's advertised config list, not the fixture's own output, as
+	// the independent feature probe.
+	configs := strings.Fields(strings.ToLower(mustGit(t, f.root, "help", "--config")))
+	if slices.Contains(configs, "worktree.userelativepaths") {
+		raw, ok := strings.CutPrefix(strings.TrimRight(string(b), "\r\n"), "gitdir: ")
+		if !ok || raw == "" || filepath.IsAbs(filepath.FromSlash(raw)) || filepath.VolumeName(filepath.FromSlash(raw)) != "" {
+			t.Fatalf("Git advertises relative worktrees but wrote %q", b)
+		}
+	}
 	s, err := store.Open(r)
 	if err != nil {
 		t.Fatal(err)
