@@ -1,7 +1,7 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 ACCEPTED 2026-11-30 at rev-17 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; independent design review rev-17 APPROVED WITH NOTES (two LOW notes, R17-1 and R17-2, applied at acceptance under U16-71); implementation started under U16-10; rev-18 2026-12-07 records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation) and is PROPOSED pending a fresh contract review)**
-**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-17) · 2026-12-07 (Amendment 5 rev-18, implementation adjudications U16-97–U16-99; PROPOSED)
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 ACCEPTED 2026-11-30 at rev-17 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; independent design review rev-17 APPROVED WITH NOTES (two LOW notes, R17-1 and R17-2, applied at acceptance under U16-71); implementation started under U16-10; rev-18 2026-12-07 records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation); rev-19 2026-12-07 addresses R18-1–R18-5 under U16-103; both are PROPOSED pending a fresh contract review)**
+**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-17) · 2026-12-07 (Amendment 5 rev-18, implementation adjudications U16-97–U16-99; PROPOSED) · 2026-12-07 (Amendment 5 rev-19, R18-1–R18-5 under U16-103; PROPOSED)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
@@ -2313,7 +2313,7 @@ Each fixture must fail under the named mutation. T1–T4 also run under
 
 # Amendment 5 (2026-11-29; ACCEPTED 2026-11-30 at rev-17) — Historical closure: a landed hard parent's postimage explained by recorded linear landings — GH #25 A3
 
-**Status of this amendment**: PROPOSED 2026-11-29; **ACCEPTED 2026-11-30 at rev-17** (`262949c`; fresh independent review APPROVED WITH NOTES, report `bin/a3-contract-rev17-review-20261130/review-result.txt`, SHA-256 `202f87e6…3857`; LOW notes R17-1 and R17-2 applied at acceptance under U16-71, with no rule, row, token or test change). Rev-18 (2026-12-07) records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation); it is PROPOSED until a fresh contract review accepts it.
+**Status of this amendment**: PROPOSED 2026-11-29; **ACCEPTED 2026-11-30 at rev-17** (`262949c`; fresh independent review APPROVED WITH NOTES, report `bin/a3-contract-rev17-review-20261130/review-result.txt`, SHA-256 `202f87e6…3857`; LOW notes R17-1 and R17-2 applied at acceptance under U16-71, with no rule, row, token or test change). Rev-18 (2026-12-07) records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation). Rev-19 (2026-12-07) addresses that review's R18-1–R18-5 under U16-103. Both are PROPOSED until a fresh contract review accepts them.
 The independent design review approved rev-17, and the operator's
 2026-11-30 unattended-window authorization schedules the slice for
 implementation (no release gate in that window, U16-55).
@@ -2459,7 +2459,8 @@ mutation sensitivity, a row, an R29 token or a sub-reason.
 Implementation may start under U16-10.
 
 Implementation adjudication (2026-12-07, U16-97; **PROPOSED**, needs a
-fresh contract review before code relies on it; not self-ratified):
+fresh contract review before acceptance or release relies on it; not
+self-ratified):
 wiring re-check `750e1102` (P2) found that A5-T118 can pass only on a host
 running the Git that recorded the frozen v0.22.0 goldens, because both
 releases report the running Git's raw `git --version` output in
@@ -2487,12 +2488,16 @@ identity differs. No D, R or A5-T number is added by either.
 
 A1 (Amendment 3), E1–E6 (Amendment 2), D40–D43 (Amendment 4), member V10
 and the target's V7/V8 keep their conditions. D55 adds disclosure and
-withdrawal; D49 corrects the shared E-series path filters. No production
-code has changed. Before rev-1, the supervisor reported
+withdrawal; D49 corrects the shared E-series path filters. At rev-1 no
+production code had changed. Before rev-1, the supervisor reported
 that the baseline A1, Amendment 4 and overlap tests passed uncached in
 30.094 s at `f0bd7ba`; the drafting agent did not run them. Cites are to
-`f0bd7ba592ac1fcfb120c73b7c56204197c14b77`; the cited production files
-remain unchanged since that pin.
+`f0bd7ba592ac1fcfb120c73b7c56204197c14b77` unless a passage names other
+coordinates. Implementation after that pin changed cited production
+files: `internal/gitutil/trailers.go` (`3b9ad9cc`, `7413f7e9`),
+`internal/workflow/verify_overlap.go` and `verify_landed.go`
+(`3b9ad9cc`), and `verify_anchored.go` (`3b9ad9cc`, `e8a038d4`). Their
+pinned cites still read at `f0bd7ba`.
 
 **Issue**: [GH #25](https://github.com/tesseracode/tesserapatch/issues/25).
 
@@ -2836,8 +2841,22 @@ Coordinates are at `7cb8389`.
 
 | Finding | Decision and resolution | Normative anchor | Tests |
 |---|---|---|---|
-| Hosted Windows A5-T65/A5-T66 (`internal/gitutil/trailers.go:540-616`; `internal/workflow/verify_overlap.go:579`, `:590`) | U16-98: an operand that the platform's argv cannot carry unchanged is refused before Git runs; the result is unanswered, E-series maps it to `invalid-or-missing-evidence` and A3 to `query-failed`. Rejected: per-byte `?` wildcards with Go-side verification and a Go patch filter, both of which change D24. Operator ratification pending. | D49 “Platform argv encoding”; D24 | A5-T57, A5-T64, A5-T65, A5-T66 (host and injected re-encoding arms) |
+| Hosted Windows A5-T65/A5-T66 (`internal/gitutil/trailers.go:540-621`; `internal/workflow/verify_overlap.go:579`, `:590`) | U16-98: an operand that the platform's argv cannot carry unchanged is refused before Git runs; the result is unanswered, E-series maps it to `invalid-or-missing-evidence` and A3 to `query-failed`. Rejected: per-byte `?` wildcards with Go-side verification and a Go patch filter, both of which change D24. Operator ratification pending. | D49 “Platform argv encoding”; D24 | A5-T57, A5-T64, A5-T65, A5-T66 (host and injected re-encoding arms) |
 | Hosted Ubuntu A5-T141(c) `publication <nil>` (row 6351) | U16-99: the substitute is a distinct allocation by fixture construction; a substitute that reuses A's ID and reproduces the binding bytes and registration is AE3's disclosed residual. No stronger identity is added. | AE3 “Identity lifetime”; A5-T141 | A5-T141(c) |
+
+Rev-19 closure map (2026-12-07, U16-103) for independent contract review
+`43002d94` of rev-18 `929d5422` (NEEDS REVISION, 0 P1, 0 P2, 1 MED,
+4 LOW; `bin/a3-contract-rev18-review/report.md`, SHA-256 `cf375d38…5ac`).
+Coordinates below are at `929d5422`. No rule, row expectation, token or
+test changes. This revision remains PROPOSED.
+
+| Finding (lines at `929d5422`) | Decision and resolution | Normative anchor | Tests |
+|---|---|---|---|
+| R18-1 MED (about 25 `trailers.go` cites, 2488–2495, 6906, 7037) | U16-103: the reviewer's option (a). Every pre-existing `internal/gitutil/trailers.go` cite returns to its `f0bd7ba` number, including the rev-3 and rev-4 audit records and the "code read at `f0bd7ba`" record. The Amendment 5 status paragraph no longer says production code is unchanged; it names the later commits per cited file, and the references section says rev-18 passages that name another commit use that commit's coordinates. The new map row's span is `540-621` at `7cb8389`; D49's `verify_overlap.go` and D56's `verify_landed.go` cites are labelled `7cb8389`. | Amendment 5 status; references | Disclosure only |
+| R18-2 LOW (4885) | U16-103: D49 no longer lists `apply exited -1` for A3; A3's whole-patch apply carries no include, so the argv guard cannot refuse it. | D49 “Platform argv encoding” | Disclosure only |
+| R18-3 LOW (6454) | U16-103: the A5-T75 skip cites A5-T94's probe-gated real-filesystem allowance within the A5-T93 glob family; the unrecorded A5-T69 precedent is dropped. | A5-T75 | Disclosure only |
+| R18-4 LOW (2461–2462) | U16-103: the U16-97 paragraph now says acceptance or release, not code, waits for the fresh contract review. | Amendment 5 status | Disclosure only |
+| R18-5 LOW (6437) | U16-103: the A5-T66 lossy negative's exit-0 skipped hunk and false equal are required only where argv is byte-transparent, matching the test and D49. | A5-T66 | Disclosure only |
 
 ## Decision (Amendment 5, D46–D57)
 
@@ -2908,7 +2927,7 @@ the touch query (D49), the start ladder (D51), and each proof's
     (`EnumerateCommitTrailersAt`, `trailers.go:301`) and every evidence
     classification;
   - D42's ancestry answer (`isAncestorChecked`, `verify_gitgate.go:74`,
-    through `IsAncestorOffline`, `trailers.go:875`);
+    through `IsAncestorOffline`, `trailers.go:865`);
   - the D12 ladder (`verify_landed.go:1124`) and the D11 temporary index
     (`verify_gitgate.go:147`).
 - D49 adds command-local byte-preserving argv configuration, not a
@@ -3537,8 +3556,8 @@ removal of contents. Phase scope removes the inter-phase reservation,
 not this concurrent interval. Released verify already runs Git
 subprocesses with this allocation as cwd: `runShadowGit` and
 `shadowApplyCheck` (`verify_gitgate.go:196-223`) reach
-`RunOfflineGitIn`/`RunOfflineGitInResult` (`trailers.go:920-924`,
-`trailers.go:950-955`), whose `evidenceCmd` sets `cmd.Dir`
+`RunOfflineGitIn`/`RunOfflineGitInResult` (`trailers.go:910-914`,
+`trailers.go:940-945`), whose `evidenceCmd` sets `cmd.Dir`
 (`trailers.go:76-82`). This establishes existing bounded subprocess
 intervals in the allocation, **not** identical Windows sharing behavior,
 duration or contention rates. No native Windows comparison was executed.
@@ -3757,7 +3776,7 @@ vendored paths, diagnostic-only reads and X's unused recipe do not.
   tests the literal name before glob matching; a glob or ICASE can add
   entries, not omit the literal entry. With `--no-renames`, D18 retains
   the file headers and normalizes each file's change separately
-  (`trailers.go:800-832`): projecting equal widened change streams back
+  (`trailers.go:790-822`): projecting equal widened change streams back
   to the named paths must give equal literal changes. Widening can make
   equivalent landings **unequal** (refusal), never make distinct literal
   changes equal. This is equality in D18's existing normalized sense,
@@ -3779,7 +3798,7 @@ vendored paths, diagnostic-only reads and X's unused recipe do not.
   recipe execution. That is false on case-insensitive or normalizing
   filesystems: with `src/new.go` in the tree, `BlobAtTree` reports
   `src/New.go` and `SRC/new.go` absent
-  (`internal/gitutil/trailers.go:845-859`), the empty-preimage check
+  (`internal/gitutil/trailers.go:835-849`), the empty-preimage check
   accepts them, and shadow replay's `os.WriteFile` after a lexical
   `EnsureSafeRepoPath` (`verify.go:1032-1059`) overwrites the existing
   file. The rev-5 review measured a released native false pass, and
@@ -4805,7 +4824,7 @@ git -c core.precomposeUnicode=false diff-tree --stdin -r --raw -z --no-renames -
 ```
 
 - It runs in D47's evidence environment, plus `GIT_LITERAL_PATHSPECS=1`
-  (`LiteralPathspecsEnv`, `trailers.go:580`).
+  (`LiteralPathspecsEnv`, `trailers.go:574`).
 - Stdin carries one line per entry of R, oldest first: `C P`, where P is
   the parent D47 read from the commit index. Git then compares C's tree
   with P's tree, and still prints `C` as the header (A5-E12a).
@@ -4827,7 +4846,7 @@ overrides the injected config mechanisms (A5-E13–A5-E15). Keep the
 evidence environment and existing literal/wildmatch escaping.
 
 **Lossless include encoding (R3-2).** Change shared `WildmatchLiteral`
-(`trailers.go:567-579`) to iterate **bytes**, not runes. For each input
+(`trailers.go:561-573`) to iterate **bytes**, not runes. For each input
 byte, prepend `\` iff it is one of `\`, `*`, `?`, `[`; append the
 original byte unchanged in every case. Do not decode/re-encode UTF-8,
 replace invalid sequences, normalize, or reject a legal raw byte path.
@@ -4842,8 +4861,8 @@ E-series replay: its full legal path domain needs this correction.
 | Commands receiving the flag | Scope |
 |---|---|
 | New `diff-tree --stdin ... -- <F>` helper | A3 touch detection, every footprint path. |
-| Shared `TempIndex.DiffCachedQuiet`: `diff-index --cached --quiet ... -- <paths>` (`trailers.go:600-626`) | A3's F ∪ P_X compare and released E-series target-path compare. |
-| Shared `TempIndex.ApplyCached`: `apply --cached --whitespace=nowarn [--include=...] <patch>` (`trailers.go:536-559`) | A3's whole-patch apply and E-series's included apply; flag stays present when includes are empty. |
+| Shared `TempIndex.DiffCachedQuiet`: `diff-index --cached --quiet ... -- <paths>` (`trailers.go:594-616`) | A3's F ∪ P_X compare and released E-series target-path compare. |
+| Shared `TempIndex.ApplyCached`: `apply --cached --whitespace=nowarn [--include=...] <patch>` (`trailers.go:536-553`) | A3's whole-patch apply and E-series's included apply; flag stays present when includes are empty. |
 
 That is the complete new A3 proof/E-series replay path-filter command set.
 `ReadTree` receives an OID, not a repository path; the ladder's
@@ -4879,12 +4898,14 @@ malformed-patch classifier, so it is an **unanswered** execution
 failure: never `Equal`, never "no touch". Callers keep their existing
 handling. E-series `replayOverlap` yields `invalid-or-missing-evidence`
 at `replay` for the apply (`internal/workflow/verify_overlap.go:579-583`)
-or at `compare` for the diff (`internal/workflow/verify_overlap.go:590-593`),
+or at `compare` for the diff (`internal/workflow/verify_overlap.go:590-593`;
+both at `7cb8389`),
 so there is no explanation and no D30/D31 promotion, and V8 keeps its
 failure with R26 execution remediation. A3 maps the refusal to
-`query-failed` (`apply exited -1`, `diff-index exited -1`, `diff-tree
-exited -1`), although D48's ASCII admission already keeps such paths out
-of its proof. POSIX behavior is unchanged byte for byte, and valid UTF-8
+`query-failed` (`diff-index exited -1`, `diff-tree exited -1`; A3's
+whole-patch apply carries no include, so the guard cannot refuse it),
+although D48's ASCII admission already keeps such paths out of its
+proof. POSIX behavior is unchanged byte for byte, and valid UTF-8
 operands, including U+FFFD itself and NFD, still run on every platform.
 The cost is availability, not soundness: on Windows an overlap whose
 target paths include a name that is not valid UTF-8 is never explained.
@@ -4932,8 +4953,8 @@ following byte-level obligations still apply to the shared E-series:
 
 **Other verify path-argv sites: backlog, not fixed here.**
 `NormalizedChangeIdentity` uses `git diff ... -- <paths>`
-(`trailers.go:800-810`, via `verify_landed.go:1088`);
-`BlobAtTree` uses `cat-file blob <tree>:<path>` (`trailers.go:845-847`,
+(`trailers.go:790-800`, via `verify_landed.go:1088`);
+`BlobAtTree` uses `cat-file blob <tree>:<path>` (`trailers.go:835-837`,
 via `verify_anchored.go:1087` and `verify_diagnostics.go:130-143`).
 A5-E14 confirms both argv shapes precompose on this Mac. D18 also uses
 **non-literal pathspecs**: leading `:` can omit the real change when
@@ -4990,7 +5011,7 @@ NUL.
   something the pathspec excludes.
 - A non-zero exit, or any other malformed output, is `query-failed`. The
   one exception is a missing local object (`IsMissingObjectError`,
-  `trailers.go:652`), which is `object-missing`.
+  `trailers.go:642`), which is `object-missing`.
 
 After parsing and before classifying changes, apply the ordered D48
 lexical stage (rev-7, R6-7: the two per-path predicates **and** the
@@ -5156,11 +5177,11 @@ re-read from Git.
    2. Stage X's captured bytes (`stageCapturedPatch`,
       `verify_gitgate.go:232`).
    3. `ApplyCached(patch, no include)`
-      (`internal/gitutil/trailers.go:543`): forward, the whole patch,
+      (`internal/gitutil/trailers.go:540`): forward, the whole patch,
       Git's default full context, `--whitespace=nowarn`. Never `-C`,
       never the ladder's step 2, never `(0/0)`.
    4. `DiffCachedQuiet(C, sorted F ∪ P_X)`
-      (`internal/gitutil/trailers.go:600`), with literal pathspecs and
+      (`internal/gitutil/trailers.go:594`), with literal pathspecs and
       gitlinks compared. Git compares mode, blob and presence on each
       path.
 
@@ -5169,7 +5190,7 @@ re-read from Git.
 
    Outcomes:
    - The apply gives an answered failure (`ApplyProbeAnswered`,
-     `internal/gitutil/trailers.go:758`): `unexplained-commit`, "X's
+     `internal/gitutil/trailers.go:748`): `unexplained-commit`, "X's
      recorded patch does not apply to P".
    - The compare answers "not equal": `unexplained-commit`, "C differs
      from P plus X's recorded patch on M's or X's paths". The detail names
@@ -5954,7 +5975,7 @@ enter step 6's compare to attribute C to X.
 frozen v0.22.0 goldens (`internal/workflow/testdata/a5-comparator/`) were
 recorded with Git 2.55.0. Both releases set `repository.git_version` to the
 running Git's trimmed `git --version` output
-(`internal/workflow/verify_landed.go:164`, `:654`, `:1695`;
+(`internal/workflow/verify_landed.go:164`, `:654`, `:1695` at `7cb8389`;
 `internal/gitutil/trailers.go:125-142`). This rule is the only exception to
 U16-44's two transformations, and it applies to A5-T118 alone:
 
@@ -6434,7 +6455,7 @@ existing success/error ordering.
 | A5-T63 | NFD recipe new-file V10 collision (empty preimage), including non-ASCII op path outside M's ASCII F; member and target cases, plus parent with no own A3 whose candidate passed via A3. Make the ordinary non-colliding ASCII control fully valid. | Own D46 refuses `non-ascii-path`; inherited-only parent fails E6 with that detail, no promotion/disclosure. No lossy "absent" V10 answer supports A3. ASCII V10 collision still vetoes; valid ASCII control explains. MacOS demonstrates legacy lookup loss; all-platform admission tests | Only checking patch paths/F; forgetting target/member recipes or the publishing parent's envelope | D48, D55 |
 | A5-T64 | Raw byte ff in M patch, X's disjoint patch path, and potential candidate recipe/patch path; mktree -z and octal patch quotes, not filesystem checkout. Raw-query unit fixture has ASCII F becoming a directory with a non-ASCII child, staged with `update-index -z --index-info` on stdin (never a raw byte in argv, which Windows re-encodes). Controls: canonical ASCII metacharacter/quoted/control-byte names **without leading `:`**, and unrelated non-ASCII tree entries (rev-6: entries in no relied-on ancestor listing, or whose skeleton does not match). | Each dependency refuses `non-ascii-path`, deterministic ASCII C-quoted bytes (`\377` in text, escaped again in JSON; never U+FFFD/raw byte); raw child likewise refuses before type handling. Canonical controls retain prior behavior, unrelated names don't refuse. Rev-6: a backslash control now refuses `path-alias-hazard` (`platform-spelling`); the `*`, `?`, `[` and `]` controls are still admitted. Parser-only fixtures labeled where native checks preempt | Rune conversion before admission; missing outside-F X/candidate path; blanket whole-tree refusal; raw byte leakage | D48–D50 |
 | A5-T65 | All-platform actual `PathsAffectedByPatchStrict` → shared `WildmatchLiteral` → ApplyCached include-argument test: octal ff, valid U+FFFD lookalike, multibyte UTF-8, and each of backslash/star/question/open-bracket (plus ordinary close-bracket). | Byte-for-byte preservation except the four required escapes; invalid byte and lookalike remain distinct. Existing escaping tests and T56 remain. Test the real parser/helper, not a local replacement implementation. Where argv is byte-transparent (host probe: `git rev-parse --sq-quote` echoes the operand), the raw include applies the raw path and not its lookalike. Where argv re-encodes (D49, "Platform argv encoding": the Windows host, and an injected arm on every OS), `ApplyCached` and `DiffCachedQuiet` refuse the raw operand unanswered (exit -1, fixed text, Git not run, index unchanged) and the valid U+FFFD include still applies its own hunk. The host arm follows the probe, never GOOS | Reintroducing rune iteration/WriteRune; normalizing; losing or adding metacharacter escapes; passing a re-encoded operand to Git | D49 |
-| A5-T66 | All-platform plumbing/private-index E-series replay with raw ff path and U+FFFD twin (A5-E16): recorded child changes ASCII and raw path; HEAD undoes only raw hunk. Control matches child; second control changes only outside lookalike. Generate entries with mktree -z, never worktree checkout. | Real shared helper applies raw hunk; undone case compare differs/refuses (`unexplained-content-loss` at replay boundary), child and outside-twin controls match. Deliberately lossy encoder must exhibit exit-0 skipped hunk and false equal in the negative; no native verify success claimed. Where argv re-encodes (D49, "Platform argv encoding": the Windows host, and an injected arm on every OS), every arm naming the raw path, the lossy negative included, is unanswered by the argv refusal and never `Equal`; host arms follow the argv probe, never GOOS | Flags-only correction with rune encoder; trusting exit 0 without exact replay compare; a raw-path arm comparing equal on a re-encoding platform | D49 |
+| A5-T66 | All-platform plumbing/private-index E-series replay with raw ff path and U+FFFD twin (A5-E16): recorded child changes ASCII and raw path; HEAD undoes only raw hunk. Control matches child; second control changes only outside lookalike. Generate entries with mktree -z, never worktree checkout. | Real shared helper applies raw hunk; undone case compare differs/refuses (`unexplained-content-loss` at replay boundary), child and outside-twin controls match. Where argv is byte-transparent, the deliberately lossy encoder must exhibit exit-0 skipped hunk and false equal in the negative; no native verify success claimed. Where argv re-encodes (D49, "Platform argv encoding": the Windows host, and an injected arm on every OS), every arm naming the raw path, the lossy negative included, is unanswered by the argv refusal and never `Equal`; host arms follow the argv probe, never GOOS | Flags-only correction with rune encoder; trusting exit 0 without exact replay compare; a raw-path arm comparing equal on a re-encoding platform | D49 |
 | A5-T67 | Stable absolute GLOBAL conditional include `gitdir:**/worktrees/**` selects core.worktree only in shadow; relative GLOBAL/SYSTEM variants move to T74's earlier refusal. Controls are conditional gc/identity only, the four gc/maintenance injection keys and harmless includes. Context-key shim reuses a pathname with a new allocation and injects query failure; add an ordinary cached child pass supporting an A3 parent, and a shadow-only change after child finalize. | Shadow positive `repository-selection`, failure `query-failed`, no D46 skip; controls explain. Independent per-context queries, never common-dir/root cache reuse. Retained actual contexts re-probed at parent finalize; changed/failed context gives truthful R30 and sticky veto. No raw include paths/conditions/values; cleanup of every retained context on all exits | Root-only query; blanket include/config refusal; caching by pathname alone; pruning before revalidation; dropping ordinary child's context IDs | D47, D54 |
 | A5-T68 | Same --all context: nested D earns A3, then withdraws on observed replacement; remove replacement, run top-level D with clean later probe. Also a different target sharing the capture (fresh proof vs cached success). Repeat with selection/probe error and a parent pending inherited-only evidence; ordinary no-A3 control. | D's initial withdrawal R30; subsequent D46 attempts exit 2 `parent-landing-drift`, R29 `context-invalidated`, no fresh/cached A3 authorization. Pending publisher R30 "context already invalidated", no R27/disclosure/promotion. Ordinary control unchanged; exactly one capture; latch survives nested save/restore and clean probes | Only evicting E6 cache/tuple; resetting latch after clean probe; recapturing; missing fresh-proof or other-target path | D51, D54, D55 |
 
@@ -6451,7 +6472,7 @@ separately rather than changing ordinary verify to reach D46.
 | A5-T72 | Permute envelope/recipe order. One path begins `:` **and** contains byte ff; another is ASCII `:a` at an earlier tuple. Repeat with only the dual-failure path. Assert kind/tie order with the same slug in `patch` and `recipe-op`. Byte-quote vectors include space, `"`, `\`, tab, newline, DEL and ff. | First sorted bad tuple wins (`non-canonical-path` for earlier `:a`); dual-failure alone gives `non-ascii-path`. Same details across permutations: `patch` sorts first, `\"`, `\\`, `\011`, `\012`, `\177`, `\377` exactly before JSON escaping, no letter escapes. | Sorting by error/token first; rune/config quoting; unordered source kinds; normalizing before checking | D48, D53 |
 | A5-T73 | Stable capture: verify T1 (explains M1 then M2 fails) and independently explainable T2 alone and in both `--all` orders. Repeat M2 with an ordinary R29 proof negative, a D13 block outside D46, and D49 proof-query failure. Nested variant: F holds its own valid A3 skip while E6's D explains M1 then fails ordinarily on M2. | T1/D keep M2's original failure and skip shape, no M1 field/R28. T2 explains in either order. F retains its own M1 explanation/R28; D fails E6, so no promotion or child disclosure. No `context-invalidated`, `snapshot-unstable` or R30; compare per-slug results ignoring timestamps with unchanged D46 inputs. | Latching on drain/any `query-failed`; retaining discarded provenance at finalize; clearing the parent's evidence or swallowing D's E6 failure | D52–D55 |
 | A5-T74 | T67 variant: inherit relative GLOBAL, SYSTEM, both, and each set empty. Include a clean-at-allocation relative file name that T's recipe would populate later. Control: absolute files with only gc/identity config, plus T67's absolute shadow-only forbidden key. | `repository-selection` at inherited preflight, sorted names only, no A3 config query/skip/replay. Absolute harmless controls explain; absolute shadow-only key still refuses in shadow. No literal value in R29 and no change to ordinary verify. | Validating only at finalize, resolving relative to root, checking only currently existing files or refusing absolute files | D47 |
-| A5-T75 | D18 with literal `f*.txt` and an additional matching `foo.txt` (also question/bracket controls, A5-E19). Rev-6 re-specifies the backslash control (`f\*.txt`) as a refusal: `path-alias-hazard` (`platform-spelling`) before any D18 use. Prove both paths selected. Compare (a) distinct literal preimages with the same recorded end, (b) identical literal changes with different extra changes, (c) truly equal changes including extras. | Real non-literal D18 stays **unequal** in (a); (b) is equal in the literal reference but unequal when widened, an allowed refusal; (c) remains eligible. V10 reads the literal glob-named blob, not its twin. Literal reference in test only. The fixture checks the glob-named file out, so each leaf first probes whether the filesystem can create that name; where it cannot (NTFS rejects `*`), the leaf skips with the probe result through `a5Capability` (A5-T93's capability allowance, as A5-T69), never GOOS-gated; Darwin and Linux still require it. | Dropping the literal entry, letting extra entries mask different literal changes, or refusing glob bytes outright | D48 |
+| A5-T75 | D18 with literal `f*.txt` and an additional matching `foo.txt` (also question/bracket controls, A5-E19). Rev-6 re-specifies the backslash control (`f\*.txt`) as a refusal: `path-alias-hazard` (`platform-spelling`) before any D18 use. Prove both paths selected. Compare (a) distinct literal preimages with the same recorded end, (b) identical literal changes with different extra changes, (c) truly equal changes including extras. | Real non-literal D18 stays **unequal** in (a); (b) is equal in the literal reference but unequal when widened, an allowed refusal; (c) remains eligible. V10 reads the literal glob-named blob, not its twin. Literal reference in test only. The fixture checks the glob-named file out, so each leaf first probes whether the filesystem can create that name; where it cannot (NTFS rejects `*`), the leaf skips with the probe result through `a5Capability` (A5-T94's probe-gated real-filesystem allowance; the A5-T93 glob family), never GOOS-gated; Darwin and Linux still require it. | Dropping the literal entry, letting extra entries mask different literal changes, or refusing glob bytes outright | D48 |
 | A5-T76 | Canonical footprint, otherwise explainable, inherited ICASE or GLOB enabled; separately NOGLOB and a leading-`:` control under NOGLOB. | D49's conflicting literal-mode query exits 128 → `query-failed`, not selector refusal or a latch. Compatible NOGLOB control explains; colon still refuses `non-canonical-path`. Unit query boundary if a released earlier check preempts. | Treating conflicting-mode error as empty/success, NOGLOB as incompatible, or ICASE as repository selection | D47–D49 |
 | A5-T77 | Simulate same-owner prune after nested finalize by making exactly its retained cwd unavailable before a dependent parent's finalize. Follow with another D46 attempt, including a clean root probe. Separately inject failed config revalidation, then a later positive rewrite. | First parent withdraws with R30 for failed revalidation in the original context; later R29 `context-invalidated` retains `query-failed/context-cwd@<shadow label>`. Second case retains `query-failed/config-names@<label>`, never the later cause or any filesystem path. | Recreating the shadow, re-probing from root, replacing the first cause or leaking the cwd; failing to latch on inconclusive revalidation | D47, D53–D54 |
 | A5-T78 | Member alias. `src/new.go` exists at H and at M's anchor; M's footprint is disjoint so dependency-collision does not preempt. M's recipe has `write-file src/New.go` with an empty preimage; separately, `write-file SRC/new.go` (directory component); separately, M's patch names the alias with no conflicting recipe path. Otherwise valid A3 explanation of M. Tree-helper variants build sibling entries `stream.go:payload` and `dir\child` with `mktree -z`, beside dependencies `stream.go` and `dir`. | `parent-landing-drift` for M, R29 `path-alias-hazard`/`case-fold-sibling`, context `shadow-base` (G1), conflict entry `"new.go"` or `"src"`. The helper variants refuse on the entry prefix before `:` or `\` on all hosts without materializing those sibling spellings. No skip or explanation, no latch. Rev-7 (R6-9) adds a **sole member-anchor** variant: H's tree and the closure baseline are clean (the alias sibling is absent there), and only M's anchor tree holds `src/New.go` beside `src/new.go`; it refuses at `member-anchor:<M>` with H-clean asserted, so the row no longer passes through H alone. | Removing (a) or its prefix rule; checking only the final component; pairing the member with only its anchor tree; dropping the member-anchor role | D48 |
@@ -6910,6 +6931,11 @@ rev-3 cites were revalidated at `ba472d0`, rev-4 cites at `97ce228` /
 Every Amendment 5
 `verify_anchored.go` cite has a ledger row
 pinned to `f0bd7ba` (`internal/workflow/verify_anchored_cites_test.go`).
+Rev-18 keeps that pin for every pre-existing cite, although the cited
+production files changed later (see the Amendment 5 status). Only
+passages that name another commit (the implementation adjudication maps,
+D49 “Platform argv encoding” and D56 “Release comparator host Git”) use
+that commit's coordinates.
 
 - `internal/workflow/verify_anchored.go`:
   - target evidence overwrites `verify_anchored.go:222-224`,
@@ -6988,12 +7014,12 @@ pinned to `f0bd7ba` (`internal/workflow/verify_anchored_cites_test.go`).
   - `EnumerateCommitTrailersAt` `internal/gitutil/trailers.go:301`;
   - `RawBodyHasTrailerLine` `internal/gitutil/trailers.go:375-391`;
   - `ReadTree` `internal/gitutil/trailers.go:448`, `ApplyCached`
-    `internal/gitutil/trailers.go:543`, `LiteralPathspecsEnv`
-    `internal/gitutil/trailers.go:580`, `DiffCachedQuiet`
-    `internal/gitutil/trailers.go:600`;
-  - `IsMissingObjectError` `internal/gitutil/trailers.go:652`,
-    `ApplyProbeAnswered` `internal/gitutil/trailers.go:758`;
-  - `IsAncestorOffline` `internal/gitutil/trailers.go:875`.
+    `internal/gitutil/trailers.go:540`, `LiteralPathspecsEnv`
+    `internal/gitutil/trailers.go:574`, `DiffCachedQuiet`
+    `internal/gitutil/trailers.go:594`;
+  - `IsMissingObjectError` `internal/gitutil/trailers.go:642`,
+    `ApplyProbeAnswered` `internal/gitutil/trailers.go:748`;
+  - `IsAncestorOffline` `internal/gitutil/trailers.go:865`.
 - `internal/gitutil/patch_effects.go`: `NormalizePatchEffects`
   `internal/gitutil/patch_effects.go:183`, `PathsAffectedByPatchStrict`
   `internal/gitutil/patch_effects.go:361`.
@@ -7002,8 +7028,8 @@ pinned to `f0bd7ba` (`internal/workflow/verify_anchored_cites_test.go`).
   `internal/gitutil/ignore.go:194-215`, `internal/testutil/gitpin.go:21-30`,
   `internal/gitutil/shadow.go:66-108`; `verify_landed.go:637-670`,
   `verify_landed.go:903-940`, `verify_landed.go:1088`;
-  `internal/gitutil/trailers.go:800-810`,
-  `internal/gitutil/trailers.go:845-847`; `verify_anchored.go:1087`,
+  `internal/gitutil/trailers.go:790-800`,
+  `internal/gitutil/trailers.go:835-837`; `verify_anchored.go:1087`,
   `verify_diagnostics.go:130-143`, `verify_overlap.go:135-174`,
   `verify_overlap.go:557-580`, `verify.go:989-1008`.
 - Tests:
@@ -7033,7 +7059,7 @@ pinned to `f0bd7ba` (`internal/workflow/verify_anchored_cites_test.go`).
   (SHA-256 `547b79a0fd82eba09a6069fa2442ec49f7016a46a3b2b69583ff3df952a3e196`),
   `probe-final.log`, `path_bytes_review_test.go` and `path-bytes.log`;
   LOG 2026-11-29T22:17Z / 2026-11-30T07:25Z, CURRENT confirmation 11.
-- Rev-4 byte-path audit: `internal/gitutil/trailers.go:567-579`,
+- Rev-4 byte-path audit: `internal/gitutil/trailers.go:561-573`,
   `internal/gitutil/patch_paths_strict.go:64-120` (pinned to `f0bd7ba`
   like the other source cites; the anchored cite ledger deliberately
   covers `verify_anchored.go`, not every source filename).
@@ -7069,7 +7095,7 @@ pinned to `f0bd7ba` (`internal/workflow/verify_anchored_cites_test.go`).
   and the throwaway root recorded in `rev6-probe-dir.txt`; that root
   was removed and its absence checked. This is a **test-side
   transcription, not product A3**. Code read at `f0bd7ba`:
-  `internal/gitutil/trailers.go:845-859`, `verify.go:989-1008`,
+  `internal/gitutil/trailers.go:835-849`, `verify.go:989-1008`,
   `verify.go:1032-1083`, `internal/gitutil/shadow.go:72-106`.
 - Rev-6 measurement A5-E21:
   `bin/gh25-a3-20261129/rev6-w1-capture-probe.log`, with source retained
