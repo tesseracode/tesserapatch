@@ -844,6 +844,21 @@ func a5PublishLoss(t *testing.T, n *a5Nat, a *a3Alloc) {
 	a5NoDelegate(t, a)
 }
 
+// a5HeldDistinct asserts T141(c)'s precondition with the product's own
+// identity adapter: A's directory object is still allocated at held (its
+// acquisition tuple), so the linked worktree now at A's pathname is a
+// distinct object. A coinciding tuple would be AE3's ID-reuse residual.
+func a5HeldDistinct(t *testing.T, a *a3Alloc, held string) {
+	t.Helper()
+	m := defaultRootMeta()
+	if o := m.pathObserve(held); o.kind != a3ObsDir || o.tuple != a.tuple {
+		t.Fatalf("fixture: A's directory is not held at %s: %+v", held, o)
+	}
+	if o := m.pathObserve(a.path); o.kind != a3ObsDir || o.tuple == a.tuple {
+		t.Fatalf("fixture: the substitute reuses A's identity (AE3 residual), not a distinct allocation: %+v", o)
+	}
+}
+
 func a5T141(arm string) func(*testing.T, a5Leaf) {
 	return func(t *testing.T, _ a5Leaf) {
 		n := newA5Nat(t, false)
@@ -889,12 +904,21 @@ func a5T141(arm string) func(*testing.T, a5Leaf) {
 			}
 		case "c-other-worktree":
 			a := a5Admitted(t, n)
-			if err := os.RemoveAll(a.path); err != nil {
+			// Hold A's directory object aside so the substitute cannot
+			// reuse its file ID: deleting A first let Linux hand the new
+			// worktree A's inode, which is AE3's disclosed ID-reuse
+			// residual, not a T141(c) substitute.
+			held := filepath.Join(a5CanonicalDir(t), "a-held")
+			if err := os.Rename(a.path, held); err != nil {
 				t.Fatal(err)
 			}
 			mustGit(t, n.f.root, "worktree", "prune")
 			mustGit(t, n.f.root, "worktree", "add", "--detach", "-q", a.path, n.commit)
+			a5HeldDistinct(t, a, held)
 			a5PublishLoss(t, n, a)
+			if got := strings.Join(a.trace, ","); got != "bracket,first-equal" {
+				t.Fatalf("c: the substitute must be refused at the first Equal: %q", got)
+			}
 		case "d-first-equal-local", "d-last-equal-local":
 			a := a5Admitted(t, n)
 			k := 1
