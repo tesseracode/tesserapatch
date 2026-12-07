@@ -1258,5 +1258,14 @@ func a5WindowsTable() []a5Leaf {
 	add("A5-T117/full-argv/forward", a5Bind1(a5T117ActualCost, "forward"))
 	add("A5-T117/full-argv/dormant", a5Bind1(a5T117ActualCost, "dormant"))
 	add("A5-T117/full-argv/triggered", a5Bind1(a5T117ActualCost, "triggered"))
+	add("A5-T141/operational/two-consumers-main", a5Bind1(a5T141Consumers, false))
+	add("A5-T141/operational/two-consumers-linked", a5Bind1(a5T141Consumers, true))
+	add("A5-T141/operational/admission-main", a5Bind1(a5T141Admission, false))
+	add("A5-T141/operational/admission-linked", a5Bind1(a5T141Admission, true))
+	for _, stage := range []string{"admission", "publication"} {
+		for _, fault := range []string{"e", "e-prime", "f"} {
+			add("A5-T141/operational/"+stage+"/"+fault, a5Bind2(a5T141Registration, stage, fault))
+		}
+	}
 	return ls
 }

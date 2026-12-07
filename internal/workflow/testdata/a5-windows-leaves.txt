@@ -456,6 +456,16 @@ TestA5Windows/A5-T114/E6/ordinary-tree/parse
 TestA5Windows/A5-T117/full-argv/forward
 TestA5Windows/A5-T117/full-argv/dormant
 TestA5Windows/A5-T117/full-argv/triggered
+TestA5Windows/A5-T141/operational/two-consumers-main
+TestA5Windows/A5-T141/operational/two-consumers-linked
+TestA5Windows/A5-T141/operational/admission-main
+TestA5Windows/A5-T141/operational/admission-linked
+TestA5Windows/A5-T141/operational/admission/e
+TestA5Windows/A5-T141/operational/admission/e-prime
+TestA5Windows/A5-T141/operational/admission/f
+TestA5Windows/A5-T141/operational/publication/e
+TestA5Windows/A5-T141/operational/publication/e-prime
+TestA5Windows/A5-T141/operational/publication/f
 [optional]
 TestA5Windows/A5-T144/real-symlink/c/retained-consumer
 TestA5Windows/A5-T142/real/b/symlink-alias
