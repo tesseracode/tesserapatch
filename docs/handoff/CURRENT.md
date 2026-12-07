@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-07T08:04Z, R4 `02444d89` green on every shard so far (U16-105).**
+Hosted `929d5422` passed every shard on Ubuntu and macOS except PIB-445,
+and every Windows blocking step, including the A3 native leaves. Locally
+on `02444d89`, the shards hidden behind PIB-445 pass (S7 observers
+AM-AX; `test` shards 13–24). Code reviewer `a06e9368` is reviewing
+`7cb83894..02444d89` (due 11:00Z). Rev-19 contract reviewer `ec266100`
+is due 10:00Z; R4-h `b32cfa4c` is due 11:30Z.
+
 **2026-12-07T07:40Z, PIB-445 fixed by rename (U16-104).** Hosted CI for
 `929d5422` (run `47770742092`): on Ubuntu, the S6 shard, PIB-431, T141(c),
 ACL63 and S7 shards A–AX now pass. Both Ubuntu jobs failed only on the
@@ -621,6 +629,15 @@ unchanged.
   - The ADR-013 seam list (~6121) still says `close`. The list is
     descriptive (it also names `pathOpen`/`rootDotOpen`), so the rename
     goes into the next ADR revision and the R4 code review.
+- **U16-105 — local shards green; R4 code review dispatched (LOG 08:04Z):**
+  - Local on `02444d89`: S7 observers AM-AX and `test` shards 13–24 pass.
+  - Hosted `929d5422`: Ubuntu and macOS shards 1–12 pass; every Windows
+    blocking step passes, including the A3 native leaves.
+  - Fresh code reviewer `a06e9368` reviews `7cb83894..02444d89`
+    (report `bin/a3-r4-code-review/report.md`, due 11:00Z). R4-h gets a
+    separate delta review.
+  - Push `02444d89` to the CI branch only after the Windows full suite
+    finishes.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`

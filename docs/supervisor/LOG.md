@@ -1,3 +1,37 @@
+## Decision — #25 A3 R4 local shards green; code review dispatched — 2026-12-07T08:04Z
+
+**Local evidence on `02444d89`** (macOS, shared Go mutex, `-p=1`,
+`GOMAXPROCS=2`; logs in `bin/a3-r3-integration/r4-logs/`):
+- `step5-s7-observers-02444d89.log`: all nine S7 observer shards pass
+  (AM-AO 89 s, AP 118 s, AQ 66 s, AS–AX 9–14 s each);
+- `step6-test-shards13-24-02444d89.log`: `test`-job shards 13–24 pass
+  with the exact CI commands (shard 13, the remainder, 209 s; ARRev shards
+  7–229 s).
+
+**Hosted run `47770742092` (`929d5422`), more jobs complete:**
+- `test (macos-latest)`: shards 1–12 pass (`internal/workflow` 1,168 s);
+  shard 13 failed only on PIB-445. Log: `bin/a3-r4-ci/929d5422/test-macos.log`.
+- `S7 observers (macos-latest)`: AR core, purge and claims pass; AM-AO
+  failed only on PIB-445. Log: `s7-macos.log`.
+- `test (windows-latest)`: every blocking step passes, including
+  "GH #25 A3 native leaves" (07:24–07:35Z). The allowed-to-fail full
+  suite is still running.
+
+Together with the Ubuntu shards 1–12, every hosted shard that ran on
+`929d5422` passes except PIB-445, which `02444d89` fixes. Every shard
+hidden behind it passes locally on `02444d89`.
+
+**Supervisor (U16-105):** dispatched a fresh independent code reviewer,
+task `a06e9368`, for `7cb83894..02444d89` (brief SHA-256
+`7c6bb793751609d32c604d38040ee0f47555dd1311704438794433e6e0a7d118`). It
+covers the S6 restructure, Windows argv fail-closed, the `closeObject`
+rename, `a3NewRunState` (U16-85), every test delta, registry agreement,
+the Darwin native control (O-2), the product boundary and new false-pass
+paths. Report `bin/a3-r4-code-review/report.md`, due 11:00Z. R4-h's
+test-only patch will get a separate delta review. `02444d89` goes to
+`a3/r3-integration-ci` after the Windows full suite finishes, so that
+run is not cancelled.
+
 ## Decision — #25 A3 PIB-445 fixed by renaming the raw-seam method — 2026-12-07T07:40Z
 
 **Evidence:** hosted run `47770742092` for `929d5422`. Logs are in
