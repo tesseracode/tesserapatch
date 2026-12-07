@@ -531,7 +531,7 @@ func a5T133(w string, op a5Op) func(*testing.T, a5Leaf) {
 	return func(t *testing.T, _ a5Leaf) {
 		variants := []string{""}
 		if strings.HasSuffix(op.name, "access-or-id-failure") {
-			variants = []string{"access", "class-error", "id-error", "zero", "all-ff", "unavailable", "equal-raw-close"}
+			variants = []string{"access", "sharing", "name-too-long", "class-error", "id-error", "zero", "all-ff", "unavailable", "equal-raw-close"}
 		} else if op.name == "handle-id-failure" {
 			variants = []string{"class-error", "id-error", "zero", "all-ff", "unavailable", "stat-not-found", "stat-access", "panic", "equal-raw-close"}
 		} else if strings.HasSuffix(op.name, "wrong-type") {

@@ -6,6 +6,7 @@ import (
 	"io/fs"
 	"os"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -54,6 +55,12 @@ func (m *a5RawScript) pathLstat(p string) (a3RawObject, error) {
 			return a3RawObject{}, &fs.PathError{Op: "lstat", Path: p, Err: fs.ErrNotExist}
 		case "access":
 			return a3RawObject{}, &fs.PathError{Op: "lstat", Path: p, Err: fs.ErrPermission}
+		case "sharing":
+			// ERROR_SHARING_VIOLATION on Windows, a non-ENOENT errno
+			// elsewhere; neither may be interpreted as absence.
+			return a3RawObject{}, &fs.PathError{Op: "lstat", Path: p, Err: syscall.Errno(32)}
+		case "name-too-long":
+			return a3RawObject{}, &fs.PathError{Op: "lstat", Path: p, Err: syscall.ENAMETOOLONG}
 		}
 	}
 	return m.rootRawMeta.pathLstat(p)
