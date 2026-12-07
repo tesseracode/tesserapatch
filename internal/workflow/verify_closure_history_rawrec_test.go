@@ -164,7 +164,9 @@ func TestA5ClosureRowsRawBytePaths(t *testing.T) {
 		mustGit(t, fx.root, "commit", "-q", "-m", "seed F file")
 		l := head()
 		mustGit(t, fx.root, "update-index", "--force-remove", "raw/dir")
-		mustGit(t, fx.root, "update-index", "--add", "--cacheinfo", "100644,"+b+",raw/dir/\xff")
+		// The raw child goes over stdin, never argv: a re-encoding argv
+		// (Windows) would store U+FFFD instead of byte 0xff (D49).
+		mustGitStdin(t, fx.root, "100644 "+b+"\traw/dir/\xff\x00", "update-index", "-z", "--index-info")
 		mustGit(t, fx.root, "commit", "-q", "-m", "F becomes a directory with a raw child")
 		a := head()
 		ctx := a5ProofCtx(t, fx)

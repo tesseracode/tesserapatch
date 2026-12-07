@@ -7,8 +7,12 @@ package workflow
 // answer. The literal reference (`:(literal)`) is computed in the test
 // only. A backslash spelling `f\*.txt` refuses `path-alias-hazard`
 // (`platform-spelling`) before A3 relies on anything D18 computed.
+// The fixture checks the glob-named file out, so each leaf first probes
+// whether the filesystem can name it (A5-T93): optional only where it
+// cannot (Windows), never by GOOS (A5-T94), as A5-T69 does.
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -133,9 +137,22 @@ func a5T75RequireNotExplained(t *testing.T, r *VerifyReport) {
 	t.Logf("refused: exit=%d failed_at=%s parent=%s", r.ExitCode, r.FailedAt, r.ParentSlug)
 }
 
+// a5T75RequireName gates one A5-T75 leaf on the filesystem's ability to
+// name the fixture's checked-out glob path (A5-T93 probe).
+func a5T75RequireName(t *testing.T, leaf, name string) {
+	t.Helper()
+	werr := os.WriteFile(filepath.Join(t.TempDir(), name), nil, 0o644)
+	probe := "create a file named " + name
+	if werr != nil {
+		probe += ": " + werr.Error()
+	}
+	a5Capability(t, a5Leaf{path: "A5-T75/" + leaf, optional: true, requiredOn: []string{"darwin", "linux"}}, werr == nil, probe)
+}
+
 func TestA5T75D18LiteralGlobPath(t *testing.T) {
 	x0 := a5Body("X0")
 	t.Run("A5-T75/both-paths-selected-by-shared-d18", func(t *testing.T) {
+		a5T75RequireName(t, "both-paths-selected-by-shared-d18", a5T75Glob)
 		repo := newA5T75Repo(t, a5T75Glob, a5T75Case{secondPre: x0, firstTwin: a5Body("twin-b"), secondTwin: a5Body("twin-c"), twinPre: a5Body("twin-a")})
 		// The shared (non-literal) D18 pathspec widens to the twin; the
 		// literal reference does not.
@@ -147,6 +164,7 @@ func TestA5T75D18LiteralGlobPath(t *testing.T) {
 		}
 	})
 	t.Run("A5-T75/a-distinct-literal-preimages-stay-unequal", func(t *testing.T) {
+		a5T75RequireName(t, "a-distinct-literal-preimages-stay-unequal", a5T75Glob)
 		repo := newA5T75Repo(t, a5T75Glob, a5T75Case{secondPre: a5Body("X1"), twinPre: a5Body("twin-a")})
 		if a5T75Identity(t, repo.root, repo.l1, a5T75Glob) == a5T75Identity(t, repo.root, repo.l2, a5T75Glob) {
 			t.Fatalf("D18 equal for distinct literal preimages")
@@ -154,6 +172,7 @@ func TestA5T75D18LiteralGlobPath(t *testing.T) {
 		a5T75RequireNotExplained(t, a5T61Verify(t, repo.root))
 	})
 	t.Run("A5-T75/b-extra-entries-differ-widened-unequal", func(t *testing.T) {
+		a5T75RequireName(t, "b-extra-entries-differ-widened-unequal", a5T75Glob)
 		repo := newA5T75Repo(t, a5T75Glob, a5T75Case{secondPre: x0, firstTwin: a5Body("twin-b"), secondTwin: a5Body("twin-c"), twinPre: a5Body("twin-a")})
 		lit := ":(literal)" + a5T75Glob
 		if a5T75Identity(t, repo.root, repo.l1, lit) != a5T75Identity(t, repo.root, repo.l2, lit) {
@@ -165,6 +184,7 @@ func TestA5T75D18LiteralGlobPath(t *testing.T) {
 		a5T75RequireNotExplained(t, a5T61Verify(t, repo.root))
 	})
 	t.Run("A5-T75/c-truly-equal-including-extras-eligible", func(t *testing.T) {
+		a5T75RequireName(t, "c-truly-equal-including-extras-eligible", a5T75Glob)
 		repo := newA5T75Repo(t, a5T75Glob, a5T75Case{secondPre: x0, firstTwin: a5Body("twin-b"), secondTwin: a5Body("twin-b"), twinPre: a5Body("twin-a")})
 		if a5T75Identity(t, repo.root, repo.l1, a5T75Glob) != a5T75Identity(t, repo.root, repo.l2, a5T75Glob) {
 			t.Fatalf("fixture: D18 must be equal in (c)")
@@ -173,6 +193,7 @@ func TestA5T75D18LiteralGlobPath(t *testing.T) {
 		a5RequireExplained(t, r, "provider", 1, "upgrade@"+repo.iLanding)
 	})
 	t.Run("A5-T75/v10-reads-literal-glob-blob-not-twin", func(t *testing.T) {
+		a5T75RequireName(t, "v10-reads-literal-glob-blob-not-twin", a5T75Glob)
 		repo := newA5T75Repo(t, a5T75Glob, a5T75Case{secondPre: x0, twinPre: a5Body("twin-a")})
 		tree := mustGit(t, repo.root, "rev-parse", repo.l2+"^{tree}")
 		body, ok, _, err := gitutil.BlobAtTree(repo.root, tree, a5T75Glob)
@@ -181,6 +202,7 @@ func TestA5T75D18LiteralGlobPath(t *testing.T) {
 		}
 	})
 	t.Run("A5-T75/backslash-spelling-refuses-platform-spelling", func(t *testing.T) {
+		a5T75RequireName(t, "backslash-spelling-refuses-platform-spelling", `f\*.txt`)
 		repo := newA5T75Repo(t, `f\*.txt`, a5T75Case{secondPre: x0, twinPre: a5Body("twin-a")})
 		r := a5T61Verify(t, repo.root)
 		a5RequireRefused(t, r, "provider", a3TokPathAliasHazard)

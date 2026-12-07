@@ -151,7 +151,14 @@ func TestA5ClosureGitutil_A5T65_ByteExactIncludeChain(t *testing.T) {
 // holding byte 0xff (built with mktree -z, never a filesystem checkout)
 // applies that path and not its U+FFFD lookalike sibling. Mutation
 // caught: a rune-rewritten include matching nothing (0xff left
-// unapplied) or matching the lookalike.
+// unapplied) or matching the lookalike. D49 "Platform argv encoding":
+// where process arguments are re-encoded (Windows) the 0xff include and
+// pathspec cannot reach Git, so both helpers refuse them unanswered,
+// without running Git, and leave the index unchanged; the valid U+FFFD
+// lookalike still runs. The host arm follows a runtime probe of the argv
+// channel, never GOOS; the reencoding-platform arm injects that platform
+// on every OS. Mutation caught: a guard missing from either helper (the
+// lookalike is changed or compared instead).
 func TestA5ClosureGitutil_A5T65_ApplyCachedRawByteInclude(t *testing.T) {
 	repo := newApplyFixtureRepo(t)
 	git := func(stdin string, args ...string) string {
@@ -178,21 +185,64 @@ func TestA5ClosureGitutil_A5T65_ApplyCachedRawByteInclude(t *testing.T) {
 	if err != nil || len(paths) != 2 {
 		t.Fatalf("parse: %v %q", err, paths)
 	}
-	idx, err := NewTempIndex(repo, filepath.Join(repo, ".git", "tpatch-verify"))
-	if err != nil {
-		t.Fatal(err)
+	open := func(t *testing.T) *TempIndex {
+		t.Helper()
+		idx, err := NewTempIndex(repo, filepath.Join(repo, ".git", "tpatch-verify"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { _ = idx.Close() })
+		if err := idx.ReadTree(commit); err != nil {
+			t.Fatal(err)
+		}
+		return idx
 	}
-	t.Cleanup(func() { _ = idx.Close() })
-	if err := idx.ReadTree(commit); err != nil {
-		t.Fatal(err)
+	byteExact := func(t *testing.T) {
+		idx := open(t)
+		if res := idx.ApplyCached(patchPath, []string{"d/\xff.txt"}); !res.OK {
+			t.Fatalf("ApplyCached: exit %d: %s", res.ExitCode, res.Stderr)
+		}
+		if d := idx.DiffCachedQuiet(commit, []string{"d/\xff.txt"}); !d.Answered || d.Equal {
+			t.Fatalf("the 0xff path was not applied: %+v", d)
+		}
+		if d := idx.DiffCachedQuiet(commit, []string{"d/\uFFFD.txt"}); !d.Answered || !d.Equal {
+			t.Fatalf("the U+FFFD lookalike changed through the 0xff include: %+v", d)
+		}
 	}
-	if res := idx.ApplyCached(patchPath, []string{"d/\xff.txt"}); !res.OK {
-		t.Fatalf("ApplyCached: exit %d: %s", res.ExitCode, res.Stderr)
+	failClosed := func(t *testing.T) {
+		idx := open(t)
+		res := idx.ApplyCached(patchPath, []string{"d/\xff.txt"})
+		if res.OK || res.ExitCode != -1 || res.ApplyAnswered() || res.Stderr != argvUnsafeRefusal {
+			t.Fatalf("ApplyCached with a 0xff include did not refuse unanswered: %+v", res)
+		}
+		if d := idx.DiffCachedQuiet(commit, []string{"a.txt", "d/\xff.txt"}); d.Answered || d.Equal || d.Stderr != argvUnsafeRefusal {
+			t.Fatalf("DiffCachedQuiet on the 0xff path did not refuse unanswered: %+v", d)
+		}
+		// The refused apply left the index unchanged: the lookalike (a
+		// valid UTF-8 operand, still compared) equals the commit.
+		if d := idx.DiffCachedQuiet(commit, []string{"d/\uFFFD.txt"}); !d.Answered || !d.Equal {
+			t.Fatalf("the refused apply changed the index: %+v", d)
+		}
+		if res := idx.ApplyCached(patchPath, []string{"d/\uFFFD.txt"}); !res.OK {
+			t.Fatalf("the valid U+FFFD include was refused: exit %d: %s", res.ExitCode, res.Stderr)
+		}
+		if d := idx.DiffCachedQuiet(commit, []string{"d/\uFFFD.txt"}); !d.Answered || d.Equal {
+			t.Fatalf("the valid U+FFFD include did not apply its own hunk: %+v", d)
+		}
 	}
-	if d := idx.DiffCachedQuiet(commit, []string{"d/\xff.txt"}); !d.Answered || d.Equal {
-		t.Fatalf("the 0xff path was not applied: %+v", d)
-	}
-	if d := idx.DiffCachedQuiet(commit, []string{"d/\uFFFD.txt"}); !d.Answered || !d.Equal {
-		t.Fatalf("the U+FFFD lookalike changed through the 0xff include: %+v", d)
-	}
+	t.Run("host", func(t *testing.T) {
+		carries := a5ArgvEchoes(t, "d/\xff.txt")
+		if carries != ArgvCarries("d/\xff.txt") {
+			t.Fatalf("ArgvCarries disagrees with the host argv channel (carries=%v)", carries)
+		}
+		if carries {
+			byteExact(t)
+		} else {
+			failClosed(t)
+		}
+	})
+	t.Run("reencoding-platform", func(t *testing.T) {
+		defer SetArgvReencodesForTest(true)()
+		failClosed(t)
+	})
 }

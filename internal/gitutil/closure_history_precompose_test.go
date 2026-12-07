@@ -379,6 +379,14 @@ func TestA5ClosureGitutil_A5T55_HelperNFDTouch(t *testing.T) {
 // itself and when HEAD changed only the outside lookalike twin. The
 // lossy-encoder negative shows a rune-rewritten include skipping the
 // hunk with exit 0 and a false equal. No native verify success claimed.
+//
+// D49 "Platform argv encoding": where process arguments are re-encoded
+// (Windows), a special path that is not valid UTF-8 cannot reach Git, so
+// every arm that names it fails closed: the replay or the compare is
+// unanswered, never Equal. The host arms follow a runtime probe of the
+// argv channel (a5ArgvEchoes), never GOOS; the reencoding-platform arms
+// inject that platform on every OS. The NFD row is valid UTF-8 and keeps
+// its byte-exact expectations everywhere.
 func TestA5ClosureGitutil_A5T66_A5T57_ReplayBoundary(t *testing.T) {
 	type spec struct {
 		row, special, twin, quoted, twinQuoted string
@@ -427,6 +435,10 @@ func TestA5ClosureGitutil_A5T66_A5T57_ReplayBoundary(t *testing.T) {
 				t.Fatalf("parse: %v %q", err, paths)
 			}
 			special := "d/" + s.special
+			// replay returns the compare, or an unanswered result carrying
+			// the apply failure when the replay itself was refused for an
+			// operand the platform's argv cannot carry. Any other apply
+			// failure is a fixture error.
 			replay := func(t *testing.T, include []string, head string) DiffCachedResult {
 				idx, err := NewTempIndex(repo, filepath.Join(repo, ".git", "tpatch-verify"))
 				if err != nil {
@@ -437,36 +449,78 @@ func TestA5ClosureGitutil_A5T66_A5T57_ReplayBoundary(t *testing.T) {
 					t.Fatal(err)
 				}
 				if res := idx.ApplyCached(pp, include); !res.OK {
-					t.Fatalf("replay apply: exit %d: %s", res.ExitCode, res.Stderr)
+					if res.Stderr != argvUnsafeRefusal || res.ExitCode != -1 || res.ApplyAnswered() {
+						t.Fatalf("replay apply: exit %d: %s", res.ExitCode, res.Stderr)
+					}
+					return DiffCachedResult{ExitCode: res.ExitCode, Stderr: res.Stderr}
 				}
 				return idx.DiffCachedQuiet(head, []string{"a.txt", special})
 			}
-			t.Run("head-undid-special-differs", func(t *testing.T) {
-				if d := replay(t, paths, undone); !d.Answered || d.Equal {
-					t.Fatalf("undone special hunk compared equal: %+v", d)
+			// failClosed: an arm naming an operand the argv cannot carry
+			// must be unanswered by the argv refusal and never Equal.
+			failClosed := func(t *testing.T, what string, d DiffCachedResult) {
+				t.Helper()
+				if d.Answered || d.Equal || d.ExitCode != -1 || d.Stderr != argvUnsafeRefusal {
+					t.Fatalf("%s did not fail closed on a re-encoding platform: %+v", what, d)
 				}
-			})
-			t.Run("child-control-matches", func(t *testing.T) {
-				if d := replay(t, paths, child); !d.Answered || !d.Equal {
-					t.Fatalf("child control differs: %+v", d)
+			}
+			arms := func(t *testing.T) {
+				lossy := !ArgvCarries(special)
+				t.Run("head-undid-special-differs", func(t *testing.T) {
+					d := replay(t, paths, undone)
+					if lossy {
+						failClosed(t, "undone special hunk", d)
+					} else if !d.Answered || d.Equal {
+						t.Fatalf("undone special hunk compared equal: %+v", d)
+					}
+				})
+				t.Run("child-control-matches", func(t *testing.T) {
+					d := replay(t, paths, child)
+					if lossy {
+						failClosed(t, "child control", d)
+					} else if !d.Answered || !d.Equal {
+						t.Fatalf("child control differs: %+v", d)
+					}
+				})
+				t.Run("outside-twin-control-matches", func(t *testing.T) {
+					d := replay(t, paths, twinOnly)
+					if lossy {
+						failClosed(t, "outside twin control", d)
+					} else if !d.Answered || !d.Equal {
+						t.Fatalf("outside twin edit leaked into the compare: %+v", d)
+					}
+				})
+				t.Run("lossy-encoder-negative", func(t *testing.T) {
+					enc := []string{"a.txt", "d/" + strings.ToValidUTF8(s.special, "\uFFFD")}
+					if s.row == "A5-T57" {
+						enc[1] = "d/" + s.twin // an NFC-normalizing encoder
+					}
+					d := replay(t, enc, undone)
+					if lossy {
+						// The lossy include is valid UTF-8 and skips the hunk
+						// with exit 0; the compare on the real path is what
+						// refuses, so the false equal cannot form.
+						failClosed(t, "compare after the lossy include", d)
+						return
+					}
+					if !d.Answered {
+						t.Fatalf("lossy replay unanswered: %+v", d)
+					} else if d.Equal {
+						return // false equal demonstrated with exit-0 skipped hunk
+					}
+					t.Fatal("the lossy include did not reproduce the skipped-hunk false equal")
+				})
+			}
+			if carries := a5ArgvEchoes(t, special); carries != ArgvCarries(special) {
+				t.Fatalf("ArgvCarries(%q) = %v, but the host argv channel carries it: %v", special, !carries, carries)
+			}
+			arms(t)
+			t.Run("reencoding-platform", func(t *testing.T) {
+				defer SetArgvReencodesForTest(true)()
+				if want := s.row == "A5-T57"; ArgvCarries(special) != want {
+					t.Fatalf("injected re-encoding: ArgvCarries(%q) = %v, want %v", special, !want, want)
 				}
-			})
-			t.Run("outside-twin-control-matches", func(t *testing.T) {
-				if d := replay(t, paths, twinOnly); !d.Answered || !d.Equal {
-					t.Fatalf("outside twin edit leaked into the compare: %+v", d)
-				}
-			})
-			t.Run("lossy-encoder-negative", func(t *testing.T) {
-				lossy := []string{"a.txt", "d/" + strings.ToValidUTF8(s.special, "\uFFFD")}
-				if s.row == "A5-T57" {
-					lossy[1] = "d/" + s.twin // an NFC-normalizing encoder
-				}
-				if d := replay(t, lossy, undone); !d.Answered {
-					t.Fatalf("lossy replay unanswered: %+v", d)
-				} else if d.Equal {
-					return // false equal demonstrated with exit-0 skipped hunk
-				}
-				t.Fatal("the lossy include did not reproduce the skipped-hunk false equal")
+				arms(t)
 			})
 			if s.row != "A5-T57" {
 				return

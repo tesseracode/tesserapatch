@@ -8,9 +8,7 @@ package workflow
 // when W1 panics.
 
 import (
-	"fmt"
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -114,25 +112,13 @@ func TestA5ReviewOrdinaryHeadUnconfirmed(t *testing.T) {
 	t.Run("A5-T41/ordinary-head-unconfirmed-latches", func(t *testing.T) {
 		f, _, _ := overlapAC1(t)
 		moved := strings.TrimSpace(mustGit(t, f.root, "commit-tree", "HEAD^{tree}", "-p", "HEAD", "-m", "moved"))
-		realGit := mustLookGit(t)
-		dir := t.TempDir()
-		script := fmt.Sprintf(`#!/bin/sh
-%q "$@"; rc=$?
-case " $* " in *" diff-index "*)
-  if [ ! -f %q ]; then : > %q; %q -C %q update-ref refs/heads/main %s; fi;;
-esac
-exit $rc
-`, realGit, filepath.Join(dir, "done"), filepath.Join(dir, "done"), realGit, f.root, moved)
-		if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+		done := overlapHeadMoveShim(t, f.root, moved)
 		oldHook := a3RunStateHook
 		defer func() { a3RunStateHook = oldHook }()
 		var st *a3RunState
 		a3RunStateHook = func(s *a3RunState) { st = s }
 		r := f.verify("parent")
-		if _, err := os.Stat(filepath.Join(dir, "done")); err != nil {
+		if _, err := os.Stat(done); err != nil {
 			t.Fatal("the shim never saw the compare step")
 		}
 		if r.OverlapAssessment != nil || len(r.ClosureExplanations) != 0 {
