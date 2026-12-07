@@ -28,9 +28,10 @@ covers the S6 restructure, Windows argv fail-closed, the `closeObject`
 rename, `a3NewRunState` (U16-85), every test delta, registry agreement,
 the Darwin native control (O-2), the product boundary and new false-pass
 paths. Report `bin/a3-r4-code-review/report.md`, due 11:00Z. R4-h's
-test-only patch will get a separate delta review. `02444d89` goes to
-`a3/r3-integration-ci` after the Windows full suite finishes, so that
-run is not cancelled.
+test-only patch will get a separate delta review. At 08:04Z `02444d89`
+was pushed to `a3/r3-integration-ci` (draft PR #31), cancelling the
+`929d5422` run's non-blocking Windows full suite; the same test files
+rerun there. New hosted run: `47777079958`.
 
 ## Decision — #25 A3 PIB-445 fixed by renaming the raw-seam method — 2026-12-07T07:40Z
 

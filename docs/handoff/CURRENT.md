@@ -10,7 +10,8 @@ and every Windows blocking step, including the A3 native leaves. Locally
 on `02444d89`, the shards hidden behind PIB-445 pass (S7 observers
 AM-AX; `test` shards 13–24). Code reviewer `a06e9368` is reviewing
 `7cb83894..02444d89` (due 11:00Z). Rev-19 contract reviewer `ec266100`
-is due 10:00Z; R4-h `b32cfa4c` is due 11:30Z.
+is due 10:00Z; R4-h `b32cfa4c` is due 11:30Z. Hosted run `47777079958`
+tests `02444d89` on draft PR #31.
 
 **2026-12-07T07:40Z, PIB-445 fixed by rename (U16-104).** Hosted CI for
 `929d5422` (run `47770742092`): on Ubuntu, the S6 shard, PIB-431, T141(c),
@@ -636,8 +637,9 @@ unchanged.
   - Fresh code reviewer `a06e9368` reviews `7cb83894..02444d89`
     (report `bin/a3-r4-code-review/report.md`, due 11:00Z). R4-h gets a
     separate delta review.
-  - Push `02444d89` to the CI branch only after the Windows full suite
-    finishes.
+  - `02444d89` pushed to `a3/r3-integration-ci` at 08:04Z (hosted run
+    `47777079958`); it cancels only the non-blocking Windows full suite
+    of `929d5422`, which reruns on the new head.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
