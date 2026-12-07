@@ -405,7 +405,7 @@ func forwardPhase(in anchoredInput, baseline VerifyBaseline) dynamicPhase {
 
 // runAnchoredClosure is the generalisation of the shipped closure
 // replay. anchorCommit == "" means forward mode (shadow at HEAD).
-func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBaseline) (result dynamicPhase) {
+func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBaseline) dynamicPhase {
 	ctx := in.ctx
 	slug := in.slug
 	landed := anchorCommit != ""
@@ -533,11 +533,14 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 	ctx.a3Exec = ex
 	defer func() {
 		ctx.a3Exec = savedExec
-		result.a3exec = ex
 		if ex == nil || ctx.a3.captureOff {
 			_ = ctx.pruneShadow(slug)
 		}
 	}()
+	withExec := func(p dynamicPhase) dynamicPhase {
+		p.a3exec = ex
+		return p
+	}
 
 	// 3. Closure arbitration (D13). Its pending state is drained on BOTH
 	//    paths: a fail-fast that left it on the run context would hand
@@ -554,13 +557,13 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 	in.ctx.pendingMemberBaselines = nil
 	if arb != nil {
 		// B1/B2: pending explanations are discarded.
-		return *arb
+		return withExec(*arb)
 	}
 
 	closureBaselineTree, err := a3Snapshot(ctx, shadowPath)
 	if err != nil {
 		// B3: discarded.
-		return a3MutPublish(dynamicPhase{
+		return withExec(a3MutPublish(dynamicPhase{
 			v7: withMode(store.VerifyCheckResult{
 				ID: CheckRecipeReplayClean, Severity: SeverityBlock, Passed: false,
 				Remediation: fmt.Sprintf("cannot snapshot closure-replayed baseline: %v", err),
@@ -568,12 +571,12 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 			v8:         withMode(skipV8Because("V7 (recipe_replay_clean) failed: closure baseline snapshot"), v8Mode),
 			v10:        withMode(skipV10Because("skipped: V7 (recipe_replay_clean) failed: closure baseline snapshot"), v10Mode),
 			advisories: advisories,
-		}, ex, "publish-on-snapshot-error")
+		}, ex, "publish-on-snapshot-error"))
 	}
 
 	// B4: W2 and G2 before any V7/V8/V10 claim depends on the baseline.
 	if ref := ctx.a3AfterSnapshot(ex, closureBaselineTree); ref != nil {
-		return ex.a3Frozen(ref)
+		return withExec(ex.a3Frozen(ref))
 	}
 
 	out := dynamicPhase{advisories: advisories}
@@ -584,7 +587,7 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 			p.closure = append([]VerifyClosureExplanation(nil), ex.pending...)
 			p.a3exec = ex
 		}
-		return p
+		return withExec(p)
 	}
 
 	// 4. V10 FIRST for the target when landed: it is evaluated at the
@@ -649,11 +652,11 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 				ID: CheckPostApplyPatchReplayClean, Severity: SeverityBlock, Passed: false,
 				Remediation: fmt.Sprintf("cannot reset shadow to closure-replayed baseline before V8: %v", err),
 			}, v8Mode)
-			return a3MutPublish(out, ex, "publish-on-reset-error")
+			return withExec(a3MutPublish(out, ex, "publish-on-reset-error"))
 		}
 		// B8: W3 and G3 after the reset.
 		if ref := ctx.a3AfterReset(ex); ref != nil {
-			return ex.a3Frozen(ref)
+			return withExec(ex.a3Frozen(ref))
 		}
 	}
 	applyRes := ctx.shadowApplyCheck(shadowPath, in.entry.Patch.Bytes)
@@ -674,7 +677,7 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 			"the historical post-apply.patch check could not run (git apply --check exited %d): %s",
 			applyRes.ExitCode, strings.TrimSpace(applyRes.Stderr))
 		// B9: discarded.
-		return terminalEvidencePhase(in, baseline, v7Mode, v8Mode, v10Mode)
+		return withExec(terminalEvidencePhase(in, baseline, v7Mode, v8Mode, v10Mode))
 	}
 	if !applyRes.OK() {
 		rem := fmt.Sprintf("post-apply.patch no longer applies to closure-replayed baseline; run tpatch reconcile %s", slug)
