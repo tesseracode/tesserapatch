@@ -70,8 +70,14 @@ func DiffTreeTouchArgs(paths []string) []string {
 
 // DiffTreeTouches runs D49's one touch query. pairs are (C, P) in R
 // order; paths is the footprint F in bytewise order. The raw output is
-// returned unparsed: ParseDiffTreeTouches is the strict parser.
+// returned unparsed: ParseDiffTreeTouches is the strict parser. A path
+// that cannot pass unchanged through this platform's command line
+// (ArgvCarries) is refused without running git (Ran false); D48's
+// lexical refusal already keeps such paths out of F.
 func DiffTreeTouches(repoRoot string, pairs [][2]string, paths []string) EvidenceGitResult {
+	if argvRefuses(paths) {
+		return EvidenceGitResult{Stderr: argvUnsafeRefusal, ExitCode: -1}
+	}
 	var in strings.Builder
 	for _, p := range pairs {
 		in.WriteString(p[0])

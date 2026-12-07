@@ -536,13 +536,19 @@ func IntPtr(n int) *int { return &n }
 // pins the applied bytes regardless of the `apply.whitespace` config.
 // Each include path is matched literally (see WildmatchLiteral); with no
 // include path the whole patch applies. The result uses the same
-// answer/failure split as ApplyCheck.
+// answer/failure split as ApplyCheck. An include path that cannot pass
+// unchanged through this platform's command line (ArgvCarries) is
+// refused without running git: the result is unanswered (ExitCode -1)
+// and the isolated index is not touched.
 func (t *TempIndex) ApplyCached(patchPath string, include []string) ApplyCheckResult {
 	args := []string{"-c", PrecomposeOffConfig, "apply", "--cached", "--whitespace=nowarn"}
 	for _, p := range include {
 		args = append(args, "--include="+WildmatchLiteral(p))
 	}
 	args = append(args, patchPath)
+	if argvRefuses(include) {
+		return ApplyCheckResult{ExitCode: -1, Stderr: argvUnsafeRefusal, Args: args}
+	}
 	_, stderr, err := runEvidenceGit(t.repoRoot, t.Env(), args...)
 	res := ApplyCheckResult{OK: err == nil, Stderr: stderr, Args: args}
 	if err != nil {
@@ -598,10 +604,14 @@ type DiffCachedResult struct {
 // compare (`--ignore-submodules=none`): a `submodule.<name>.ignore` setting
 // in `.git/config` or `.gitmodules` must not hide a changed submodule
 // commit. An empty path list is refused rather than silently comparing the
-// whole tree.
+// whole tree, and so is a path that cannot pass unchanged through this
+// platform's command line (ArgvCarries): both are unanswered, never Equal.
 func (t *TempIndex) DiffCachedQuiet(rev string, paths []string) DiffCachedResult {
 	if len(paths) == 0 {
 		return DiffCachedResult{ExitCode: -1, Stderr: "diff-index: no paths to compare"}
+	}
+	if argvRefuses(paths) {
+		return DiffCachedResult{ExitCode: -1, Stderr: argvUnsafeRefusal}
 	}
 	args := append([]string{"-c", PrecomposeOffConfig, "diff-index", "--cached", "--quiet", "--ignore-submodules=none", rev, "--"}, paths...)
 	env := append(t.Env(), LiteralPathspecsEnv)
