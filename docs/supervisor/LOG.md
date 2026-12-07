@@ -1,3 +1,33 @@
+## Decision — #25 A3 hosted evidence on `02444d89`; Windows diagnostic PR #33 — 2026-12-07T09:24Z
+
+**Run `47777079958` (`02444d89`)**, logs `bin/a3-r4-ci/02444d89/`:
+`test (ubuntu)` passes (258 `ok`, 0 failures); both S7 observer jobs pass
+12/12; every Windows blocking step passes, and the A3 native step verified
+the manifest in 18 min with two optional skips (`A5-T142/real/b/var-alias`,
+`A5-T142/real/c/case-alias`). `test (macos)` is still running.
+
+**GH #17 full suite (non-blocking).** No failing test is absent from main
+`b99e9772`'s inventory (267 failing top-level tests against 300).
+`internal/gitutil` completed: R3's Windows failures A5-T65 and A5-T66 and
+the argv tests no longer fail. `internal/workflow` hit the step's 40-minute
+timeout inside `TestA5ClosureRowsShapes` (r5 2321 s; main 1234 s): 330 of
+the 993 top-level tests compiled on Windows never started. A5-T64
+(`TestA5ClosureRowsRawBytePaths`) and A5-T41
+(`TestA5ReviewOrdinaryHeadUnconfirmed`) ran first and no longer fail; A5-T75
+(`TestA5T75D18LiteralGlobPath`) never ran, so R4 item (i) lacks Windows
+evidence for it.
+
+**Supervisor (U16-109).** A3's test growth breaks the step's documented
+intent that the inventory "run to completion", but ADR-013 says the A3 step
+leaves the GH #17 full suite untouched, so R4 does not change that step; a
+fix needs an amendment and the operator's ratification. To close item (i)
+and size such a fix, throwaway draft PR #33 (branch `a3/r4-windiag` =
+`1a3a7caa` plus `3fdeaf28`, which replaces `ci.yml` with one
+`windows-latest` job; run `47789321899`) runs the five item (i) tests and
+the argv tests with `-v`, then times the inventory with
+`-skip '^TestA5Windows$'`. It is never merged and is closed with an
+evidence comment. Candidate CI stays on #31.
+
 ## Decision — #25 A3 reviews approved; R4-h integrated; ADR rev-20 — 2026-12-07T09:15Z
 
 **Rev-19 contract review** (`ec266100`; `bin/a3-contract-rev19-review/report.md`,

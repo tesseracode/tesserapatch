@@ -694,6 +694,34 @@ unchanged.
   - Refs in the main repo: `a3/r4` = `02444d89` (code-reviewed),
     `a3/r4-next` = `5f08a249` (R4-h review subject), `a3/r4-cand` =
     `1a3a7caa` (candidate).
+- **U16-109 — hosted evidence on `02444d89`; Windows diagnostic (LOG
+  09:24Z):**
+  - Run `47777079958`: `test (ubuntu)` passes (258 `ok`, no failure),
+    both S7 observer jobs 12/12, and every Windows blocking step. The A3
+    native step verified the manifest in 18 min (two optional skips:
+    `A5-T142/real/b/var-alias`, `A5-T142/real/c/case-alias`). Logs:
+    `bin/a3-r4-ci/02444d89/`.
+  - GH #17 full suite (non-blocking): no failure outside main
+    `b99e9772`'s inventory (267 failing top-level tests against 300).
+    `internal/gitutil` completed, and the R3 failures A5-T65
+    (`TestA5ClosureGitutil_A5T65_ApplyCachedRawByteInclude`) and A5-T66
+    (`TestA5ClosureGitutil_A5T66_A5T57_ReplayBoundary`) no longer fail.
+  - `internal/workflow` hit the step's 40-minute timeout inside
+    `TestA5ClosureRowsShapes` (r5 took 2321 s, main 1234 s), so 330 of
+    the 993 top-level tests compiled on Windows never started. A5-T64
+    (`TestA5ClosureRowsRawBytePaths`) and A5-T41
+    (`TestA5ReviewOrdinaryHeadUnconfirmed`) ran first and no longer fail;
+    A5-T75 (`TestA5T75D18LiteralGlobPath`) never ran, so item (i) lacks
+    Windows evidence for it.
+  - A3's test growth also breaks the step's documented intent that the
+    inventory "run to completion". ADR-013 says the A3 step leaves the
+    GH #17 full suite untouched, so any fix to that step needs an
+    amendment and the operator's ratification; R4 does not change it.
+  - Throwaway draft PR #33 (branch `a3/r4-windiag` = `1a3a7caa` plus
+    `3fdeaf28`, which replaces `ci.yml` with one `windows-latest` job;
+    run `47789321899`) runs the five item (i) tests and the argv tests
+    with `-v`, then times the inventory with `-skip '^TestA5Windows$'`.
+    Never merged; closed with an evidence comment.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
