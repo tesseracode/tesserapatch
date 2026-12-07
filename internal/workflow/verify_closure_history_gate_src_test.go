@@ -1210,5 +1210,14 @@ func a5WindowsTable() []a5Leaf {
 	opt("A5-T121/real/a5-t98-symlink-at-a", nil, a5Fixed(a5T121Symlink))
 	add("A5-T114/E6/distinct-W1-W2-expectations", a5Fixed(a5T114DistinctExpectations))
 	add("A5-T117/terminal-before-shadow", a5Fixed(a5T117BeforeEvidence))
+	add("A5-T73/r29/fail-first", a5Bind2(a5T73Stable, "r29", "fail-first"))
+	add("A5-T73/r29/pass-first", a5Bind2(a5T73Stable, "r29", "pass-first"))
+	add("A5-T73/r29/nested", a5Bind2(a5T73Stable, "r29", "nested"))
+	add("A5-T73/d13/fail-first", a5Bind2(a5T73Stable, "d13", "fail-first"))
+	add("A5-T73/d13/pass-first", a5Bind2(a5T73Stable, "d13", "pass-first"))
+	add("A5-T73/d13/nested", a5Bind2(a5T73Stable, "d13", "nested"))
+	add("A5-T73/d49/fail-first", a5Bind2(a5T73Stable, "d49", "fail-first"))
+	add("A5-T73/d49/pass-first", a5Bind2(a5T73Stable, "d49", "pass-first"))
+	add("A5-T73/d49/nested", a5Bind2(a5T73Stable, "d49", "nested"))
 	return ls
 }

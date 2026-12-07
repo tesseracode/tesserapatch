@@ -409,6 +409,15 @@ TestA5Windows/A5-T91/memo-key
 TestA5Windows/A5-T91/prove-memo-real
 TestA5Windows/A5-T114/E6/distinct-W1-W2-expectations
 TestA5Windows/A5-T117/terminal-before-shadow
+TestA5Windows/A5-T73/r29/fail-first
+TestA5Windows/A5-T73/r29/pass-first
+TestA5Windows/A5-T73/r29/nested
+TestA5Windows/A5-T73/d13/fail-first
+TestA5Windows/A5-T73/d13/pass-first
+TestA5Windows/A5-T73/d13/nested
+TestA5Windows/A5-T73/d49/fail-first
+TestA5Windows/A5-T73/d49/pass-first
+TestA5Windows/A5-T73/d49/nested
 [optional]
 TestA5Windows/A5-T144/real-symlink/c/retained-consumer
 TestA5Windows/A5-T142/real/b/symlink-alias
