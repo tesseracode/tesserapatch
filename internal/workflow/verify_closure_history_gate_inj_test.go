@@ -333,6 +333,9 @@ func a5T127(arm string) func(*testing.T, a5Leaf) {
 		m := &a5ScriptMeta{}
 		var preOpen a3RootObs
 		m.onPath = func(k int, o a3RootObs) a3RootObs {
+			if arm == "lazy-prestat-swap" && m.openN > 0 {
+				return a5Other(o) // both pathname and opened handle now denote B
+			}
 			if k == 1 {
 				preOpen = o
 			}
@@ -344,6 +347,9 @@ func a5T127(arm string) func(*testing.T, a5Leaf) {
 		n.inject(m)
 		ph := n.phase(a, "W1")
 		if arm == "lazy-prestat-swap" {
+			if m.pathN != 1 || m.handleN != 1 || m.deps != 0 || m.closes != 1 {
+				t.Fatalf("real observer calls on A→B: path=%d handle=%d deps=%d closes=%d", m.pathN, m.handleN, m.deps, m.closes)
+			}
 			a5Latched(t, n, a, ph)
 			if got := strings.Join(ph.trace, ","); got != "path,open,handle,close" {
 				t.Fatalf("swap trace %q", got)
