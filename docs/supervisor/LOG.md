@@ -1,3 +1,32 @@
+## Decision — #25 A3 S6 overflow: production restructure adopted — 2026-12-07T06:48Z
+
+**Investigation:** delegate `88c4f40c`, report
+`bin/a3-r4-investigate/s6/report.md`, SHA-256
+`71ab05c110b8acf26d988fcbc4243c6a2554cad52f058fb6b2e6345461df4d76`; seal
+verified. **Verdict: restructure viable.** The cause is not the new defer
+itself but R3's **named result** on `runAnchoredClosure`, which makes
+`s6RefreshNamedReturnExpressions` flow-analyze the function. That reaches
+a pre-existing analyzer cycle: `prov.BaseCommit` (via `evaluateV10` →
+`resolveProvenance`) re-resolves under the caller's bindings because the
+selector guard only exists when direct field candidates exist. Trace
+instrumentation shows the identical (AST, bindings, analyzer) state
+repeating, so this is non-termination, not depth. Unnaming the result
+alone makes the model build all 183 files.
+
+**Supervisor (U16-101):** adopt `restructure.patch` (production only,
+`runAnchoredClosure`): unnamed return; every post-allocation return
+attaches `ex` via a local `withExec` or `publish`; the defer keeps
+restore and prune unchanged. I audited the return sites (560–696 on
+`a3/r4`): all eight post-registration returns are covered;
+pre-allocation returns are unchanged. Committed as `e8a038d4` on `a3/r4`
+(after `9b8cc93f`, the T141(c)+ACL63 test commit). The investigator's
+run on the same production diff: all S6 (72 tests, 907 PASS), PIB-431,
+workflow `A5|Anchored` (855 PASS), vet and build pass. On `a3/r4`
+T141 26/26 and ACL46–71/134 pass (logs `bin/a3-r3-integration/r4-logs/`).
+The analyzer's selector-cycle defect is real but untouched (operator's
+preferred route); its bounded fail-closed guard is a follow-up, not R4.
+The restructure joins the R4 product code review.
+
 ## Decision — #25 A3 ratification; ACL63 result; R4 implementation starts — 2026-12-07T06:42Z
 
 **Operator (06:39Z):** U16-85 through U16-96 are ratified ("those

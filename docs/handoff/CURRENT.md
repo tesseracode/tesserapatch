@@ -556,6 +556,11 @@ unchanged.
   promisor + root D47 + one per admitted shadow = exactly 3 (macOS hid the
   third via the `/var` alias refusal). R4 branch `a3/r4` from `7cb83894`;
   one isolated implementer owns NEW-1/NEW-2/N1/G1–G10 test gaps.
+- **U16-101 — S6 restructure adopted (LOG 06:48Z):** R3's named result
+  exposed a pre-existing S6 analyzer selector cycle. `runAnchoredClosure`
+  now returns unnamed and attaches `ex` via `withExec`/`publish` on every
+  post-allocation return (`e8a038d4` on `a3/r4`). Analyzer guard is a
+  later follow-up; R4 code review covers the restructure.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
