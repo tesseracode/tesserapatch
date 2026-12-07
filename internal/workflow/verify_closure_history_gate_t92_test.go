@@ -86,8 +86,8 @@ func a5T92Mutations() []a5Mutation {
 			ref := a3LexicalCheck([]a3PathTuple{rec("src/Util.go", "write-file"), rec("src/util.go", "write-file")})
 			return ref != nil && strings.Contains(ref.detail, "dependency-collision")
 		}},
-		{"A5-T87", "no-W1", a5MutPhase("W1", "shadow-base", "absent", "file", "execution-present")},
-		{"A5-T87", "no-W2", a5MutPhase("W2", "closure-baseline", "absent", "file", "execution-present")},
+		{"A5-T87", "no-W1", a5T92RuntimeWitness("W1", 1)},
+		{"A5-T87", "no-W2", a5T92RuntimeWitness("W2", 2)},
 		{"A5-T89", "per-path-precedence", a5MutLex(":aux\xff", a3TokNonASCIIPath, `":aux\377"`)},
 		// The E6 re-check: an A3 parent cannot consume an ordinary
 		// child's pass that carries no execution record (A5-T103's vector;
@@ -107,8 +107,8 @@ func a5T92Mutations() []a5Mutation {
 		// Deviation 2 is redundant with Deviation 3's prefix forms: only
 		// the combined suffix/prefix removal changes T84's outcome.
 		{"A5-T84", "combined-suffix-prefix", func(*testing.T) bool {
-			s, _ := a5MutSib("new.go", "new.go", "new.go.\u200B")
-			return s != ""
+			s, hit := a5MutSib("new.go", "new.go", "ne\u200Cw.go.\u200B")
+			return s == "unicode-sibling" && hit == "ne\u200Cw.go.\u200B"
 		}},
 	}
 }
@@ -205,13 +205,54 @@ func a5MutationCase(family, row, name string) a5Callback {
 
 func a5T92Redundant(t *testing.T, _ a5Leaf) {
 	defer func() { a3TestMutation = "" }()
+	const entry = "ne\u200Cw.go.\u200B"
 	for _, name := range []string{"", "non-ascii-run-prefix"} {
 		a3TestMutation = name
-		if s, _ := a5MutSib("new.go", "new.go", "new.go.\u200B"); s == "" {
-			t.Fatalf("mutation %q alone admitted T84's suffix vector", name)
+		if s, hit := a5MutSib("new.go", "new.go", entry); s != "unicode-sibling" || hit != entry {
+			t.Fatalf("mutation %q: %q/%q for T84's suffix vector", name, s, hit)
 		}
 	}
+	// Isolate U16-11's original strip before exact skeleton matching.
+	// Capture forms *before* disabling suffix tolerance in that matcher;
+	// otherwise the combined seam would also remove the very prefix
+	// whose independent effect A5-E22 measures.
+	for _, prefixes := range []bool{true, false} {
+		a3TestMutation = ""
+		if !prefixes {
+			a3TestMutation = "non-ascii-run-prefix"
+		}
+		forms := a3VisibleForms(entry)
+		a3TestMutation = "combined-suffix-prefix"
+		matched := false
+		for _, form := range forms {
+			if a3SkeletonMatch(strings.TrimRight(form, ". "), "new.go") {
+				matched = true
+			}
+		}
+		if matched != prefixes {
+			t.Fatalf("U16-11 strip: prefixes=%t forms=%q matched=%t", prefixes, forms, matched)
+		}
+	}
+}
 
+func a5T92RuntimeWitness(phase string, open int) func(*testing.T) bool {
+	return func(t *testing.T) bool {
+		hits := 0
+		r, _, _, _ := a5T98Run(t, a5OneExplained, func(m *a5ScriptMeta) {
+			m.onDepClass = func(rel, class string) string {
+				if rel == "product" && m.openN == open {
+					hits++
+					return "inconclusive"
+				}
+				return class
+			}
+		})
+		if hits != 1 {
+			t.Fatalf("fault at %s did not reach exactly one actual observation: %d", phase, hits)
+		}
+		rem := checkByID(t, r, CheckRecipeReplayClean).Remediation
+		return r.ExitCode == 2 && r.FailedAt == FailedAtParentLandingDrift && strings.Contains(rem, "execution-inconclusive:") && strings.Contains(rem, "@"+phase+`; prefix "product"`)
+	}
 }
 
 func a5T92Seam(t *testing.T, _ a5Leaf) {
