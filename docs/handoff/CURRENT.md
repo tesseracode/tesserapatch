@@ -541,6 +541,11 @@ unchanged.
   argv turns 0xFF into U+FFFD, so the released overlap replay can compare
   a lookalike path (pre-existing since v0.22.0). Recommend fail-closed
   with ADR text and contract review; operator ratification pending.
+- **U16-99 — T141(c) (LOG 06:28Z):** ADR reading supports a fixture
+  guarantee: Linux reused A's deleted inode, which is AE3's disclosed
+  ID-reuse residual, not a (c) substitute. R4 takes the test-only patch
+  (hold A renamed aside; assert distinct tuple; refuse at first Equal)
+  plus a one-sentence T141 clarification, batched into ADR rev-18.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`

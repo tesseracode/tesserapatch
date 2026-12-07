@@ -1,3 +1,27 @@
+## Investigation — #25 A3 T141(c) identity reading — 2026-12-07T06:28Z
+
+**Investigator:** delegate `115a8b8d`. Report
+`bin/a3-r4-investigate/t141c/report.md`, SHA-256
+`c7e92c73d5a058998f79dacec74384da789adedc1cf282910cf8a319a25c786c`; seal
+verified. **Verdict: fixture guarantee suffices.** On Unix
+`a3BindContext` compares the directory's device/inode plus binding stdout
+and registration files; the old (c) fixture deleted A and re-added a
+worktree at the same path and admin name, so hosted Ubuntu reused A's
+inode and every check matched (`publication <nil>`). A macOS seam forcing
+equal identities reproduces it. The ADR treats file-ID reuse after
+deletion as AE3's disclosed residual, and (c) "substitute" presupposes a
+different ID; a stronger identity would break the "+2 observations" price
+and stdlib rule without guaranteeing detection. Proposed test-only patch:
+rename A aside (inode stays allocated), assert with the AE3 adapter that
+the substitute's tuple differs (`a5HeldDistinct`), and require refusal at
+the first Equal; 26 T141 leaves and both guard tests pass on macOS, `c`
+10/10. Plus a one-sentence T141 row clarification (`adr.patch`). Linux
+and Windows not executed locally; hosted CI will confirm.
+
+**Supervisor (U16-99):** adopt for R4. Batch the T141(c) clarification with
+the T118 exception and any T65/T66 or ACL63 text into one ADR rev-18 for a
+single fresh contract review before candidate review.
+
 ## Investigation — #25 A3 hosted CI and Windows classification — 2026-12-07T06:24Z
 
 **Investigator:** read-only delegate `e51e4052`. Report
