@@ -134,7 +134,9 @@ const (
 		s7CINonWindowsAVObserverCommand + "\n" +
 		s7CINonWindowsAWObserverCommand + "\n" +
 		s7CINonWindowsAXObserverCommand
-	s7CIWindowsFullSuiteCommand = `go test ./... -count=1 -timeout 40m`
+	// U16-118: the GH #17 inventory skips only the duplicate top-level
+	// TestA5Windows, which the blocking A3 Windows step already runs.
+	s7CIWindowsFullSuiteCommand = `go test ./... -count=1 -timeout 40m -skip '^TestA5Windows$'`
 )
 
 func TestS7WaveCloseShardParity(t *testing.T) {
@@ -907,6 +909,51 @@ func TestS7CIFullSuiteTimeoutGuard(t *testing.T) {
 				workflow,
 				s7CIWindowsFullSuiteCommand,
 				"true || "+s7CIWindowsFullSuiteCommand,
+				1,
+			),
+		},
+		{
+			name: "windows-inventory-skip-removed",
+			mutation: strings.Replace(
+				workflow,
+				s7CIWindowsFullSuiteCommand,
+				"go test ./... -count=1 -timeout 40m",
+				1,
+			),
+		},
+		{
+			name: "windows-inventory-skip-widened",
+			mutation: strings.Replace(
+				workflow,
+				s7CIWindowsFullSuiteCommand,
+				"go test ./... -count=1 -timeout 40m -skip '^Test(A5Windows|A5ClosureRows)$'",
+				1,
+			),
+		},
+		{
+			name: "windows-inventory-skip-unanchored",
+			mutation: strings.Replace(
+				workflow,
+				s7CIWindowsFullSuiteCommand,
+				"go test ./... -count=1 -timeout 40m -skip 'TestA5'",
+				1,
+			),
+		},
+		{
+			name: "windows-inventory-extra-skip",
+			mutation: strings.Replace(
+				workflow,
+				s7CIWindowsFullSuiteCommand,
+				s7CIWindowsFullSuiteCommand+" -skip '^TestA5ClosureRows$'",
+				1,
+			),
+		},
+		{
+			name: "windows-inventory-run-narrowed",
+			mutation: strings.Replace(
+				workflow,
+				s7CIWindowsFullSuiteCommand,
+				s7CIWindowsFullSuiteCommand+" -run '^TestA5Windows$'",
 				1,
 			),
 		},
@@ -1949,6 +1996,17 @@ func validateS7ARPartitionTestOwners(root string) error {
 // a nested module (a directory below root with its own go.mod): the root
 // module's CI never runs those tests.
 func walkS7PartitionTestFiles(root string, visit func(path string, content []byte) error) error {
+	return walkRootModuleTestFiles(root, func(path string, content []byte) error {
+		if !strings.Contains(string(content), "TestS6") &&
+			!strings.Contains(string(content), "TestS7") &&
+			!strings.Contains(string(content), "TestAVP") {
+			return nil
+		}
+		return visit(path, content)
+	})
+}
+
+func walkRootModuleTestFiles(root string, visit func(path string, content []byte) error) error {
 	return filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -1974,11 +2032,6 @@ func walkS7PartitionTestFiles(root string, visit func(path string, content []byt
 		content, err := os.ReadFile(path)
 		if err != nil {
 			return err
-		}
-		if !strings.Contains(string(content), "TestS6") &&
-			!strings.Contains(string(content), "TestS7") &&
-			!strings.Contains(string(content), "TestAVP") {
-			return nil
 		}
 		return visit(path, content)
 	})

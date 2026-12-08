@@ -1,0 +1,15 @@
+verify client — failed
+  baseline: historical-anchor @ 58f7e43 (replay anchor f7dc8c8) · current @ f7dc8c8 (isolated index)
+  landing evidence: exact @ f7dc8c8 (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✗ [block] post_apply_patch_replay_clean — cannot reset shadow to closure-replayed baseline before V8: git read-tree --reset -u 9aa77d92b475d5d08d98db01477da5a3f5cae4ea: exit status 128: a5-comparator-injected
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority

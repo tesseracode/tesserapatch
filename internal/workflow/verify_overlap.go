@@ -21,6 +21,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 
@@ -66,6 +67,8 @@ const (
 
 // VerifyOverlapAssessment is the explanation-only report field (D20).
 type VerifyOverlapAssessment struct {
+	a3Dependencies
+	frozen        []VerifyOverlapDescendant
 	Class         string                    `json:"class"`
 	VerdictEffect string                    `json:"verdict_effect"`
 	Detail        string                    `json:"detail"`
@@ -75,11 +78,12 @@ type VerifyOverlapAssessment struct {
 
 // VerifyOverlapDescendant is one candidate the assessment considered.
 type VerifyOverlapDescendant struct {
-	Slug              string `json:"slug"`
-	AttestationCommit string `json:"attestation_commit,omitempty"`
-	Evidence          string `json:"evidence"`
-	FailedRule        string `json:"failed_rule,omitempty"`
-	Detail            string `json:"detail,omitempty"`
+	Slug                string                     `json:"slug"`
+	AttestationCommit   string                     `json:"attestation_commit,omitempty"`
+	Evidence            string                     `json:"evidence"`
+	FailedRule          string                     `json:"failed_rule,omitempty"`
+	Detail              string                     `json:"detail,omitempty"`
+	ClosureExplanations []VerifyClosureExplanation `json:"closure_explanations,omitempty"`
 }
 
 // overlapNestedVerify is one memoized same-run descendant verify (D23).
@@ -90,10 +94,14 @@ type overlapNestedVerify struct {
 	// matched with full context (`materialized-clean`), so every one of
 	// its paths is plainly present at HEAD (Amendment 3 D30 P9).
 	currentClean bool
+	closure      []VerifyClosureExplanation
+	record       *a3Record
+	a3Dependencies
 }
 
 // overlapCandidate is the working state for one candidate descendant.
 type overlapCandidate struct {
+	pass  *overlapNestedVerify
 	slug  string
 	entry *inventoryEntry
 	out   VerifyOverlapDescendant
@@ -117,7 +125,7 @@ func contextOnlyDriftAssessment(path string) *VerifyOverlapAssessment {
 
 // assessBlockedOverlap runs the D22 procedure for a landed target whose
 // anchor-C ladder blocked.
-func assessBlockedOverlap(in anchoredInput) *VerifyOverlapAssessment {
+func assessBlockedOverlap(in anchoredInput) (assessment *VerifyOverlapAssessment) {
 	ctx := in.ctx
 	target := in.slug
 
@@ -209,10 +217,19 @@ func assessBlockedOverlap(in anchoredInput) *VerifyOverlapAssessment {
 		if c.out.FailedRule != "" {
 			continue
 		}
-		if nested := ctx.sameRunDescendantVerify(in.store, c.slug); !nested.passed {
+		nested := ctx.sameRunDescendantVerify(in.store, c.slug)
+		if !nested.passed {
 			c.fail(OverlapRuleE6, nested.detail)
+		} else {
+			c.pass = &nested
 		}
 	}
+	deps := ctx.a3ConsumePasses(in, cands)
+	frozen := candidateOutputs(cands)
+	defer func() {
+		assessment.a3Dependencies = deps
+		assessment.frozen = frozen
+	}()
 	for _, c := range cands {
 		if c.out.FailedRule != "" {
 			a := newOverlapAssessment(OverlapInvalidOrMissingEvidence, OverlapStepEligibility,
@@ -594,6 +611,9 @@ func (ctx *verifyRunContext) sameRunDescendantVerify(s *store.Store, slug string
 		ctx.overlapVerifyMemo = map[string]overlapNestedVerify{}
 	}
 	if cached, ok := ctx.overlapVerifyMemo[slug]; ok {
+		if ctx.a3 != nil && ctx.a3.latch != nil && len(cached.closureEvidenceMembers) > 0 {
+			return overlapNestedVerify{detail: "its own same-run verify failed at " + FailedAtSnapshotUnstable}
+		}
 		return cached
 	}
 	report, err := ctx.runNestedVerify(s, slug)
@@ -607,6 +627,9 @@ func (ctx *verifyRunContext) sameRunDescendantVerify(s *store.Store, slug string
 	case report.Verdict != "passed":
 		res = overlapNestedVerify{detail: "its own same-run verify failed" + nestedFailureSuffix(report)}
 	default:
+		res.closure = a3CloneExplanations(report.ClosureExplanations)
+		res.record = a3FreezeRecord(report.a3exec)
+		res.a3Dependencies = report.a3Dependencies.union(a3Dependencies{})
 		for _, c := range report.Checks {
 			if c.ID == CheckPostApplyPatchReplayClean {
 				res.currentClean = c.AnchorResults["current"] == CurrentMaterializedClean
@@ -625,7 +648,9 @@ func (ctx *verifyRunContext) runNestedVerify(s *store.Store, slug string) (*Veri
 	savedBaselines := ctx.pendingMemberBaselines
 	savedNested := ctx.overlapNested
 	savedEvidence := ctx.evidenceMemo
+	savedA3Exec := ctx.a3Exec
 	defer func() {
+		ctx.a3Exec = savedA3Exec
 		ctx.pendingAdvisories = savedAdvisories
 		ctx.pendingMemberBaselines = savedBaselines
 		ctx.overlapNested = savedNested
@@ -634,6 +659,7 @@ func (ctx *verifyRunContext) runNestedVerify(s *store.Store, slug string) (*Veri
 	ctx.pendingAdvisories = nil
 	ctx.pendingMemberBaselines = nil
 	ctx.overlapNested = true
+	ctx.a3Exec = nil
 	ctx.evidenceMemo = cloneEvidenceMemo(savedEvidence)
 	return runVerifyWithContext(s, slug, VerifyOptions{NoWrite: true}, ctx)
 }
@@ -781,7 +807,7 @@ func hasDirectHardEdge(ctx *verifyRunContext, child, parent string) bool {
 // reports whether it promoted.
 func promoteExplainedCurrentAnchor(report *VerifyReport, phase dynamicPhase) bool {
 	a := report.OverlapAssessment
-	if a == nil || !phase.overlapPromotable || !phase.anchorCSetFailedAt {
+	if a == nil || a.Class != OverlapRecordedDescendantEvolution || !phase.overlapPromotable || !phase.anchorCSetFailedAt {
 		return false
 	}
 	v8 := -1
@@ -844,4 +870,49 @@ func writeOverlapAssessment(w io.Writer, a *VerifyOverlapAssessment) {
 		}
 		fmt.Fprintln(w, line)
 	}
+}
+
+// a3RebuildEligibility renders the D47 Local rebuild: the frozen rows with
+// the failed member named, as an eligibility-step invalid assessment.
+func a3RebuildEligibility(report *VerifyReport, phase dynamicPhase, failed *a3Alloc, ref *a3Refusal) {
+	rows := slices.Clone(phase.overlap.frozen)
+	prefix := "self"
+	if failed != phase.a3exec.alloc {
+		prefix = "child:" + failed.slug
+	}
+	names := make([]string, len(rows))
+	detail := ""
+	for i := range rows {
+		row := &rows[i]
+		row.ClosureExplanations = nil
+		names[i] = row.Slug
+		if prefix == "child:"+row.Slug {
+			row.FailedRule, row.Detail = OverlapRuleE6, a3ConsumerDetail(prefix, ref)
+			detail = fmt.Sprintf("descendant %s cannot be used as an explanation (E6: %s)", row.Slug, row.Detail)
+		}
+	}
+	if detail == "" {
+		detail = "historical closure (ADR-013 Amendment 5) cannot rely on this run's evidence for descendants " + strings.Join(names, ", ") + " — " + ref.token + ": " + prefix + " " + ref.detail
+	}
+	a := newOverlapAssessment(OverlapInvalidOrMissingEvidence, OverlapStepEligibility, detail)
+	a.Descendants = rows
+	report.OverlapAssessment = a
+	for i := range report.Checks {
+		if c := &report.Checks[i]; c.ID == CheckPostApplyPatchReplayClean {
+			c.Remediation = appendRemediation(phase.historicalV8Remediation, overlapRemediation(a, report.Slug, "", "", ""))
+		}
+	}
+}
+
+// a3DisclosureSuffix is D55's mandatory disclosure on a consumer whose own
+// same-run verify passed only through historical closure.
+func a3DisclosureSuffix(row VerifyOverlapDescendant) string {
+	var ms []string
+	for _, e := range row.ClosureExplanations {
+		ms = append(ms, e.Member)
+	}
+	if len(ms) == 0 {
+		return ""
+	}
+	return fmt.Sprintf("; %s's own same-run verify passed only because historical closure (ADR-013 Amendment 5) explained the drift of its hard parent(s) %s — see overlap_assessment.descendants[0].closure_explanations", row.Slug, strings.Join(ms, ", "))
 }

@@ -79,7 +79,7 @@ const (
 
 // verifySchemaVersion is the PRD §4.3 schema_version field for the
 // `--json` report. Bumping is a breaking change for harness consumers.
-const verifySchemaVersion = "1.3"
+const verifySchemaVersion = "1.4"
 
 // VerifyOptions controls a single `RunVerify` invocation.
 type VerifyOptions struct {
@@ -136,6 +136,8 @@ func postApplyVerifyStates() map[store.FeatureState]bool {
 // `Checks` field carries all eleven check rows; `Persisted` carries the
 // minimal field set actually written to status.json (Reviewer Note 1).
 type VerifyReport struct {
+	a3exec *a3Exec
+	a3Dependencies
 	SchemaVersion string `json:"schema_version"`
 	Slug          string `json:"slug"`
 	VerifiedAt    string `json:"verified_at"`
@@ -175,11 +177,30 @@ type VerifyReport struct {
 	// and it is never written to status.json.
 	OverlapAssessment *VerifyOverlapAssessment `json:"overlap_assessment,omitempty"`
 
+	// ClosureExplanations (schema 1.4, ADR-013 Amendment 5 D52) lists the
+	// hard parents whose blocked replay was explained by recorded
+	// landings. Present only when non-empty; never written to status.json.
+	ClosureExplanations []VerifyClosureExplanation `json:"closure_explanations,omitempty"`
+
 	// Persisted is the trimmed record that gets written to status.json.
 	// It is NOT a separate JSON field on the report — RunVerify uses it
 	// internally to call `store.WriteVerifyRecord`. Tests inspect it
 	// directly.
 	Persisted store.VerifyRecord `json:"-"`
+}
+
+// VerifyClosureExplanation is one D52 historical-closure explanation.
+type VerifyClosureExplanation struct {
+	Member              string                 `json:"member"`
+	MemberLandingCommit string                 `json:"member_landing_commit"`
+	CommitsWalked       int                    `json:"commits_walked"`
+	Landings            []VerifyClosureLanding `json:"landings"`
+}
+
+// VerifyClosureLanding is one explaining feature's exact landing.
+type VerifyClosureLanding struct {
+	Slug   string `json:"slug"`
+	Commit string `json:"commit"`
 }
 
 // RunVerify executes the Slice A check set against the named feature
@@ -192,7 +213,9 @@ func RunVerify(s *store.Store, slug string, opts VerifyOptions) (*VerifyReport, 
 	if strings.TrimSpace(slug) == "" {
 		return nil, errors.New("verify requires a feature slug")
 	}
-	return runVerifyWithContext(s, slug, opts, newVerifyRunContext(s))
+	ctx := newVerifyRunContext(s)
+	defer ctx.closeA3()
+	return runVerifyWithContext(s, slug, opts, ctx)
 }
 
 // writeVerifyRecordFrom is the record write, a variable only so tests can
@@ -203,6 +226,17 @@ var writeVerifyRecordFrom = (*store.Store).WriteVerifyRecordFrom
 // that may be SHARED across a `verify --all` run (D10/D17: one git
 // enumeration, one inventory, one preflight for the whole invocation).
 func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *verifyRunContext) (*VerifyReport, error) {
+	if ctx.a3 != nil && !ctx.a3.captureOff {
+		from := len(ctx.a3.allocs)
+		// Includes early failure or panic before a dynamic phase returned.
+		defer func() {
+			for _, a := range ctx.a3.allocs[from:] {
+				if !a.retained {
+					ctx.pruneShadowAt(a)
+				}
+			}
+		}()
+	}
 	report := &VerifyReport{
 		SchemaVersion: verifySchemaVersion,
 		Slug:          slug,
@@ -289,6 +323,9 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 	// V7 + V8 + V10 — the anchored dynamic phase (ADR-013 Amendment 1).
 	// The evidence classification decides forward vs landed mode; the
 	// dynamic phase owns the shadow, the arbitration and both anchors.
+	if ctx.a3 != nil {
+		a3BuildEnvelope(ctx, slug, !ctx.overlapNested)
+	}
 	evidence := ctx.classifyEvidence(slug)
 	report.LandingEvidence = &evidence.Evidence
 	report.TargetMode = TargetModeForward
@@ -323,9 +360,11 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 	// each member is evaluated at its OWN baseline (D15).
 	report.Checks = append(report.Checks, phase.v10)
 	report.Checks = append(report.Checks, checkRecipeGenerationCoverage(ctx, s, slug))
+	preAdvisories := append(append([]VerifyAdvisory(nil), report.Advisories...), evidence.Advisories...)
+	postAdvisories := ctx.inventoryAdvisories(slug)
 	report.Advisories = append(report.Advisories, evidence.Advisories...)
 	report.Advisories = append(report.Advisories, phase.advisories...)
-	report.Advisories = append(report.Advisories, ctx.inventoryAdvisories(slug)...)
+	report.Advisories = append(report.Advisories, postAdvisories...)
 
 	// Hashes for the persisted record — computed from the IMMUTABLE
 	// inventory bytes, never a fresh disk read (D17 / AC-L109).
@@ -340,6 +379,10 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 	report.ParentSnapshot = parentSnapshot(ctx, status)
 
 	report.OverlapAssessment = phase.overlap
+	phase.deps = phase.deps.union(a3Dependencies{closureEvidenceMembers: a3Members(phase.closure)})
+	if phase.a3exec != nil {
+		phase.deps = phase.deps.withContext(phase.a3exec.alloc)
+	}
 
 	// Instability detection (D17): re-state the inventory and fail the
 	// run if any feature was added, removed or changed while it ran.
@@ -347,15 +390,30 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 		markSnapshotUnstable(report, slug, unstable)
 		// R20 already replaced the V8 remediation; only the field goes.
 		report.OverlapAssessment = nil
+		// Amendment 5 D54: observed inventory instability latches;
+		// nothing is published.
+		if ctx.a3 != nil {
+			ctx.a3.setLatch(a3Cause{reason: "inventory-unstable", probe: "inventory", context: "root"})
+		}
+	} else if len(phase.deps.closureEvidenceMembers) > 0 {
+		ctx.a3Publish(report, slug, phase, preAdvisories, postAdvisories)
 	} else if report.OverlapAssessment != nil && !ctx.headStillCaptured() {
+		if ctx.a3 != nil {
+			ctx.a3.setLatch(a3Cause{reason: "head-unconfirmed", probe: "captured-head", context: "root"})
+		}
 		dropOverlapAssessment(report, phase)
 	}
 	// Amendment 3 (D33): only an assessment that survived both drops may
 	// pass V8's current half.
 	promoteExplainedCurrentAnchor(report, phase)
+	ctx.invalidateA3Memo()
 
 	// Verdict: failed if any non-skipped, non-warn check failed.
 	report.Verdict, report.ExitCode = computeVerdict(report.Checks)
+	if report.ExitCode == 0 && ctx.a3 != nil && !ctx.a3.captureOff {
+		report.a3exec = phase.a3exec
+		report.a3Dependencies = phase.deps.union(a3Dependencies{})
+	}
 
 	report.Persisted = store.VerifyRecord{
 		VerifiedAt:         report.VerifiedAt,
@@ -381,6 +439,9 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 	// fields are read — it carries semantic intent for future slices.
 	_ = recipe
 
+	if report.a3exec != nil && (ctx.overlapNested || len(report.closureEvidenceMembers) != 0) {
+		report.a3exec.alloc.retained = true
+	}
 	return report, nil
 }
 

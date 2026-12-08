@@ -106,6 +106,9 @@ const (
 	AdvisoryBaseCommitUnreachable    = "base-commit-unreachable"
 	AdvisoryProvenanceUnreachable    = "provenance-unreachable"
 	AdvisoryExplainedByDescendant    = "explained-by-descendant"
+	// AdvisoryExplainedByRecordedLandings (ADR-013 Amendment 5 D52)
+	// accompanies every published `closure_explanations` entry.
+	AdvisoryExplainedByRecordedLandings = "explained-by-recorded-landings"
 	// AdvisoryInventoryUnreadable is the §3.6.9 read-error advisory for
 	// an UNRELATED feature. It is named in §3.6.9 and R-less by design
 	// (the closed set of five covers the check-level advisories); it is
@@ -615,6 +618,11 @@ type verifyRunContext struct {
 	overlapVerifyMemo map[string]overlapNestedVerify
 	overlapNested     bool
 	overlapNonce      string
+
+	// a3 is the shared historical-closure state (ADR-013 Amendment 5
+	// D47/D54); a3Exec is the current execution's record (AE4).
+	a3     *a3RunState
+	a3Exec *a3Exec
 }
 
 // headRev is the revision every HEAD reference in the verify pipeline
@@ -645,6 +653,12 @@ func newVerifyRunContext(s *store.Store) *verifyRunContext {
 	//    apply or diff command may be issued (D17).
 	ctx.version, ctx.versionErr = gitutil.ReadGitVersion(s.Root)
 	ctx.floorOK = ctx.versionErr == nil && ctx.version.AtLeast(gitutil.GitFloorMajor, gitutil.GitFloorMinor)
+
+	// 1a. Historical-closure pre-capture admission (Amendment 5 D47):
+	//     after the floor, before inventory, facts, HEAD and enumeration.
+	if ctx.floorOK {
+		ctx.a3 = a3NewRunState(s.Root)
+	}
 
 	// 2. Inventory — no git process at all, so it is safe below the floor.
 	ctx.inv, ctx.invErr = buildInventory(s)

@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -515,10 +516,25 @@ func TestACL62_RecordsAreOldestFirst(t *testing.T) {
 // AC-L63 — the §3.6.9 invocation budget is honoured.
 func TestACL63_InvocationBudget(t *testing.T) {
 	f := newLadderFixture(t)
+	// Exercise clean D47 admission, not the noncanonical-root short-circuit
+	// through a system temp-directory alias such as macOS /var.
+	root, err := filepath.EvalSymlinks(f.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.Root = root
+	f.Store, err = storeOpen(root)
+	if err != nil {
+		t.Fatal(err)
+	}
 	w := installGitWrapper(t)
 	w.Reset()
-	f.Verify()
+	report := f.Verify()
 	calls := w.Calls()
+	if report.Verdict != "passed" || len(report.ClosureExplanations) != 0 {
+		t.Errorf("want an ordinary passing fixture, got verdict=%q explanations=%v",
+			report.Verdict, report.ClosureExplanations)
+	}
 	counts := map[string]int{}
 	for _, c := range calls {
 		counts[c.Subcommand()]++
@@ -529,10 +545,27 @@ func TestACL63_InvocationBudget(t *testing.T) {
 	if counts["rev-list"] != 0 {
 		t.Errorf("git rev-list ×%d want 0", counts["rev-list"])
 	}
-	// Preflight: one combined rev-parse plus one config read; the budget
-	// allows three.
-	if counts["config"] > 1 {
-		t.Errorf("promisor config read ×%d want <= 1", counts["config"])
+	// D16's preflight still reads promisor config once. D47/A5-T118 add
+	// one config-names read at the root and one per admitted shadow:
+	// this clean one-shadow fixture requires exactly 1 + 1 + 1 = 3.
+	// Shadow config can differ via includeIf/worktree config, so the
+	// root read cannot replace it. No A3 evidence means no publishing probes.
+	configNames := []string{"config", "--null", "--show-scope", "--name-only",
+		"--get-regexp", `^core\.(worktree|bare)$`}
+	wantConfigs := [][]string{
+		configNames,
+		{"config", "--get-regexp", `^remote\..*\.(promisor|partialclonefilter)$`},
+		configNames,
+	}
+	configs := callsWithSubcommand(calls, "config")
+	if len(configs) != len(wantConfigs) {
+		t.Errorf("promisor + root/shadow D47 config reads ×%d want 3", len(configs))
+	}
+	for i, call := range configs {
+		t.Logf("config[%d] cwd=%q argv=%q", i+1, call.Env["CWD"], call.Args)
+		if i < len(wantConfigs) && !slices.Equal(call.Args, wantConfigs[i]) {
+			t.Errorf("config[%d] argv=%q want %q", i+1, call.Args, wantConfigs[i])
+		}
 	}
 	// Exactly one candidate ⇒ at most one qualification apply and at most
 	// two ladder applies at HEAD, plus the shadow's forward check.

@@ -579,6 +579,10 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 			"internal/workflow/verify_landed.go|firstPatchPath":                    1,
 			// the registered adapter PI-3 and PI-4 consume.
 			"internal/workflow/patch_effect_adapters.go|strictTouchedPaths": 1,
+			// GH #25 A3 (ADR-013 Amendment 5 D48/D49): the D18 input of
+			// each discovered X's entry and of each explaining commit.
+			"internal/workflow/verify_closure_history.go|a3BuildEnvelope": 1,
+			"internal/workflow/verify_closure_history.go|a3ExplainCommit": 1,
 		},
 		"PathsAffectedByPatchStrict": {
 			"internal/cli/cobra.go|runApplyExecuteChecked":                 1,
@@ -590,6 +594,13 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 			// `unexplained-content-loss` for the target and an E2
 			// failure for a candidate, never a short path list.
 			"internal/workflow/verify_overlap.go|assessBlockedOverlap": 2,
+			// GH #25 A3 (ADR-013 Amendment 5 D48): the footprint F, each
+			// envelope entry's paths and each explaining commit's P_X.
+			// The larger E6 envelope also compares the target's paths
+			// with each prospective candidate's paths.
+			"internal/workflow/verify_closure_history.go|a3BuildEnvelope": 3,
+			"internal/workflow/verify_closure_history.go|a3Footprint":     1,
+			"internal/workflow/verify_closure_history.go|a3ExplainCommit": 1,
 		},
 		"NormalizePatchEffects": {
 			"internal/candidate/derivation.go|derive":                                    1,
@@ -605,6 +616,9 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 			"internal/patchobs/reconstruct.go|reconstructWithEnv":                        1,
 			"internal/gitutil/patch_reconstruct.go|ReconstructPatchPostimage":            1,
 			"internal/gitutil/gitutil.go|CapturePatchScopedReadOnly":                     1,
+			// GH #25 A3 (ADR-013 Amendment 5 D48): the footprint's
+			// parse-failure refusal (`NormalizePatchEffects` fails).
+			"internal/workflow/verify_closure_history.go|a3Footprint": 1,
 		},
 		// The unexported shared parse. S1 added it for ONE reason: the
 		// authority refuses a repeated destination path, and PI-12's
@@ -620,9 +634,9 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 		"PathsAffectedByPatch": {},
 	}
 	wantTotals := map[string]int{
-		"FilesInPatchStrict":         6,
-		"PathsAffectedByPatchStrict": 6,
-		"NormalizePatchEffects":      13,
+		"FilesInPatchStrict":         8,
+		"PathsAffectedByPatchStrict": 11,
+		"NormalizePatchEffects":      14,
 		"normalizePatchEffects":      2,
 		"FilesInPatch":               0,
 		"PathsAffectedByPatch":       0,

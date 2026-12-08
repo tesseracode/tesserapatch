@@ -1,0 +1,15 @@
+verify client — passed
+  baseline: historical-anchor @ 2171f2d (replay anchor 2363e97) · current @ 2363e97 (isolated index)
+  landing evidence: exact @ 2363e97 (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ⊘ [block] recipe_parses — no apply-recipe.json (legacy / pre-autogen-era feature)
+  ⊘ [block] recipe_op_targets_resolve — no apply-recipe.json (precondition not met)
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ⊘ [block] recipe_replay_clean — no apply-recipe.json (precondition not met)
+  ✓ [block] post_apply_patch_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ⊘ [block] write_file_preimage_fresh — skipped: V2 (recipe_parses) skipped or failed
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority

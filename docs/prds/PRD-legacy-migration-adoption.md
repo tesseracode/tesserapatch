@@ -546,7 +546,7 @@ would additionally require an ADR-013/030 decision. Do not allocate ADR
 numbers or write these decisions as accepted in this planning document.
 Any new verify mode values or report fields also need an explicit report-schema
 compatibility decision; assessment's separate schema does not authorize
-silently changing the current verify schema 1.3 (`SPEC.md:362-365`).
+silently changing the current verify schema 1.4 (`SPEC.md:362-368`).
 
 Manual tightening is a deliberate compatibility change:
 `docs/prds/PRD-artifact-validation-and-provenance.md:3020-3041` freezes the
