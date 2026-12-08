@@ -1,3 +1,30 @@
+## Decision — #17 inventory evidence complete; no product landing — 2026-12-08T12:44Z
+
+**U16-122.** [Run 48047612135](https://github.com/tesseracode/tesserapatch/actions/runs/48047612135)
+checked out PR merge `c7597ccf` (head `4951f823`, base `ce3d00ad`).
+Five test jobs passed; release skipped. Ubuntu/macOS had 258 successful
+package results and 12 S7 observer results each. Native Windows
+`TestA5Windows` passed in 759.99s; the manifest comparison found 464/464
+required and 28/30 optional passes. Only the two optional T142 aliases
+skipped.
+
+The #17 inventory ran the exact one-test skip. Its log, not its green
+Actions conclusion, shows exit 1 after 24m06s, with all 22 package results
+(11 passed, 3 without tests, 8 failed), no panic and no timeout.
+`internal/workflow` completed in 1407.510s. Compared by `(package, test)`
+with the [same-base Windows job](https://github.com/tesseracode/tesserapatch/actions/runs/48047596104/job/147412897403),
+the candidate's failures are a subset: 299/300 top-level names, 636/638
+including subtests. The two base-only names were `TestOverlapDroppedWhenHeadMoves`
+and the RGAS5 `tracked=false/global/diff=document` subtest. No new failures
+by name; this does not assert the missing failures are fixed.
+
+The original zipped logs, comparison data and manifest results are in
+`bin/a3-r4-ci/4951f823/`. Verified `SHA256SUMS` digest:
+`225b7c802b85f887eec1b53cb6c5de5d321ddf26f0b6fa5e00a2385a82961981`.
+[Closed #31 without merging](https://github.com/tesseracode/tesserapatch/pull/31#issuecomment-7517327046);
+retained `a3/r3-integration-ci`. This finishes the extension's evidence
+scope, not #17 or #25. No release gate, tag or release.
+
 ## Review — #17 inventory policy accepted; exact-head evidence pending — 2026-12-08T11:12Z
 
 **U16-121.** Independent review of `59c7a1e8`: **APPROVED WITH NOTES**,

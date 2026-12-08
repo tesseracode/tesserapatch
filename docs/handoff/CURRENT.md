@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-08T12:44Z, #17 evidence complete (U16-122).** On `4951f823`
+the advisory Windows inventory finished in 24m06s. All 299 failing
+top-level tests, and all 636 failure names including subtests, also
+failed on the exact main base. The blocking A3 step passed every required
+leaf. [Draft #31 closed without merge](https://github.com/tesseracode/tesserapatch/pull/31#issuecomment-7517327046);
+the branch is retained. A3 has not landed and no release was made.
+
 **2026-12-08T11:12Z, #17 policy reviewed; hosted evidence next (U16-121).**
 Rev-21 was approved with nine LOW notes. Candidate `4951f823` incorporates
 the follow-ups without changing the reviewed workflow or the product.
@@ -901,6 +908,13 @@ unchanged.
   skip check, duplicate run/owner controls and ADR status corrections.
   The native A3 step remains blocking; #17 remains open. This decision
   does not accept the product, authorize a merge or start a release gate.
+- **U16-122 — hosted inventory confirmed; evidence window closed.**
+  [Candidate run](https://github.com/tesseracode/tesserapatch/actions/runs/48047612135)
+  tested `4951f823` merged into `ce3d00ad` for CI. The #17 command
+  exited 1 but finished without a timeout or panic. Compared with the
+  [same-base run](https://github.com/tesseracode/tesserapatch/actions/runs/48047596104),
+  no new failure name appeared. Logs, set differences and the verified
+  manifest results are in `bin/a3-r4-ci/4951f823/`.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1001,6 +1015,11 @@ A3 contract draft: `docs/adrs/ADR-013-verify-freshness-overlay.md`
 acceptance ledger, docs-totality and overlap guards passed uncached (14.048 s).
 
 ## Test Results
+
+U16-122: five hosted test jobs passed; release skipped. The native Windows
+manifest had 464/464 required passes and 28/30 optional passes. Only the
+T142 `var-alias` and `case-alias` leaves skipped. The advisory inventory's
+slowest package, `internal/workflow`, completed in 1407.510s (40m limit).
 
 U16-96: all six affected authentic T95/T118 comparator leaves passed
 uncached on macOS at `7cb83894` (18.478 s), without skips. Formatting and
@@ -1148,10 +1167,10 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-121):** Collect exact-head evidence on draft #31 for `4951f823`.
-Check the native A3 manifest and compare the advisory inventory with main
-by package/test name; a green job is not proof it finished. Archive the
-logs and close the evidence PR without merging. Deadline: 17:31:52Z.
+**Now (U16-122):** The approved evidence work is complete. Retain
+`origin/a3/r3-integration-ci` at `4951f823`; await separate operator
+authorization before landing A3 or beginning the release gate. No further
+extension is needed for #17 inventory evidence.
 
 **Earlier (U16-117–U16-119, 2026-12-08T10:37Z):** U16-98 is ratified and
 #17 option A is approved. On the candidate, after `6c76e1c0`: write rev-21
@@ -1255,9 +1274,9 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-121):** U16-98 is ratified and the #17 inventory policy
-is accepted. Hosted confirmation on the updated candidate is pending.
-Landing A3 and release work still require separate operator approval.
+**Current (U16-122):** No #17 inventory evidence remains outstanding.
+The legacy Windows failures are still owned by #17. The A3 product
+landing and release gate have not been authorized.
 
 **Earlier (U16-116):** R4's blocking CI is green. Product ratification and
 the later release gates are still outstanding. The #17 inventory decision

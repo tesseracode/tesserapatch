@@ -261,12 +261,14 @@ shipped (https://github.com/tesseracode/tesserapatch/releases/tag/v0.19.0). Noth
 
 ### Open GitHub issues
 
-**#17 candidate update, 2026-12-08 (U16-118/121).** A3 candidate runs
+**#17 candidate update, 2026-12-08 (U16-118/122).** A3 candidate runs
 `47777079958` and `47807334210` hit the inventory's 40-minute package
 timeout. On candidate `4951f823`, the inventory skips only the duplicate
-`TestA5Windows`; the blocking native step still runs it. Hosted timing
-and failure-set confirmation are pending. The November counts below are
-historical; #17 remains open.
+`TestA5Windows`; the blocking native step still runs it. In
+[run 48047612135](https://github.com/tesseracode/tesserapatch/actions/runs/48047612135)
+the inventory finished in 24m06s with 299 failing top-level tests, all
+also failing on main `ce3d00ad`. The candidate has not landed. The
+November counts below are historical; #17 remains open.
 
 | Issue | What remains | Readiness / required next step |
 |---|---|---|

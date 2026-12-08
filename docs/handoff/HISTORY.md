@@ -21410,6 +21410,7 @@ explicit operator choices; it is not an unfinished implementation.
   reports cleanup. The gate runner has exited; no detached process was left.
 - Stage explicit file paths; every commit includes the Copilot trailer.
 - A new wave needs a fresh fetched WAVE_BASE and explicit scope.
+
 - The PRD uses function names for ledger-governed anchored-verifier cites,
   headings for newest-first LOG and table rows for moving ROADMAP content.
 
@@ -21666,3 +21667,17 @@ None.
   details private.
 - Stage explicit file paths; every commit includes the Copilot trailer.
 - A new wave needs a fresh fetched WAVE_BASE and explicit scope.
+
+## 2026-12-08T12:44Z — A3 / #17 inventory evidence extension (not a release)
+
+U16-117 ratified the Windows argv refusal. U16-118 authorized skipping
+only the duplicate `TestA5Windows` in the advisory inventory. From green
+candidate `6c76e1c0`, `59c7a1e8` implemented the policy and received
+APPROVED WITH NOTES; `4951f823` addressed the nine LOW findings. At
+handoff the open question was whether the inventory would finish under
+its 40-minute package limit without masking any new failure names.
+
+U16-122 closed that question: [run 48047612135](https://github.com/tesseracode/tesserapatch/actions/runs/48047612135)
+finished the inventory in 24m06s with known failures only; the blocking
+Windows manifest passed all 464 required leaves. Draft #31 closed unmerged;
+the candidate branch is retained. #17 and #25 remain open; no release.
