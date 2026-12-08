@@ -28,6 +28,9 @@ const (
 	a3WindowsCICommand  = "go test -count=1 -v -timeout 40m -run '^TestA5Windows' ./internal/workflow"
 	a3WindowsCIManifest = "internal/workflow/testdata/a5-windows-leaves.txt"
 	a3WindowsCITopLevel = "TestA5Windows"
+	// a3WindowsInventoryStep is the GH #17 allowed-failure inventory. Its
+	// exact command names TestA5Windows only to skip it (U16-118).
+	a3WindowsInventoryStep = "Test (Windows full suite — allowed to fail, owned by GH #17)"
 )
 
 const a3WindowsCIScript = `set -euo pipefail
@@ -194,15 +197,14 @@ func a3ValidateWindowsCIStep(workflow string) error {
 		return err
 	}
 	var found []s7CITimeoutStep
-	mentions := 0
 	for _, step := range steps {
 		if step.name == a3WindowsCIStep {
 			found = append(found, step)
 		}
-		if strings.Contains(step.run, a3WindowsCITopLevel) ||
-			strings.Contains(step.run, a3WindowsCIManifest) {
-			mentions++
-		}
+	}
+	mentions, err := a3CountSelectorSteps(steps)
+	if err != nil {
+		return err
 	}
 	if len(found) != 1 {
 		return fmt.Errorf("A3 native Windows step count = %d, want exactly one", len(found))
@@ -252,6 +254,32 @@ func a3ValidateWindowsCIStep(workflow string) error {
 		return fmt.Errorf("A3 native Windows step runs %d go test commands, want exactly one", goTests)
 	}
 	return nil
+}
+
+// a3CountSelectorSteps counts the steps that name the A3 top-level test
+// or read its manifest. The GH #17 inventory is exempt only with its exact
+// pinned command, and only while that command selects the test zero times.
+func a3CountSelectorSteps(steps []s7CITimeoutStep) (int, error) {
+	mentions := 0
+	for _, step := range steps {
+		if !strings.Contains(step.run, a3WindowsCITopLevel) &&
+			!strings.Contains(step.run, a3WindowsCIManifest) {
+			continue
+		}
+		if step.name == a3WindowsInventoryStep &&
+			strings.TrimSpace(step.run) == s7CIWindowsFullSuiteCommand {
+			selected, err := a3CountTopLevelSelections(step.run, a3WindowsCITopLevel)
+			if err != nil {
+				return 0, fmt.Errorf("GH #17 inventory selection: %w", err)
+			}
+			if selected != 0 {
+				return 0, fmt.Errorf("GH #17 inventory selects %s %d times, want 0", a3WindowsCITopLevel, selected)
+			}
+			continue
+		}
+		mentions++
+	}
+	return mentions, nil
 }
 
 // a3CountTopLevelSelections counts the `go test` invocations that both
@@ -892,6 +920,49 @@ func TestA3WindowsCIStepGuardMutations(t *testing.T) {
 			t.Fatal("non-Windows selection guard accepted a duplicated TestA5Windows selection")
 		}
 	})
+	// U16-118: the GH #17 inventory may name TestA5Windows only through
+	// its exact pinned skip. Every other inventory text is rejected by the
+	// full validator; each mutation that still names the test or manifest
+	// must also be rejected by the selector-step count on its own.
+	inventoryRun := "        run: " + s7CIWindowsFullSuiteCommand + "\n"
+	inventoryName := `      - name: "` + a3WindowsInventoryStep + `"`
+	if steps, err := parseS7CITimeoutSteps(source); err != nil {
+		t.Fatal(err)
+	} else if mentions, err := a3CountSelectorSteps(steps); err != nil || mentions != 1 {
+		t.Fatalf("selector-step count on the real workflow = %d, %v; want 1", mentions, err)
+	}
+	for _, mutation := range []struct {
+		name, from, to string
+		countRejects   bool
+	}{
+		{"inventory-skip-removed", inventoryRun, "        run: go test ./... -count=1 -timeout 40m\n", false},
+		{"inventory-selects-a5", inventoryRun, "        run: go test ./... -count=1 -timeout 40m -run '^TestA5Windows$'\n", true},
+		{"inventory-skip-overridden", inventoryRun, "        run: " + s7CIWindowsFullSuiteCommand + " -skip '^$'\n", true},
+		{"inventory-reads-manifest", inventoryRun, "        run: " + s7CIWindowsFullSuiteCommand + " " + a3WindowsCIManifest + "\n", true},
+		{"inventory-renamed", inventoryName, `      - name: "Test (Windows full suite)"`, true},
+	} {
+		t.Run(mutation.name, func(t *testing.T) {
+			mutant := strings.Replace(source, mutation.from, mutation.to, 1)
+			if mutant == source {
+				t.Fatal("GH #17 inventory anchor is missing")
+			}
+			if err := a3ValidateWindowsCIStep(mutant); err == nil {
+				t.Fatal("A3 CI validator accepted a changed GH #17 inventory")
+			} else {
+				t.Logf("validator: %v", err)
+			}
+			if !mutation.countRejects {
+				return
+			}
+			steps, err := parseS7CITimeoutSteps(mutant)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if mentions, err := a3CountSelectorSteps(steps); err == nil && mentions == 1 {
+				t.Fatal("selector-step count accepted a changed GH #17 inventory")
+			}
+		})
+	}
 	const ciSkip = `go test ./... -count=1 -timeout 40m -skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'`
 	const shardSkip = `go test -p=1 ./... -count=1 -timeout 40m -skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'`
 	for _, mutation := range []struct {

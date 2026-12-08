@@ -449,7 +449,11 @@ jobs:
       # panicked the internal/cli test binary and skipped its later tests.
       # The step now uses `-timeout 40m`, the per-process timeout of the
       # blocking suites, and the assertion fails instead of panicking, so the
-      # inventory is meant to run to completion.
+      # inventory is meant to run to completion. Runs 47777079958 and
+      # 47807334210 still hit that timeout in internal/workflow, which also
+      # re-ran TestA5Windows. The blocking A3 step above already runs that
+      # test, so this step skips exactly that one top-level test and nothing
+      # else (ADR-013 D56, rev-21, U16-118).
       # These failures were invisible until GH #16 made the Windows job reach
       # `go test` at all. They are owned and tracked by
       # https://github.com/tesseracode/tesserapatch/issues/17 (GH #17), which
@@ -468,7 +472,7 @@ jobs:
         if: runner.os == 'Windows'
         continue-on-error: true
         shell: bash
-        run: go test ./... -count=1 -timeout 40m
+        run: go test ./... -count=1 -timeout 40m -skip '^TestA5Windows$'
 
       - name: Install binary (smoke test)
         if: runner.os != 'Windows'
