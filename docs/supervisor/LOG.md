@@ -1,3 +1,22 @@
+## Decision — #25 A3 #17 inventory skip committed; fresh review dispatched — 2026-12-08T10:48Z
+
+**U16-120.** Candidate `59c7a1e82a59528c0ed0824c484e7f120f3680d1` on
+`6c76e1c0`: the GH #17 inventory runs `go test ./... -count=1 -timeout
+40m -skip '^TestA5Windows$'`; the S7 timeout guard pins it with
+skip-removed, widened, unanchored, extra-skip and run-narrowed controls.
+The A3 guard's one-selector-step rule failed on the first run, as it
+should; it now exempts only the exact pinned inventory, and only while
+the existing selection evaluator reports zero selections. Five more
+controls cover that exemption. ADR-013 rev-21 records the U16-98
+ratification (rev-18–20 accepted) and narrows D56's GH #17 clause.
+
+Validation under the lock: targeted `internal/cli` guards (PIB golden,
+S5, S7, ROCS8, release notes, A3) passed in 67.0 s; `TestAVPGuards` and
+`TestAVPWindowsSourceGuards` passed; the workflow doc, acceptance-ledger
+and ROCS scope guards passed; gofmt clean; vet native and
+`GOOS=windows` clean; build passed. A fresh independent reviewer now
+has it. No push, PR, landing or release yet.
+
 ## Decision — #25 A3 operator ratifies U16-98; #17 option A; extension — 2026-12-08T10:37Z
 
 **U16-117.** The operator ratified U16-98 after this explanation: Windows

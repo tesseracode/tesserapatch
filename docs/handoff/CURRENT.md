@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-08T10:48Z, #17 change committed and under review (U16-120).** Candidate
+`59c7a1e8` (local, on `6c76e1c0`) adds the exact inventory skip, its
+guards and ADR-013 rev-21. Targeted CLI, AVP and workflow guards, native
+and Windows vet, and build passed under the lock (logs in
+`bin/a3-r3-integration/r4-logs/u16-118/`). A fresh reviewer is checking
+it; hosted evidence follows on a draft PR.
+
 **2026-12-08T10:37Z, operator ratified U16-98; #17 option A approved;
 extension to 17:31:52Z (U16-117–U16-119).** The operator accepted the
 Windows argv refusal (refuse rather than risk false equality). Rev-18–20
@@ -875,6 +882,13 @@ unchanged.
   to 17:31:52Z. Scope: U16-117/118, rev-21, review and hosted evidence on
   a draft PR. Landing on main, the release gate, tagging and release still
   need explicit operator approval.
+- **U16-120 — #17 candidate commit (supervisor):** `59c7a1e8` changes
+  the inventory command, pins it in `s7CIWindowsFullSuiteCommand` with
+  five negative controls, and lets the A3 selector-step count exempt only
+  that exact pinned step while it selects `TestA5Windows` zero times (new
+  `a3CountSelectorSteps`, five controls). The first guard run caught the
+  A3 single-mention rule; the exemption fixed it. ADR-051's 2026-11-03
+  statements stay as dated records. Fresh review dispatched; no push yet.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
