@@ -267,8 +267,9 @@ timeout. On candidate `4951f823`, the inventory skips only the duplicate
 `TestA5Windows`; the blocking native step still runs it. In
 [run 48047612135](https://github.com/tesseracode/tesserapatch/actions/runs/48047612135)
 the inventory finished in 24m06s with 299 failing top-level tests, all
-also failing on main `ce3d00ad`. The candidate has not landed. The
-November counts below are historical; #17 remains open.
+also failing on main `ce3d00ad`. A3 and this inventory change landed on
+main at `66e05ee3` for the v0.23.0 gate (U16-124/125), not as a tagged
+release. The November counts below are historical; #17 remains open.
 
 | Issue | What remains | Readiness / required next step |
 |---|---|---|

@@ -1,3 +1,15 @@
+## Decision — review the dated Mac runner before deployment — 2026-12-08T19:05Z
+
+**U16-125.** The gated source is `66e05ee3e7569a3d013d93e3cad96c762ad34809`
+on main; [exact-head CI](https://github.com/tesseracode/tesserapatch/actions/runs/48134491638)
+started. Preserve that run: do not push more tracking until it finishes.
+The rev9 delivery is pinned to this source, to fix-cluster base `f91e7e5`,
+and to 39 ordered commands (36 tests). It is **not yet approved or
+deployed**. The private handoff is `bin/v023-gate/runner-work/HANDOFF.txt`;
+delivery manifest SHA-256 `6d0e3076f038c5dbbd3c72806746ec80ad2bf68afab9530eb0611bb9c9db7243`.
+Independent runner review dispatched. Capture must start before 21:25Z,
+gate admission before 21:38Z, and the window ends at 01:38Z. No retry.
+
 ## Review — v0.23.0 gated source approved for landing — 2026-12-08T18:50Z
 
 **U16-124.** Fresh independent review of `40963614`: **APPROVED WITH

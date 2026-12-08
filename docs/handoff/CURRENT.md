@@ -4,6 +4,11 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-08T19:05Z, gated SHA landed; Mac runner in review (U16-125).**
+`66e05ee3` is the exact gate target on main. Its [hosted CI](https://github.com/tesseracode/tesserapatch/actions/runs/48134491638)
+is running. The Mac gate has not started: its sealed rev9 runner needs
+independent approval, deployment, preflight and fresh ambient capture.
+
 **2026-12-08T18:50Z, A3 source approved and landed for the gate (U16-124).**
 Independent review approved `40963614` for landing with three LOW
 release-note notes, fixed in `c7056150`. This commit is the gated
@@ -936,6 +941,10 @@ unchanged.
   Fix-cluster `WAVE_BASE=f91e7e5bcc4898603b4598e3ad27591d95d124f4`.
   Require a freshly reviewed window-specific runner, exact landed source
   and fresh ambient capture. No automatic retry, tag or publication.
+- **U16-125 — runner submitted for independent review:** see
+  `bin/v023-gate/runner-work/HANDOFF.txt`. Pinned to `66e05ee3`,
+  fix-cluster base `f91e7e5`, 39 commands. Start capture before
+  21:25Z and admit before 21:38Z; hard stop 2026-12-09T01:38Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1188,7 +1197,11 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-123):** Review the clean integration and release metadata;
+**Now (U16-125):** Await the runner review. If approved, install the
+reviewed bytes, preflight the Mac, and run once on `66e05ee3`. Preserve
+the exact-head CI and Mac evidence separately; neither is a release.
+
+**Earlier (U16-123):** Review the clean integration and release metadata;
 land the accepted source, then attempt the guarded serial gate. Keep
 the same Git SHA throughout the run. Record any refusal or stop, as
 well as a pass. Do not tag or publish.
@@ -1300,7 +1313,10 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-123):** The product landing and gate are authorized.
+**Current (U16-125):** A3 is on main. No Mac gate result yet; runner
+review and host admission are pending. Tagging is not authorized.
+
+**Earlier (U16-123):** The product landing and gate are authorized.
 The gate still requires reviewed source and runner, a clean clone of
 the landed SHA, and successful host admission. Publication is out of scope.
 
