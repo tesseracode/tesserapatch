@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: APPROVED
+
+**2026-12-08T18:50Z, A3 source approved and landed for the gate (U16-124).**
+Independent review approved `40963614` for landing with three LOW
+release-note notes, fixed in `c7056150`. This commit is the gated
+source. The guarded serial gate is pending; no tag or publication.
 
 **2026-12-08T18:38Z, v0.23.0 landing and gate authorized (U16-123).**
 Integrate A3 `4951f823` with `78f6b159` in a clean checkout, leaving
@@ -921,6 +926,10 @@ unchanged.
   [same-base run](https://github.com/tesseracode/tesserapatch/actions/runs/48047596104),
   no new failure name appeared. Logs, set differences and the verified
   manifest results are in `bin/a3-r4-ci/4951f823/`.
+- **U16-124 — source accepted for landing (supervisor):** review
+  `bin/v023-gate/source-review/report.md` (sha256 `5640f9ee…4864`),
+  APPROVED WITH NOTES, three LOW fixed in `c7056150`. Release-note,
+  parity and doctor CHANGELOG tests pass. Landed on main for the gate.
 - **U16-123 — operator, 2026-12-08T18:38Z:** approved landing the
   reviewed A3 candidate with v0.23.0 metadata and running one ADR-052
   serial gate on the old Mac. Window ends **2026-12-09T01:38Z**.

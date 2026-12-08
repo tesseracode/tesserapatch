@@ -1,3 +1,16 @@
+## Review — v0.23.0 gated source approved for landing — 2026-12-08T18:50Z
+
+**U16-124.** Fresh independent review of `40963614`: **APPROVED WITH
+NOTES** (0 P1/P2/MED, 3 LOW). The merge matches a clean merge-tree of
+main `78f6b159` and A3 `4951f823`; all 149 non-merge commits since
+WAVE_BASE `f91e7e5` carry the trailer; release notes match SPEC, ADR
+and code. L1–L3 (refusal cases, Unicode scope, closure members) fixed in
+`c7056150`; release-notes, RGA parity, S6 CHANGELOG and doctor D6 tests
+pass. Report `bin/v023-gate/source-review/report.md`, sha256
+`5640f9eea4fdb4e484021efb1f286982e1f8078a81b413f696521f3f4a7e4864`.
+Cluster state set to APPROVED for the gate. This is not a gate pass,
+release-check or tag authorization.
+
 ## Decision — land A3 and run one v0.23.0 serial gate — 2026-12-08T18:38Z
 
 **U16-123 (operator).** Window 2026-12-08T18:38Z to 2026-12-09T01:38Z.
