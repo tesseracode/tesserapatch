@@ -3,8 +3,12 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
 	"maps"
 	"os"
 	"os/exec"
@@ -257,29 +261,81 @@ func a3ValidateWindowsCIStep(workflow string) error {
 }
 
 // a3CountSelectorSteps counts the steps that name the A3 top-level test
-// or read its manifest. The GH #17 inventory is exempt only with its exact
-// pinned command, and only while that command selects the test zero times.
+// or read its manifest. Check the inventory independently of the S7 pin:
+// changing that pin and the workflow together must not widen the skip.
 func a3CountSelectorSteps(steps []s7CITimeoutStep) (int, error) {
 	mentions := 0
+	inventory := false
 	for _, step := range steps {
-		if !strings.Contains(step.run, a3WindowsCITopLevel) &&
-			!strings.Contains(step.run, a3WindowsCIManifest) {
+		if step.name == a3WindowsInventoryStep {
+			if inventory || step.job != "test" || step.condition != "runner.os == 'Windows'" || step.continueOnError != "true" {
+				return 0, errors.New("expected one advisory Windows inventory in the test job")
+			}
+			inventory = true
+			want := "go test ./... -count=1 -timeout 40m -skip '^" + a3WindowsCITopLevel + "$'"
+			if strings.TrimSpace(step.run) != want {
+				return 0, fmt.Errorf("GH #17 inventory must skip exactly %s and use no other filters", a3WindowsCITopLevel)
+			}
 			continue
 		}
-		if step.name == a3WindowsInventoryStep &&
-			strings.TrimSpace(step.run) == s7CIWindowsFullSuiteCommand {
-			selected, err := a3CountTopLevelSelections(step.run, a3WindowsCITopLevel)
+		if strings.Contains(step.run, a3WindowsCITopLevel) || strings.Contains(step.run, a3WindowsCIManifest) {
+			mentions++
+		}
+		if step.job == "test" && step.name != a3WindowsCIStep && step.condition != "runner.os != 'Windows'" {
+			// A package-wide run or a shorter -run expression can select
+			// the test without mentioning its name.
+			n, err := a3CountTopLevelSelections(step.run, a3WindowsCITopLevel)
 			if err != nil {
-				return 0, fmt.Errorf("GH #17 inventory selection: %w", err)
+				return 0, fmt.Errorf("Windows selection in %q: %w", step.name, err)
 			}
-			if selected != 0 {
-				return 0, fmt.Errorf("GH #17 inventory selects %s %d times, want 0", a3WindowsCITopLevel, selected)
+			if n != 0 {
+				return 0, fmt.Errorf("step %q also selects %s", step.name, a3WindowsCITopLevel)
 			}
-			continue
 		}
-		mentions++
+	}
+	if !inventory {
+		return 0, errors.New("missing GH #17 Windows inventory")
 	}
 	return mentions, nil
+}
+
+// The inventory skip is module-wide, but the blocking Windows step runs
+// only internal/workflow. A second package must not quietly lose coverage.
+func a3ValidateInventoryOwner(root string) error {
+	var owners []string
+	err := walkRootModuleTestFiles(root, func(path string, content []byte) error {
+		if !bytes.Contains(content, []byte(a3WindowsCITopLevel)) {
+			return nil
+		}
+		rel, err := filepath.Rel(root, path)
+		if err != nil {
+			return err
+		}
+		// The ./... wildcard does not include fixture, vendored or
+		// hidden packages. Go also ignores files starting with . or _.
+		for _, part := range strings.Split(filepath.ToSlash(rel), "/") {
+			if part == "testdata" || part == "vendor" || strings.HasPrefix(part, ".") || strings.HasPrefix(part, "_") {
+				return nil
+			}
+		}
+		f, err := parser.ParseFile(token.NewFileSet(), path, content, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		for _, decl := range f.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Name.Name == a3WindowsCITopLevel {
+				owners = append(owners, filepath.ToSlash(filepath.Dir(rel)))
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		return err
+	}
+	if !slices.Equal(owners, []string{a3WorkflowPackage}) {
+		return fmt.Errorf("owners of %s = %q, want only %s", a3WindowsCITopLevel, owners, a3WorkflowPackage)
+	}
+	return nil
 }
 
 // a3CountTopLevelSelections counts the `go test` invocations that both
@@ -298,6 +354,10 @@ func a3CountTopLevelSelections(script, name string) (int, error) {
 		args, ok := s7GoTestArgs(argv)
 		if !ok {
 			continue
+		}
+		// parseS7ShellInvocations leaves a final "2>" for "2>&1 | tee".
+		if len(args) > 0 && args[len(args)-1] == "2>" {
+			args = args[:len(args)-1]
 		}
 		covers, compileOnly := false, false
 		run, skip := "", ""
@@ -726,6 +786,9 @@ func a3WindowsCIStepScript(t *testing.T, workflow string) (string, bool) {
 
 func TestA3WindowsCIStepGuard(t *testing.T) {
 	source := a3WindowsCISource(t)
+	if err := a3ValidateInventoryOwner(avpRepoRoot(t)); err != nil {
+		t.Fatal(err)
+	}
 	if err := a3ValidateWindowsCIStep(source); err != nil {
 		t.Fatal(err)
 	}
@@ -922,8 +985,7 @@ func TestA3WindowsCIStepGuardMutations(t *testing.T) {
 	})
 	// U16-118: the GH #17 inventory may name TestA5Windows only through
 	// its exact pinned skip. Every other inventory text is rejected by the
-	// full validator; each mutation that still names the test or manifest
-	// must also be rejected by the selector-step count on its own.
+	// full validator and by the selector-step count on its own.
 	inventoryRun := "        run: " + s7CIWindowsFullSuiteCommand + "\n"
 	inventoryName := `      - name: "` + a3WindowsInventoryStep + `"`
 	if steps, err := parseS7CITimeoutSteps(source); err != nil {
@@ -931,15 +993,56 @@ func TestA3WindowsCIStepGuardMutations(t *testing.T) {
 	} else if mentions, err := a3CountSelectorSteps(steps); err != nil || mentions != 1 {
 		t.Fatalf("selector-step count on the real workflow = %d, %v; want 1", mentions, err)
 	}
+	t.Run("inventory-ownership", func(t *testing.T) {
+		step := s7CITimeoutStep{name: a3WindowsInventoryStep, job: "test", condition: "runner.os == 'Windows'", continueOnError: "true", run: s7CIWindowsFullSuiteCommand}
+		if n, err := a3CountSelectorSteps([]s7CITimeoutStep{step}); err != nil || n != 0 {
+			t.Fatalf("canonical inventory alone: count %d, error %v", n, err)
+		}
+		wrongJob, wrongOS, blocking := step, step, step
+		wrongJob.job, wrongOS.condition, blocking.continueOnError = "other", "runner.os != 'Windows'", ""
+		for _, steps := range [][]s7CITimeoutStep{{step, step}, {wrongJob}, {wrongOS}, {blocking}} {
+			if _, err := a3CountSelectorSteps(steps); err == nil {
+				t.Fatalf("accepted incorrect inventory ownership: %+v", steps)
+			}
+		}
+	})
+	for _, extra := range []string{
+		"go test -count=1 -run '^TestA5W' ./internal/workflow",
+		"go test -count=1 ./internal/workflow",
+	} {
+		step := "      - name: Extra Windows tests\n        if: runner.os == 'Windows'\n        run: " + extra + "\n"
+		mutant := strings.Replace(source, inventoryName, step+inventoryName, 1)
+		if err := a3ValidateWindowsCIStep(mutant); err == nil || !strings.Contains(err.Error(), "also selects "+a3WindowsCITopLevel) {
+			t.Fatalf("extra command %q: expected duplicate selection, got %v", extra, err)
+		}
+	}
+	t.Run("inventory-duplicate-owner", func(t *testing.T) {
+		root := t.TempDir()
+		for _, dir := range []string{a3WorkflowPackage, "testdata/other", "other"} {
+			pkg := filepath.Join(root, dir)
+			if err := os.MkdirAll(pkg, 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(pkg, "owner_test.go"), []byte("package fixture\nimport \"testing\"\nfunc TestA5Windows(t *testing.T) {}\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			err := a3ValidateInventoryOwner(root)
+			if dir != "other" && err != nil || dir == "other" && (err == nil || !strings.Contains(err.Error(), "owners of TestA5Windows")) {
+				t.Fatalf("owners after adding %s: %v", dir, err)
+			}
+		}
+	})
 	for _, mutation := range []struct {
 		name, from, to string
-		countRejects   bool
 	}{
-		{"inventory-skip-removed", inventoryRun, "        run: go test ./... -count=1 -timeout 40m\n", false},
-		{"inventory-selects-a5", inventoryRun, "        run: go test ./... -count=1 -timeout 40m -run '^TestA5Windows$'\n", true},
-		{"inventory-skip-overridden", inventoryRun, "        run: " + s7CIWindowsFullSuiteCommand + " -skip '^$'\n", true},
-		{"inventory-reads-manifest", inventoryRun, "        run: " + s7CIWindowsFullSuiteCommand + " " + a3WindowsCIManifest + "\n", true},
-		{"inventory-renamed", inventoryName, `      - name: "Test (Windows full suite)"`, true},
+		{"inventory-skip-removed", inventoryRun, "        run: go test ./... -count=1 -timeout 40m\n"},
+		{"inventory-selects-a5", inventoryRun, "        run: go test ./... -count=1 -timeout 40m -run '^TestA5Windows$'\n"},
+		{"inventory-skip-overridden", inventoryRun, "        run: " + s7CIWindowsFullSuiteCommand + " -skip '^$'\n"},
+		{"inventory-reads-manifest", inventoryRun, "        run: " + s7CIWindowsFullSuiteCommand + " " + a3WindowsCIManifest + "\n"},
+		{"inventory-renamed", inventoryName, `      - name: "Test (Windows full suite)"`},
+		{"inventory-skip-widened", inventoryRun, strings.Replace(inventoryRun, "TestA5Windows", "(TestA5Windows|TestA5ClosureRows)", 1)},
+		{"inventory-skip-unanchored", inventoryRun, strings.Replace(inventoryRun, "^TestA5Windows$", "TestA5Windows", 1)},
+		{"inventory-skip-misses-test", inventoryRun, strings.Replace(inventoryRun, "TestA5Windows", "TestA5WindowsX", 1)},
 	} {
 		t.Run(mutation.name, func(t *testing.T) {
 			mutant := strings.Replace(source, mutation.from, mutation.to, 1)
@@ -950,9 +1053,6 @@ func TestA3WindowsCIStepGuardMutations(t *testing.T) {
 				t.Fatal("A3 CI validator accepted a changed GH #17 inventory")
 			} else {
 				t.Logf("validator: %v", err)
-			}
-			if !mutation.countRejects {
-				return
 			}
 			steps, err := parseS7CITimeoutSteps(mutant)
 			if err != nil {

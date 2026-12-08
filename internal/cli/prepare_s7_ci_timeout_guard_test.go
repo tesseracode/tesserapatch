@@ -1996,6 +1996,17 @@ func validateS7ARPartitionTestOwners(root string) error {
 // a nested module (a directory below root with its own go.mod): the root
 // module's CI never runs those tests.
 func walkS7PartitionTestFiles(root string, visit func(path string, content []byte) error) error {
+	return walkRootModuleTestFiles(root, func(path string, content []byte) error {
+		if !strings.Contains(string(content), "TestS6") &&
+			!strings.Contains(string(content), "TestS7") &&
+			!strings.Contains(string(content), "TestAVP") {
+			return nil
+		}
+		return visit(path, content)
+	})
+}
+
+func walkRootModuleTestFiles(root string, visit func(path string, content []byte) error) error {
 	return filepath.WalkDir(root, func(path string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
@@ -2021,11 +2032,6 @@ func walkS7PartitionTestFiles(root string, visit func(path string, content []byt
 		content, err := os.ReadFile(path)
 		if err != nil {
 			return err
-		}
-		if !strings.Contains(string(content), "TestS6") &&
-			!strings.Contains(string(content), "TestS7") &&
-			!strings.Contains(string(content), "TestAVP") {
-			return nil
 		}
 		return visit(path, content)
 	})
