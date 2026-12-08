@@ -261,6 +261,13 @@ shipped (https://github.com/tesseracode/tesserapatch/releases/tag/v0.19.0). Noth
 
 ### Open GitHub issues
 
+**#17 candidate update, 2026-12-08 (U16-118/121).** A3 candidate runs
+`47777079958` and `47807334210` hit the inventory's 40-minute package
+timeout. On candidate `4951f823`, the inventory skips only the duplicate
+`TestA5Windows`; the blocking native step still runs it. Hosted timing
+and failure-set confirmation are pending. The November counts below are
+historical; #17 remains open.
+
 | Issue | What remains | Readiness / required next step |
 |---|---|---|
 | GH #9 ✅ | The wave-close untracked-source sentinel could miss source inside nested Git repositories while recursive formatting still saw it. | **CLOSED/completed 2026-11-04T20:47:37Z** (12-hour window from 16:16:08Z; record in `docs/handoff/HISTORY.md`). Shipped in `b8a5f37` (dispatch `aa98763`; range `064bc38..b8a5f37`, tracking through the closeout commit) as `scripts/wave-close-untracked-sentinel.sh` (`[2/8]`): files inside untracked nested repositories are classified with the parent's ignore and allowlist rules, `.git` is never traversed, and Git failures fail closed; 20 fixtures plus 18 mutation guards. Independent review APPROVED (one MEDIUM finding fixed forward); native CI 41873614423 passed (Windows full suite audited against GH #17, no new failures); fresh guarded old-Mac full gate PASS (42/42 commands, 13,093 s). |

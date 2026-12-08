@@ -4,6 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-08T11:12Z, #17 policy reviewed; hosted evidence next (U16-121).**
+Rev-21 was approved with nine LOW notes. Candidate `4951f823` incorporates
+the follow-ups without changing the reviewed workflow or the product.
+The remaining question is whether the advisory inventory completes within
+its 40-minute package timeout on this head and shows only known failures.
+
 **2026-12-08T10:48Z, #17 change committed and under review (U16-120).** Candidate
 `59c7a1e8` (local, on `6c76e1c0`) adds the exact inventory skip, its
 guards and ADR-013 rev-21. Targeted CLI, AVP and workflow guards, native
@@ -889,6 +895,12 @@ unchanged.
   `a3CountSelectorSteps`, five controls). The first guard run caught the
   A3 single-mention rule; the exemption fixed it. ADR-051's 2026-11-03
   statements stay as dated records. Fresh review dispatched; no push yet.
+- **U16-121 — accept rev-21 inventory policy; collect hosted evidence.**
+  Independent review of `59c7a1e8`: APPROVED WITH NOTES; report
+  `bin/a3-u16-118-review/report.md`. `4951f823` adds an independent exact
+  skip check, duplicate run/owner controls and ADR status corrections.
+  The native A3 step remains blocking; #17 remains open. This decision
+  does not accept the product, authorize a merge or start a release gate.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1136,7 +1148,12 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-117–U16-119, 2026-12-08T10:37Z):** U16-98 is ratified and
+**Now (U16-121):** Collect exact-head evidence on draft #31 for `4951f823`.
+Check the native A3 manifest and compare the advisory inventory with main
+by package/test name; a green job is not proof it finished. Archive the
+logs and close the evidence PR without merging. Deadline: 17:31:52Z.
+
+**Earlier (U16-117–U16-119, 2026-12-08T10:37Z):** U16-98 is ratified and
 #17 option A is approved. On the candidate, after `6c76e1c0`: write rev-21
 (accept rev-18–20; narrow D56's "#17 untouched" clause to the exact
 duplicate skip), change the #17 step and its guards, validate under the
@@ -1238,7 +1255,11 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-116):** R4's blocking CI is green. Product ratification and
+**Current (U16-121):** U16-98 is ratified and the #17 inventory policy
+is accepted. Hosted confirmation on the updated candidate is pending.
+Landing A3 and release work still require separate operator approval.
+
+**Earlier (U16-116):** R4's blocking CI is green. Product ratification and
 the later release gates are still outstanding. The #17 inventory decision
 is separate; its allowed-failure job step is not a development gate for R4.
 

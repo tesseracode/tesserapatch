@@ -1,3 +1,25 @@
+## Review — #17 inventory policy accepted; exact-head evidence pending — 2026-12-08T11:12Z
+
+**U16-121.** Independent review of `59c7a1e8`: **APPROVED WITH NOTES**,
+0 P1, 0 P2, 0 MED, 9 LOW. Report: `bin/a3-u16-118-review/report.md`,
+SHA-256 `3972a6e47a5c5759cc52e883d8555eee919114243bc794339cc55afe5fcd6f81`.
+The operator approved the exact #17 skip under U16-118; accept ADR-013
+rev-21 for that policy only.
+
+`4951f823` addresses Q1–Q5 with an independently derived exact command
+(replacing the redundant zero-selection branch), single advisory-step
+ownership, checks for the two reported duplicate Windows invocations,
+and a source check for a same-named test in another package. Q6–Q8
+correct ADR chronology, status markers and guard references. For Q9 the
+U16-117/118 decisions were already on main in `624ad61d`; the roadmap
+now distinguishes the proposed candidate inventory from main's baseline.
+Formatting, targeted CLI and contract guards, native vet and build passed
+on the follow-up. No CI workflow or production code changed in this delta.
+
+Collect hosted evidence on draft #31; check the actual Windows log for
+package completion and compare failure sets before claiming completion.
+Do not merge, tag or release.
+
 ## Decision — #25 A3 #17 inventory skip committed; fresh review dispatched — 2026-12-08T10:48Z
 
 **U16-120.** Candidate `59c7a1e82a59528c0ed0824c484e7f120f3680d1` on
