@@ -2,6 +2,53 @@
 
 All notable changes to tpatch are recorded here.
 
+## v0.23.0 — 2026-12-08 — historical closure explains parent drift through recorded landings
+
+### Added
+
+- When `tpatch verify` checks a landed feature, a hard parent's patch
+  can be missing at the historical baseline because later landings
+  changed the same paths. Verify can now explain that drift if **every
+  first-parent commit that changed those paths** since the parent's
+  exact landing is itself an exact, recorded landing, its patch
+  reproduces that change, and the result matches the baseline. The
+  target's own checks must still pass. An unrecorded edit, a merge in
+  the range, or incomplete evidence keeps the `parent-landing-drift`
+  failure; the remediation explains why. This is GH #25 slice A3, not
+  support for arbitrary stacks or merge histories.
+- `tpatch verify --json` reports schema **1.4**. When verify relies on
+  this proof it includes `closure_explanations` and a warning,
+  `explained-by-recorded-landings`, naming the member and the explaining
+  landings. The member was **not replayed**, and the explanation does not
+  verify the member or the explaining features. If a descendant's own
+  verify relied on the proof, its explanation stays on that descendant's
+  overlap entry. If the run detects that the supporting repository
+  context changed, it withdraws the result rather than reporting a pass.
+
+### Fixed
+
+- Overlap replay now passes literal path bytes to Git for its index
+  comparison and included patch application. Previously, a decomposed
+  Unicode path on macOS could be confused with its composed twin, or an
+  invalid UTF-8 byte in an include could cause a hunk to be skipped.
+  This fixes **false passes** (a change to an included path was missed)
+  and **false failures** (only the out-of-scope twin changed). On Windows,
+  if a path argument cannot reach Git byte-for-byte, verify reports
+  that it could not verify the comparison or replay; it does not treat
+  a lossy match as equality.
+
+### Unchanged safeguards
+
+Recipe coverage is necessary, not sufficient, for future replay eligibility; it is not cross-base safety.
+A warn/exit0 coverage row is not eligibility and never grants replay permission.
+
+**Editor failures:** `tpatch edit` returns a non-zero exit when the editor
+process fails, even if coverage publication succeeds. It still inspects
+bound-artifact changes and attempts coverage publication for changed canonical
+recipe/patch bytes before returning the editor error. A non-zero exit does not
+imply that saved edits were rolled back. An editor-only failure normally
+returns tpatch exit 1, not the editor's exact exit code.
+
 ## v0.22.0 — 2026-11-13 — remediation says when verifying the parent cannot help
 
 ### Changed

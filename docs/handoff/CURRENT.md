@@ -4,6 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-08T18:38Z, v0.23.0 landing and gate authorized (U16-123).**
+Integrate A3 `4951f823` with `78f6b159` in a clean checkout, leaving
+the primary checkout's WIP untouched. Include the v0.23.0 CHANGELOG and
+its release pin before the gate. This is a new bounded window, not a
+renewal of the #17 evidence run. No tag or publication is authorized.
+
 **2026-12-08T12:44Z, #17 evidence complete (U16-122).** On `4951f823`
 the advisory Windows inventory finished in 24m06s. All 299 failing
 top-level tests, and all 636 failure names including subtests, also
@@ -915,6 +921,12 @@ unchanged.
   [same-base run](https://github.com/tesseracode/tesserapatch/actions/runs/48047596104),
   no new failure name appeared. Logs, set differences and the verified
   manifest results are in `bin/a3-r4-ci/4951f823/`.
+- **U16-123 — operator, 2026-12-08T18:38Z:** approved landing the
+  reviewed A3 candidate with v0.23.0 metadata and running one ADR-052
+  serial gate on the old Mac. Window ends **2026-12-09T01:38Z**.
+  Fix-cluster `WAVE_BASE=f91e7e5bcc4898603b4598e3ad27591d95d124f4`.
+  Require a freshly reviewed window-specific runner, exact landed source
+  and fresh ambient capture. No automatic retry, tag or publication.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1167,7 +1179,12 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-122):** The approved evidence work is complete. Retain
+**Now (U16-123):** Review the clean integration and release metadata;
+land the accepted source, then attempt the guarded serial gate. Keep
+the same Git SHA throughout the run. Record any refusal or stop, as
+well as a pass. Do not tag or publish.
+
+**Earlier (U16-122):** The approved evidence work is complete. Retain
 `origin/a3/r3-integration-ci` at `4951f823`; await separate operator
 authorization before landing A3 or beginning the release gate. No further
 extension is needed for #17 inventory evidence.
@@ -1274,7 +1291,11 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-122):** No #17 inventory evidence remains outstanding.
+**Current (U16-123):** The product landing and gate are authorized.
+The gate still requires reviewed source and runner, a clean clone of
+the landed SHA, and successful host admission. Publication is out of scope.
+
+**Earlier (U16-122):** No #17 inventory evidence remains outstanding.
 The legacy Windows failures are still owned by #17. The A3 product
 landing and release gate have not been authorized.
 

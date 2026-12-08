@@ -1,3 +1,13 @@
+## Decision — land A3 and run one v0.23.0 serial gate — 2026-12-08T18:38Z
+
+**U16-123 (operator).** Window 2026-12-08T18:38Z to 2026-12-09T01:38Z.
+Prepare and independently review the integration of `4951f823` with main
+`78f6b159`, with CHANGELOG and release pin in gated source. Preserve the
+primary checkout's uncommitted changes. After landing, run one old-Mac
+ADR-052 guarded serial gate using the recorded fix-cluster WAVE_BASE
+`f91e7e5bcc4898603b4598e3ad27591d95d124f4`. No bypass, retry, tag or
+publication; retain the result even if admission or a command fails.
+
 ## Decision — #17 inventory evidence complete; no product landing — 2026-12-08T12:44Z
 
 **U16-122.** [Run 48047612135](https://github.com/tesseracode/tesserapatch/actions/runs/48047612135)
