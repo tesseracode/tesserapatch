@@ -6,16 +6,19 @@ All notable changes to tpatch are recorded here.
 
 ### Added
 
-- When `tpatch verify` checks a landed feature, a hard parent's patch
-  can be missing at the historical baseline because later landings
+- When `tpatch verify` checks a landed feature, the patch of a hard
+  parent, or of another hard member of its closure, can be missing at the historical baseline because later landings
   changed the same paths. Verify can now explain that drift if **every
   first-parent commit that changed those paths** since the parent's
   exact landing is itself an exact, recorded landing, its patch
   reproduces that change, and the result matches the baseline. The
   target's own checks must still pass. An unrecorded edit, a merge in
   the range, or incomplete evidence keeps the `parent-landing-drift`
-  failure; the remediation explains why. This is GH #25 slice A3, not
-  support for arbitrary stacks or merge histories.
+  failure; the remediation explains why. The proof also refuses, among
+  other cases, when a dependency path is not ASCII, a Git repository
+  variable is inherited, the range contains a rename or mode change,
+  the clone is too shallow, or the walk exceeds 1,024 commits. This is
+  GH #25 slice A3, not support for arbitrary stacks or merge histories.
 - `tpatch verify --json` reports schema **1.4**. When verify relies on
   this proof it includes `closure_explanations` and a warning,
   `explained-by-recorded-landings`, naming the member and the explaining
@@ -35,7 +38,8 @@ All notable changes to tpatch are recorded here.
   and **false failures** (only the out-of-scope twin changed). On Windows,
   if a path argument cannot reach Git byte-for-byte, verify reports
   that it could not verify the comparison or replay; it does not treat
-  a lossy match as equality.
+  a lossy match as equality. This fix applies to overlap replay;
+  historical closure still refuses every non-ASCII dependency path.
 
 ### Unchanged safeguards
 
