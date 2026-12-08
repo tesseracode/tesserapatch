@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-08T10:37Z, operator ratified U16-98; #17 option A approved;
+extension to 17:31:52Z (U16-117–U16-119).** The operator accepted the
+Windows argv refusal (refuse rather than risk false equality). Rev-18–20
+can therefore be accepted on the candidate. Option A adds an exact
+`-skip '^TestA5Windows$'` to the allowed-failure #17 inventory only.
+Next: rev-21 on the candidate, then a fresh review and hosted evidence.
+No release, landing on main, release gate or tag is authorized.
+
 **2026-12-07T12:43Z, R4 candidate evidence complete; awaiting operator
 ratification (U16-116).** [Final CI](https://github.com/tesseracode/tesserapatch/actions/runs/47807334210)
 passed all five test jobs on `6c76e1c0`; release skipped. The Windows A3
@@ -851,6 +859,22 @@ unchanged.
   failures was new by package/test name against main `b99e9772`.
   Drafts #31 and #33 are closed, both branches retained. This completes
   the evidence window, not A3 acceptance or release.
+- **U16-117 — operator ratifies U16-98 (2026-12-08, before 10:37Z):** after a
+  plain explanation, the operator chose to refuse a Windows Git operand
+  that would not reach Git byte-for-byte (invalid UTF-8 on Windows, NUL on
+  every platform). The verify result is "could not verify", never equal.
+  This removes the only stated condition on rev-18–20; their acceptance is
+  recorded in rev-21 on the candidate.
+- **U16-118 — #17 inventory option A (operator, 2026-12-08T10:31Z):** in
+  the allowed-failure Windows inventory step only, add an exact
+  `-skip '^TestA5Windows$'`. The blocking A3 step already runs that test,
+  so the inventory loses only a duplicate run. Change its guards, its
+  comment and ADR-013 D56 together (rev-21); add a negative control for a
+  missing or wider skip. The step stays `continue-on-error`; #17 remains open.
+- **U16-119 — extension (operator, 2026-12-08T10:31:52Z):** seven hours,
+  to 17:31:52Z. Scope: U16-117/118, rev-21, review and hosted evidence on
+  a draft PR. Landing on main, the release gate, tagging and release still
+  need explicit operator approval.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -860,6 +884,9 @@ a failure (for example, when only an outside NFC twin changed). The
 CHANGELOG must describe both directions.
 
 ## Session Summary
+
+- 2026-12-08 side research: [hashline, ast-grep and patch location](../state-of-the-art/ast-grep-patch-location.md).
+  Indexed in the research roadmap for the next upstream-transition study; no change to the active A3 task.
 
 - A3 contract rev-7 (`975da48`) closed all three rev-6 HIGH findings
   but returned NEEDS REVISION on R7-3 MED, Windows root-handle lifetime
@@ -1095,7 +1122,14 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-116, 2026-12-07T12:43Z):** No R4 CI or PR work remains.
+**Now (U16-117–U16-119, 2026-12-08T10:37Z):** U16-98 is ratified and
+#17 option A is approved. On the candidate, after `6c76e1c0`: write rev-21
+(accept rev-18–20; narrow D56's "#17 untouched" clause to the exact
+duplicate skip), change the #17 step and its guards, validate under the
+lock, get a fresh review, then collect hosted evidence on a draft PR.
+Stop at 17:31:52Z. The release path needs a separate operator approval.
+
+**Earlier (U16-116, 2026-12-07T12:43Z):** No R4 CI or PR work remains.
 The operator decision register since the last ratification is U16-97–116.
 The material product decision is U16-98: on Windows, refuse a path that
 cannot reach Git byte-for-byte rather than risk reporting false equality.

@@ -1,3 +1,25 @@
+## Decision — #25 A3 operator ratifies U16-98; #17 option A; extension — 2026-12-08T10:37Z
+
+**U16-117.** The operator ratified U16-98 after this explanation: Windows
+passes Git arguments as UTF-16, so path bytes that are not valid UTF-8
+reach Git altered and can select a different path, risking a false equal.
+`7413f7e9` refuses such operands (and NUL on every platform) before Git
+runs, and verify reports that it could not verify. This was the only
+stated condition on ADR-013 Amendment 5 rev-18–20. Rev-21 on the
+candidate records their acceptance.
+
+**U16-118.** The operator approved U16-112 option A: the allowed-failure
+#17 Windows inventory gets an exact `-skip '^TestA5Windows$'`. The
+blocking A3 Windows step keeps running that test. Guards, step comment and
+ADR-013 D56 change together, with a negative control for a missing or
+broader skip. #17 stays open and the step stays allowed to fail.
+
+**U16-119.** Seven-hour extension from 2026-12-08T10:31:52Z to
+17:31:52Z, covering U16-117/118, rev-21, a fresh review and hosted
+evidence on a draft PR. No landing on main, full release gate, tag or
+release without further explicit operator approval. The last release is
+still v0.22.0.
+
 ## Decision — #25 A3 R4 final CI green; evidence PR closed without merge — 2026-12-07T12:43Z
 
 **U16-116.** [Run 47807334210](https://github.com/tesseracode/tesserapatch/actions/runs/47807334210)
