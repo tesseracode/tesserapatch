@@ -1,3 +1,21 @@
+## Decision — attempt 3 chosen after the window closed — 2026-12-09T17:40Z
+
+**U16-130.** After U16-129, the operator chose to authorize a third
+attempt. The plan is a freshly prepared and reviewed rev12 seal, with
+Photos analysis on the Mac paused beforehand. The answer reached the
+supervisor at 17:37Z, after the authorized window's 15:43Z hard stop,
+so no rev12 work or deployment has started. ADR-052 requires explicit
+start and stop times for each window, so attempt 3 needs a new window
+from the operator.
+
+A read-only check at 17:37:55Z found:
+- the same boot session;
+- 73% free memory;
+- no Go or gate processes;
+- `photoanalysisd` no longer in the top CPU processes.
+
+No release-check, tag or publication.
+
 ## Stop — v0.23.0 Mac gate attempt 2 stopped by the swap-out guard — 2026-12-09T08:10Z
 
 **U16-129.** Attempt 2 ran the approved rev11 seal once on gated SHA

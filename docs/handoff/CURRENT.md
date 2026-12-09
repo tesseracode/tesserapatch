@@ -4,6 +4,12 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-09T17:40Z, attempt 3 chosen; awaiting a new window (U16-130).**
+The operator approved a third attempt under a fresh, reviewed rev12, with
+Photos analysis paused. The approval arrived after the 15:43Z hard stop.
+Nothing has started. A new window with explicit start and stop times is
+needed. No release-check, tag or publication.
+
 **2026-12-09T08:10Z, attempt 2 stopped by a resource guard; no gate pass (U16-129).**
 At 08:03:14Z, ADR-052's guard stopped the gate because more than
 128 MiB was swapped out in 30 seconds. Shard `^TestS7AQ.*$` was running
@@ -999,6 +1005,10 @@ unchanged.
   sample. The guard stopped the run at 08:03:14Z, and cleanup was
   complete. The cause is the host, not the product or the runner. No
   retry. Evidence is in `bin/v023-gate/gate-attempt-2/`.
+- **U16-130 — attempt 3 chosen after the window closed:** the operator
+  chose a fresh, reviewed rev12 with Photos analysis paused. The answer
+  arrived at 17:37Z, after the 15:43Z hard stop. A new window is needed;
+  nothing has started.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1251,7 +1261,16 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-129):** Operator decision. The one authorized attempt is spent,
+**Now (U16-130):** Get a new window with explicit start and stop times
+from the operator for attempt 3. In that window:
+- prepare and independently review rev12: fresh paths and bounds, with
+  completed rev9 and rev11 runs treated as prior attempts;
+- confirm that Photos analysis is paused;
+- run once on `66e05ee3`.
+
+Never rerun rev11. No release-check, tag or publication.
+
+**Earlier (U16-129):** Operator decision. The one authorized attempt is spent,
 and there is still no Mac gate pass for `66e05ee3`. Options:
 - **(a)** Authorize one more attempt within the 15:43Z window. It needs
   a fresh, independently reviewed rev12 seal with new paths and bounds.
@@ -1385,7 +1404,11 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-129):** There is no Mac gate pass. Attempt 2 was stopped
+**Current (U16-130):** Attempt 3 is approved in principle but needs a new
+window, because the 15:43Z window had expired before the answer
+arrived. There is still no Mac gate pass. Tagging is not authorized.
+
+**Earlier (U16-129):** There is no Mac gate pass. Attempt 2 was stopped
 by the ADR-052 swap-out guard, the authorized attempts are spent, and a
 further one needs operator approval. The NetBird control plane is still
 down; the local NetBird login expires at 09:39Z. Tagging is not
