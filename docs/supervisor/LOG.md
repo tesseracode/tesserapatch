@@ -1,3 +1,48 @@
+## Decision — runner defects stopped attempt 1; one more attempt authorized — 2026-12-09T05:55Z
+
+**U16-126.** Independent review approved the rev9 runner with notes
+(55/55 checks; `bin/v023-gate/runner-review/report.md`). Attempt 1 ran
+on `66e05ee3`. Install, preflight and claim completed at 19:25Z, the
+five-minute ambient capture was clean, and admission came at 19:30:56Z.
+Checks [1/8]–[7/8] passed. At 20:08:14Z, while shard 1 (`./...` without
+S6, S7 or AVP) was running, the runner stopped with
+`host/boot/page-size changed`. Status: failed, exit 1, clean cleanup,
+no retry. Resources stayed normal: pressure level 1, 71–73% free, no
+swap-outs, no external Go, owned peak 1.72 GB.
+
+**This is not a product verdict.** Two runner defects were found and
+reproduced:
+
+1. The launcher's `umask 077` reached the tests. 41 top-level tests
+   failed on file modes: `internal/cli` 6, `internal/intentpub` 34,
+   `internal/store` 1. Locally, on `66e05ee3`, the same tests fail under
+   umask 077 and pass under 022. The FW runner never set a umask.
+2. Boot identity compared the exact `kern.boottime` text. An NTP
+   correction at 20:08:12Z moved that value by 55 ms without a reboot;
+   uptime was 60 days and `kern.bootsessionuuid` was unchanged.
+
+[Exact-head CI 48134491638](https://github.com/tesseracode/tesserapatch/actions/runs/48134491638)
+passed all five test jobs; the release job was skipped. Host evidence is in
+`bin/v023-gate/gate-attempt-1/host-evidence.tar`, sha256
+`79efdf485e911100322e664b9788f728f8b9669be9af1557b6f748893e9d6311`.
+
+**Operator, 2026-12-09T05:43Z:** authorized one more attempt with the
+fixed runner and extended the window by ten hours, to 15:43Z. No tag or
+publication.
+
+Rev10 was sealed at 20:25Z: workload umask 022, private files 0600, and
+boot identity from `kern.bootsessionuuid`. Its cutoffs expired before
+review, and it was never deployed. Rev11 re-bounds it: capture before
+10:00Z, admission before 10:13Z, tail 15:28Z, hard stop 15:43Z. It uses
+fresh paths and refuses if any rev10 path exists.
+
+Rev11 also reaches the Mac over the home LAN. The NetBird management
+server has been unreachable since at least 05:44Z: TCP 443 times out,
+and 0 of 13 peers are connected. The host key stays pinned through
+`HostKeyAlias`. A read-only probe at 05:50Z found the host idle, with
+the same boot session and no rev10 or rev11 paths. Rev11 needs an
+independent review before deployment.
+
 ## Decision — review the dated Mac runner before deployment — 2026-12-08T19:05Z
 
 **U16-125.** The gated source is `66e05ee3e7569a3d013d93e3cad96c762ad34809`

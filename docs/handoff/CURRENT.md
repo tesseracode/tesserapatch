@@ -4,6 +4,15 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-09T05:55Z, runner defects stopped attempt 1; one more attempt authorized (U16-126).**
+Attempt 1 produced no verdict on `66e05ee3`, for two reasons. The runner
+let umask 077 reach the tests, and it mistook an NTP clock correction
+for a reboot. Both defects are reproduced and fixed in rev10. Rev11
+re-bounds rev10 to the operator's extended window (hard stop
+2026-12-09T15:43Z) and reaches the Mac over the LAN while NetBird is
+down. Exact-head CI passed. Rev11 awaits independent review. No tag or
+publication.
+
 **2026-12-08T19:05Z, gated SHA landed; Mac runner in review (U16-125).**
 `66e05ee3` is the exact gate target on main. Its [hosted CI](https://github.com/tesseracode/tesserapatch/actions/runs/48134491638)
 is running. The Mac gate has not started: its sealed rev9 runner needs
@@ -945,6 +954,15 @@ unchanged.
   `bin/v023-gate/runner-work/HANDOFF.txt`. Pinned to `66e05ee3`,
   fix-cluster base `f91e7e5`, 39 commands. Start capture before
   21:25Z and admit before 21:38Z; hard stop 2026-12-09T01:38Z.
+- **U16-126 — attempt 1 voided by runner defects; one more authorized:**
+  the rev9 review approved with notes (55/55). Attempt 1 stopped at
+  20:08:14Z on a falsely detected boot change. 41 file-mode test
+  failures came from the launcher's umask 077, reproduced locally on
+  `66e05ee3`. The operator authorized one more attempt at 05:43Z and
+  extended the window to **2026-12-09T15:43Z**. Rev11 is rev10's fixes
+  with new cutoffs, fresh paths, a rev10-path refusal and a LAN SSH
+  route; it awaits independent review. Evidence is in
+  `bin/v023-gate/gate-attempt-1/`.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1197,7 +1215,13 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-125):** Await the runner review. If approved, install the
+**Now (U16-126):** Get an independent review of rev11. If it is approved,
+install it, preflight it and run it once on `66e05ee3` before the 10:13Z
+admission cutoff. Never rerun a refusal or stop, and never reuse rev9
+or rev10 paths. Record the result with the attempt-1 evidence. No tag
+or publication.
+
+**Earlier (U16-125):** Await the runner review. If approved, install the
 reviewed bytes, preflight the Mac, and run once on `66e05ee3`. Preserve
 the exact-head CI and Mac evidence separately; neither is a release.
 
@@ -1313,7 +1337,12 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-125):** A3 is on main. No Mac gate result yet; runner
+**Current (U16-126):** There is no valid Mac gate result yet. Attempt 1
+stopped on runner defects. Rev11 needs review and must be admitted
+before 10:13Z. The NetBird control plane is down, so rev11 uses the
+LAN route. Tagging is not authorized.
+
+**Earlier (U16-125):** A3 is on main. No Mac gate result yet; runner
 review and host admission are pending. Tagging is not authorized.
 
 **Earlier (U16-123):** The product landing and gate are authorized.
