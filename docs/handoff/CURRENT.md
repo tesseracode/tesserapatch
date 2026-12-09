@@ -4,6 +4,12 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-09T17:52Z, attempt 3 window authorized; rev12 in preparation (U16-131).**
+The new window runs from 17:45Z to a hard stop at 2026-12-10T03:45Z.
+Rev12 must be sealed and independently reviewed, with capture before
+22:32Z and admission before 22:45Z. Photos analysis must be paused
+first. One attempt only; no release-check, tag or publication.
+
 **2026-12-09T17:40Z, attempt 3 chosen; awaiting a new window (U16-130).**
 The operator approved a third attempt under a fresh, reviewed rev12, with
 Photos analysis paused. The approval arrived after the 15:43Z hard stop.
@@ -1009,6 +1015,11 @@ unchanged.
   chose a fresh, reviewed rev12 with Photos analysis paused. The answer
   arrived at 17:37Z, after the 15:43Z hard stop. A new window is needed;
   nothing has started.
+- **U16-131 — attempt 3 window authorized:** the window runs from
+  2026-12-09T17:45Z to a hard stop at 2026-12-10T03:45Z. Rev12 has
+  capture before 22:32Z, admission before 22:45Z and a tail at 03:30Z.
+  It changes only its paths, bounds and spent-rev11 handling, plus the
+  N1 generator fix. It needs an independent review before deployment.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1261,7 +1272,12 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-130):** Get a new window with explicit start and stop times
+**Now (U16-131):** Seal rev12, get an independent review, confirm Photos
+analysis is paused, then install, preflight and run once on `66e05ee3`.
+Capture must start before 22:32Z and admission must come before 22:45Z.
+Never rerun rev11. No release-check, tag or publication.
+
+**Earlier (U16-130):** Get a new window with explicit start and stop times
 from the operator for attempt 3. In that window:
 - prepare and independently review rev12: fresh paths and bounds, with
   completed rev9 and rev11 runs treated as prior attempts;
@@ -1404,7 +1420,11 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-130):** Attempt 3 is approved in principle but needs a new
+**Current (U16-131):** Rev12 must be sealed and independently reviewed
+in time for capture before 22:32Z. There is still no Mac gate pass.
+Tagging is not authorized.
+
+**Earlier (U16-130):** Attempt 3 is approved in principle but needs a new
 window, because the 15:43Z window had expired before the answer
 arrived. There is still no Mac gate pass. Tagging is not authorized.
 

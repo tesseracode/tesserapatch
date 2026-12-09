@@ -1,3 +1,24 @@
+## Decision — new window for attempt 3; rev12 in preparation — 2026-12-09T17:52Z
+
+**U16-131.** The operator authorized a new 10-hour window for one more
+guarded serial attempt on `66e05ee3`, from 2026-12-09T17:45:00Z to a
+hard stop at 2026-12-10T03:45:00Z.
+
+Rev12 is being prepared from rev11, with only these changes:
+- fresh paths;
+- new bounds: capture before 22:32Z, admission before 22:45Z, runtime
+  tail 03:30Z;
+- spent rev11 paths accepted only when rev11 is verifiably finished,
+  with no live processes, and extending the prior-run exclusion to
+  rev11's root;
+- continued refusal of rev10 paths;
+- the generator fix for rev11 review note N1.
+
+ADR-052 thresholds, the workload, candidate, base and every other
+behaviour stay unchanged. The operator pauses Photos analysis on the
+Mac before the gate. Rev12 needs an independent review before
+deployment. No retry of rev11, release-check, tag or publication.
+
 ## Decision — attempt 3 chosen after the window closed — 2026-12-09T17:40Z
 
 **U16-130.** After U16-129, the operator chose to authorize a third
