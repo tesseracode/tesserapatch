@@ -1,3 +1,26 @@
+## Dispatch — rev12 sealed; independent review requested — 2026-12-09T18:12Z
+
+**U16-132.** Rev12 was sealed at 18:07Z. The supervisor checked the
+reported digests against the bytes: delivery `636747ec…6363`, launcher
+`7afd8be1…3f61`, validation `9cbb7ec8…d883` and deploy `48e51242…8602`.
+The preparer ran each fixture suite once: runner 121, delivery 22,
+wrapper 10 and deploy 16, with no failures, skips or retries. The
+install dry run exited 0 and created no `hosted-rev12/` records.
+
+One deviation from the U16-131 scope was authorized by the supervisor
+during preparation, and is listed in the seal. The builder no longer
+requires cached origin/main to equal `66e05ee3`, because the tracking
+commits since then moved it to `ca1d457f`. Instead it requires
+`66e05ee3` to be an ancestor of that ref, with differences limited to
+CURRENT, HISTORY, LOG and ROADMAP, and makes no remote contact. This
+matches the HK-D2 ancestor rule. Candidate, workload and every ADR-052
+threshold are unchanged.
+
+A new independent review checks the seal, the spent-rev11 handling, the
+ancestry check, the bounds and the fixtures; its report is due by 20:15Z.
+Nothing is deployed until it approves. No release-check, tag or
+publication.
+
 ## Decision — new window for attempt 3; rev12 in preparation — 2026-12-09T17:52Z
 
 **U16-131.** The operator authorized a new 10-hour window for one more

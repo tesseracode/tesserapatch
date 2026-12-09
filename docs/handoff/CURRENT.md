@@ -4,6 +4,13 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-09T18:12Z, rev12 sealed; independent review in progress (U16-132).**
+Rev12 was sealed at 18:07Z: delivery `636747ec…6363`, launcher
+`7afd8be1…3f61`. All its fixtures passed once. One authorized deviation
+replaces the exact origin/main match with a tracking-only ancestry check
+against `ca1d457f`. The review report is due by 20:15Z. Nothing is
+deployed yet; no release-check, tag or publication.
+
 **2026-12-09T17:52Z, attempt 3 window authorized; rev12 in preparation (U16-131).**
 The new window runs from 17:45Z to a hard stop at 2026-12-10T03:45Z.
 Rev12 must be sealed and independently reviewed, with capture before
@@ -1020,6 +1027,12 @@ unchanged.
   capture before 22:32Z, admission before 22:45Z and a tail at 03:30Z.
   It changes only its paths, bounds and spent-rev11 handling, plus the
   N1 generator fix. It needs an independent review before deployment.
+- **U16-132 — rev12 sealed, under review:** the seal (delivery
+  `636747ec…6363`, launcher `7afd8be1…3f61`, deploy `48e51242…8602`)
+  passed every fixture suite once. It contains one authorized
+  deviation: `66e05ee3` must be an ancestor of cached origin/main
+  `ca1d457f`, with differences limited to tracking files, instead of
+  equal to it. An independent review is due by 20:15Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1272,7 +1285,14 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-131):** Seal rev12, get an independent review, confirm Photos
+**Now (U16-132):** Wait for the independent rev12 review. If it approves,
+record the decision and confirm that Photos analysis is paused. Then, from
+`runner-work`, run the dry install, `install --execute`,
+`preflight --execute` and `gate --execute` once each on `66e05ee3`.
+Capture must start before 22:32Z and admission must come before 22:45Z.
+Never rerun rev11. No release-check, tag or publication.
+
+**Earlier (U16-131):** Seal rev12, get an independent review, confirm Photos
 analysis is paused, then install, preflight and run once on `66e05ee3`.
 Capture must start before 22:32Z and admission must come before 22:45Z.
 Never rerun rev11. No release-check, tag or publication.
@@ -1420,7 +1440,11 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-131):** Rev12 must be sealed and independently reviewed
+**Current (U16-132):** Rev12 is sealed but cannot be deployed until the
+independent review approves it, in time for capture before 22:32Z. There
+is still no Mac gate pass. Tagging is not authorized.
+
+**Earlier (U16-131):** Rev12 must be sealed and independently reviewed
 in time for capture before 22:32Z. There is still no Mac gate pass.
 Tagging is not authorized.
 
