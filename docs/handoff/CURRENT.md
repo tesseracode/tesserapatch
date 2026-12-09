@@ -4,6 +4,12 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-09T06:23Z, rev11 approved; deploying the one attempt (U16-128).**
+Independent review approved the exact rev11 seal with five LOW notes and
+no blockers (159 of 159 fixtures). The host passed a read-only check at
+06:22Z. Do not push to main while the gate runs. If the session drops,
+read `RUN/attempt-result.json` on the host; never rerun.
+
 **2026-12-09T06:10Z, sealed rev11 runner in independent review (U16-127).**
 All five local fixture runs passed. The release gate on `66e05ee3` has
 not restarted. If review approves this exact delivery, start capture
@@ -971,6 +977,10 @@ unchanged.
 - **U16-127 — sealed rev11 in independent review:** deployment awaits
   the review of delivery `b5a69aef…adaa83`. See the supervisor log
   for the full digest. Attempt 2 is unspent.
+- **U16-128 — rev11 approved; attempt 2 deploying:** approved with
+  five LOW notes (`bin/v023-gate/runner-review-rev11/report.md`). Install,
+  preflight and gate run once each over the LAN route. No push during the
+  gate.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`

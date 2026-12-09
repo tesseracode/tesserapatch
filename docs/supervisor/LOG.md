@@ -1,3 +1,45 @@
+## Review — rev11 Mac gate runner approved for deployment — 2026-12-09T06:23Z
+
+**U16-128.** A fresh independent review approved the exact rev11 seal
+**with notes**. It found no P1, P2 or MED issues and five LOW notes, and
+passed 159 of 159 fixtures in one run each (120 runner, 20 delivery,
+10 wrapper, 9 deploy). It approved delivery
+`b5a69aef09cc29b9863f3302b5a345d87bab9b5c6fd0b1213f1fe15378adaa83`,
+launcher `daf19e02…f716`, deploy helper `afee1135…32c3bd` and receipt
+`cc26d07a…cf970`, on candidate `66e05ee3`, base `f91e7e5` and the
+39-command workload `759094a5…`.
+
+Verified:
+- Workload umask is 022.
+- Remote evidence is 0600.
+- Boot identity uses a validated session UUID, with no fallback.
+- Every ADR-052 threshold and authority is unchanged.
+- The cutoffs use strict comparisons.
+- Any rev10 path is refused.
+- Only the SSH destination changed; the host key stays pinned through
+  `HostKeyAlias`.
+
+The LOW notes cover:
+- the generator omitting the manual supersedes fix;
+- coordinator records inheriting the local umask (mitigated by running
+  the helper under umask 077);
+- staged freshness checks;
+- two evidence files outside the receipt;
+- prior-run exclusion no longer matching old boottime summaries.
+
+Report: `bin/v023-gate/runner-review-rev11/report.md`, sha256 in
+`report.md.sha256`.
+
+A read-only LAN probe at 06:22Z found:
+- the same boot session, with 61 days of uptime;
+- memory pressure level 1 and 71% free memory;
+- 36 GiB of disk free;
+- no Go, make or Python processes;
+- all rev10 and rev11 paths absent.
+
+Deploying now: install, preflight, then one gate attempt. No retry, tag
+or publication.
+
 ## Decision — submit the sealed rev11 runner for independent review — 2026-12-09T06:10Z
 
 **U16-127.** The supervisor matched the sealed delivery SHA-256
