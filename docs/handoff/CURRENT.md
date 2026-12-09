@@ -4,6 +4,11 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-09T06:10Z, sealed rev11 runner in independent review (U16-127).**
+All five local fixture runs passed. The release gate on `66e05ee3` has
+not restarted. If review approves this exact delivery, start capture
+before 10:00Z and admit the one authorized attempt before 10:13Z.
+
 **2026-12-09T05:55Z, runner defects stopped attempt 1; one more attempt authorized (U16-126).**
 Attempt 1 produced no verdict on `66e05ee3`, for two reasons. The runner
 let umask 077 reach the tests, and it mistook an NTP clock correction
@@ -963,6 +968,9 @@ unchanged.
   with new cutoffs, fresh paths, a rev10-path refusal and a LAN SSH
   route; it awaits independent review. Evidence is in
   `bin/v023-gate/gate-attempt-1/`.
+- **U16-127 — sealed rev11 in independent review:** deployment awaits
+  the review of delivery `b5a69aef…adaa83`. See the supervisor log
+  for the full digest. Attempt 2 is unspent.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`

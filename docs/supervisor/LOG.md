@@ -1,3 +1,14 @@
+## Decision — submit the sealed rev11 runner for independent review — 2026-12-09T06:10Z
+
+**U16-127.** The supervisor matched the sealed delivery SHA-256
+(`b5a69aef09cc29b9863f3302b5a345d87bab9b5c6fd0b1213f1fe15378adaa83`)
+and the launcher, validation receipt and deployment script digests to
+`bin/v023-gate/runner-work/HANDOFF-rev11.txt`. The builder reports all
+five local fixture runs passed without retries. An independent reviewer
+is checking these bytes, including both attempt-1 fixes and the new
+route, deadlines and path checks. No host deployment or second attempt
+has started; the gate target remains `66e05ee3`.
+
 ## Decision — runner defects stopped attempt 1; one more attempt authorized — 2026-12-09T05:55Z
 
 **U16-126.** Independent review approved the rev9 runner with notes
