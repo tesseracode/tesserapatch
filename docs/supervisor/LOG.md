@@ -1,3 +1,72 @@
+## Stop — v0.23.0 Mac gate attempt 2 stopped by the swap-out guard — 2026-12-09T08:10Z
+
+**U16-129.** Attempt 2 ran the approved rev11 seal once on gated SHA
+`66e05ee3` (base `f91e7e5`, workload `759094a5…`). It produced no gate
+pass. No test failed, and the runner behaved as reviewed.
+
+Timeline (UTC):
+- Install ran at 06:22:55, preflight at 06:22:59 and the claim at
+  06:23:08. Ambient capture started at 06:23:12, and admission came
+  at 06:28:15.
+- Checks [1/8]–[7/8] passed. [3/8] used the ancestor rule (`66e05ee3`
+  is contained in `9d6194c1`), [4/8] checked 151 commits and [5/8]
+  found APPROVED.
+- Under [8/8], commands 01–08 passed with no failures: gofmt, vet, build
+  and five test shards.
+  - Command 04 (`./...` without S6/S7/AVP) took 4,323.1 s against the
+    runner's 4,500 s per-command limit. Within it, `internal/workflow`
+    took 2,335.4 s against its 2,400 s package timeout (FW: 1,041 s), and
+    `internal/cli` took 1,743 s. `internal/intentpub` and
+    `internal/store` passed, which confirms the attempt-1 umask fix.
+  - 05 took 32.4 s; 06 (S6) took 448.4 s at 3.04 GB RSS; 07 took
+    27.8 s; 08 (S7AP) took 369.4 s at 2.02 GB.
+- Command 09 (`^TestS7AQ.*$`) started at 07:56:31. At 08:03:14 the
+  monitor stopped the gate: "swap-outs exceeded 128 MiB in rolling
+  30-second window".
+
+Between the samples at 08:03:10.8 and 08:03:13.1, swap-outs grew by
+64,336 pages (about 251 MiB), and occupied swap grew by about 45 MiB. At
+that moment:
+- the owned `cli.test` held 4.28 GB. FW's same shard peaked at 4.48 GB
+  on this host, so this is not an A3 regression;
+- Apple's external `photoanalysisd` (about 140 MiB RSS) had run at
+  about 100% CPU since 08:02:13, with `mediaanalysisd` and
+  `photolibraryd` also active;
+- OS pressure stayed at level 1, reported free memory at 70–72% and
+  free pages at about 4,000 on this 16 GiB host.
+
+Whole-run figures: span 5,698 s, owned RSS peak 4.60 GB, free 68–72%,
+external Go 0, swap growth peak 46.9 MB, total swap-outs 263.5 MB,
+minimum disk free 36.2 GB, and load1 peak 4.95.
+
+Cleanup terminated all five owned processes (make, two harness Python
+processes, go and cli.test); a check at 08:04:34 found none remaining.
+The source clone stayed clean, tags and public state were unchanged, and
+`automatic_retries` was 0.
+
+**Classification:** a host resource stop by ADR-052's rolling swap-out
+guard. It is neither a product failure nor a runner defect, and the
+guard worked as designed. The likely cause is the shard's known ~4.5 GB
+peak on a 16 GiB host coinciding with external Photos analysis.
+
+The one authorized attempt is spent. ADR-052 allows revisiting the
+policy after a resource stop, but that does not authorize a retry. No
+release-check, tag or publication.
+
+**Follow-up risks (no decision taken):**
+- On this host, command 04 used 96% of the runner's per-command limit
+  and `internal/workflow` 97% of its package timeout. Further suite
+  growth will break this partition here. Options are to split
+  `internal/workflow` into its own shard, change the timeouts, or speed
+  up those tests. Any of them must move CI, the profiler and the
+  partition guards together.
+- S7AQ peaks near 4.5 GB on a 16 GiB host. External background analysis
+  can push swap-out bursts past the 128 MiB/30 s guard.
+
+Evidence: `bin/v023-gate/gate-attempt-2/host-evidence.tar` (sha256
+`ba2483edefafd31bbfde0588868a7e6ce15f7f023d075ef77f3e3346d8d1764c`);
+local step records are in `bin/v023-gate/runner-work/hosted-rev11/`.
+
 ## Review — rev11 Mac gate runner approved for deployment — 2026-12-09T06:23Z
 
 **U16-128.** A fresh independent review approved the exact rev11 seal

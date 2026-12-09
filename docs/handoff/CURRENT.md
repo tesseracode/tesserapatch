@@ -4,6 +4,16 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-09T08:10Z, attempt 2 stopped by a resource guard; no gate pass (U16-129).**
+At 08:03:14Z, ADR-052's guard stopped the gate because more than
+128 MiB was swapped out in 30 seconds. Shard `^TestS7AQ.*$` was running
+and Apple's Photos analysis was active. By then the eight commands
+before it had passed with no test failures, including shard 1 and the
+umask-sensitive packages. Neither the product nor the runner failed.
+The one authorized attempt is spent. A further attempt, or any change
+to the ADR-052 policy, needs an operator decision. No release-check,
+tag or publication.
+
 **2026-12-09T06:23Z, rev11 approved; deploying the one attempt (U16-128).**
 Independent review approved the exact rev11 seal with five LOW notes and
 no blockers (159 of 159 fixtures). The host passed a read-only check at
@@ -981,6 +991,14 @@ unchanged.
   five LOW notes (`bin/v023-gate/runner-review-rev11/report.md`). Install,
   preflight and gate run once each over the LAN route. No push during the
   gate.
+- **U16-129 — attempt 2 stopped by the swap-out guard:** admitted
+  06:28:15Z. Eight of 39 commands passed with no failures. Command 04
+  took 4,323 s of its 4,500 s limit, and `internal/workflow` 2,335 s of
+  its 2,400 s timeout. During S7AQ, with the shard at 4.28 GB and
+  external Photos analysis running, swap-outs rose about 251 MiB in one
+  sample. The guard stopped the run at 08:03:14Z, and cleanup was
+  complete. The cause is the host, not the product or the runner. No
+  retry. Evidence is in `bin/v023-gate/gate-attempt-2/`.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1233,7 +1251,19 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-126):** Get an independent review of rev11. If it is approved,
+**Now (U16-129):** Operator decision. The one authorized attempt is spent,
+and there is still no Mac gate pass for `66e05ee3`. Options:
+- **(a)** Authorize one more attempt within the 15:43Z window. It needs
+  a fresh, independently reviewed rev12 seal with new paths and bounds.
+  Ideally, pause or finish Photos analysis on the Mac first.
+- **(b)** Revisit ADR-052 or the partition first.
+- **(c)** Use another host or approach.
+
+Either way, decide how to handle the near-limits in command 04 and
+`internal/workflow` before relying on this partition on the old Mac.
+Never rerun rev11. No release-check, tag or publication.
+
+**Earlier (U16-126):** Get an independent review of rev11. If it is approved,
 install it, preflight it and run it once on `66e05ee3` before the 10:13Z
 admission cutoff. Never rerun a refusal or stop, and never reuse rev9
 or rev10 paths. Record the result with the attempt-1 evidence. No tag
@@ -1355,7 +1385,13 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-126):** There is no valid Mac gate result yet. Attempt 1
+**Current (U16-129):** There is no Mac gate pass. Attempt 2 was stopped
+by the ADR-052 swap-out guard, the authorized attempts are spent, and a
+further one needs operator approval. The NetBird control plane is still
+down; the local NetBird login expires at 09:39Z. Tagging is not
+authorized.
+
+**Earlier (U16-126):** There is no valid Mac gate result yet. Attempt 1
 stopped on runner defects. Rev11 needs review and must be admitted
 before 10:13Z. The NetBird control plane is down, so rev11 uses the
 LAN route. Tagging is not authorized.
