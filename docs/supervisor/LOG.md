@@ -1,3 +1,31 @@
+## Decision — rev14 seal 2 approved; deploying attempt 4 — 2026-12-10T07:42Z
+
+**U16-142.** The independent seal-2 review returned **APPROVED WITH
+NOTES** with no open P1 or P2 (`runner-review-rev14-seal2/report.md`,
+SHA-256 `48b56c8acf1a4437e29fd9f57b92ee7410f65debc20c98fc1a33cb5fce788d2c`,
+verified by the supervisor at 07:38Z together with `report.md.sha256`
+and `approved-pins.sha256`). P1-1 is closed: `rev14/policy.py:144-146`
+requires a present `automatic_retries` of exact type `int` and value `0`,
+enforced before the census through the shared function, the embedded
+installer and both preflight actions. The reviewer reran all five
+fixture entries serially once, without skips or retries: 121/121
+runner, 25/25 delivery, 10/10 wrapper, 18/18 deploy and 121/121
+suite-01. Preservation of 24,037 predecessor entries and all earlier
+rev14 evidence was independently re-enumerated.
+
+Approved pins are the seal-2 pins recorded in U16-141 (delivery
+`5e620041…`, launcher `4eeb8215…`, validation `7f867de1…`, deploy
+`ff9017ac…`). Seal 1 remains rejected. Carried notes N1/M1 (MED),
+N3 (MED), N2, N5/D5 and N6 (LOW) are accepted unchanged.
+
+**Action:** after this tracking-only push and a read-only host probe,
+the supervisor runs dry install, install, preflight and one attached
+gate once each under umask 077, verifying the approved pins and the real
+UTC clock before every step. Capture strictly before 10:47Z, admission
+before 11:00Z, hard stop 16:00Z. No pushes while the gate runs; no
+retry; link loss means outcome unknown. No release-check, tag or
+publication.
+
 ## Decision — rev14 seal 2 complete; independent review required — 2026-12-10T07:25Z
 
 **U16-141.** The preparer completed seal 2 at 07:24:12Z. The supervisor

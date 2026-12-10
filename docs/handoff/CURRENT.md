@@ -4,6 +4,16 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T07:42Z, rev14 seal 2 approved; deploying attempt 4 (U16-142).**
+The independent review returned APPROVED WITH NOTES with no open P1 or
+P2 (`runner-review-rev14-seal2/report.md`, `48b56c8a…`). P1-1 is closed
+and all five fixture entries passed once without retries. The supervisor
+deploys the approved seal-2 pins once: dry install, install, preflight
+and one attached gate, capture before 10:47Z and admission before
+11:00Z, hard stop 16:00Z. No pushes during the gate, no retry; if the
+link drops, inspect host evidence read-only. No release-check, tag or
+publication.
+
 **2026-12-10T07:29Z, rev14 seal 2 complete; independent review running (U16-141).**
 The bounded retry-predicate repair is sealed (delivery `5e620041…`,
 launcher `4eeb8215…`, deploy `ff9017ac…`). All five fresh fixture entries

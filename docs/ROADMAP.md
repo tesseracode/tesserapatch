@@ -15,17 +15,17 @@
 
 **2026-11-29 operator priorities (after ON)**
 
-**Runner update (2026-12-10, U16-138 to U16-141):** Attempt 4 is
+**Runner update (2026-12-10, U16-138 to U16-142):** Attempt 4 is
 authorized without a restart, with capture before 10:47Z, admission
 before 11:00Z and a 16:00Z hard stop. Rev14 preparation hit two fixture
 failures, caused by a frozen whole-host process-table mock; only test 14
 was corrected. Seal 1 (06:46Z) was rejected by independent review (P1:
 the spent-attempt check did not enforce zero retries). Seal 2 adds only
 that predicate and its tests. It was sealed at 07:24Z after all five
-fresh fixture entries passed once without retries; a new independent
-review started at 07:25:50Z. Approval is required before deployment.
-Failed evidence and seal 1 are
-preserved, and there is no Mac gate pass, release-check or tag.
+fresh fixture entries passed once without retries. The independent
+review approved seal 2 with notes at 07:38Z (no P1/P2), and attempt 4
+is deploying once. Failed evidence and seal 1 are preserved, and there
+is no Mac gate pass, release-check or tag.
 
 **2026-11-30 unattended authorization:** 07:40:52.483Z to
 23:40:52.483Z. Continue implementation/review rounds and validation toward
