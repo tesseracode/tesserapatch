@@ -103,6 +103,12 @@ synthetic repositories and published issue facts only.
   Bounded documentation clarifications completed for all ten findings;
   documentation guards passed, eight A10 operator decisions pending.
   No amendment acceptance or product changes.
+- OL-D12: the operator has not selected A10 Q5. They want a concrete
+  maintenance/reconcile story and escape analysis: unrecoverable active
+  reconciliation blocks are unacceptable, harmless stale audit history is
+  acceptable. Supervisor analysis distinguishes dependent-only inventory
+  changes from invalidated parent proof; receipt-dependent correction can
+  dead-end, but a universal reconcile block has not been established.
 
 ## Current State
 
@@ -204,6 +210,8 @@ synthetic repositories and published issue facts only.
    exact-head CI.
 4. Obtain the eight ADR-024 A10 operator decisions after the supervisor
    clarifications under APPROVED WITH NOTES (OL-D11).
+   Start with Q5's user-story/recovery distinction (OL-D12); the operator
+   has requested analysis, not selected permanent staleness or replacement.
    Acceptance follows only those decisions; choices changing the proposal
    need a bounded revision. A later ADR-013 amendment for #19 recipe
    payloads follows A6; no #20/#29 implementation-order change is implied.

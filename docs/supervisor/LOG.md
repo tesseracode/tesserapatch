@@ -23,6 +23,42 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision discussion — OL correction lifetime must follow user workflows — 2026-12-10
+
+**OL-D12 (operator criterion, no Q5 selection).** Asked about A10 Q5, the
+operator requested a concrete user story and recovery analysis before
+choosing. An unrecoverable block on upstream reconciliation is unacceptable;
+stale historical evidence that is no longer needed by the active patch graph
+may remain stale. This is a decision criterion, not approval of any of Q5's
+three alternatives.
+
+Supervisor analysis of the proposal: adding a live child edge to a current
+parent changes the reverse-dependent inventory even if the parent's patch,
+recipe and prerequisites are unchanged. A3/A5/A7 then stale the parent's
+correction, while A4 requires a valid parent correction for a child whose
+parent artifacts disagree with native history. That is an active-evidence
+dead end for further correction, not necessarily an irrelevant historical
+leaf. Identical rerun cannot renew it; manual deletion is unsupported.
+A genuine native append may supersede a receipt but is not a guaranteed
+same-byte recovery command (ADR-051's candidate-only exception requires its
+own qualifying candidate and changed binding tuple).
+
+Do not claim all upstream reconciles would block: A5 preserves the raw D5
+gate, and the shipped gate compares parent generation/patch, not a receipt.
+The proposed receipt-aware writer rules do not yet define every stale-state
+reconcile/candidate outcome. These are contract-derived scenarios, not an
+executed receipt reproduction; receipt support is not shipped.
+
+Recommendation for the next Q5 revision/decision: distinguish historical
+audit from active evidence. Dependent-only graph growth should trigger a
+fresh impact assessment, not invalidate otherwise unchanged parent proof;
+real subject/recipe/parent/proof changes still invalidate that proof. A stale
+receipt may block only an operation that needs it, with an explicit supported
+revalidation/supersession route or a truthful unresolved-proof refusal.
+Do not treat receipt absence as a silent workaround. No ADR alternative has
+been selected or implemented; bring the story and this distinction back to
+the operator first.
+
 ## Review — OL joint ADR-024 amendment — 2026-12-10T21:13Z
 
 **OL-D11. Reviewer:** independent ADR-024 contract reviewer.
