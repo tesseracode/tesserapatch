@@ -82,6 +82,8 @@ synthetic repositories and published issue facts only.
 - R29 integrated as research input (OL-D6): the note was cherry-picked
   unchanged, indexed, and its four `verify_anchored.go` cites classified
   as historical.
+- R20 integrated as research input (OL-D7): the note was cherry-picked
+  unchanged and indexed; it cites no `verify_anchored.go` ranges.
 
 ## Current State
 
@@ -94,15 +96,19 @@ synthetic repositories and published issue facts only.
   |---|---|---|
   | A6 contract (ADR-013 Amendment 6 rev-1) | `ol/a6-contract` | running |
   | R19 manual recipe provenance | `ol/r19-research` | integrated (`43be4c92` → `92ed8e4a`, OL-D5) |
-  | R20 pre-manifest patch adoption | `ol/r20-research` | running |
+  | R20 pre-manifest patch adoption | `ol/r20-research` | integrated (`8412723c`, OL-D7) |
   | R29 same-byte binding correction | `ol/r29-research` | integrated (`5b48ef60`, OL-D6) |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
   kept outside the repository in supervisor storage; its `SHA256SUMS`
   verified with zero failures. R29 raw evidence is kept the same way; the
-  note's eight ledger hashes and the binary hash match.
-- Synthesis must reconcile the receipt-kind name: R19 says
-  `generation-binding-correction`, R29 says `same-byte-binding-correction`.
+  note's eight ledger hashes and the binary hash match. R20 raw evidence
+  is kept the same way; 15 hashes from its evidence index match.
+- Synthesis must reconcile the receipt-kind name (R19
+  `generation-binding-correction`, R29 `same-byte-binding-correction`)
+  and packaging and publication: R20 `artifacts/patch-adoption.json`
+  with temp-file rename, R29 `artifacts/binding-corrections/` with
+  no-replace publication, R19 a shared envelope with typed payloads.
 
 ## Files Changed
 
@@ -112,6 +118,8 @@ synthetic repositories and published issue facts only.
   historical rows in `internal/workflow/verify_anchored_cites_test.go`.
 - R29 integration: the note (delegate bytes unchanged), case-study index
   row, LOG OL-D6, two historical ledger rows, this file and ROADMAP.
+- R20 integration: the note (delegate bytes unchanged), case-study index
+  row, LOG OL-D7, this file and ROADMAP.
 - Dispatch record: this file and `docs/ROADMAP.md`.
 
 ## Test Results
@@ -124,6 +132,8 @@ synthetic repositories and published issue facts only.
   `TestVerifyAnchoredCiteLedger` failed on five unclassified cites.
 - After the R29 integration: the full set passed (214.3 s); gofmt clean.
   Without the new rows the ledger test failed on two ranges cited twice.
+- After the R20 integration: the full set passed (204.4 s) with no new
+  ledger rows.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
@@ -133,11 +143,8 @@ synthetic repositories and published issue facts only.
 2. Iterate bounded revisions until APPROVED (WITH NOTES); record acceptance.
 3. Dispatch implementation in an isolated worktree; then code review and
    exact-head CI.
-4. Receive the R20 note; supervisor check (public safety, pins,
-   claims audit); integrate; extend the case-study index row. Run the
-   full doc-guard set: any `verify_anchored.go` cite needs a ledger row.
-5. Dispatch the joint ADR-024 amendment synthesis, then its independent review.
-6. For a v0.23.1 release: a reviewed runner and operator authorization for a
+4. Dispatch the joint ADR-024 amendment synthesis, then its independent review.
+5. For a v0.23.1 release: a reviewed runner and operator authorization for a
    Mac window, the guarded serial gate (ADR-052), then operator approval for
    release-check and tag. CHANGELOG and the release pin go in the last gated
    commit.

@@ -23,6 +23,68 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL R20 integrated (#20 pre-manifest patch adoption research) — 2026-12-10T20:43Z
+
+**OL-D7 (R20 accepted as research input).** Delegate R20 returned
+`ol/r20-research` at `8412723cbaad2832026fd109a78b39fef6330f98`, one
+commit from WAVE_BASE `57068039`. It touches only
+`docs/state-of-the-art/case-studies/legacy-adoption-2026-12/gh20-pre-manifest-patch-adoption.md`
+(775 lines, SHA-256
+`c14ff2bd33d468a3da4d9c9394c8dac8ddae388954371860add4fa2ac87f9544`).
+The supervisor cherry-picked it unchanged and extended the
+`legacy-adoption-2026-12` index row. The note cites no
+`verify_anchored.go` ranges, so no ledger rows were needed; the full
+doc-guard set (`TestACL135`, `TestVerifyAnchoredCite*`,
+`TestAcceptanceLedger*`, `TestRGAS0*`, `TestROCS*`) passes in 204.4 s.
+The delegate ran no tests; the supervisor run covers the note.
+
+Supervisor checks: the write set matches OL-D2; the commit carries the
+trailer. A public-safety scan found no host addresses, account paths,
+credentials or e-mail addresses; downstream references are public
+`repo@sha`, slugs and commit subjects. Twelve claims-audit anchors
+(D2 remediation, refresh skip, base-only-if-empty and capture mode,
+record collision, `--lenient` round-trip, range lower bound, strict
+decode, tail normalization, feature layout and both CHANGELOG entries)
+were spot-checked at `57068039` and land on the cited code and text.
+The raw evidence (81 MB: scratch clone, pin worktrees, disposable
+copies, probes and build) was copied to supervisor storage outside the
+repository; 15 hashes from the note's evidence index, including the
+binary, match the copy. The delegate disclosed one temporary file
+written briefly under the system temporary directory and then
+recreated in scratch; rule 4 permits a temporary directory.
+
+Findings carried to the joint synthesis, not accepted as contract:
+both pins (`copilot-api@e2d7ce4` and `@4e45319`) have the same 24
+candidates, every base a full, reachable commit. Six forward-apply at
+their base. The other 18 are not later edits or whitespace: 17 store
+the patch's post-image commit as `base_commit`, and committed-range
+capture from the narrated lower bound reproduces the canonical bytes
+exactly at both pins; one more also has a truncated final hunk that
+matches the pre-v0.6.3 capture bug. Dates suggest all 18 are range
+records written before v0.8.0 began persisting the lower bound. D2's
+recommended `feature patch refresh` is a no-op on a clean tree; on a
+dirty tree it replaced a historical patch with an unrelated diff and
+cleared the D2 finding. A native range re-record reproduces identical
+bytes but needs `--lenient` and rewrites `record.md` and the status
+base. New #29 evidence at the newer pin: the downstream history
+rewrite changed 45 `base_commit` and 2 `upper` values without changing
+generation IDs, so 0 of 52 IDs recompute, and two v1 bases are not full
+object IDs. The note proposes a content-addressed `pa_` adoption
+receipt validated by forward apply at the status base, never
+satisfying V10, with 28 fixtures.
+
+Open decisions for synthesis: the candidate source (status base only,
+recommended), refusal of cross-feature byte duplicates, explicit
+compare-and-swap replacement after a rewrite, and the disposition of
+the 17 reproducible post-image features and the corrupt one (a
+separate follow-up for range re-record without `--lenient`,
+recommended). Packaging and publication differ across the three
+notes and must be reconciled: R20 proposes
+`artifacts/patch-adoption.json` with a `case` discriminator and
+temp-file rename, R29 proposes `artifacts/binding-corrections/` with
+no-replace publication, and R19 a shared envelope with typed payloads.
+No GitHub issue changes state.
+
 ## Decision — OL R29 integrated (#29 same-byte binding correction research) — 2026-12-10T20:33Z
 
 **OL-D6 (R29 accepted as research input).** Delegate R29 returned
