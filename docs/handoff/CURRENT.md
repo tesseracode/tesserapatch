@@ -4,7 +4,14 @@
 
 **Cluster state**: APPROVED
 
-**2026-12-10T16:14Z, v0.23.0 release approved by the operator (U16-144).**
+**2026-12-10T18:53Z, v0.23.0 tagged; tag CI publishing (U16-145).**
+Release-check passed 9/9 on tracking-only `78c42117`; the annotated
+`v0.23.0` tag (`827836f2`) points there and is pushed. Tag CI run
+`48620839008` publishes the GitHub Release after its test jobs pass.
+Confirm the Release body matches the CHANGELOG, then flip the cluster
+state to SHIPPED. U16-144's time is corrected to 18:48Z.
+
+**2026-12-10T18:48Z, v0.23.0 release approved by the operator (U16-144).**
 Release-check runs on this tracking-only tag commit against gated
 `66e05ee3`. Only on PASS is the annotated `v0.23.0` tag created and
 pushed; tag CI then publishes the GitHub Release from the CHANGELOG

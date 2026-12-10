@@ -1,4 +1,25 @@
-## Decision — operator approves v0.23.0 release-check, tag and publication — 2026-12-10T16:14Z
+## Decision — v0.23.0 tagged; tag CI publishing — 2026-12-10T18:53Z
+
+**U16-145.** `make release-check RELEASE=v0.23.0
+GATED=66e05ee3e7569a3d013d93e3cad96c762ad34809` printed PASS (9/9) at
+about 18:49Z on tracking-only commit `78c421179f8dc440c0a3c18beb340c55019c1396`,
+which was already on `origin/main`. The annotated tag `v0.23.0` (object
+`827836f25cc04740986683b6938b94a658c256c6`, message "v0.23.0 — historical
+closure explains parent drift through recorded landings") was then
+created on that commit and pushed. Tag CI run `48620839008` publishes the
+GitHub Release from the CHANGELOG once `test` and `s7-observers` pass.
+
+Corrections: the U16-144 header said 16:14Z, but the operator's approval
+arrived at about 18:48Z; the supervisor had written the time before the
+answer. The header is corrected here; the tagged copy keeps the old
+text. Main CI run `48588547157` for tracking commit `2321bad8` concluded
+failure only because `test (macos-latest)` was cancelled with "The job
+was not acquired by Runner of type hosted even after multiple attempts"
+(GitHub macOS capacity notice); every other job passed and no test
+failed. If the tag run hits the same runner shortage, only the affected
+CI job is re-run; the Mac gate is not.
+
+## Decision — operator approves v0.23.0 release-check, tag and publication — 2026-12-10T18:48Z
 
 **U16-144.** After the U16-143 gate PASS, the operator approved running
 `make release-check RELEASE=v0.23.0
