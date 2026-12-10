@@ -54,8 +54,9 @@ only; both notes applied at acceptance). Implementation may start
 PROPOSED) drafts the v0.23.1 A3 options (adjustable bounds, a chosen
 walk start, opt-in `upstream_merged` explaining features). Its
 independent review returned APPROVED WITH NOTES, with supervisor
-clarifications (OL-D13); planning only until the operator answers Q1–Q3
-and the amendment is accepted.
+clarifications (OL-D13). The operator chose every recommendation and the
+amendment is ACCEPTED as the v0.23.1 implementation contract (OL-D14);
+this is not a release decision.
 **Date**: 2026-11-05
 **Owner**: Core
 **Issue**: [GH #25](https://github.com/tesseracode/tesserapatch/issues/25)

@@ -23,6 +23,32 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL ADR-013 Amendment 6 ACCEPTED (operator Q1-Q3) — 2026-12-10T22:35Z
+
+**OL-D14 (operator decisions).** After the OL-D13 review clarifications,
+the operator answered Amendment 6's three questions, each with the
+recommended option, after story-based framing:
+- **Q1 persistence: P-b.** Option runs require `--no-write` and store
+  nothing; the default verify stays the only stored verdict, and a
+  v0.23.0 `doctor` never sees a new field.
+- **Q2 ceilings:** walk 65536, footprint 4096, touching 256, explaining
+  paths 4096; defaults stay 1024 / 512 / 32 / 512.
+- **Q3:** `--closure-start` with `--all` refuses (exit 2).
+
+No answer changes the design, so no revision or second review is needed.
+Amendment 6 is **ACCEPTED** at rev-1 with the OL-D13 clarifications as the
+v0.23.1 implementation contract. That includes the supervisor's A6R1-2
+choice (Windows-relevant A6 tests as blocking `TestA5Windows/A6-…`
+leaves), which the reviewer marked as supervisor-decidable. This is not a
+release decision: implementation, independent code review, exact-head
+CI, a reviewed runner, operator authorization of the guarded serial Mac
+gate, and operator approval of release-check and tag all remain.
+
+Supervisor action: ADR-013 status lines, the amendment heading and status
+paragraph, and the operator-questions section record acceptance; the
+overlap PRD status sentence says the same. Next: dispatch the
+implementation in an isolated worktree from this commit.
+
 ## Review — OL ADR-013 Amendment 6 rev-1 contract — 2026-12-10T22:05Z
 
 **OL-D13. Reviewer:** independent contract reviewer with no earlier A3 role.

@@ -35,8 +35,8 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 - **Status:** Research and proposed contracts integrated. ADR-024 review
   returned APPROVED WITH NOTES; supervisor clarifications complete and
   awaiting operator decisions. The Amendment 6 review also returned
-  APPROVED WITH NOTES (OL-D13); supervisor clarifications complete;
-  operator decisions Q1-Q3 pending.
+  APPROVED WITH NOTES (OL-D13); with the operator's Q1-Q3 answers,
+  Amendment 6 is ACCEPTED (OL-D14). Implementation dispatch is next.
 
 ### File partition (OL-D2)
 
@@ -120,12 +120,16 @@ synthetic repositories and published issue facts only.
   blocking `TestA5Windows/A6-…` leaves (supervisor choice); plus wording,
   boolean repetition, shallow predicate, schema comment and test gaps.
   Nothing accepted; Q1-Q3 go to the operator next.
+- OL-D14: the operator chose every Amendment 6 recommendation (Q1 store
+  nothing, `--no-write` required; Q2 ceilings 65536/4096/256/4096; Q3
+  refuse `--closure-start` with `--all`). Amendment 6 is ACCEPTED as the
+  v0.23.1 implementation contract; not a release decision.
 
 ## Current State
 
-- `main` carries v0.23.0 plus tracking and two PROPOSED contract drafts
-  (ADR-024 A1-A11, ADR-013 Amendment 6 rev-1). No OL product change and no
-  accepted contract change has landed.
+- `main` carries v0.23.0 plus tracking, the PROPOSED ADR-024 A1-A11 draft
+  and the ACCEPTED ADR-013 Amendment 6 (OL-D14). No OL product change has
+  landed.
 - Delegates (T3 tasks, isolated worktrees, never push; each reports
   `RESULT: <branch> <sha>`):
 
@@ -137,7 +141,7 @@ synthetic repositories and published issue facts only.
   | R29 same-byte binding correction | `ol/r29-research` | integrated (`5b48ef60`, OL-D6) |
   | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | integrated as PROPOSED (`58aee5cb` → `bb62f156`, OL-D9) |
   | Independent ADR-024 amendment review | read-only, detached | APPROVED WITH NOTES; supervisor clarifications complete, operator decisions pending (OL-D11) |
-  | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; supervisor clarifications complete, operator decisions Q1-Q3 pending (OL-D13) |
+  | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D13); ACCEPTED with operator Q1-Q3 (OL-D14) |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
   kept outside the repository in supervisor storage; its `SHA256SUMS`
@@ -191,6 +195,9 @@ synthetic repositories and published issue facts only.
 - Amendment 6 review clarifications (OL-D13): ADR-013 (status/date lines
   and Amendment 6 only), the PRD-overlap status sentence, this file, LOG
   and ROADMAP. No production/test changes.
+- Amendment 6 acceptance (OL-D14): ADR-013 status/date lines, heading,
+  status paragraph and operator-questions note; the PRD-overlap status
+  sentence; LOG, this file and ROADMAP.
 
 ## Test Results
 
@@ -216,16 +223,16 @@ synthetic repositories and published issue facts only.
 - After Amendment 6 review clarifications (OL-D13): the full five-pattern
   set passed (225.2 s, same settings); ADR lines 1-2 and 5-7167 unchanged;
   new cites checked at `57068039`; whitespace clean.
+- After Amendment 6 acceptance (OL-D14): the full five-pattern set passed
+  (121.4 s, same settings); whitespace clean.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
 
 1. Amendment 6 review APPROVED WITH NOTES and clarified (OL-D13).
-2. Bring Q1-Q3 to the operator (recommended: store nothing; ceilings
-   65536/4096/256/4096; refuse `--closure-start` with `--all`); record
-   acceptance, or run a bounded revision if an answer changes the design.
-3. Dispatch implementation in an isolated worktree; then code review and
-   exact-head CI.
+2. Amendment 6 ACCEPTED with the operator's Q1-Q3 answers (OL-D14).
+3. Dispatch implementation in an isolated worktree; then independent code
+   review and exact-head CI.
 4. Obtain the eight ADR-024 A10 operator decisions after the supervisor
    clarifications under APPROVED WITH NOTES (OL-D11).
    Start with Q5's user-story/recovery distinction (OL-D12); the operator
