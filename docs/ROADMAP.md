@@ -23,7 +23,8 @@ was corrected. Seal 1 (06:46Z) was rejected by independent review (P1:
 the spent-attempt check did not enforce zero retries). Seal 2 adds only
 that predicate and its tests. It was sealed at 07:24Z after all five
 fresh fixture entries passed once without retries; a new independent
-review is required before deployment. Failed evidence and seal 1 are
+review started at 07:25:50Z. Approval is required before deployment.
+Failed evidence and seal 1 are
 preserved, and there is no Mac gate pass, release-check or tag.
 
 **2026-11-30 unattended authorization:** 07:40:52.483Z to

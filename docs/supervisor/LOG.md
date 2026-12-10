@@ -28,9 +28,12 @@ The preparer's preservation check covers 24,037 predecessor entries,
 pre-fix completion script remains explicitly disclosed, not reconstructed.
 All seal-2 check runs retain their exact script, output and exit status.
 
-**Next:** a fresh independent reviewer must close P1-1 on these exact
-pins, verify preservation and all four refusal paths, and issue a new
-verdict. Seal 1 remains rejected. No deployment until approval; capture
+**Review dispatched (07:25:50Z):** a fresh independent reviewer is
+checking P1-1 on these exact pins, preservation and all four refusal
+paths. Its output belongs in `runner-review-rev14-seal2/`. The synchronous
+tool request timed out, but the child was confirmed running at 07:29Z;
+it was not restarted. Completion will return the verdict.
+Seal 1 remains rejected. No deployment until approval; capture
 strictly before 10:47Z, admission before 11:00Z, hard stop 16:00Z.
 No release-check, tag or publication.
 

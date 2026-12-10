@@ -4,14 +4,16 @@
 
 **Cluster state**: APPROVED
 
-**2026-12-10T07:25Z, rev14 seal 2 complete; independent review required (U16-141).**
+**2026-12-10T07:29Z, rev14 seal 2 complete; independent review running (U16-141).**
 The bounded retry-predicate repair is sealed (delivery `5e620041…`,
 launcher `4eeb8215…`, deploy `ff9017ac…`). All five fresh fixture entries
 passed once without retries: 121, 25, 10, 18 and 121 tests, including
 64 refusal subcases across both records and all four entry paths.
 Dry install exited 0; nothing is deployed. Rejected seal 1 and earlier
-evidence are preserved. A new independent review must approve these exact
-pins before deployment. Capture remains before 10:47Z; no release-check,
+evidence are preserved. A fresh reviewer started at 07:25:50Z and must
+approve these exact pins before deployment. Its synchronous tool request
+timed out, but the child is running; do not launch a duplicate.
+Capture remains before 10:47Z; no release-check,
 tag or publication.
 
 **2026-12-10T07:10Z, rev14 seal 1 rejected; retry-predicate repair (U16-140).**
@@ -1180,7 +1182,8 @@ unchanged.
   once without retries. Delivery `5e620041…`, launcher `4eeb8215…`,
   validation `7f867de1…`, deploy `ff9017ac…`. Seal 1 and earlier evidence
   remain preserved. A fresh independent verdict is required before
-  deployment under the unchanged window.
+  deployment under the unchanged window. Review started at 07:25:50Z;
+  results belong in `runner-review-rev14-seal2/`.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1433,8 +1436,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-141):** Seal 2 is complete and fixture-validated. Obtain a
-new independent review of the exact seal-2 pins. Deploy only
+**Now (U16-141):** Seal 2 is complete and fixture-validated. Await the
+running independent review of the exact seal-2 pins. Deploy only
 after APPROVED or APPROVED WITH NOTES with no P1. Never deploy seal 1.
 Then run the dry install, `install --execute`, `preflight --execute` and
 `gate --execute` once each on `66e05ee3`, with capture before 10:47Z and
