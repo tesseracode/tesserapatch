@@ -4,6 +4,17 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T02:55Z, attempt 3 stopped by the swap-out guard in S7AQ; no retry (U16-136).**
+Rev13 ran once on `66e05ee3`. Commands 01–08 passed. At 02:41:02Z,
+5 min 53 s into S7AQ (command 09), ADR-052 stopped the run after a single
+312 MiB swap-out burst. No test failed, and there were 0 retries. Rev11
+stopped the same way, so Photos was not the decisive factor (this
+corrects U16-129). The working hypothesis is that compressor state has
+accumulated on the 62-day boot. The evidence tar has sha256
+`ac53775b…8970`. There is no gate pass. Another attempt needs host
+remediation, a new window and a fresh reviewed runner. No release-check,
+tag or publication.
+
 **2026-12-10T01:03Z, rev13 approved; gate attempt 3 deploying (U16-135).**
 Independent review approved rev13 (delivery `99c54166…19d1`) with notes
 and no blockers. It is deploying once, unattended over NetBird, on
@@ -1075,6 +1086,16 @@ unchanged.
   MED, under which a slow `lsof` call can spend the attempt as
   `needs-inspection` but cannot produce a false PASS. Deploy runs once:
   install, preflight, gate.
+- **U16-136 — attempt 3 stopped in S7AQ:** install and preflight exited
+  0, and the gate ran from 01:01Z. Commands 01–08 passed;
+  `internal/workflow` took 2,348.7 s of its 2,400 s package timeout. At
+  02:41:02Z, ADR-052's guard stopped S7AQ after a single 312 MiB
+  swap-out burst. At that point `cli.test` used 4.0 GiB, free memory was
+  15–30 MiB, and the compressor occupied 1.75 GiB holding 5.4 GiB.
+  Rev11 shows the same pattern, with Photos idle, which corrects U16-129.
+  ON gate03 passed S7AQ on the same boot with the compressor at
+  959 MiB. Evidence: `gate-attempt-3/host-evidence.tar` (`ac53775b…`).
+  Rev13 is spent, and there is no retry.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1327,7 +1348,23 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-135):** The rev13 gate runs once on `66e05ee3`. Monitor it
+**Now (U16-136):** Operator decision. Attempt 3 stopped in S7AQ, as
+attempt 2 did. Before any attempt 4:
+- choose a host remediation. The recommended option is to restart the
+  Mac to clear the 62-day compressor state, and to quit resident apps
+  (Docker Desktop, OneDrive, the stray `node` process) before the
+  window. With FileVault, the restart must unlock the disk, either at
+  the console or with `fdesetup authrestart`. A restart changes the
+  boot UUID, which a fresh runner must re-pin; that also retires M1;
+- authorize a new window with explicit times;
+- prepare a fresh runner (rev14), get it independently reviewed, and
+  deploy it once.
+
+Changing ADR-052's thresholds or S7AQ's memory use needs its own ADR or
+product change, and a product change would also need a new gated SHA.
+No release-check, tag or publication.
+
+**Earlier (U16-135):** The rev13 gate runs once on `66e05ee3`. Monitor it
 read-only, without pushing to main. When it ends, archive the host
 evidence and record the outcome. If it passed, offer release-check and
 tagging for operator approval. If it failed or stopped, classify the
@@ -1507,7 +1544,11 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-135):** The gate is running; there is no Mac gate pass
+**Current (U16-136):** There is no Mac gate pass. Attempts 2 and 3 both
+stopped on host memory in S7AQ. Another attempt needs host remediation,
+a new window and a reviewed rev14. Tagging is not authorized.
+
+**Earlier (U16-135):** The gate is running; there is no Mac gate pass
 yet. Tagging is not authorized.
 
 **Earlier (U16-134):** Rev13 must be sealed and independently reviewed in

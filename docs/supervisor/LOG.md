@@ -1,3 +1,68 @@
+## Decision — attempt 3 stopped by the swap-out guard in S7AQ; no retry — 2026-12-10T02:55Z
+
+**U16-136.** Rev13 ran once, attached, over NetBird, on gated SHA
+`66e05ee3e7569a3d013d93e3cad96c762ad34809`.
+- The dry install, `install --execute` and `preflight --execute` all
+  exited 0 at 01:01Z. A pre-deploy probe at 01:01Z found no process with
+  pid or pgid 65406, no Go processes, idle Photos daemons, and
+  `lsof -d 9` returning in 0.28 s.
+- The gate was claimed at 01:01:27Z. Capture started at 01:01:32Z and
+  the runner at 01:06:34Z.
+- Commands 01–08 passed:
+  - 04, the main shard, in 4,333 s. Its `internal/workflow` package
+    took 2,348.7 s of its 2,400 s package timeout.
+  - 06, the merged S6 shard, in 451 s.
+  - 07 (S7AA–AO) and 08 (S7AP).
+- At 02:41:02Z, 5 min 53 s into command 09 (S7AQ), ADR-052's guard
+  stopped the run: swap-outs exceeded 128 MiB in a rolling 30 s window.
+  One burst wrote 312 MiB between 02:40:58Z and 02:41:00Z, while the
+  compressor shrank from 1,748 to 1,400 MiB.
+- No test failed. `gate.rc` is 1, and `attempt-result.json` reads
+  `failed`, with `gate_started` true and 0 automatic retries. Cleanup
+  left nothing remaining or unverifiable. At 02:42Z the host had no Go
+  processes.
+- Last sample before the stop:
+  - S7AQ's `cli.test` used 4.0 GiB (owned RSS peak for the run:
+    4.30 GB). Free memory had been 15–30 MiB for four minutes.
+  - The compressor occupied 1,748 MiB holding 5,536 MiB; wired memory
+    was 2,835 MiB.
+  - Memory pressure stayed at level 1 throughout. External Go was 0,
+    disk free at least 34 GB, and load1 peaked at 5.66.
+  - Photos daemons were idle. External residents: `mds_stores`
+    750 MiB, OneDrive 422 MiB, Docker Desktop backend 421 MiB, `node`
+    225 MiB.
+
+**Classification:** a host-memory stop. S7AQ's working set met the
+host's current memory baseline. This is not a product failure, a runner
+defect, an M1 refusal or an `lsof` timeout.
+
+**Correction to U16-129:** rev11 stopped the same way, 6 min 43 s into
+S7AQ. At that point `cli.test` used 4.25 GiB, free memory was 22 MiB, the
+compressor occupied 2,001 MiB holding 5,452 MiB, and `photoanalysisd`
+used only 145 MiB. Photos analysis was not the decisive factor: pausing
+it did not change the outcome.
+
+**Comparison with a passing run:** ON gate03 passed S7AQ on 2026-11-28
+in 450 s, on the same boot, with Docker Desktop and OneDrive running.
+Its peak sample had `cli.test` at 4.4 GiB and 32 MiB free (13 MiB
+minimum), with no swap-outs. Its compressor occupied only 959 MiB to
+hold 5,025 MiB. The working hypothesis, which is not proven, is that
+roughly 0.8–1 GiB of extra compressor footprint has accumulated on this
+62-day boot from less compressible memory. A restart, or quitting the
+resident apps, would clear it.
+
+**Evidence:**
+- `bin/v023-gate/gate-attempt-3/host-evidence.tar`, sha256
+  `ac53775b6f4b28aa4176aefe99cd5c3e0b341e24dd5403824ef1746d5ac48970`
+  (77 entries).
+- Local records in `runner-work/hosted-rev13/`: install and preflight
+  rc 0, gate rc 1.
+
+Rev13 is spent, and there is no retry. There is no gate pass for
+`66e05ee3`, and no release-check, tag or publication. Another attempt
+needs an operator decision on host remediation, a new window and a fresh
+reviewed runner.
+
 ## Decision — rev13 approved; deploying the one unattended attempt — 2026-12-10T01:03Z
 
 **U16-135.** Rev13 was sealed at 00:48Z and independently approved
