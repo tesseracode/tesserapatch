@@ -1,7 +1,7 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 ACCEPTED 2026-11-30 at rev-17 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; independent design review rev-17 APPROVED WITH NOTES (two LOW notes, R17-1 and R17-2, applied at acceptance under U16-71); implementation started under U16-10; rev-18 2026-12-07 records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation); rev-19 2026-12-07 addresses R18-1–R18-5 under U16-103; independent contract review of rev-19 APPROVED WITH NOTES (three LOW notes, R19-1–R19-3); rev-20 2026-12-07 applies them and the raw seam's `closeObject` rename under U16-107; the operator ratified U16-98 on 2026-12-08 under U16-117, so rev-18 to rev-20 are ACCEPTED; rev-21 2026-12-08 records that acceptance and, under U16-118, lets the GH #17 allowed-failure inventory skip only the duplicate `TestA5Windows`; rev-21 is ACCEPTED under U16-121 after independent review of `59c7a1e8` (APPROVED WITH NOTES))**
-**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-17) · 2026-12-07 (Amendment 5 rev-18, implementation adjudications U16-97–U16-99; PROPOSED) · 2026-12-07 (Amendment 5 rev-19, R18-1–R18-5 under U16-103; PROPOSED) · 2026-12-07 (Amendment 5 rev-20, R19-1–R19-3 and the `closeObject` seam rename under U16-107; PROPOSED) · 2026-12-08 (rev-18 to rev-20 ACCEPTED under U16-117) · 2026-12-08 (Amendment 5 rev-21, GH #17 inventory duplicate skip under U16-118; ACCEPTED under U16-121)
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 ACCEPTED 2026-11-30 at rev-17 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; independent design review rev-17 APPROVED WITH NOTES (two LOW notes, R17-1 and R17-2, applied at acceptance under U16-71); implementation started under U16-10; rev-18 2026-12-07 records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation); rev-19 2026-12-07 addresses R18-1–R18-5 under U16-103; independent contract review of rev-19 APPROVED WITH NOTES (three LOW notes, R19-1–R19-3); rev-20 2026-12-07 applies them and the raw seam's `closeObject` rename under U16-107; the operator ratified U16-98 on 2026-12-08 under U16-117, so rev-18 to rev-20 are ACCEPTED; rev-21 2026-12-08 records that acceptance and, under U16-118, lets the GH #17 allowed-failure inventory skip only the duplicate `TestA5Windows`; rev-21 is ACCEPTED under U16-121 after independent review of `59c7a1e8` (APPROVED WITH NOTES))** · **Amendment 6 (rev-1, PROPOSED 2026-12-10; GH #25 A3 options for v0.23.1 — adjustable bounds, a chosen walk start, opt-in `upstream_merged` explaining features; D58–D65 below)**
+**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-17) · 2026-12-07 (Amendment 5 rev-18, implementation adjudications U16-97–U16-99; PROPOSED) · 2026-12-07 (Amendment 5 rev-19, R18-1–R18-5 under U16-103; PROPOSED) · 2026-12-07 (Amendment 5 rev-20, R19-1–R19-3 and the `closeObject` seam rename under U16-107; PROPOSED) · 2026-12-08 (rev-18 to rev-20 ACCEPTED under U16-117) · 2026-12-08 (Amendment 5 rev-21, GH #17 inventory duplicate skip under U16-118; ACCEPTED under U16-121) · 2026-12-10 (Amendment 6 draft, rev-1, PROPOSED)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
@@ -7165,3 +7165,1039 @@ that commit's coordinates.
   - `bin/gh25-20261129/RESULTS.md` and `run-01/`;
   - `bin/gh25-downstream-20261129/scoped-result.json` and `src/`;
   - `bin/gh25-a3-20261129/measure.py` and `results.json`.
+
+---
+
+# Amendment 6 (2026-12-10; rev-1, PROPOSED) — Historical-closure options: adjustable bounds, a chosen walk start and opt-in `upstream_merged` explaining features — GH #25 A3 follow-ups for v0.23.1
+
+**Status of this amendment**: rev-1, PROPOSED 2026-12-10. This is a
+contract draft for independent contract review. It contains no code and
+changes no released verdict. Amendment 5 (D46–D57) stays in force
+word for word; this amendment only adds opt-in options around it. Every
+source cite is at `57068039e4619d270f273f3e6dcdfa77f19cc2aa`. That
+commit is the v0.23.0 tag commit `78c421179f8dc440c0a3c18beb340c55019c1396`
+plus one docs-only commit; only `docs/handoff/CURRENT.md`,
+`docs/supervisor/LOG.md` and `docs/ROADMAP.md` differ, so every code
+cite holds for the released v0.23.0 source as well.
+
+## A6.0 Context
+
+Amendment 5 shipped in v0.23.0. When a landed feature T blocks because a
+hard parent M's canonical patch is not present at the verification
+baseline A, verify walks A's first-parent chain back to M's newest exact
+landing L. It proves that every commit in between that changed M's
+footprint F is the exact landing of a recorded feature X whose patch
+reproduces that commit's bytes and modes (D47–D51). If any step is
+unproven, the result is the released `parent-landing-drift` failure plus
+an R29 reason token (D53).
+
+Three choices in that proof are fixed in v0.23.0:
+- **Four bounds**, constants at
+  `internal/workflow/verify_closure_history.go:65-71`: walk 1024 (D47),
+  footprint 512 (D48), touching commits 32 (D49), explaining-patch
+  paths 512 (D50).
+- **The walk start** is the newest exact attestation of M met on A's
+  first-parent chain (D47; `internal/workflow/verify_closure_history.go:723-767`).
+- **The explaining feature X must be `applied` or `active`** (D50 step
+  4; `internal/workflow/verify_closure_history.go:989-993`).
+
+The operator scoped this follow-up when confirming Amendment 5
+(`docs/handoff/CURRENT.md` at the base, "Amendment 5 operator
+confirmations (2026-11-29T10:30Z)", items 1, 2, 7 and 8):
+1. "**Bounds:** accept 1024 walk / 512 footprint / 32 touching / 512 X
+   paths as v0.23.0's fixed values. Follow-up: user-adjustable bounds."
+2. "**Walk start (follow-up):** the user may choose which of M's
+   recorded exact landings starts the walk; every later commit must
+   still be proven. No trusted or skipped history."
+7. "Follow-up: opt-in flag admitting `upstream_merged` X, still with
+   exact evidence and the full byte proof, reported distinctly."
+8. Ship core A3 as v0.23.0, then contract, review and implement the
+   follow-ups for v0.23.1.
+
+D57 ("v0.23.1 follow-ups") names the bounds and `upstream_merged` X. The
+walk start comes from confirmation item 2.
+
+**Approved scope (not reopened here):**
+- adjustable bounds, with defaults unchanged;
+- a user-chosen walk start among M's exact landings, still proving
+  every later commit;
+- an opt-in `upstream_merged` X, off by default, with the same evidence
+  and byte proof as an applied X, reported distinctly;
+- every chosen option appears in the report, human and JSON;
+- never a trusted or skipped-history mode. A1/E1–E6 and every Amendment 5
+  refusal stay unchanged: ASCII and canonical paths, repository
+  selectors (#30 stays out), replaced history, the shallow boundary,
+  HEAD-move withdrawal, merges, renames, binary content, and mode or
+  type changes.
+
+**Non-goals.**
+- No persistent configuration key and no environment variable (D58).
+- No change to any default output (D58, A6-T1).
+- No new trailer, writer, ledger, sidecar or migration.
+- No proof of M's own re-landing. A newer landing of M that changes F
+  stays `self-landing`.
+- No duplicate-equivalent X, no edge-less shortcut, and no use of
+  `satisfied_by` or `reconcile.upstream_commit` as evidence.
+- No change to D42's trigger, D40's landing evidence, A1/E6 promotion
+  rules, or the persisted verify record.
+
+## A6.1 Empirical basis
+
+`$T` is a `tpatch` built at the base with `go build -o $T ./cmd/tpatch`
+(SHA-256 `137a7c8603366d74fbf1d18b6549329914342aacf9c2ad8521f93a1d18b02e2b`).
+Environment: git 2.55.0, go1.26.5 darwin/arm64, `ARG_MAX` 1048576.
+Synthetic repositories under `$SCRATCH` were built by the scratch tool
+`bin/ol/a6/probe/main.go` (SHA-256
+`cf4ae35b4664ce7048e3267504848c0af3265e66b3ad85ae684656d5628e752d`)
+with `$T` and `git` only. Features: `provider` is M, `upgrade` is X
+(hard child of `provider`, changes `product/provider.txt` and
+`product/sdk.txt`), `client` is T. Unless noted, the command is
+`$T verify client --json --no-write --path "$(pwd -P)"`; a
+non-canonical `/var` spelling refuses `query-failed` (noncanonical root),
+so every probe passes the physical path. Times are single wall-clock
+runs on a shared laptop and are indicative only. Evidence files are in
+the git-ignored `bin/ol/a6/` and are cited by name and SHA-256.
+
+| ID | Scenario | Measured outcome | Evidence (SHA-256) |
+|---|---|---|---|
+| A6-E1 | GH #25 shape: `provider` lands; `upgrade` lands and changes both files; `client` lands | exit 0, `passed`, schema 1.4; one explanation {member `provider`, `commits_walked` 1, landings [`upgrade`]}; one `explained-by-recorded-landings` advisory | `p1-verify.json` `9d255402952832f4af43d75e2ad9d1e849c2e6ad85fbfe50fef6ea1ad9f48444`; `p1-setup.json` `62eea0a8831cc9f12c3c78c3c7cacc3ad66a9d99aee337f2f4dcb0407684fa8b` |
+| A6-E2 | Walk bound: 1023 untouching commits between the landings (walk 1024) | exit 0, `commits_walked` 1024, 0.76 s | `p2-1023-verify.json` `9e1270afaad64ac2b1f298fb540db2d7f3714489188466bdc5e1b56587ba6c94` |
+| A6-E3 | Walk bound: 1024 untouching commits (walk would be 1025) | exit 2, `parent-landing-drift`, R29 `walk-bound: more than 1024 commits from <A> back to a landing of provider`, 0.31 s | `p2-1024-verify.json` `083674117747b23719fbc4c845d93715ba61e75bc1978ee2af18e629be08c063` |
+| A6-E4 | 65,535 empty commits added by `git fast-import`, then verify | exit 2 `walk-bound`, 1.02 s: the in-memory walk is cheap | `p2f-verify.json` `466dd31ef889c521f29740a7b9351cc3179df07e933ca90c850e560d91e5107e` |
+| A6-E5 | One `git diff-tree --stdin -r --raw -z --no-renames --no-abbrev --ignore-submodules=none -- product/provider.txt` over the 65,536 (C, P) pairs of A6-E4 | 4.03 s, 1 record: D49's batched query scales to a 64× walk | `p2f-difftree.txt` `8fac4f4dd0e4bc5a89de0a9a575a5190ca59b72301d428b7b80a4d5ca219419f` |
+| A6-E6 | Touching bound: k = 1, 32, 33 touching landings of distinct X | k=1 pass 0.60 s; k=32 pass with 32 landings, 1.89 s; k=33 exit 2 `landings-bound: 33 touching commits exceed the limit 32`, 0.43 s (refused before X proofs). About 42 ms per proven touching commit | `p4-1-verify.json` `21afb838cf21f7678bd7ff1426988777a55554c433e8b3500e1616917a9310a4`; `p4-32-verify.json` `2f8a8f2b7b8dbf0ad745791ec191c8bd9ec0c1459af7021c345140c21dc0925b`; `p4-33-verify.json` `78df59e2e0f673482e99626864f505cd722e6b6aca8fe5e0f44b55fe2f98e157` |
+| A6-E7 | Older start needed: M's content lands untrailered; empty trailer-only landing L1 of M; `upgrade` lands (U); empty trailer-only landing L2 of M; `client` lands, so A = L2 | exit 2, R29 `start-not-clean: <L2>: absent` (the walk stops at L2 = A and R is empty); `verify provider` alone reports duplicate-equivalent evidence with 2 candidates | `p-start-verify.json` `dcb9d8b85e8e6a29de3c5237c412aadb631564a9a4031e073044d7a78e4f36a2`; `p3-provider.json` `2f5be73854ca6f789e2c6fd1b9faf4857cffd3b110cd3cbe2653bda5f4147a67`; `p-start-setup.json` `4d55dedc6adab2aad0c8ac203190ff1a82bb2ccedb4476f96f5ff47c248e2192` |
+| A6-E8 | A6-E7 without L2 (a measured proxy for the proof that starts at L1) | exit 0, `member_landing_commit` L1, `commits_walked` 1, landings [`upgrade`@U] | `p3b-verify.json` `3e7a9927406eb599a89271834f3b3765cdeab6467bae5b2c265e8d1305f40203`; `p3b-setup.json` `7d2187da34885490ecca3a7f343e7e68adfaedc1b68221e5d56f4802e6627a0f` |
+| A6-E9 | `upstream_merged` X: in a disposable copy, the probe edited `upgrade`'s `status.json` to state `upstream_merged`, reconcile outcome `upstreamed`, review verdict `confirmed-upstreamed` (the real `tpatch reconcile confirm-upstreamed` was **not** run) | exit 2, R29 `explaining-state: <U>, upgrade: state upstream_merged`; `verify upgrade` alone passes with exact landing evidence | `p-um-verify.json` `596f1779065ddf5d89439d3c5a1f80ca81080707524e159586c55ac144043e3f`; `p5-upgrade.json` `5d5b581a176ca89b771175f5a74276ce6ca390ee5d22a68c20994fa3f886d693`; `p-um-setup.json` `cf2d1b3aefa84eaba8fea5787c965a115bf3465c492e68ec7fd5aaffd1cdacb5` |
+| A6-E10 | The same copy with the state set back to `applied` | exit 0, `commits_walked` 2: the state gate is the only refusal | `p5b-verify.json` `2a53d181c0ae4645b6d4a6f62b268ce218be4b834e637cbee05fc8c2092751c1` |
+| A6-E11 | A6-E1 with persistence (no `--no-write`) in a disposable copy | only `client/status.json` changed; the verify record keys are `parent_snapshot`, `passed`, `patch_hash_at_verify`, `recipe_hash_at_verify`, `verified_at`; zero closure fields | `p6-record.txt` `67a34f57ccba37a996bd53e74660e3a648da5ff5bed23e985d973bbdeb7fa0c5`; `p6-persist.out` `ad7b0785dd4581d9be0bbf841fe03f77cb98b78ed83b6be972302170c7674645` |
+| A6-E12 | CLI shapes: unknown flag; `--all client`; no slug; `--json=maybe` | exit 1 "unknown flag"; exit 2; exit 2; exit 1 "invalid argument" | `e-unknown.err` `0af1a53193561708b6768e0f931ad7707160fe3a9a9aed75831c2154efd1ce07`; `e-allslug.err` `684c3291716338eae1f918e921eda44ebb80067fac7573c9fe77715027879263`; `e-noslug.err` `f5eb1d9d87ad15ec724d65f1d38fc2574964b861d3e980c227b97495b233b521`; `e-badbool.err` `b55dd9d94bc06f30fcb2eb8d4c1d715ba02de336d4623b1a556ef82bf824ee98` |
+| A6-E13 | pflag's stock `Int`, `StringSlice` and `StringArray` values (scratch program `bin/ol/a6/pflagprobe/main.go`, `e84014adb5cebc731104aa116db1603afc60348050c158d1c8ec2d6b1eeb9eef`) | `Int` accepts `010` (8), `0x10` (16), `1_024` (1024), `+5` and `-1`, and rejects Arabic-Indic digits and `" 7"`; `StringSlice` splits on commas, `StringArray` does not | `pflag-probe.txt` `ca67449eec56dc1653f7f7f3dac32924b9e8e9b444b0fb47cfb301613e3872e4` |
+| A6-E14 | `$T doctor --check D1 --json --dry-run` on a disposable copy whose `client/status.json` verify record gained one extra key `closure_options`; control on an unmodified copy | modified: exit 1, finding `D1 feature-metadata-unsupported-field` (error) for `client`; control: exit 0, no findings | `fwd-doctor.json` `03f04f0eeb5b39049328c7ee80600ab4b8c403ec6c85d15aa78c6696e05af3c6`; `fwd0-doctor.json` `282760a10336007b7557f68822014c996adc02a46d1b5e91ed5ed26b1b1e1fb8` |
+
+**What the probes establish.**
+- The walk itself is cheap even at 64× the default (A6-E4). The Git
+  cost of a larger walk is the single batched `diff-tree` (A6-E5). The
+  cost that grows fastest is per touching commit (A6-E6, about 42 ms
+  each, three Git processes per X; Amendment 5 consequences).
+- An older start can help (A6-E7, A6-E8): a newer exact landing of M
+  that does not change F (here an empty, trailer-only commit) ends the
+  default walk too early. D47's statement that the newest attestation
+  "is therefore the only choice that can succeed" holds only when every
+  newer attestation changes F. Amendment 5's text is not edited; D61
+  records the correction.
+- For an `upstream_merged` X whose artifacts are intact, the state gate
+  is the only refusal (A6-E9, A6-E10).
+- The persisted verify record carries no historical-closure information
+  even for a default A3 pass (A6-E11). A v0.23.0 `doctor` treats an
+  unknown verify-record key as an error (A6-E14), because D1 decodes
+  with `DisallowUnknownFields` (`internal/workflow/doctor_d1.go:72-74`).
+- pflag's stock integer and slice values are too lax for a strict ASCII
+  grammar (A6-E13).
+
+**Not verified (no probe was run):**
+- the real `tpatch reconcile confirm-upstreamed` and `tpatch reconcile`
+  upstreamed paths. A6-E9 edits `status.json` to the fields those paths
+  write (`internal/cli/cobra.go:3153-3160`,
+  `internal/workflow/reconcile.go:1380-1382`); read from code, neither
+  rewrites the canonical patch or `patch-generations.json`. A6-T25 must
+  use the real commands;
+- an over-long argument list under a raised footprint or
+  explaining-paths limit. F8 (Amendment 5) maps any exec failure to
+  `query-failed`; A6-T45 covers it with a shim;
+- the pinned downstream (`tesseracode/copilot-api`). The options do not
+  change any default result, so the v0.23.0 downstream evidence is
+  unaffected; no downstream run was made for this draft.
+
+## A6.2 Self-review against Amendment 5's review classes
+
+| Class (A5.2) | Amendment 6 answer | Where | Tests |
+|---|---|---|---|
+| F1 mixed Git environments | No new Git command and no new environment. The walk-start precheck reads only the in-memory commit index. | D61 | A6-T17, A6-T18 |
+| F2/N5 memo key | `a3ProofKey` gains an options digest; no A3 result outlives its run context. | D60 | A6-T36 |
+| F3/N3 nested and inherited explanations | Options are run-wide on the context, so nested proofs use them. Nested `default_start_commit` and landing `state` travel inside `descendants[].closure_explanations`; R27 gains an `upstream_merged` clause; nested advisories are never merged. | D58, D61, D62 | A6-T23, A6-T34, A6-T37 |
+| F4 schema goldens | Default goldens and the A5 chain are unchanged (schema 1.4). Option runs use 1.5 with new goldens, and a release comparator pins default output to v0.23.0 bytes with no lift. | D58, D65 | A6-T1, A6-T49 |
+| F5 unguarded cites | No `verify_anchored.go` line cite is added; functions there are named, not line-cited. | references | ledger |
+| F6 dropped explanations | The new advisory is appended in the same publish loop as R28, so every early return that drops R28 drops it too. | D62 | A6-T41 |
+| F7 "exactly one" wording | X uniqueness (exactly one fully matching single-parent attestation) is unchanged for `upstream_merged` X. | D62 | A6-T30 |
+| F8 argument limits | Hard ceilings, and `query-failed` for any exec failure including an over-long argument list. | D59 | A6-T45 |
+| F9 missed docs | D65 lists every doc, skill, golden, pin and schema sentence, including `docs/prds/PRD-legacy-migration-adoption.md:549`. | D65 | A6-T48 |
+| Shallow (operator) | The precheck never reports `walk-start-not-reached` in a shallow repository; it falls through to the walk's own `shallow-boundary`. | D61 | A6-T20 |
+| N1 Unicode argv | Every option value has a strict ASCII grammar checked in `Set`; non-ASCII digits or names exit 1. | D59, D61 | A6-T10, A6-T12 |
+| N2 selectors | Unchanged; no option bypasses `repository-selection`. | D64 | A6-T47 |
+| N6 uniqueness | Unchanged for every X; a start never changes X's prefilter. | D61, D62 | A6-T30 |
+| R3-x, R4-x, R5-1 (non-ASCII, non-canonical, alias) | Unchanged; the options act only after footprint and lexical admission. | D61, D64 | A6-T47 |
+| R3-4, R4-2, D54 (HEAD movement, invalidation) | Unchanged; withdrawal removes both advisories and every explanation; `closure_options` stays because it describes the invocation. | D64 | A6-T41 |
+| R6-x to R9-x (execution, roots, cleanup) | Untouched: options change no allocation, observation, gate or cleanup. | D64 | A6-T47 |
+
+## Decision (Amendment 6)
+
+### D58. Surface: six `tpatch verify` flags, no configuration key
+
+**Flags.** Only `tpatch verify` gains flags. Each uses a custom
+`pflag.Value` so the grammar is enforced in `Set` (D59, D61), before
+`RunE`, before the store opens and before any Git process:
+
+| Flag | Value | Default (unchanged) |
+|---|---|---|
+| `--closure-walk-limit` | integer 1–65536 | 1024 |
+| `--closure-footprint-limit` | integer 1–4096 | 512 |
+| `--closure-touching-limit` | integer 1–256 | 32 |
+| `--closure-explaining-paths-limit` | integer 1–4096 | 512 |
+| `--closure-start` | `<member>=<commit>`; repeatable, once per member | none |
+| `--closure-allow-upstream-merged` | strict boolean: bare, `=true` or `=false` | off |
+
+- A limit flag may appear at most once; a second occurrence is an error
+  from `Set` (exit 1). `--closure-start` may repeat for different
+  members; naming a member twice is an error from `Set` (exit 1).
+- `--closure-allow-upstream-merged` accepts the bare form (`true`),
+  `=true` and `=false`, and nothing else (no `1`, `t`, `TRUE`). Like
+  every pflag boolean, a space-separated `false` is a positional
+  argument, not a value; the help text says to use `=false`.
+- **"Given"** means pflag reports the flag as changed, including an
+  explicit default value (`--closure-walk-limit=1024`) and
+  `--closure-allow-upstream-merged=false`. A run with at least one given
+  closure flag is an **option run**.
+
+**No configuration key and no environment variable.** A persistent key
+would make a non-default verdict depend on a file that the report does
+not carry, and an environment variable would be one more inherited
+selector (N2's failure class). Flags make every option visible on the
+command line and, through `closure_options`, in the report.
+
+**Default runs are byte-identical to v0.23.0.** A run with no given
+closure flag emits exactly the v0.23.0 bytes: schema `1.4`, no
+`closure_options` key, no new fields, the released human lines and the
+released R29 texts. A6-T1 and the A6-T49 release comparator pin this.
+
+**Report disclosure (option runs).**
+- Every `VerifyReport` built in an option run, including the pre-apply
+  refused report (`internal/workflow/verify.go:287-292`), has
+  `schema_version` **"1.5"** and a top-level `closure_options` object
+  placed after `closure_explanations`:
+
+  ```json
+  "closure_options": {
+    "walk_limit": 1024,
+    "footprint_limit": 512,
+    "touching_limit": 32,
+    "explaining_paths_limit": 512,
+    "allow_upstream_merged": false,
+    "walk_starts": [{"member": "provider", "commit": "<oid>"}]
+  }
+  ```
+
+  All six keys are always present. Values are the **effective** values,
+  given or default. `walk_starts` is always an array (empty when none),
+  sorted bytewise by member.
+- Schema 1.5 is additive over 1.4: a 1.4 reader that ignores unknown
+  keys keeps working. The other new fields (D61, D62) are `omitempty`
+  and appear only when their option produced them.
+- Human output adds one line, immediately after the `verify <slug> —
+  <verdict>` line in `WriteHumanReport`
+  (`internal/workflow/verify.go:475-476`):
+
+  ```text
+  closure options: walk-limit=1024 footprint-limit=512 touching-limit=32 explaining-paths-limit=512 upstream-merged=off starts=none
+  ```
+
+  `upstream-merged` is `on` or `off`; `starts` is `none` or
+  `<member>@<commit>` pairs joined by commas in member order. Member
+  slugs contain neither `@` nor `,` (D61), so the line is unambiguous.
+- `--quiet` without `--json` prints the verdict line and then this line.
+  `--json` without `--quiet` writes the human report, including the
+  line, to stderr as today; `--json --quiet` writes only the JSON, which
+  carries `closure_options`.
+
+**`--all`.**
+- Limits and `--closure-allow-upstream-merged` apply to every feature in
+  the run. `--closure-start` with `--all` is refused (exit 2, D61 and
+  Q3).
+- In an option run, the aggregate's `schema_version` becomes **"1.1"**
+  (from `"1.0"`, `internal/workflow/verify_all.go:34`) and it gains a
+  `closure_options` object after `summary`. This is needed because
+  skipped and error rows carry no per-feature report
+  (`internal/workflow/verify_all.go:50-56`). Each per-feature report
+  also carries schema 1.5 and `closure_options`.
+- Human aggregate output prints the line once after the `verify --all
+  (N feature(s))` header (`internal/workflow/verify_all.go:303`), and
+  each embedded per-feature report prints it after its verdict line.
+  `--quiet` without `--json` prints the summary footer and then the
+  line (`internal/cli/verify.go:182-183`).
+- A default `--all` run keeps aggregate schema `1.0` and its bytes.
+
+**`--path`, `--json`, `--no-write`.** `--path` keeps its meaning and its
+caller-spelling preflight. `--json` is unchanged apart from the fields
+above. Every option run requires `--no-write` (D63).
+
+**Plumbing.** `VerifyOptions` (`internal/workflow/verify.go:84-87`)
+gains `Closure ClosureOptions`. `RunVerify` and `RunVerifyAll` copy it
+into the run context immediately after `newVerifyRunContext` returns and
+before any feature is verified. The pipeline reads options only from
+the context, never from `opts`, because nested runs pass
+`VerifyOptions{NoWrite: true}` (`internal/workflow/verify_overlap.go:646-665`)
+and must still see the invocation's options. No option is read while the
+context is built.
+
+**Rejected alternatives.**
+- A `.tpatch/config` key or environment variable: invisible inputs to a
+  verdict (above).
+- A single `--closure-limits=walk=…,…` flag: a second mini-language,
+  and comma splitting is exactly the `StringSlice` behavior A6-E13 shows
+  must be avoided.
+- Always emitting schema 1.5 with `closure_options`: breaks default
+  byte identity (the brief requires it and A6-T1 tests it).
+- Reporting only given values: the reader would have to know the
+  defaults to interpret a refusal. Effective values are
+  self-describing.
+
+### D59. Bounds: grammar, ceilings, refusal text
+
+**Grammar.** A limit value must match the ASCII pattern
+`^[1-9][0-9]*$`, have at most as many digits as its ceiling, and lie in
+1..ceiling. Anything else, including `0`, `-1`, `+5`, `010`, `0x10`,
+`1_024`, `1e3`, leading or trailing spaces, an empty value, fullwidth or
+Arabic-Indic digits, and values past the ceiling, is an error returned
+by `Set`. pflag reports it as `invalid argument "<v>" for
+"--closure-…-limit" flag: must be a decimal integer from 1 to <ceiling>`
+and the command exits **1** (generic CLI error class,
+`internal/cli/verify.go:36-41`; A6-E12 shows the existing `--json=maybe`
+path). This happens during flag parsing, before `RunE`, before the store
+opens and before any Git process. With several bad flags, the first in
+argv order is reported.
+
+**Ceilings (Q2).** These are hard resource-safety caps, not tuning
+advice:
+
+| Limit | Default | Ceiling | Basis |
+|---|---|---|---|
+| walk | 1024 | 65536 (64×) | A6-E4: the walk is in memory; A6-E5: one `diff-tree` over 65,536 pairs took 4.03 s |
+| footprint | 512 | 4096 (8×) | footprint paths are pathspecs on the touch query's command line (D49); 8× keeps typical paths well below `ARG_MAX` |
+| touching | 32 | 256 (8×) | three Git processes per touching commit; about 42 ms each (A6-E6), so about 11 s at the ceiling; at most 3 + 3 × 256 = 771 processes per blocked member |
+| explaining paths | 512 | 4096 (8×) | same argv reasoning per X |
+
+Lowering a bound is allowed. It can turn a default pass into a refusal;
+that is the user's explicit, disclosed choice in a `--no-write` run.
+
+**Argument length.** Neither ceiling guarantees that a path list fits a
+platform's argument limit (macOS `ARG_MAX` is 1 MiB; Windows command
+lines are shorter). As in Amendment 5 F8, any exec failure, including an
+over-long argument list, refuses `query-failed`; it is never a pass and
+never reported as a bound. This is inferred from code, not measured
+(A6.1); A6-T45 tests it with a shim.
+
+**Effective values everywhere.** The four constants become fields of
+the run's options (`internal/workflow/verify_closure_history.go:65-71`
+keep the defaults as named constants). Each check uses the effective
+value: the walk at `internal/workflow/verify_closure_history.go:755-756`,
+the footprint at `internal/workflow/verify_closure_history.go:791-792`,
+the touching count at
+`internal/workflow/verify_closure_history.go:878-880`, and X's paths at
+`internal/workflow/verify_closure_history.go:997-999`.
+
+**Refusal text.** The four bound refusals (`walk-bound`,
+`footprint-bound`, `landings-bound` and `explaining-patch`) already
+print the limit. When
+the matching flag was given, the detail gains the suffix
+` (limit set by --closure-walk-limit)` (or the footprint, touching or
+explaining-paths flag). When it was not given, including in an option
+run that set a different flag, the detail is the released text. For
+example: `walk-bound: more than 2048 commits from <A> back to a landing
+of provider (limit set by --closure-walk-limit)`.
+
+**Rejected alternatives.**
+- No ceiling: one flag could request a multi-minute, multi-thousand
+  process run.
+- Stock `pflag.Int`: A6-E13 shows octal, hex, underscores and signs.
+- Exit 2 for a bad value: exit 2 is the verify-result class; a malformed
+  flag is exit 1 by the existing contract.
+
+### D60. Memo key
+
+`a3ProofKey` (`internal/workflow/verify_closure_history.go:131-139`)
+gains one field, `options`, a canonical string of every option that can
+change a proof of M: the four effective limits, the upstream-merged
+flag, and the requested start for M (empty when none). For example:
+`w=1024;f=512;t=32;x=512;u=0;s=`. `a3Prove`
+(`internal/workflow/verify_closure_history.go:1053-1062`) builds it with
+the other fields.
+
+Options are fixed for the life of a run context, so in production the
+extra field never separates two lookups. It exists so that no future
+path that changes an option inside a context can reuse a proof computed
+under different options, and A6-T36 mutation-tests it.
+
+The other memos are option-independent:
+- the evidence memo and `closureEvidence`;
+- the ladder memo, keyed by the start commit, which the key already
+  separates;
+- envelope, listings, the commit index and the overlap verify memo,
+  which are per-context and computed under one option set.
+
+The closure memo itself is created per run context in `newA3RunState`
+(`internal/workflow/verify_closure_history.go:235-238`) and dies with it.
+
+### D61. Walk start
+
+**Syntax.** `--closure-start <member>=<commit>`, checked in `Set`
+(exit 1 on any violation):
+- exactly one `=`;
+- `<member>` is a valid slug: non-empty and a fixed point of
+  `store.Slugify` (`internal/store/slug.go:14-50`), so only
+  `[a-z0-9]` runs joined by single hyphens, at most 60 bytes. This is the
+  precedent at `internal/cli/feature_unapply.go:129`;
+- `<commit>` is a full object ID: exactly 40 or 64 characters from
+  `0-9a-f`, the shape of `isFullOID`
+  (`internal/gitutil/closure_history.go:115-126`). No abbreviation,
+  uppercase, ref name, `HEAD~1`, or any revision expression; verify
+  never calls `rev-parse` for it;
+- the member is not already named by an earlier `--closure-start`.
+
+**Order of combination checks in `RunE`** (each exit 2, no Git):
+1. the existing slug-shape rules (`internal/cli/verify.go:76-85`);
+2. `--closure-start` with `--all` → `verify --closure-start cannot be
+   combined with --all`;
+3. any given closure flag without `--no-write` → D63's message;
+4. store open (`internal/cli/verify.go:87`; existing exit 2);
+5. each start member must exist (`store.FeatureExists`, a stat only,
+   `internal/store/claims.go:90-92`) → `verify aborted:
+   --closure-start names unknown feature <member>`.
+
+**Scope.** A start is keyed by member slug. It applies to every
+historical-closure proof whose blocked member is that slug, whatever the
+target, including proofs inside a nested same-run verify of a
+descendant (D55). A start for a member that is never proven in the run
+has no effect beyond its disclosure in `closure_options`.
+
+**Proof order** inside `a3ProveUncached`
+(`internal/workflow/verify_closure_history.go:1064-1107`), after the
+footprint and lexical checks and before the walk:
+1. **Eligibility.** Let E be M's exact attestations, computed as D47
+   defines it (the `attestations` argument of `a3Trigger`,
+   `internal/workflow/verify_closure_history.go:1114`). If S ∉ E, refuse
+   **`walk-start-ineligible`**: `<S> is not an exact landing of <M>
+   reachable from the captured HEAD`. This needs no Git.
+2. **Reachability precheck.** Follow first parents from A through the
+   in-memory commit index (`a3CommitIndex`,
+   `internal/workflow/verify_closure_history.go:713`), with no bound and
+   no Git. The chain is finite and acyclic.
+   - If it meets S, continue.
+   - If it reaches a commit with no parents and the repository is not
+     shallow, refuse **`walk-start-not-reached`**: `the requested landing
+     <S> of <M> is not on the first-parent chain from <A>`. This covers an
+     S that is reachable from HEAD only through a merge's second parent,
+     or that is newer than A.
+   - If it reaches a commit missing from the index, a shallow boundary,
+     or a root in a shallow repository, do not refuse here; the walk
+     below then refuses with its own released token.
+3. **The walk** is D47's walk except that it stops only at S. Every
+   other member of E met before S is an ordinary commit of R:
+   - if it changes F, it is a touching commit naming M, and D50 refuses
+     `self-landing` (`internal/workflow/verify_closure_history.go:944-946`);
+   - if it does not change F, it is not touching and needs no
+     explanation.
+   Merges, shallow boundaries and missing records refuse as released.
+   The walk bound refuses with `more than <N> commits from <A> back to
+   the requested landing <S> of <M>` (plus D59's suffix when given).
+4. The start ladder runs at S (D51); `start-not-clean` is unchanged.
+
+**Why this proves every later commit.** The walk still visits every
+first-parent commit from S to A. Each one is either non-touching
+(proven by the batched `diff-tree`), or touching and explained by an X
+with the full byte proof, or refused. Nothing is skipped or trusted. The
+start only chooses which of M's own recorded exact landings is the
+proof's origin, and the origin must itself pass the start ladder.
+
+**Correction of D47's framing (recorded here; Amendment 5 is not
+edited).** D47 says walking past the newest landing L "would meet L as a
+commit that attests M itself (`self-landing`)" and that the newest
+attestation "is therefore the only choice that can succeed". That holds
+only when L changes F. A6-E7 shows an exact landing of M that changes no
+path of F (an empty trailer-only commit). Walking past it meets a
+non-touching commit, so an older start can succeed. The default is
+unchanged.
+
+**Disclosure.**
+- `closure_options.walk_starts` lists every requested start.
+- Each explanation for a member with a requested start gains
+  `default_start_commit` (`omitempty`): the first member of E met on the
+  walk from A, which is where the default walk would have stopped. It
+  equals `member_landing_commit` when the requested start is the newest
+  landing. `member_landing_commit` is S and `commits_walked` counts the
+  commits from S (exclusive) to A (inclusive), as released.
+- The R28 advisory message gains a suffix only when a start was
+  requested for that member: `; the walk started at the requested
+  landing <S> (--closure-start), not at the newest landing <D>, and
+  examined <N> commits`, or, when S = D, `; the walk started at the
+  requested landing <S> (--closure-start), which is also the newest
+  landing, and examined <N> commits`.
+
+**Inference for A6-E7 (not measured; the option does not exist yet).**
+With `--closure-start provider=<L1>` the walk from A = L2 visits L2
+(non-touching) and U (touching, explained by `upgrade`) and stops at L1.
+The ladder at L1 is clean (A6-E8). Expected: `passed`,
+`member_landing_commit` L1, `default_start_commit` L2,
+`commits_walked` 2, landings [`upgrade`@U]. A6-T15 must reproduce it.
+
+**Unchanged.** D42's trigger, D40's choice of M's own landing evidence,
+X uniqueness (N6), and the `failed_at` value (`parent-landing-drift`).
+
+**R29 vocabulary.** Two tokens are appended at the end of D53's table
+and of `a3R29Tokens`
+(`internal/workflow/verify_closure_history.go:54-63`), taking it from 25
+to **27**: `walk-start-ineligible`, `walk-start-not-reached`. The R29
+suffix text (`internal/workflow/verify_closure_history.go:96-99`) is
+unchanged. The comment at
+`internal/workflow/verify_closure_history.go:25` changes to "27".
+
+**Rejected alternatives.**
+- Accepting refs or abbreviations: needs `rev-parse`, adds a Git
+  process before admission and an ambiguity class.
+- A positional start (`--closure-start-index 2`): opaque, and the index
+  shifts as history grows.
+- Silently ignoring an ineligible or unreached start, or falling back to
+  the default: the user asked for a specific origin; refusal is
+  truthful.
+- Skipping newer landings of M: that is skipped history.
+- A "used" marker per start: `default_start_commit` on an explanation
+  already shows use; refusals name S in their detail.
+
+### D62. Opt-in `upstream_merged` explaining feature
+
+**What an `upstream_merged` X has.** Read from code at the base:
+- `tpatch reconcile confirm-upstreamed` sets reconcile outcome
+  `upstreamed`, review verdict `confirmed-upstreamed`, the upstream
+  commit, and state `upstream_merged`, and saves `status.json`
+  (`internal/cli/cobra.go:3153-3160`). `tpatch reconcile` sets the state
+  from outcome `upstreamed` (`internal/workflow/reconcile.go:1380-1382`).
+- None of these removes or rewrites the canonical patch or
+  `patch-generations.json`. X's own exact landing commit, if it had one,
+  stays in history. A6-E9 and A6-E10 show that such an X passes every
+  D50 step except the state gate.
+
+**What it may lack, and the result.** Each gap refuses with a released
+token; nothing new is trusted.
+- **No trailered landing of its own.** If upstream adopted the change in
+  an untrailered commit, that commit refuses `unexplained-commit`.
+- **Adoption through a merge.** Refuses `merge-in-range`.
+- **A cherry-picked adoption that copied X's trailer block.** That makes
+  two matching attestations; the prefilter
+  (`internal/workflow/verify_closure_history.go:969-984`) refuses
+  `explaining-evidence`.
+- **Removed or changed artifacts after retirement.** A missing patch
+  refuses `explaining-evidence`; a stale generation refuses
+  `explaining-generation`.
+- `reconcile.upstream_commit` and `satisfied_by` are **never** evidence.
+  They name upstream commits without any byte proof, and
+  `satisfied_by` lives on a dependent, not on X
+  (`internal/store/validation.go:227-234`).
+
+**Rule.** With `--closure-allow-upstream-merged`, D50 step 4
+(`internal/workflow/verify_closure_history.go:989-993`) admits state
+`upstream_merged` **only if** the retirement record is consistent, as
+the retirement audit defines it
+(`internal/workflow/retirement_audit.go:38`): reconcile outcome
+`upstreamed`, and review verdict empty or `confirmed-upstreamed`. The
+check reads the run inventory's captured status (D17), never the disk
+and never the audit command. An `upstream_merged` X whose record fails
+this check refuses `explaining-state` with the detail `<C>, <X>: state
+upstream_merged without confirmed retirement`. Without the flag the
+released detail `<C>, <X>: state upstream_merged` is unchanged. Every
+other state (`rejected`, `unapplied`, `blocked`, and any pre-apply or
+in-progress state) still refuses as released. Steps 1–3, 5 and 6 run
+unchanged and in the same order: the exact-only prefilter, exact
+evidence at C, generation binding through `overlapMemberBinding`
+(`internal/workflow/verify_overlap.go:389-443`, which has no state
+check), the path limit, and the temp-index byte proof.
+
+**Distinct report.**
+- `VerifyClosureLanding` (`internal/workflow/verify.go:201-204`) gains
+  `state` (`omitempty`), set to `"upstream_merged"` only for such X.
+  It is never set for applied or active X, so released shapes are
+  unchanged.
+- New warn advisory **`explained-by-upstream-merged-landing`**, one per
+  published explanation that uses at least one such X. It goes in
+  `a3Publish`'s loop immediately after that explanation's R28
+  (`internal/workflow/verify_closure_history_exec.go:197-205`), with slug
+  M and message: `hard parent <M>'s historical-closure explanation uses
+  the exact landing(s) <X>@<C>[, …] of feature(s) in state
+  upstream_merged (allowed by --closure-allow-upstream-merged); their
+  recorded patches reproduced those commits' bytes and modes, but they
+  are retired as upstream-merged and were not verified or replayed`.
+  The advisory vocabulary grows from 8 to **9**
+  (`internal/workflow/verify_landed.go:98-117`).
+- **Nested.** A descendant explanation discloses `state` inside
+  `overlap_assessment.descendants[i].closure_explanations[].landings[]`.
+  `a3DisclosureSuffix` (`internal/workflow/verify_overlap.go:907-918`)
+  appends `; at least one of those explanations used a landing of a
+  feature in state upstream_merged (--closure-allow-upstream-merged)`
+  only when a nested landing has that state, so the human R27 text
+  discloses it. Nested advisories are never merged into the parent.
+
+**Supersession and E6.** D50 does not consult supersession for any X;
+the byte proof is the gate, and that stays true. A1/E6 descendant
+selection is unchanged. An `upstream_merged` M is still skipped by
+`arbitrateClosure` (in `verify_anchored.go`), so A3 never runs for it.
+An `upstream_merged` target may still be verified, as released. X equal
+to T or M is still `self-landing`.
+
+**Rejected alternatives.**
+- Admitting `upstream_merged` without the retirement-consistency check:
+  a hand-edited state would explain history.
+- Using `upstream_commit` or `satisfied_by` to explain an untrailered
+  adoption: no byte proof, so trusted history.
+- Folding the disclosure into R28's text only: JSON consumers would
+  have to parse prose; a field plus a code is machine-readable.
+
+### D63. Persistence: option runs never write (P-b; Q1)
+
+Any given closure flag without `--no-write` exits **2** before the store
+opens and before Git, with `verify --closure-* options require
+--no-write: a verdict computed with non-default historical-closure
+options is not persisted (ADR-013 Amendment 6 D63)`. `RunVerify` and
+`RunVerifyAll` repeat the guard for library callers: if `opts.Closure`
+has a given option and `opts.NoWrite` is false, they return an error and
+no report before `newVerifyRunContext`. Persistence
+(`internal/workflow/verify.go:426`) is therefore never reached in an
+option run.
+
+**Why nothing is stored.**
+- The persisted record has no closure information even for a default A3
+  pass (A6-E11); `store.VerifyRecord`
+  (`internal/store/types.go:290-296`) holds `passed`, hashes,
+  `parent_snapshot` and `verified_at`. Freshness labels and `c1` read
+  `passed`. A non-default pass stored there would be indistinguishable
+  from a default pass to every reader.
+- Adding a field is not free: the record is mirrored in
+  `internal/intent/status_schema.go:65` and
+  `internal/intent/status_schema.go:133` (AST parity test), and a
+  v0.23.0 `doctor` reports an error on an unknown verify-record key
+  (A6-E14). A record written by v0.23.1 would break `doctor` for anyone
+  who reads the same workspace with v0.23.0.
+- The options are investigation tools; the report already discloses
+  them fully.
+
+`VerifyRecord`, labels, `c1`, `doctor` and `status` are unchanged.
+
+**Alternatives (Q1).**
+- **P-a:** persist `verify.closure_options` (the same six keys) with the
+  record, update both status-schema mirrors and D1, and make labels show
+  a non-default pass distinctly. Larger, and downgrade-unsafe per
+  A6-E14.
+- **P-c, rejected:** treat any closure flag as an implicit `--no-write`.
+  A flag that silently changes persistence is surprising, and scripts
+  could not tell from the exit code that nothing was recorded.
+
+### D64. Interactions (unchanged behavior, stated)
+
+- **D54 HEAD movement and invalidation.** Unchanged. Withdrawal clears
+  every explanation; R28 and the new advisory are never published,
+  because both are appended only after the publish gates
+  (`internal/workflow/verify_closure_history_exec.go:148-195`).
+  `closure_options` and schema 1.5 remain, because they describe the
+  invocation, not the proof.
+- **D55 determinism.** Two option runs with the same arguments and
+  history produce the same report apart from `verified_at`.
+  `walk_starts` order does not depend on argv order.
+- **A1/E1–E6.** Unchanged. Options reach E6 only through the nested
+  proofs they already affect (D61, D62), and those are disclosed.
+- **Every Amendment 5 refusal and admission step** (selectors, non-ASCII
+  and non-canonical paths, alias hazards, replaced history, shallow
+  boundary, merges, renames, binary, mode or type changes, execution
+  roots and cleanup) runs before or independently of the options and is
+  unchanged. No option widens a refusal into a pass except through the
+  same full proof.
+- **D42's trigger and D40's landing evidence.** Unchanged.
+- **`doctor`, `status` and labels.** Unchanged (D63).
+
+### D65. Implementation surface and parity
+
+**Code.**
+- `internal/cli/verify.go`: six custom `pflag.Value` types with strict
+  grammars; flag registration next to
+  `internal/cli/verify.go:149-152`; the combination checks of D61
+  between the slug-shape rules and the store open; the start-member
+  check after it; the human line in the two quiet branches
+  (`internal/cli/verify.go:122`, `internal/cli/verify.go:182-183`); the
+  doc comment's exit contract and the command's `Long` text.
+- `internal/workflow/verify.go`: `ClosureOptions` on `VerifyOptions`;
+  `VerifyClosureOptions` JSON type; `ClosureOptions` field after
+  `ClosureExplanations` (`internal/workflow/verify.go:183`);
+  `DefaultStartCommit` on `VerifyClosureExplanation`
+  (`internal/workflow/verify.go:193-198`); `State` on
+  `VerifyClosureLanding`; a schema constant `"1.5"` used at
+  `internal/workflow/verify.go:240-245` and
+  `internal/workflow/verify.go:287-292` only in option runs; the D63
+  library guard and option copy in `RunVerify`
+  (`internal/workflow/verify.go:212-219`); the human line in
+  `WriteHumanReport`.
+- `internal/workflow/verify_all.go`: the same guard and copy in
+  `RunVerifyAll`; aggregate `closure_options` and schema `"1.1"`; the
+  header line in `WriteHumanAggregate`.
+- `internal/workflow/verify_closure_history.go`: effective limits; two
+  tokens and the count comment; `a3ProofKey.options`; the eligibility
+  check, precheck and start-aware walk; the detail suffixes; the state
+  gate; `default_start_commit` and landing `state`; the R28 start
+  suffix.
+- `internal/workflow/verify_closure_history_exec.go`: the new advisory
+  in `a3Publish`.
+- `internal/workflow/verify_landed.go`: the advisory constant and the
+  vocabulary comment.
+- `internal/workflow/verify_overlap.go`: the `a3DisclosureSuffix`
+  clause.
+- The run context gains one options field, set by `RunVerify` and
+  `RunVerifyAll` and never by nested runs.
+
+**Existing tests that change.**
+- `TestACL114_ClosedVocabularies`
+  (`internal/workflow/verify_landed_grouph_test.go:333-350`): nine
+  advisory codes.
+- The default schema pins
+  (`internal/cli/verify_landed_cli_test.go:186`,
+  `internal/workflow/verify_landed_grouph_test.go:300`,
+  `internal/workflow/verify_test.go:486`) stay `"1.4"`; new pins assert
+  `"1.5"` for option runs.
+- The A5 golden chain `verifySchemaGoldenChain`
+  (`internal/cli/verify_overlap_golden_test.go:67-78`) gets **no** new
+  step, because default output is unchanged. New A6 goldens cover option
+  runs.
+
+**Release comparator.** `testdata/a6-comparator/`, modeled on the A5
+comparator (`internal/workflow/verify_closure_history_comparator_golden_test.go:26`),
+pins default JSON, human and exit bytes of the current build to
+v0.23.0 (`78c421179f8dc440c0a3c18beb340c55019c1396`) for the A5
+comparator fixtures plus the A6-E1, A6-E3, A6-E6 (k = 33) and A6-E9
+shapes, with **no lift step**.
+
+**Docs.**
+- `SPEC.md:362-368`: add the 1.5 sentence (option runs only;
+  `closure_options`, `default_start_commit`, landing `state`, the new
+  advisory).
+- `SPEC.md:421-461`: a new "Historical-closure options (v0.23.1,
+  schema 1.5)" paragraph after the A3 paragraph, covering the flags,
+  grammars, ceilings, exit codes, `--no-write` requirement, both new
+  tokens and the upstream-merged rule.
+- `SPEC.md:693`: append "1.5 for option runs since v0.23.1".
+- `docs/prds/PRD-legacy-migration-adoption.md:549`: "current verify
+  schema 1.4 (1.5 only with historical-closure options)".
+- Skills, all six surfaces (`assets/skills/claude/tessera-patch/SKILL.md`,
+  `assets/skills/copilot/tessera-patch/SKILL.md`,
+  `assets/skills/cursor/tessera-patch.mdc`,
+  `assets/skills/windsurf/windsurfrules`,
+  `assets/workflows/tessera-patch-generic.md`,
+  `assets/prompts/copilot/tessera-patch-apply.prompt.md`): append to the
+  "Verify before composing." bullet the sentence "Historical-closure
+  options (`--closure-*`) are for a human-requested investigation: they
+  require `--no-write`, appear in the report, and never skip history."
+  Add the parity anchor `{"verify-freshness/closure-options",
+  "Historical-closure options (`--closure-*`)"}` next to
+  `assets/assets_test.go:100-101`.
+- `CHANGELOG.md`: a v0.23.1 section naming the six flags, schema 1.5
+  (option runs only), aggregate 1.1, the two tokens, the advisory, and
+  the `--no-write` requirement.
+- Release pins in the gated commit, never the tag commit (AGENTS.md
+  Wave-Close Checklist): `rgaCurrentChangelogRelease`
+  (`assets/recipe_authority_parity_test.go:16`) becomes `"0.23.1"`, and
+  the heading and boundary pins at
+  `assets/recipe_authority_parity_test.go:886-887` move to the v0.23.1
+  heading and the v0.23.0 boundary.
+
+**CI.** New tests are named `TestA6…`, so they fall in the existing
+non-S6/S7/AVP shard 1 of `scripts/wave-close-test-shards.sh`; no
+partition change.
+
+## Amendment 6 — tests (mutation-sensitive)
+
+Each test names the mutation it must catch. Fixtures are the A6.1
+shapes unless stated. "No Git" is asserted with the existing Git
+invocation counter or a counting shim on `PATH`.
+
+- **A6-T1 Default identity.** With no closure flag, single and `--all`
+  JSON, human and quiet outputs on the A5 comparator fixtures and
+  A6-E1/A6-E3/A6-E6/A6-E9 are byte-identical to v0.23.0 (schema 1.4,
+  aggregate 1.0, no `closure_options`, released R29 texts). *Mutation:*
+  emit `closure_options` or 1.5 unconditionally; add a suffix to
+  default details.
+- **A6-T2 Explicit defaults are an option run.** Every flag given with
+  its default value yields schema 1.5, `closure_options` with defaults,
+  the human line, and otherwise the default bytes. *Mutation:* compare
+  values to defaults instead of "changed".
+- **A6-T3 `=false` alone.** `--closure-allow-upstream-merged=false`
+  gives `upstream-merged=off`, schema 1.5. *Mutation:* stock bool
+  semantics that ignore an explicit false.
+- **A6-T4 Walk limit raised.** The A6-E3 fixture passes with
+  `--closure-walk-limit=1025` (`commits_walked` 1025) and refuses with
+  `=1024` plus the "(limit set by --closure-walk-limit)" suffix.
+  *Mutation:* `>=` instead of `>`; suffix on ungiven flags.
+- **A6-T5 Walk limit lowered.** A6-E10's two-commit walk refuses with
+  `--closure-walk-limit=1`. *Mutation:* clamp to the default.
+- **A6-T6 Footprint limit.** A three-path M refuses at `=2` with the
+  suffix and passes at `=3`; a 513-path M refuses by default and passes
+  at `=513`. *Mutation:* the constant is still used.
+- **A6-T7 Touching limit.** The k = 33 fixture passes at `=33` and
+  refuses at `=32` with the suffix. *Mutation:* the constant is still
+  used.
+- **A6-T8 Explaining-paths limit.** A 513-path X refuses by default and
+  passes at `=513`. *Mutation:* the constant is still used.
+- **A6-T9 Ceilings.** Each limit flag accepts its ceiling exactly; the
+  ceiling plus one exits 1 with the D59 message, with no store open and
+  no Git (run in a non-tpatch directory with a counting shim).
+  *Mutation:* off-by-one ceiling; check moved into `RunE`.
+- **A6-T10 Limit grammar.** `0`, `-1`, `+5`, `010`, `0x10`, `1_024`,
+  `1e3`, `" 7"`, `"7 "`, empty, fullwidth `１`, Arabic-Indic `٧`, and a
+  25-digit value each exit 1 before `RunE` with no Git. *Mutation:*
+  stock `pflag.Int` or `strconv.Atoi` without the pattern.
+- **A6-T11 Repetition.** A limit flag twice exits 1; `--closure-start`
+  naming one member twice exits 1; two different members succeed.
+  *Mutation:* last-wins.
+- **A6-T12 Start grammar.** Exit 1 for: no `=`, two `=`, empty member,
+  empty commit, `Provider`, `a--b`, `-a`, a 61-byte slug, a non-ASCII
+  slug, uppercase hex, 7- and 39-character prefixes, 41 characters,
+  `HEAD`, `main`, `v0.23.0`, `HEAD~1`. No Git. *Mutation:* `rev-parse`
+  or a prefix match.
+- **A6-T13 Combination order.** Exit 2 with exact messages and no Git,
+  in this order: slug-shape errors first; then `--closure-start` with
+  `--all`; then each of the six flags without `--no-write`. *Mutation:*
+  reorder; open the store first.
+- **A6-T14 Unknown start member.** Exit 2 after the store opens, with
+  no Git. *Mutation:* skip the check.
+- **A6-T15 Start positive.** On A6-E7 with
+  `--closure-start provider=<L1>`: `passed`, `member_landing_commit` L1,
+  `default_start_commit` L2, `commits_walked` 2, landings
+  [`upgrade`@U], R28 with the start suffix, human line
+  `starts=provider@<L1>`. Without the flag, A6-E7's `start-not-clean`.
+  *Mutation:* stop at the first member of E.
+- **A6-T16 Start equals default.** On A6-E1 with the newest landing:
+  same explanation as default plus `default_start_commit` equal to
+  `member_landing_commit`, and R28's "which is also the newest landing"
+  form. *Mutation:* omit the field when equal.
+- **A6-T17 `walk-start-ineligible`.** S is (a) an unknown full ID,
+  (b) another feature's landing, (c) a landing of M whose trailers are
+  not exact, (d) M's untrailered content commit. Each refuses before
+  any `diff-tree` process. *Mutation:* fall back to the default start.
+- **A6-T18 `walk-start-not-reached`.** S ∈ E only through a merge's
+  second parent, and S newer than A: each refuses with the token.
+  *Mutation:* report `walk-bound` or the root-reached `not-first-parent`.
+- **A6-T19 Newer touching landing of M.** A newer exact landing of M
+  that changes F lies between S and A: `self-landing`. *Mutation:* skip
+  members of E inside R.
+- **A6-T20 Shallow.** S lies beyond a shallow boundary: the precheck
+  falls through and the walk refuses `shallow-boundary`, never
+  `walk-start-not-reached`. *Mutation:* treat a shallow root as a true
+  root.
+- **A6-T21 Start beyond the bound.** `walk-bound` with "back to the
+  requested landing S of M". *Mutation:* default wording.
+- **A6-T22 Merge between A and S.** `merge-in-range`. *Mutation:* the
+  precheck's first-parent hop leaks into the walk.
+- **A6-T23 Nested start.** A descendant's nested verify proves M with
+  the start; `descendants[0].closure_explanations[0].default_start_commit`
+  is set, and the parent's own `closure_explanations` and advisories are
+  unchanged. *Mutation:* start read from `opts`, or merged upward.
+- **A6-T24 Unused start.** A start for a member that is never proven
+  changes nothing except `closure_options`. *Mutation:* refuse unused
+  starts.
+- **A6-T25 Upstream-merged positive (real commands).** Build A6-E9 with
+  the real `tpatch reconcile` upstreamed path and, separately,
+  `tpatch reconcile confirm-upstreamed`. With the flag: `passed`,
+  landing `state: "upstream_merged"`, the new advisory directly after
+  R28, both in human output. *Mutation:* advisory missing or misplaced;
+  `state` set on applied X.
+- **A6-T26 Flag off.** Default and `=false`: released
+  `explaining-state` detail. *Mutation:* default on.
+- **A6-T27 Retirement inconsistent.** State `upstream_merged` with
+  outcome not `upstreamed`, or verdict `false-positive`: refuses with
+  "without confirmed retirement" even with the flag. *Mutation:* state
+  check only; reading the disk instead of the inventory.
+- **A6-T28 Other states.** `rejected`, `unapplied`, `blocked` and a
+  pre-apply state still refuse with the flag. *Mutation:* admit any
+  non-applied state.
+- **A6-T29 Untrailered adoption.** `unexplained-commit` with the flag.
+- **A6-T30 Cherry-picked adoption with copied trailers.**
+  `explaining-evidence` ("2 matching attestations"). *Mutation:* skip
+  the prefilter for `upstream_merged` X.
+- **A6-T31 Upstream pointers are not evidence.** `upstream_commit` on X
+  and `satisfied_by` on a dependent both name the touching commit; X has
+  no landing there; still `unexplained-commit`. *Mutation:* consult
+  either field.
+- **A6-T32 Retired artifacts.** Patch removed → `explaining-evidence`;
+  generation made stale → `explaining-generation`.
+- **A6-T33 Adoption through a merge.** `merge-in-range`.
+- **A6-T34 Nested upstream-merged.** The descendant's landing carries
+  `state`, R27 gains the upstream-merged clause, and the parent gets no
+  new advisory. *Mutation:* merge nested advisories.
+- **A6-T35 Unchanged roles.** An `upstream_merged` M is skipped as
+  released; an `upstream_merged` T verifies as released; X equal to T
+  stays `self-landing`, with the flag on.
+- **A6-T36 Memo key (white-box).** In one context, proofs that differ
+  in any one of the six key components never share a memo entry; equal
+  components do. *Mutation:* drop any component.
+- **A6-T37 Options on the context.** A nested proof that needs a raised
+  walk limit passes only when the run sets it, although
+  `runNestedVerify` still passes `VerifyOptions{NoWrite: true}`.
+  *Mutation:* read options from `opts`.
+- **A6-T38 `--all`.** Option run: each entry report is 1.5 with
+  `closure_options`; the aggregate is 1.1 with `closure_options` even
+  when every row is skipped or error; the human header line and quiet
+  footer line appear; limits apply to every feature. *Mutation:*
+  aggregate field missing on all-skipped runs.
+- **A6-T39 Human placement.** The line follows the verdict line in
+  normal, quiet and `--json` (stderr) modes; `--json --quiet` emits no
+  human text. *Mutation:* line in the wrong stream or position.
+- **A6-T40 No persistence.** An option run with `--no-write` leaves
+  every `status.json` byte-identical and creates no temp file; the
+  library guard returns an error with zero Git processes.
+  *Mutation:* guard after `newVerifyRunContext`.
+- **A6-T41 HEAD-move withdrawal.** During an option run that would
+  publish an upstream-merged explanation: R30, `snapshot-unstable`, no
+  explanation, neither advisory, `closure_options` retained.
+  *Mutation:* new advisory appended outside the gated loop.
+- **A6-T42 Refused report.** A pre-apply target in an option run gets a
+  1.5 refused report with `closure_options`. *Mutation:* version only on
+  the main path.
+- **A6-T43 R29 vocabulary.** 27 tokens, the two new ones last, suffix
+  text unchanged. *Mutation:* insertion in the middle.
+- **A6-T44 Advisory vocabulary.** `TestACL114_ClosedVocabularies` has
+  nine codes.
+- **A6-T45 Argument overflow.** A shim makes the touch query fail to
+  start (over-long argument list) under a raised footprint limit:
+  `query-failed`, never a pass or `footprint-bound`.
+- **A6-T46 Determinism.** Two runs with starts given in different argv
+  order produce identical reports apart from `verified_at`.
+- **A6-T47 Refusals unaffected.** With every option set to permissive
+  values: `repository-selection`, `non-ascii-path`,
+  `non-canonical-path`, `path-alias-hazard`, `replaced-history`,
+  `shallow-boundary` and an execution-root refusal are unchanged.
+  *Mutation:* options checked before admission.
+- **A6-T48 Docs and parity.** The skill anchor is present in all six
+  surfaces; SPEC names schema 1.5 and both tokens; the release pin names
+  v0.23.1.
+- **A6-T49 Release comparator.** Default outputs equal the v0.23.0
+  goldens with no lift (D65).
+
+## Amendment 6 — consequences
+
+- A user can investigate a real repository past each fixed bound, from
+  an older recorded landing of M, or through retired upstream-merged
+  features, without any default changing and without any verdict being
+  stored.
+- Worst-case cost per blocked member grows with the ceilings: one
+  `diff-tree` over up to 65,536 pairs (about 4 s, A6-E5) plus up to 771
+  Git processes at the touching ceiling (about 11 s at A6-E6's rate).
+  Several blocked members multiply this. The defaults' cost is
+  unchanged.
+- Schema 1.5 and aggregate 1.1 appear only in option runs, so tools
+  that pinned `"1.4"` keep working for every default run. A consumer
+  that wants options must accept 1.5.
+- Two R29 tokens, one advisory code and three report fields are added;
+  all are closed and listed here.
+- An option run can be stricter than the default (lower bounds). That
+  is intended and disclosed.
+- Persisting non-default verdicts (Q1, P-a) remains possible later, but
+  it needs a schema change and a `doctor` change that are
+  downgrade-unsafe (A6-E14).
+
+## Amendment 6 — autonomous choices
+
+Each was decided by the drafter as routine within the approved scope
+and is open to review:
+1. "Given" is pflag's changed state, and `closure_options` reports
+   effective values (D58).
+2. Value errors exit 1 from `Set`; combination errors exit 2 in `RunE`
+   (D59, D61).
+3. Limit and start flags may not repeat for the same target (D58).
+4. `--closure-allow-upstream-merged` is a strict boolean (D58).
+5. The start member grammar is a `Slugify` fixed point, and the commit
+   must be a full lowercase object ID (D61).
+6. The start applies to every proof of that member in the invocation,
+   nested ones included (D61).
+7. The reachability precheck exists to name the real cause
+   (`walk-start-not-reached`) and falls through in shallow cases (D61).
+8. Start checks run after footprint and lexical admission, so every
+   Amendment 5 path refusal keeps precedence (D61).
+9. No "used" marker; `default_start_commit` shows use (D61).
+10. An `upstream_merged` X must have a consistent retirement record
+    (D62).
+11. The aggregate gets its own `closure_options` (D58).
+12. A newer landing of M that changes F stays `self-landing`; proving
+    M's own re-landing is out of scope (D61).
+13. The R28 message gains a start suffix only when a start was
+    requested for that member (D61).
+
+## Amendment 6 — operator questions
+
+- **Q1 — Persistence.** Recommended: **P-b**, option runs require
+  `--no-write` and nothing is stored (D63). Alternative: P-a, persist
+  `verify.closure_options` with schema, `doctor` and label changes,
+  which v0.23.0 `doctor` rejects (A6-E14).
+- **Q2 — Ceilings.** Recommended: walk 65536, footprint 4096, touching
+  256, explaining paths 4096 (D59). Alternatives: smaller caps (for
+  example 8192 / 1024 / 128 / 1024), or no caps (rejected for resource
+  safety).
+- **Q3 — `--closure-start` with `--all`.** Recommended: refuse (exit 2),
+  because a start is a per-investigation choice and `--all` also
+  verifies M itself, where a start for M has no meaning. Alternative:
+  allow it run-wide, keyed by member as in single-feature runs.
+
+## Amendment 6 — references
+
+Source cites are at `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
+- Operator scope: `docs/handoff/CURRENT.md` at the base, "Amendment 5
+  operator confirmations (2026-11-29T10:30Z)", items 1, 2, 7 and 8; this
+  ADR's D57 "v0.23.1 follow-ups"; `docs/ROADMAP.md` row "Next: #25 A3
+  options".
+- Amendment 5 sections used: D47 (walk, E, the "only choice" text),
+  D50 (step 4), D51 (start ladder), D53 (R29), D54 (withdrawal), D55
+  (determinism and nested disclosure), D56 (implementation surface and
+  goldens), D57 (follow-ups), A5.2 (review classes).
+- Evidence (private, git-ignored): `bin/ol/a6/` files named in A6.1 with
+  their SHA-256; scratch repositories under `$SCRATCH`.
+
+## Amendment 6 — claims-audit appendix
+
+| Claim | Cite at `57068039` |
+|---|---|
+| R29 vocabulary has 25 tokens in table order | `internal/workflow/verify_closure_history.go:25`, `internal/workflow/verify_closure_history.go:54-63` |
+| Bounds are constants 1024, 512, 32, 512 | `internal/workflow/verify_closure_history.go:65-71` |
+| R29 suffix text | `internal/workflow/verify_closure_history.go:96-99` |
+| R28 message | `internal/workflow/verify_closure_history.go:101-113` |
+| Memo key is (target, member, anchor, policy, envDigest) | `internal/workflow/verify_closure_history.go:131-139` |
+| Closure memo is per run state | `internal/workflow/verify_closure_history.go:235-238` |
+| Commit index accessor | `internal/workflow/verify_closure_history.go:713` |
+| Walk stops at the first member of E; root, shallow, merge and bound refusals | `internal/workflow/verify_closure_history.go:723-767` |
+| Footprint bound | `internal/workflow/verify_closure_history.go:791-792` |
+| Touching bound | `internal/workflow/verify_closure_history.go:878-880` |
+| Self-landing | `internal/workflow/verify_closure_history.go:944-946` |
+| X prefilter, evidence, state gate, binding, path limit | `internal/workflow/verify_closure_history.go:969-999` |
+| Proof memo and proof order | `internal/workflow/verify_closure_history.go:1053-1107` |
+| Trigger receives E as `attestations` | `internal/workflow/verify_closure_history.go:1114-1163` |
+| Publish gates precede the R28 loop | `internal/workflow/verify_closure_history_exec.go:140-206` |
+| Withdrawal clears explanations | `internal/workflow/verify_closure_history_exec.go:241-257` |
+| Report schema constant and options | `internal/workflow/verify.go:82`, `internal/workflow/verify.go:84-87` |
+| Report fields and closure types | `internal/workflow/verify.go:138-204` |
+| `RunVerify` builds a fresh context | `internal/workflow/verify.go:212-219` |
+| Refused report uses the schema constant | `internal/workflow/verify.go:287-292` |
+| Persistence only without `--no-write` | `internal/workflow/verify.go:426` |
+| Human verdict line and advisories | `internal/workflow/verify.go:475-508` |
+| Aggregate schema 1.0, entry shape, header and footer | `internal/workflow/verify_all.go:34`, `internal/workflow/verify_all.go:50-73`, `internal/workflow/verify_all.go:299-327` |
+| Nested verify passes only `NoWrite` | `internal/workflow/verify_overlap.go:646-665` |
+| Generation binding has no state check | `internal/workflow/verify_overlap.go:389-443` |
+| R27 historical-closure suffix | `internal/workflow/verify_overlap.go:907-918` |
+| Advisory vocabulary of eight | `internal/workflow/verify_landed.go:98-117`, `internal/workflow/verify_landed_grouph_test.go:333-350` |
+| A3 run state built after the Git floor | `internal/workflow/verify_landed.go:657-661` |
+| CLI exit contract, flag reads, shape rules, store open, quiet lines, flags | `internal/cli/verify.go:36-41`, `internal/cli/verify.go:71-87`, `internal/cli/verify.go:122`, `internal/cli/verify.go:149-152`, `internal/cli/verify.go:182-183` |
+| confirm-upstreamed writes only status fields | `internal/cli/cobra.go:3153-3160` |
+| Reconcile sets `upstream_merged` | `internal/workflow/reconcile.go:1380-1382` |
+| Retirement predicate | `internal/workflow/retirement_audit.go:38` |
+| `satisfied_by` requires an upstream-merged parent | `internal/store/validation.go:227-234` |
+| D1 rejects unknown fields | `internal/workflow/doctor_d1.go:72-74` |
+| Verify record shape and mirrors | `internal/store/types.go:290-296`, `internal/intent/status_schema.go:65`, `internal/intent/status_schema.go:133` |
+| Slug grammar and precedent | `internal/store/slug.go:14-50`, `internal/cli/feature_unapply.go:129` |
+| Full object ID shape | `internal/gitutil/closure_history.go:115-126` |
+| Feature existence is a stat | `internal/store/claims.go:90-92` |
+| Default schema pins | `internal/cli/verify_landed_cli_test.go:186`, `internal/workflow/verify_landed_grouph_test.go:300`, `internal/workflow/verify_test.go:486` |
+| Golden chain | `internal/cli/verify_overlap_golden_test.go:67-78` |
+| A5 comparator release pin | `internal/workflow/verify_closure_history_comparator_golden_test.go:26` |
+| Memo key test | `internal/workflow/verify_closure_history_memo_test.go:54-55` |
+| Skill parity anchors and release pins | `assets/assets_test.go:100-101`, `assets/recipe_authority_parity_test.go:16`, `assets/recipe_authority_parity_test.go:886-887` |
+| SPEC schema sentence, A3 paragraph, schema history | `SPEC.md:362-368`, `SPEC.md:421-461`, `SPEC.md:693` |
+| Legacy PRD schema sentence | `docs/prds/PRD-legacy-migration-adoption.md:549` |
