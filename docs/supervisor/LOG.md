@@ -1,3 +1,28 @@
+## Decision — v0.23.0 published; A3 cluster SHIPPED and archived — 2026-12-10T20:26Z
+
+**U16-146.** Tag CI run `48620839008` passed `test` (Ubuntu, macOS,
+Windows) and `s7-observers` (Ubuntu, macOS); its `release` job published
+the [v0.23.0 GitHub
+Release](https://github.com/tesseracode/tesserapatch/releases/tag/v0.23.0)
+at 2026-12-10T20:23:40Z. The Release body equals
+`scripts/release-notes.sh v0.23.0 < CHANGELOG.md` at the tag byte for
+byte (2,980 bytes, SHA-256 `42106eeb…b118`); it is neither a draft nor a
+prerelease. Main CI run `48621114334` for tracking commit `57068039`:
+cancelled when the OL dispatch LOG commit `43fd266f` was pushed. Run
+`48637013470` for `43fd266f` (LOG only) was still in progress when this
+close was committed, and the next push supersedes it. Tracking-only
+commits on `main` rely on the tag CI evidence above; CI on the pushed
+head runs as usual.
+
+The cluster state flips to SHIPPED. The terminal handoff is archived
+byte-for-byte in HISTORY under "2026-12-10T20:26Z - GH #25 A3 historical closure — SHIPPED v0.23.0" (block 112,058 bytes,
+SHA-256 `9d8f1b23faf8042b2d074ddbb521c3779ad015ff21bf3da1526517cdd5112198`; the 1,448,443-byte prefix is unchanged).
+ROADMAP marks A3 shipped and CURRENT is reset to IDLE. #25 stays open
+for the v0.23.1 options. Under the plan the operator approved at
+2026-12-10T19:59:59Z, the supervisor posts one comment on #25 with the
+release link and asks the reporter to rerun the provider case. No other
+issue changes state.
+
 ## Decision — OL R19 integrated (#19 manual recipe provenance research) — 2026-12-10T20:24Z
 
 **OL-D5 (R19 accepted as research input).** Delegate R19 returned
