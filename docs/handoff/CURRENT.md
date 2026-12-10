@@ -87,6 +87,9 @@ synthetic repositories and published issue facts only.
 - Joint ADR-024 amendment synthesis dispatched (OL-D8) on base
   `24151da9`; it drafts the proposed amendment and a dated PRD research
   update and does not touch ADR-013.
+- Synthesis integrated as PROPOSED (OL-D9): the delegate commit was
+  cherry-picked unchanged as `bb62f156` (ADR-024 A1-A11 and PRD §11.1).
+  One independent review is dispatched; operator decisions on A10 follow.
 
 ## Current State
 
@@ -101,18 +104,22 @@ synthetic repositories and published issue facts only.
   | R19 manual recipe provenance | `ol/r19-research` | integrated (`43be4c92` → `92ed8e4a`, OL-D5) |
   | R20 pre-manifest patch adoption | `ol/r20-research` | integrated (`8412723c`, OL-D7) |
   | R29 same-byte binding correction | `ol/r29-research` | integrated (`5b48ef60`, OL-D6) |
-  | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | running (base `24151da9`, OL-D8) |
+  | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | integrated as PROPOSED (`58aee5cb` → `bb62f156`, OL-D9) |
+| Independent ADR-024 amendment review | read-only, detached | running (OL-D9) |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
   kept outside the repository in supervisor storage; its `SHA256SUMS`
   verified with zero failures. R29 raw evidence is kept the same way; the
   note's eight ledger hashes and the binary hash match. R20 raw evidence
   is kept the same way; 15 hashes from its evidence index match.
-- Synthesis must reconcile the receipt-kind name (R19
-  `generation-binding-correction`, R29 `same-byte-binding-correction`)
-  and packaging and publication: R20 `artifacts/patch-adoption.json`
-  with temp-file rename, R29 `artifacts/binding-corrections/` with
-  no-replace publication, R19 a shared envelope with typed payloads.
+- The proposed amendment reconciles the notes: one `identity-receipts`
+  family with `legacy-patch-adoption/current.json` and
+  `same-byte-binding-correction/<generation>.json`, full-hash `ir_` IDs,
+  #19 recipe payload names reserved only; one no-replace final file plus
+  a bounded recovery journal, no platform qualified yet; immutable first
+  receipts; the rewritten-history population goes to a named follow-up.
+  Synthesis raw evidence (11 MB) is kept in supervisor storage; its
+  `SHA256SUMS` verifies.
 
 ## Files Changed
 
@@ -125,6 +132,9 @@ synthetic repositories and published issue facts only.
 - R20 integration: the note (delegate bytes unchanged), case-study index
   row, LOG OL-D7, this file and ROADMAP.
 - Dispatch record: this file and `docs/ROADMAP.md`.
+- `bb62f156`: ADR-024 proposed amendment (A1-A11) and PRD status line
+  and §11.1 (synthesis delegate bytes unchanged).
+- Synthesis integration: LOG OL-D9, this file and ROADMAP.
 
 ## Test Results
 
@@ -138,6 +148,8 @@ synthetic repositories and published issue facts only.
   Without the new rows the ledger test failed on two ranges cited twice.
 - After the R20 integration: the full set passed (204.4 s) with no new
   ledger rows.
+- After the synthesis integration (`bb62f156`): the full set passed
+  (203.2 s) with no new ledger rows; `git diff --check` clean.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
@@ -147,10 +159,11 @@ synthetic repositories and published issue facts only.
 2. Iterate bounded revisions until APPROVED (WITH NOTES); record acceptance.
 3. Dispatch implementation in an isolated worktree; then code review and
    exact-head CI.
-4. Receive the synthesis draft; supervisor check and full doc guards
-   (classify any new `verify_anchored.go` cites); integrate as PROPOSED;
-   dispatch a fresh independent review; then bring the consolidated
-   operator questions to the operator.
+4. Receive the independent ADR-024 amendment review (OL-D9); apply or
+   dispatch bounded revisions until APPROVED (WITH NOTES); then bring the
+   seven A10 operator questions to the operator. Acceptance follows only
+   those decisions; a later ADR-013 amendment for #19 recipe payloads
+   follows A6, then #18.
 5. For a v0.23.1 release: a reviewed runner and operator authorization for a
    Mac window, the guarded serial gate (ADR-052), then operator approval for
    release-check and tag. CHANGELOG and the release pin go in the last gated

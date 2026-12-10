@@ -23,6 +23,52 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL joint ADR-024 amendment integrated as PROPOSED; independent review dispatched — 2026-12-10T21:00Z
+
+**OL-D9 (synthesis integrated, review dispatched).** The synthesis
+delegate committed `58aee5cb` on `ol/adr024-synthesis` (one commit on
+base `24151da9`, trailer present). It changes exactly the two files in
+its write scope: ADR-024 gains a `##` section "Proposed amendment:
+legacy adoption and same-byte binding correction (#20 / #29)" with
+A1-A11, placed before "Open questions deferred" (heading text
+unchanged, so the PRD anchor resolves), and the PRD gains a status line
+and §11.1 "Research update — 2026-12-10". The only removed lines are the
+25-line 2026-11-29 draft subsection, the old position of the "Open
+questions deferred" heading and the PRD status line; D1-D9, the ADR's
+top-level status, the 2026-11-29 operator disposition and its ten
+questions are unchanged (483 lines added, 27 removed).
+
+Supervisor checks: the public-safety scan of added lines found nothing;
+12 claims-audit anchors at `24151da9` land (C1, C2, C3 ×2, C4, C5, C6,
+C7 ×2, C11, and ADR-013 D15 and ADR-051 D4 starts); both file SHA-256s
+(`4f376d32…15a1`, `c8f34db0…b874`) match the delegate's report and its
+evidence `SHA256SUMS` (digest `0dee1465…c320`; all six entries verify
+after stripping the worktree-relative prefix). The 11 MB of drafter
+evidence is preserved in supervisor storage. The delegate's guard run
+passed (203.2 s); it added no `verify_anchored.go` cites. The supervisor
+cherry-picked the commit unchanged as `bb62f156`; `git diff --check` is
+clean and the full doc-guard set passed again on it (203.2 s).
+
+The proposal chooses one `identity-receipts` family with two payloads,
+`legacy-patch-adoption` (`current.json`) and
+`same-byte-binding-correction` (`<generation>.json`), full-hash `ir_`
+IDs, and reserves the #19 recipe payload names only. Publication is one
+no-replace final file plus a bounded local recovery journal, with no
+platform qualified yet. Initial receipts are immutable; replacement CAS
+and correction chains are deferred, and the rewritten-history population
+(R20 §6.2) goes to a named history-rewrite audit follow-up. Duplicate-byte
+refusal leaves four eligible #20 candidates of six compatible. A10 lists
+seven operator questions; A9's fixtures are proposed, not executed.
+
+It is integrated as **PROPOSED** research design only: nothing
+authorizes a receipt writer, reader change, migration or changed verify
+verdict. One fresh independent review (`ol-adr024-review`, read-only,
+detached at the pushed tracking head) checks scope, completeness,
+consistency with accepted contracts, fidelity to the notes, every A11
+anchor, design soundness, fixture mapping, A10 neutrality and public
+safety, with verdict on readiness for operator decisions. Operator
+decisions on A10 follow the review; acceptance needs those decisions.
+
 ## Decision — OL joint ADR-024 amendment synthesis dispatched — 2026-12-10T20:44Z
 
 **OL-D8 (synthesis dispatched).** All three research notes are on
