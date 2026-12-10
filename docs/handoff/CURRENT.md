@@ -4,6 +4,18 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T06:50Z, rev14 sealed; independent review in progress (U16-139).**
+Rev14's full-suite fixture failed twice at test 14. The fixture froze
+the whole process table, defeating production's fresh liveness recheck.
+The exact cause of the two historical missing-path observations remains
+unknown. A correction restricted to this fixture was approved at 06:29Z.
+Rev14 was sealed at 06:46Z after all five fixture entries passed on
+their first attempt under fresh evidence paths (delivery `ad229d74…`,
+launcher `3ba652bb…`, deploy `38703f3c…`). Production policy is
+unchanged, and the failed evidence is preserved. An independent review
+is due by 08:15Z; deployment needs its approval. Capture remains before
+10:47Z; no release-check, tag or publication.
+
 **2026-12-10T06:06Z, attempt 4 authorized; rev14 in preparation (U16-138).**
 The operator authorized attempt 4 to start now. A restart over SSH was
 not possible (`sudo` needs a password), so the Mac keeps its boot. The
@@ -1124,6 +1136,18 @@ unchanged.
   Rev14 is rev13 rebound to fresh paths and bounds. It refuses rev13
   host paths, verifies the attempt-3 evidence and updates its cached
   ref. It needs an independent review.
+- **U16-139 — fixture correction, not a seal:** two retained suite failures
+  exposed a frozen whole-host process-table mock in test 14. Production's
+  fresh liveness recheck is unchanged; the historical PIDs' missing-path
+  cause remains unproven. Scope the test to its two children with fresh
+  real snapshots, preserve both failures and diagnostics, and validate
+  all five fixture entries under fresh evidence paths. Only one
+  telemetry-timeout rerun is allowed. No seal after any other failure.
+  Independent review and the existing window bounds remain mandatory.
+  Sealed at 06:46Z: every entry passed on its first attempt (121, 23,
+  10, 17, 121), and the draft-to-seal diff is test 14 plus pins. Rev13's
+  root 80604 joins the census, and its paths are accepted only as spent.
+  The independent review was dispatched at 06:49Z.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1376,7 +1400,9 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-138):** Seal rev14 and have it independently reviewed.
+**Now (U16-139):** Rev14 is sealed. Obtain the independent review of
+the exact seal by 08:15Z. Deploy only after APPROVED or APPROVED WITH
+NOTES with no P1.
 Then run the dry install, `install --execute`, `preflight --execute` and
 `gate --execute` once each on `66e05ee3`, with capture before 10:47Z and
 admission before 11:00Z. Never redeploy rev9–rev13. No release-check,
@@ -1584,8 +1610,9 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-138):** There is no Mac gate pass. Rev14 must be sealed
-and reviewed in time for capture before 10:47Z. Tagging is not
+**Current (U16-139):** There is no Mac gate pass. Rev14 is sealed with
+fresh full validation, but it is not yet independently reviewed. The
+review must finish in time for capture before 10:47Z. Tagging is not
 authorized.
 
 **Earlier (U16-137):** There is no Mac gate pass. The host has been

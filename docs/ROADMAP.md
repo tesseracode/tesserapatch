@@ -15,6 +15,15 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**Runner update (2026-12-10, U16-138/U16-139):** Attempt 4 is authorized
+without a restart, with capture before 10:47Z, admission before 11:00Z
+and a 16:00Z hard stop. Rev14 preparation hit two fixture failures,
+caused by a frozen whole-host process-table mock; only test 14 was
+corrected. Rev14 was sealed at 06:46Z after fresh full validation, and
+its independent review is in progress. Failed evidence is preserved,
+production policy is unchanged, and there is no Mac gate pass,
+release-check or tag.
+
 **2026-11-30 unattended authorization:** 07:40:52.483Z to
 23:40:52.483Z. Continue implementation/review rounds and validation toward
 release; record autonomous decisions instead of waiting for the operator.

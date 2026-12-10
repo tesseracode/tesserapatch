@@ -1,3 +1,62 @@
+## Decision — rev14 fixture correction, seal and review dispatch — 2026-12-10T06:30Z
+
+**U16-139.** Rev14 is not sealed. Its retained full-suite fixture failed
+twice at `test_real_processes_attributed_only_inside_owned_root` after
+14 of 121 tests, reporting live candidates 69906 and 70553 without
+cwd/executable attribution. Neither was a telemetry timeout. Both
+failed attempts remain evidence; neither isolated diagnostic pass
+clears them.
+
+The diagnostic handoff identifies a pre-existing fixture defect:
+`policy.ps_table` returns a frozen whole-host snapshot even for the
+post-`lsof` liveness recheck. Production takes a fresh snapshot. The
+failure precedes the rev14 prior-attempt checks. The original process
+identities and reason for missing paths were not captured; process exit
+is a possible trigger, not a proven historical cause. The earlier
+Spotlight explanation is unsubstantiated.
+
+The supervisor approved a test-only correction: inspect only the two
+spawned children, retain their real identities and paths and the local
+parent rewrite, and obtain a fresh real snapshot on each mocked census.
+Both inside/outside assertions and every other test stay unchanged.
+Production policy, thresholds, timeouts, ownership and cleanup remain
+unchanged; only test bytes and generated pins may change from the draft.
+
+Fresh validation must run all five fixture entries serially under new
+evidence paths. At most one disclosed rerun of one entry is allowed,
+only for a telemetry timeout. Any other failure stops preparation
+without a seal. Preserve the blocked draft, both failures, diagnostics
+and all predecessor bytes. Require a successful dry install, an absent
+`hosted-rev14/`, and a complete hash-bound handoff before review.
+
+**Seal (06:46Z).** The preparer applied the correction and sealed rev14.
+The fresh serial validation in `evidence-rev14/validation-2/` passed
+every entry on its first attempt, with no reruns: runner 121/121,
+delivery 23/23, wrapper 10/10, deploy 17/17 and suite-01 121/121. The
+dry install exited 0, and `hosted-rev14/` is absent. The supervisor
+re-hashed the seal at 06:47Z:
+
+- `rev14/delivery.json` `ad229d74…36d2`;
+- `rev14/gate-launch.sh` `3ba652bb…27b8`;
+- `deploy-rev14.py` `38703f3c…23d1`;
+- `validation-rev14.json` `b836067e…456a`.
+
+The draft-to-seal diff has four hunks: test 14 and the regenerated
+pins. Test 14 inspects only its two spawned children and patches
+`ps_table` with a fresh, filtered real snapshot on every call.
+Rev14-vs-rev13 has 64 hunks across 12 files. The census keeps the rev9
+and rev11 roots (77258, 65406) and adds rev13's root 80604. As sealed,
+rev13's host paths are handled as spent and accepted only after its
+finished state is verified; never-deployed rev10 and rev12 paths still
+refuse. The review verifies both. 24,037 predecessor entries are
+unchanged.
+
+**State (06:50Z):** sealed, not approved. A new independent review was
+dispatched at 06:49Z and must report by 08:15Z. Deployment needs an
+APPROVED or APPROVED WITH NOTES verdict with no P1. Capture remains
+strictly before 10:47Z and admission before 11:00Z, with the 16:00Z hard
+stop. No release-check, tag or publication.
+
 ## Decision — attempt 4 authorized; rev14 in preparation — 2026-12-10T06:06Z
 
 **U16-138.** At 06:03Z the operator authorized attempt 4 to start now.
