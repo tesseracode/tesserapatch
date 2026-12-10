@@ -1,3 +1,16 @@
+## Decision — operator approves v0.23.0 release-check, tag and publication — 2026-12-10T16:14Z
+
+**U16-144.** After the U16-143 gate PASS, the operator approved running
+`make release-check RELEASE=v0.23.0
+GATED=66e05ee3e7569a3d013d93e3cad96c762ad34809` on the committed tag
+commit and, only if it prints PASS, creating and pushing the annotated
+`v0.23.0` tag. The tag-triggered CI `release` job then publishes the
+GitHub Release from the canonical CHANGELOG section after the `test` and
+`s7-observers` jobs pass. The tag commit is this tracking-only commit;
+its difference from the gated commit is limited to `docs/ROADMAP.md`,
+`docs/handoff/CURRENT.md` and `docs/supervisor/LOG.md`. A FAIL stops the
+release with no tag.
+
 ## Decision — attempt 4 PASSED; v0.23.0 Mac gate green — 2026-12-10T16:10Z
 
 **U16-143.** Rev14 seal 2 ran the ADR-052 guarded serial wave-close

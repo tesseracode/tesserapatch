@@ -15,7 +15,7 @@
 
 **2026-11-29 operator priorities (after ON)**
 
-**Runner update (2026-12-10, U16-138 to U16-143):** Attempt 4 is
+**Runner update (2026-12-10, U16-138 to U16-144):** Attempt 4 is
 authorized without a restart, with capture before 10:47Z, admission
 before 11:00Z and a 16:00Z hard stop. Rev14 preparation hit two fixture
 failures, caused by a frozen whole-host process-table mock; only test 14
@@ -26,8 +26,8 @@ fresh fixture entries passed once without retries. The independent
 review approved seal 2 with notes at 07:38Z (no P1/P2). **Attempt 4
 PASSED** on `66e05ee3` (07:44–11:02Z): 39/39 commands, mechanical gate
 PASS, 0 retries, zero swap-outs. Failed evidence and seal 1 are
-preserved. Release-check, the v0.23.0 tag and publication await
-operator approval.
+preserved. The operator approved release-check, the v0.23.0 tag and
+publication (U16-144).
 
 **2026-11-30 unattended authorization:** 07:40:52.483Z to
 23:40:52.483Z. Continue implementation/review rounds and validation toward

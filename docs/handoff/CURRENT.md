@@ -4,6 +4,12 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T16:14Z, v0.23.0 release approved by the operator (U16-144).**
+Release-check runs on this tracking-only tag commit against gated
+`66e05ee3`. Only on PASS is the annotated `v0.23.0` tag created and
+pushed; tag CI then publishes the GitHub Release from the CHANGELOG
+after its test jobs pass.
+
 **2026-12-10T16:10Z, attempt 4 PASSED; v0.23.0 Mac gate green (U16-143).**
 Rev14 seal 2 ran once on `66e05ee3`: admission 07:44:29Z, completion
 11:02:25Z. Status passed, gate exit 0, 0 retries, 39/39 commands,
