@@ -90,22 +90,28 @@ synthetic repositories and published issue facts only.
 - Synthesis integrated as PROPOSED (OL-D9): the delegate commit was
   cherry-picked unchanged as `bb62f156` (ADR-024 A1-A11 and PRD §11.1).
   One independent review is dispatched; operator decisions on A10 follow.
+- ADR-013 Amendment 6 rev-1 integrated as PROPOSED (OL-D10): the A6
+  delegate commit was cherry-picked unchanged as `ab026fa6` (D58-D65,
+  A6-T1 to A6-T49, operator questions Q1-Q3). One fresh independent
+  contract review is dispatched; operator decisions on Q1-Q3 follow it.
 
 ## Current State
 
-- `main` carries v0.23.0 plus tracking. No OL product or contract change has
-  landed yet.
+- `main` carries v0.23.0 plus tracking and two PROPOSED contract drafts
+  (ADR-024 A1-A11, ADR-013 Amendment 6 rev-1). No OL product change and no
+  accepted contract change has landed.
 - Delegates (T3 tasks, isolated worktrees, never push; each reports
   `RESULT: <branch> <sha>`):
 
   | Track | Branch | State |
   |---|---|---|
-  | A6 contract (ADR-013 Amendment 6 rev-1) | `ol/a6-contract` | running |
+  | A6 contract (ADR-013 Amendment 6 rev-1) | `ol/a6-contract` | integrated as PROPOSED (`348ff61f` → `ab026fa6`, OL-D10) |
   | R19 manual recipe provenance | `ol/r19-research` | integrated (`43be4c92` → `92ed8e4a`, OL-D5) |
   | R20 pre-manifest patch adoption | `ol/r20-research` | integrated (`8412723c`, OL-D7) |
   | R29 same-byte binding correction | `ol/r29-research` | integrated (`5b48ef60`, OL-D6) |
   | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | integrated as PROPOSED (`58aee5cb` → `bb62f156`, OL-D9) |
-| Independent ADR-024 amendment review | read-only, detached | running (OL-D9) |
+  | Independent ADR-024 amendment review | read-only, detached | running (OL-D9) |
+  | Independent Amendment 6 contract review | read-only, detached | running (OL-D10) |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
   kept outside the repository in supervisor storage; its `SHA256SUMS`
@@ -120,6 +126,15 @@ synthetic repositories and published issue facts only.
   receipts; the rewritten-history population goes to a named follow-up.
   Synthesis raw evidence (11 MB) is kept in supervisor storage; its
   `SHA256SUMS` verifies.
+- Amendment 6 rev-1 proposes six `--closure-*` flags on `tpatch verify`
+  only (no config key or environment variable), strict parsers, option runs
+  that require `--no-write` and report schema 1.5 / aggregate 1.1, default
+  output byte-identical to v0.23.0, two R29 tokens, two refusal reasons and
+  one advisory. Open operator questions: Q1 persistence (recommended: store
+  nothing), Q2 ceilings (recommended: walk 65536, footprint 4096, touching
+  256, explaining paths 4096), Q3 `--closure-start` with `--all`
+  (recommended: refuse). A6 raw evidence (26 MB) is kept in supervisor
+  storage; all 27 cited hashes verify.
 
 ## Files Changed
 
@@ -135,6 +150,9 @@ synthetic repositories and published issue facts only.
 - `bb62f156`: ADR-024 proposed amendment (A1-A11) and PRD status line
   and §11.1 (synthesis delegate bytes unchanged).
 - Synthesis integration: LOG OL-D9, this file and ROADMAP.
+- `ab026fa6`: ADR-013 Amendment 6 rev-1 and the PRD status sentence
+  (A6 delegate bytes unchanged).
+- A6 integration: LOG OL-D10, this file and ROADMAP.
 
 ## Test Results
 
@@ -150,13 +168,16 @@ synthetic repositories and published issue facts only.
   ledger rows.
 - After the synthesis integration (`bb62f156`): the full set passed
   (203.2 s) with no new ledger rows; `git diff --check` clean.
+- After the A6 integration (`ab026fa6`): the full set passed (206.0 s)
+  with no new ledger rows; `git diff --check` clean. The A6 delegate had
+  run an older selection without `TestRGAS0`/`TestROCS`.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
 
-1. Receive Amendment 6 rev-1; supervisor check; integrate as PROPOSED on
-   `main`; dispatch a fresh independent contract review.
-2. Iterate bounded revisions until APPROVED (WITH NOTES); record acceptance.
+1. Receive the independent Amendment 6 contract review (OL-D10).
+2. Iterate bounded revisions until APPROVED (WITH NOTES); bring Q1-Q3 to
+   the operator; record acceptance.
 3. Dispatch implementation in an isolated worktree; then code review and
    exact-head CI.
 4. Receive the independent ADR-024 amendment review (OL-D9); apply or

@@ -23,6 +23,64 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL ADR-013 Amendment 6 rev-1 integrated as PROPOSED; independent contract review dispatched — 2026-12-10T21:10Z
+
+**OL-D10 (A6 integrated, review dispatched).** The A6 delegate committed
+`348ff61f` on `ol/a6-contract` (one commit on WAVE_BASE `57068039`,
+trailer present). It changes exactly the two files in its write scope:
+ADR-013 gains "Amendment 6 (2026-12-10; rev-1, PROPOSED)", appended after
+Amendment 5's references (A6.0 context, A6.1 empirical basis with probes
+A6-E1 to A6-E14, A6.2 self-review against Amendment 5's review classes,
+D58-D65, tests A6-T1 to A6-T49, consequences, 13 autonomous choices, three
+operator questions, references and a claims-audit appendix), and its
+status and date lines (L3-L4) are replaced in place with the same line
+count; the PRD gains one status sentence. Amendment 5 text is unchanged;
+neither file had changed on `main` since the base, and ADR-024's C7 cite of
+ADR-013 L780-858 is unaffected.
+
+Supervisor checks: the public-safety scan of added lines found nothing; the
+diff adds no `verify_anchored.go` line cites; 14 claims-audit anchors at
+`57068039` land and state what the appendix says (the four bound constants,
+the D50 state gate, `a3Walk`, D1's `DisallowUnknownFields`,
+`saveConfirmUpstreamedStatus`, reconcile's `upstream_merged` transition,
+the 1.4 schema constant and `VerifyOptions`, the `NoWrite` persistence
+branch, the retirement predicate, the `satisfied_by` rule, `VerifyRecord`,
+the aggregate 1.0 schema constant, `runNestedVerify` and `isFullOID`). Both
+file SHA-256s (`2b341e07…fd8c`, `e8c642e9…a3f9`) match the delegate's
+report. All 27 evidence files the amendment cites by SHA-256 verify; the
+26 MB of drafter evidence is preserved in supervisor storage. The delegate
+ran an older guard selection (`TestACL135|TestVerifyAnchoredCiteLedger|
+TestAcceptanceLedger|TestACL128_ToolchainGates`); the supervisor
+cherry-picked the commit unchanged as `ab026fa6`, `git diff --check` is
+clean, and the full doc-guard set
+(`TestACL135|TestVerifyAnchoredCite|TestAcceptanceLedger|TestRGAS0|TestROCS`)
+passed on it (206.0 s).
+
+The proposal adds six `--closure-*` flags on `tpatch verify` only, with no
+configuration key or environment variable; strict custom parsers (stock
+pflag integers accept `010`, `0x10` and `1_024`, A6-E13); option runs
+require `--no-write`, use report schema 1.5 and aggregate 1.1 and disclose
+every option; default output stays byte-identical to v0.23.0; two new
+refusal reasons, two R29 tokens and one advisory. An older walk start helps
+only when M's newer landings leave F unchanged (A6-E7, A6-E8; D61 records
+the correction to D47's "only choice" sentence without editing it). The
+state gate is the only refusal for an intact `upstream_merged` X (A6-E9,
+A6-E10). Operator questions: Q1 persistence (recommended: store nothing,
+because v0.23.0 `doctor` rejects an unknown verify-record key, A6-E14), Q2
+ceilings (recommended: walk 65536, footprint 4096, touching 256,
+explaining paths 4096) and Q3 `--closure-start` with `--all` (recommended:
+refuse).
+
+Disclosed deviations: A6-E9 edits `status.json` to the fields the
+`upstream_merged` paths write instead of running the real
+`reconcile confirm-upstreamed` (A6-T25 must use the real commands);
+argument-list overflow under raised limits, the raised footprint and
+explaining-path costs, and the downstream were not measured.
+
+Decision: integrate as PROPOSED and dispatch one fresh independent contract
+review detached at this tracking commit. Operator decisions on Q1-Q3 follow
+an APPROVED (WITH NOTES) review; implementation follows acceptance.
+
 ## Decision — OL joint ADR-024 amendment integrated as PROPOSED; independent review dispatched — 2026-12-10T21:00Z
 
 **OL-D9 (synthesis integrated, review dispatched).** The synthesis
