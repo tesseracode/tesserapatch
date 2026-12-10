@@ -4,7 +4,7 @@
 
 **Cluster state**: APPROVED
 
-**2026-12-10T02:55Z, attempt 3 stopped by the swap-out guard in S7AQ; no retry (U16-136).**
+**2026-12-10T02:45Z, attempt 3 stopped by the swap-out guard in S7AQ; no retry (U16-136).**
 Rev13 ran once on `66e05ee3`. Commands 01–08 passed. At 02:41:02Z,
 5 min 53 s into S7AQ (command 09), ADR-052 stopped the run after a single
 312 MiB swap-out burst. No test failed, and there were 0 retries. Rev11

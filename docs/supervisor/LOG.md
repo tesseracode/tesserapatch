@@ -1,4 +1,4 @@
-## Decision — attempt 3 stopped by the swap-out guard in S7AQ; no retry — 2026-12-10T02:55Z
+## Decision — attempt 3 stopped by the swap-out guard in S7AQ; no retry — 2026-12-10T02:45Z
 
 **U16-136.** Rev13 ran once, attached, over NetBird, on gated SHA
 `66e05ee3e7569a3d013d93e3cad96c762ad34809`.
