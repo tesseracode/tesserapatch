@@ -79,6 +79,9 @@ synthetic repositories and published issue facts only.
   A3 handoff is archived and the cluster was SHIPPED (U16-146).
 - R19 integrated as research input (OL-D5): the note was cherry-picked
   unchanged as `92ed8e4a`, then indexed and cite-classified in `7ac3e0dd`.
+- R29 integrated as research input (OL-D6): the note was cherry-picked
+  unchanged, indexed, and its four `verify_anchored.go` cites classified
+  as historical.
 
 ## Current State
 
@@ -92,11 +95,14 @@ synthetic repositories and published issue facts only.
   | A6 contract (ADR-013 Amendment 6 rev-1) | `ol/a6-contract` | running |
   | R19 manual recipe provenance | `ol/r19-research` | integrated (`43be4c92` → `92ed8e4a`, OL-D5) |
   | R20 pre-manifest patch adoption | `ol/r20-research` | running |
-  | R29 same-byte binding correction | `ol/r29-research` | running |
+  | R29 same-byte binding correction | `ol/r29-research` | integrated (`5b48ef60`, OL-D6) |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
   kept outside the repository in supervisor storage; its `SHA256SUMS`
-  verified with zero failures.
+  verified with zero failures. R29 raw evidence is kept the same way; the
+  note's eight ledger hashes and the binary hash match.
+- Synthesis must reconcile the receipt-kind name: R19 says
+  `generation-binding-correction`, R29 says `same-byte-binding-correction`.
 
 ## Files Changed
 
@@ -104,6 +110,8 @@ synthetic repositories and published issue facts only.
 - `92ed8e4a`: R19 note (delegate commit, unchanged bytes).
 - `7ac3e0dd`: case-study index row and import note, LOG OL-D5, five
   historical rows in `internal/workflow/verify_anchored_cites_test.go`.
+- R29 integration: the note (delegate bytes unchanged), case-study index
+  row, LOG OL-D6, two historical ledger rows, this file and ROADMAP.
 - Dispatch record: this file and `docs/ROADMAP.md`.
 
 ## Test Results
@@ -114,6 +122,8 @@ synthetic repositories and published issue facts only.
 - After the R19 integration: the same set plus `TestROCS*` passed
   (221.8 s); gofmt clean. Without the new ledger rows,
   `TestVerifyAnchoredCiteLedger` failed on five unclassified cites.
+- After the R29 integration: the full set passed (214.3 s); gofmt clean.
+  Without the new rows the ledger test failed on two ranges cited twice.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
@@ -123,7 +133,7 @@ synthetic repositories and published issue facts only.
 2. Iterate bounded revisions until APPROVED (WITH NOTES); record acceptance.
 3. Dispatch implementation in an isolated worktree; then code review and
    exact-head CI.
-4. Receive the R20 and R29 notes; supervisor check (public safety, pins,
+4. Receive the R20 note; supervisor check (public safety, pins,
    claims audit); integrate; extend the case-study index row. Run the
    full doc-guard set: any `verify_anchored.go` cite needs a ledger row.
 5. Dispatch the joint ADR-024 amendment synthesis, then its independent review.

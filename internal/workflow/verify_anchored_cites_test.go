@@ -40,6 +40,7 @@ const (
 	citePRDRecipe    = "docs/prds/PRD-recipe-generation-authority.md"
 	citePRDFreshness = "docs/prds/PRD-verify-freshness.md"
 	citeR19Research  = "docs/state-of-the-art/case-studies/legacy-adoption-2026-12/gh19-manual-recipe-provenance.md"
+	citeR29Research  = "docs/state-of-the-art/case-studies/legacy-adoption-2026-12/gh29-same-byte-binding-correction.md"
 )
 
 var verifyAnchoredCiteLedger = []verifyAnchoredCite{
@@ -201,6 +202,10 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citeR19Research, "732-739", 1, "", "57068039"},
 	{citeR19Research, "1005-1115", 1, "", "57068039"},
 	{citeR19Research, "1185-1226", 1, "", "57068039"},
+	// legacy-adoption-2026-12/gh29-same-byte-binding-correction.md (OL R29):
+	// every claims-audit anchor is pinned to its research base.
+	{citeR29Research, "439-465", 2, "", "57068039"},
+	{citeR29Research, "1005", 2, "", "57068039"},
 }
 
 const citeRangeList = `[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*`

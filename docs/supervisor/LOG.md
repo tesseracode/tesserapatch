@@ -23,6 +23,57 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL R29 integrated (#29 same-byte binding correction research) — 2026-12-10T20:33Z
+
+**OL-D6 (R29 accepted as research input).** Delegate R29 returned
+`ol/r29-research` at `5b48ef600bf673dbf00bf48ab1ae2b98dd1f1cf2`, one
+commit from WAVE_BASE `57068039`. It touches only
+`docs/state-of-the-art/case-studies/legacy-adoption-2026-12/gh29-same-byte-binding-correction.md`
+(596 lines, SHA-256
+`c4a6036f930f47e0ac8935680c3961c6883554780e2a07115a55c7db3ae465bd`).
+The supervisor cherry-picked it unchanged and extended the
+`legacy-adoption-2026-12` index row. As with R19,
+`TestVerifyAnchoredCiteLedger` reported unclassified
+`verify_anchored.go` cites the delegate's filename search missed:
+`:439-465` and `:1005`, twice each. Every anchor in the note is pinned
+to `57068039`, so the supervisor added two historical rows (count 2
+each) to `internal/workflow/verify_anchored_cites_test.go`. With them,
+the full doc-guard set (`TestACL135`, `TestVerifyAnchoredCite*`,
+`TestAcceptanceLedger*`, `TestRGAS0*`, `TestROCS*`) passes in 214.3 s
+and gofmt is clean.
+
+Supervisor checks: the write set matches OL-D2; the commit carries the
+trailer. A public-safety scan found no host addresses, account paths,
+credentials or e-mail addresses. Six claims-audit anchors (C01, C02,
+C06, C07, C11, C12) were spot-checked at `57068039` and land on the
+cited code. The raw evidence (55 MB: driver, build, five runs, two
+tarballs) was copied to supervisor storage outside the repository; the
+eight ledger hashes in the note and the binary hash match the copy.
+
+Findings carried to the joint synthesis, not accepted as contract:
+same-byte record, refresh and fixup keep the latest generation and its
+stale parent bindings, and a child's snapshot copies the parent's
+stale values. After an explicit A-to-B replacement, C generation 1
+still names A generation 3 while verify passes, because supersession
+skips A in anchored closure. D2 does not compare bindings and D10
+diagnoses coverage, so neither reports the gap. Different canonical
+bytes append a new generation rather than correcting one; the
+different-byte case was produced with a controlled Git abbreviation
+change, not attributed to the downstream report. Synthetic evidence
+only (`run05`: 365 commands, 43 verify reports, 10 checked landings, 85
+assertions); the downstream repository is unverified and the build
+reports `tpatch dev`. The note proposes a separate typed receipt
+granting prospective current-binding identity only, never a V10 anchor
+or historical dependency proof, with no-replace single-file publication
+and 25 proposed refusal fixtures.
+
+Open decisions for synthesis: receipt authority, successive corrections
+of one generation (the note recommends one accepted receipt, competing
+values refuse) and whether future captures may reference a corrected
+parent. Naming to reconcile: R19 calls this receipt kind
+`generation-binding-correction`; R29 calls it
+`same-byte-binding-correction`. No GitHub issue changes state.
+
 ## Decision — OL R19 integrated (#19 manual recipe provenance research) — 2026-12-10T20:24Z
 
 **OL-D5 (R19 accepted as research input).** Delegate R19 returned
