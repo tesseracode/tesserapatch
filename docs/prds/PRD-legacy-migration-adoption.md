@@ -1,6 +1,6 @@
 # PRD - Truthful Legacy Feature Migration and Adoption
 
-**Status**: Draft — inventory and ADR drafting approved 2026-11-29; no migration writer authorized
+**Status**: Draft — OL research integrated and joint ADR-024 amendment proposed 2026-12-10; independent review pending; no writer, reader change or migration authorized
 **Date**: 2026-11-15
 **Issues**: #18 (cumulative stacks), #19 (manual recipe provenance), #20 (legacy patch generations)
 **Related**: `SPEC.md`; `CHANGELOG.md`; `docs/ROADMAP.md`;
@@ -675,6 +675,38 @@ of each ordered-stack proof; achievable conversion results. Historical counts
 and the first-add-time sidecar report were verified against repository records,
 not independently rerun. These are prerequisites for runtime acceptance, not
 facts the proposal may fill in.
+
+### 11.1 Research update — 2026-12-10 (OL R19/R20/R29)
+
+This dated update refines the earlier evidence limits; it does not rewrite
+the 2026-11-29 disposition or its ten historical questions. The research
+delegates ran the experiments below; the synthesis drafter did **not** rerun
+them. Current-behavior citations for this update are pinned in the
+[joint proposed ADR-024 amendment, A11](../adrs/ADR-024-patch-generation-manifest-boundary.md#a11-claims-audit-synthesis-base)
+at `24151da99d55a5092271e8dfc461704c247cd580`.
+
+| Evidence | Confirmed, refined or corrected PRD claim |
+|---|---|
+| [R19](../state-of-the-art/case-studies/legacy-adoption-2026-12/gh19-manual-recipe-provenance.md) §§3.1-3.4 | Confirms §2.3's four missing-anchor cases and 11/11 nonempty preimages at the issue pin. Eight later sidecars are hand-written first-add-time backfills, not authenticated generation; two other real preimage mismatches at the newer pin are hidden behind parent failures. Refines §§6/11: four compatible recipes remain candidates, not completed adoptions. |
+| R19 §3.5 (synthetic) | Refines §2.3's ownership concern: foreign supersession downgrades apply preview, but target V10 remains block. Manual P6 emits incomplete E/C, not provenance; strict owner/manual tightening still needs its separate contract. |
+| [R20](../state-of-the-art/case-studies/legacy-adoption-2026-12/gh20-pre-manifest-patch-adoption.md) §§3.1-3.4 | Confirms §2.4's 24 full reachable status bases and 6/18 compatibility split at both pins. Resolves §11's unknown causes: **17 post-image bases plus one also-corrupt patch**, not later edits/whitespace. Historical CLI versions remain an inference from dates; typed capture selectors remain unknown. |
+| R20 §§3.5-3.6, 5.6 | Strengthens §§2.4/7: clean refresh is an empty live capture/no-op, dirty refresh replaced historical bytes and cleared D2 in a disposable copy. Seventeen range reproductions match exact bytes; only one native range re-record was run end-to-end, requiring `--lenient` and changing administrative/recipe sidecars. Not an approved adoption route. |
+| R20 §6.2 | Adds a §7/§11 boundary: at the newer pin, 45 base and 2 upper remaps left IDs unchanged (0/52 recompute); two v1 bases are not full OIDs. The amendment excludes this population for a separate history-rewrite binding audit, not a remap writer. |
+| [R29](../state-of-the-art/case-studies/legacy-adoption-2026-12/gh29-same-byte-binding-correction.md) §§2-5 (synthetic only) | Refines §§7.1/8: same-byte skips preserve stale recipe/parent snapshots; descendants copy assertions, and live A-to-B replacement does not rewrite historical C. Verify may pass despite this gap; E4/A3 can still require original generation bindings. No downstream #29 reproduction is claimed. |
+
+R19/R20 downstream pins are
+`tesseracode/copilot-api@e2d7ce457f11ba077f508c360adac03a4db0e8ad` and
+`tesseracode/copilot-api@4e4531910a913af52bda2a693a2ea17a437f8035`;
+exact commands/hashes are in each note's §2. The
+[drafted amendment](../adrs/ADR-024-patch-generation-manifest-boundary.md#proposed-amendment-legacy-adoption-and-same-byte-binding-correction-20--29)
+reconciles this PRD's provisional paths/publication suggestions into a shared
+typed family, no-replace final receipts and bounded recovery. It proposes
+duplicate-byte refusal (four eligible #20 candidates, not six), immutable
+initial receipts, and follow-ups for the 17 ranges, corrupt patch and D2
+guidance. Neither patch receipt supplies a V10/D15 baseline or changes V7/V8.
+New operator questions are in amendment A10. #19 names alone are reserved;
+recipe baseline/gate/manual semantics await a later ADR-013 amendment after
+A6 lands. None of these recommendations is an accepted contract.
 
 ## Appendix A. Claims audit of current behavior
 
