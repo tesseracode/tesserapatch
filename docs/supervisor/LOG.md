@@ -1,3 +1,39 @@
+## Decision — rev14 seal 2 complete; independent review required — 2026-12-10T07:25Z
+
+**U16-141.** The preparer completed seal 2 at 07:24:12Z. The supervisor
+verified its hashes at 07:24:53Z. This is completion of the bounded
+U16-140 repair, not deployment approval.
+
+The only production delta from rejected seal 1 is the three-line
+`check_prior_work` predicate requiring a present `automatic_retries`
+whose exact type is `int` and value is `0`. Valid fixtures include zero;
+64 refusal subcases cover both prior records through the direct shared
+function, installer and both preflight actions. Test 14 is unchanged.
+
+Fresh serial validation passed once per entry, without retries:
+121/121 runner, 25/25 delivery, 10/10 wrapper, 18/18 deploy and
+121/121 suite-01. Dry install exited 0; `hosted-rev14/` is absent.
+The seal-2 diff has 22 hunks across seven files. The generator recorded
+tracking-only cached ref `aaae8596`; runtime ancestry checks are unchanged.
+
+Seal SHA-256s:
+- delivery: `5e620041ce7a090c58fcb6c3c202756170a261acbcfc41f470a456b7080747be`;
+- launcher: `4eeb821589ee8fb63076d17cdced54a2782995eb2cf28f86cee971f238f24489`;
+- validation: `7f867de1eb86a0adcca9c3c677c0e0588c01cf5f4becf0390fa4cf1e5c0e8aef`;
+- deploy: `ff9017acdafafc7ba28b01856556a286d3b1fff5f08af8544d41ddca5572bdcd`.
+
+The preparer's preservation check covers 24,037 predecessor entries,
+225 earlier rev14 evidence entries, 3,650 validation-2 entries,
+33 rejected-seal entries and 16 reviewer entries. The inherited missing
+pre-fix completion script remains explicitly disclosed, not reconstructed.
+All seal-2 check runs retain their exact script, output and exit status.
+
+**Next:** a fresh independent reviewer must close P1-1 on these exact
+pins, verify preservation and all four refusal paths, and issue a new
+verdict. Seal 1 remains rejected. No deployment until approval; capture
+strictly before 10:47Z, admission before 11:00Z, hard stop 16:00Z.
+No release-check, tag or publication.
+
 ## Decision — rev14 seal 1 rejected; bounded retry-predicate repair — 2026-12-10T07:10Z
 
 **U16-140.** The independent review of rev14 seal 1 returned **NEEDS

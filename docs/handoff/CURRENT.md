@@ -4,6 +4,16 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T07:25Z, rev14 seal 2 complete; independent review required (U16-141).**
+The bounded retry-predicate repair is sealed (delivery `5e620041…`,
+launcher `4eeb8215…`, deploy `ff9017ac…`). All five fresh fixture entries
+passed once without retries: 121, 25, 10, 18 and 121 tests, including
+64 refusal subcases across both records and all four entry paths.
+Dry install exited 0; nothing is deployed. Rejected seal 1 and earlier
+evidence are preserved. A new independent review must approve these exact
+pins before deployment. Capture remains before 10:47Z; no release-check,
+tag or publication.
+
 **2026-12-10T07:10Z, rev14 seal 1 rejected; retry-predicate repair (U16-140).**
 The independent review returned NEEDS REVISION with one P1. The shared
 finished-state check accepts spent rev11 and rev13 records whose
@@ -1165,6 +1175,12 @@ unchanged.
   `evidence-rev14/rejected-seal-1/`; revalidate under `validation-3/`;
   and obtain a new independent review. N1 (MED, recycled prior group
   IDs) is accepted under the M1 class.
+- **U16-141 — seal 2 complete; review required:** the exact-integer-zero
+  predicate and 64 refusal subcases are validated; all five entries passed
+  once without retries. Delivery `5e620041…`, launcher `4eeb8215…`,
+  validation `7f867de1…`, deploy `ff9017ac…`. Seal 1 and earlier evidence
+  remain preserved. A fresh independent verdict is required before
+  deployment under the unchanged window.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1417,8 +1433,8 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-140):** Repair, revalidate and reseal rev14 as seal 2, then
-obtain a new independent review of the exact seal-2 pins. Deploy only
+**Now (U16-141):** Seal 2 is complete and fixture-validated. Obtain a
+new independent review of the exact seal-2 pins. Deploy only
 after APPROVED or APPROVED WITH NOTES with no P1. Never deploy seal 1.
 Then run the dry install, `install --execute`, `preflight --execute` and
 `gate --execute` once each on `66e05ee3`, with capture before 10:47Z and
@@ -1627,10 +1643,10 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-140):** There is no Mac gate pass. Rev14 seal 1 was
-rejected (P1-1, missing zero-retry enforcement). Seal 2 needs fresh
-validation and a new independent review in time for capture before
-10:47Z. Tagging is not authorized.
+**Current (U16-141):** There is no Mac gate pass. Rev14 seal 1 remains
+rejected. Seal 2 has passed fresh validation but still needs a new
+independent approval in time for capture before 10:47Z. Tagging is not
+authorized.
 
 **Earlier (U16-137):** There is no Mac gate pass. The host has been
 remediated without a restart; attempt 4 needs a window and a reviewed
