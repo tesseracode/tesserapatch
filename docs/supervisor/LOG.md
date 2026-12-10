@@ -1,3 +1,42 @@
+## Decision — attempt 4 PASSED; v0.23.0 Mac gate green — 2026-12-10T16:10Z
+
+**U16-143.** Rev14 seal 2 ran the ADR-052 guarded serial wave-close
+gate once on gated `66e05ee3e7569a3d013d93e3cad96c762ad34809`
+(WAVE_BASE `f91e7e5b`, clone-time `origin/main` `608ec2c9`). Claim
+07:39:21Z, capture 07:39:26Z, admission 07:44:29Z (before 11:00Z),
+runner end 11:02:24Z, completion 11:02:25Z (before the 15:45Z tail).
+
+Host result (`attempt-result.json`): **status passed, gate_exit 0,
+report_exit 0, automatic_retries 0**. The driver reports 39/39
+top-level commands passed in exact order and partition, serial with no
+overlap, source clean at the candidate before and after, public files
+and tags unchanged, no survivors, no signals, no stop. `gate.log` ends
+`=== Mechanical gate: PASS ===` with all 8 checks OK (`[8/8]` serial,
+`WAVE_CLOSE_TEST_LANES=0`). Stage sum 11,857 s (3.29 h); test 04 4,308 s;
+merged S6 (06) 450 s, 2.93 GiB; S7AQ (09) 465 s, 4.43 GiB, the command
+that stopped attempts 2 and 3. Telemetry: 5,382 samples, max gap 2.52 s,
+free 75–77 %, pressure level 1 only, load peak 3.76, **swap-out delta 0,
+swap-growth peak 0**, external Go 0, owned Go niceness 10 only, owned
+RSS peak 5.43 GB, minimum disk free 32.9 GB.
+
+The local attached SSH session ended at 08:56Z with `Can't assign
+requested address` (exit 255), while the supervisor machine was not
+observing. Per the review, that was treated as outcome unknown. No
+retry, resumption or host write followed. NetBird DNS later stopped
+resolving the host name, so the read-only inspection at 16:05Z used
+peer IP `100.103.100.134` with the unchanged strict `HostKeyAlias`.
+Boot identity was unchanged.
+
+Evidence: `bin/v023-gate/gate-attempt-4/host-evidence.tar` (run
+directory plus harness evidence, 225 entries), SHA-256
+`240699e923a13d49141d1aff28c9b59948b1206c59a8ac5aa28d2ca3441a68cc`;
+local deploy logs are bound by `local-logs.sha256` in the same directory.
+
+**Next:** release-check, the `v0.23.0` tag and publication still need
+explicit operator approval. Run `make release-check RELEASE=v0.23.0
+GATED=66e05ee3e7569a3d013d93e3cad96c762ad34809` on the committed tag
+commit before any `git tag -a`. No release action was taken.
+
 ## Decision — rev14 seal 2 approved; deploying attempt 4 — 2026-12-10T07:42Z
 
 **U16-142.** The independent seal-2 review returned **APPROVED WITH

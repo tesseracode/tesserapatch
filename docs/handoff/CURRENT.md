@@ -4,6 +4,16 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T16:10Z, attempt 4 PASSED; v0.23.0 Mac gate green (U16-143).**
+Rev14 seal 2 ran once on `66e05ee3`: admission 07:44:29Z, completion
+11:02:25Z. Status passed, gate exit 0, 0 retries, 39/39 commands,
+mechanical gate PASS. S7AQ (command 09) passed in 465 s. Telemetry
+shows zero swap-outs and zero swap growth, pressure level 1 only.
+The local SSH session dropped at 08:56Z; the result was read from host
+evidence afterwards, with no retry. Evidence is
+`gate-attempt-4/host-evidence.tar` (`240699e9…`). Release-check, the
+`v0.23.0` tag and publication await operator approval; none was run.
+
 **2026-12-10T07:42Z, rev14 seal 2 approved; deploying attempt 4 (U16-142).**
 The independent review returned APPROVED WITH NOTES with no open P1 or
 P2 (`runner-review-rev14-seal2/report.md`, `48b56c8a…`). P1-1 is closed
