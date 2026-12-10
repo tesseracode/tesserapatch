@@ -23,6 +23,37 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL joint ADR-024 amendment synthesis dispatched — 2026-12-10T20:44Z
+
+**OL-D8 (synthesis dispatched).** All three research notes are on
+`main` (OL-D5 to OL-D7), so the supervisor dispatches the single
+synthesis step OL-D1 planned: one isolated delegate on branch
+`ol/adr024-synthesis`, based on `24151da9` (the OL-D7 commit), which
+never pushes. Write scope is two files: the "Proposed amendment"
+subsection of `docs/adrs/ADR-024-patch-generation-manifest-boundary.md`
+(heading text kept so the PRD anchor stays valid; the ADR's accepted
+decisions untouched) and a dated research update plus status line in
+`docs/prds/PRD-legacy-migration-adoption.md`, leaving the 2026-11-29
+operator disposition and its ten questions verbatim.
+
+The brief requires the items ADR-024's proposal named as acceptance
+prerequisites — receipt identity, eligibility, reader precedence,
+partial-publication recovery and refusal fixtures for both cases — plus
+a reconciled layout and naming across the three notes, a decision on
+replacement, successive corrections and the measured downstream
+history-rewrite population, the non-adoptable #20 dispositions and the
+D2 refresh hazard as proposed follow-ups, one consolidated operator
+question list, and a claims audit at the base. #19's recipe payloads may
+be reserved by name only: their V10/D15 semantics belong to a later
+ADR-013 amendment, because the A6 delegate is editing ADR-013 now and
+same-file parallel work is forbidden. The delegate does not edit the
+cite-ledger test; it reports any new `verify_anchored.go` cites and the
+supervisor classifies them. The brief also replaces the
+filename-search guard rule with the required five-pattern doc-guard
+run. The draft stays proposed: an independent review follows, then
+operator decisions; nothing authorizes a writer, reader change or
+downstream migration.
+
 ## Decision — OL R20 integrated (#20 pre-manifest patch adoption research) — 2026-12-10T20:43Z
 
 **OL-D7 (R20 accepted as research input).** Delegate R20 returned

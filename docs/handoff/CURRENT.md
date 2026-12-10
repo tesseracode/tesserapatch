@@ -84,6 +84,9 @@ synthetic repositories and published issue facts only.
   as historical.
 - R20 integrated as research input (OL-D7): the note was cherry-picked
   unchanged and indexed; it cites no `verify_anchored.go` ranges.
+- Joint ADR-024 amendment synthesis dispatched (OL-D8) on base
+  `24151da9`; it drafts the proposed amendment and a dated PRD research
+  update and does not touch ADR-013.
 
 ## Current State
 
@@ -98,6 +101,7 @@ synthetic repositories and published issue facts only.
   | R19 manual recipe provenance | `ol/r19-research` | integrated (`43be4c92` → `92ed8e4a`, OL-D5) |
   | R20 pre-manifest patch adoption | `ol/r20-research` | integrated (`8412723c`, OL-D7) |
   | R29 same-byte binding correction | `ol/r29-research` | integrated (`5b48ef60`, OL-D6) |
+  | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | running (base `24151da9`, OL-D8) |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
   kept outside the repository in supervisor storage; its `SHA256SUMS`
@@ -143,7 +147,10 @@ synthetic repositories and published issue facts only.
 2. Iterate bounded revisions until APPROVED (WITH NOTES); record acceptance.
 3. Dispatch implementation in an isolated worktree; then code review and
    exact-head CI.
-4. Dispatch the joint ADR-024 amendment synthesis, then its independent review.
+4. Receive the synthesis draft; supervisor check and full doc guards
+   (classify any new `verify_anchored.go` cites); integrate as PROPOSED;
+   dispatch a fresh independent review; then bring the consolidated
+   operator questions to the operator.
 5. For a v0.23.1 release: a reviewed runner and operator authorization for a
    Mac window, the guarded serial gate (ADR-052), then operator approval for
    release-check and tag. CHANGELOG and the release pin go in the last gated
