@@ -1,3 +1,26 @@
+## Decision — unattended window for attempt 3 via rev13 over NetBird — 2026-12-10T00:30Z
+
+**U16-134.** At 00:26Z the operator authorized a new window for one
+guarded serial attempt on `66e05ee3`: from 2026-12-10T00:30:00Z to a hard
+stop at 10:30:00Z, run unattended. The operator confirmed that Photos
+analysis is paused, accepted M1 as is, and chose the NetBird route. The
+NetBird control plane is connected again, and its local session is valid
+until 16:29Z.
+
+Rev13 is rev12 plus only:
+- fresh paths;
+- new bounds: capture before 05:17Z, admission before 05:30Z, runtime
+  tail 10:15Z;
+- the NetBird destination, with every SSH option and the host pins
+  unchanged;
+- refusal of any rev12 host path;
+- the cached origin ref moved to the current tracking-only tip.
+
+ADR-052 thresholds, the workload, candidate, base and every other
+behaviour stay unchanged. Rev13 needs an independent review before
+deployment. To avoid another expiry like rev12's, no in-window operator
+answer is required. No release-check, tag or publication.
+
 ## Decision — rev12 approved but expired undeployed; attempt 3 not run — 2026-12-10T00:25Z
 
 **U16-133.** The independent review approved the exact rev12 seal with

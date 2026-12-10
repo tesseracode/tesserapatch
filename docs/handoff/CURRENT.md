@@ -4,6 +4,13 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T00:30Z, unattended attempt-3 window via NetBird; rev13 in preparation (U16-134).**
+The window runs from 00:30Z to a hard stop at 10:30Z. Rev13 uses the
+NetBird route, captures before 05:17Z and is admitted before 05:30Z. M1
+is accepted and Photos is paused. It needs an independent review, and no
+in-window operator answer is needed. No release-check, tag or
+publication.
+
 **2026-12-10T00:25Z, rev12 approved but expired undeployed; no attempt 3 (U16-133).**
 The independent review approved rev12 with notes, and the supervisor
 accepted its MED note M1 (a recycled process-group false refusal). The
@@ -1049,6 +1056,12 @@ unchanged.
   run. A host probe at 19:03Z was clean. The laptop had left the LAN, so
   the sealed route could not resolve, and the operator's answer arrived
   at 00:23Z, after the 22:32Z capture cutoff. Nothing ran on the Mac.
+- **U16-134 — unattended window via NetBird:** the window runs from
+  2026-12-10T00:30Z to a hard stop at 10:30Z. Rev13 is rev12 rebound
+  to fresh paths and new bounds (capture before 05:17Z, admission
+  before 05:30Z, tail 10:15Z). It uses the NetBird destination and
+  refuses any rev12 host path. M1 is accepted and Photos is paused. It
+  needs an independent review.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1301,7 +1314,14 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-133):** Operator decision. Rev12 cannot be deployed: it is
+**Now (U16-134):** Seal rev13 and get it independently reviewed. Then,
+unattended, run the dry install, `install --execute`,
+`preflight --execute` and `gate --execute` once each on `66e05ee3` over
+NetBird. Capture must start before 05:17Z and admission must come before
+05:30Z. Never redeploy rev11 or rev12. No release-check, tag or
+publication.
+
+**Earlier (U16-133):** Operator decision. Rev12 cannot be deployed: it is
 approved but its capture cutoff has passed. For another attempt:
 - authorize a new window, with explicit start and stop times, that does
   not depend on a synchronous answer inside it;
@@ -1468,7 +1488,11 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-133):** There is no Mac gate pass. Rev12 expired
+**Current (U16-134):** Rev13 must be sealed and independently reviewed in
+time for capture before 05:17Z. There is still no Mac gate pass. Tagging
+is not authorized.
+
+**Earlier (U16-133):** There is no Mac gate pass. Rev12 expired
 undeployed because the route was unavailable and the operator's answer
 arrived after the capture cutoff. Another attempt needs a new window, a
 reviewed rev13 and a route decision. Tagging is not authorized.
