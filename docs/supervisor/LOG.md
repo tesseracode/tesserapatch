@@ -1,3 +1,34 @@
+## Decision — rev13 approved; deploying the one unattended attempt — 2026-12-10T01:03Z
+
+**U16-135.** Rev13 was sealed at 00:48Z and independently approved
+with notes at about 01:00Z, with no P1 or P2 finding (report
+`bin/v023-gate/runner-review-rev13/report.md`, sha256 `c0db7a4e…1e72`).
+- Pins: delivery `99c54166…19d1`, launcher `f159c79e…8b7e`, deploy
+  `b3f19649…f8ce`, validation `be333139…5f82`. Candidate `66e05ee3`, base
+  `f91e7e5`, workload `759094a5…` unchanged.
+- The reviewer reran all five fixture entries once each, and all passed
+  on the first invocation (121/23/10/17/121). All 20,191 predecessor
+  entries are unchanged. The route change touches only the SSH
+  destination (NetBird); host-key, hostname SHA and boot UUID checks are
+  unchanged.
+- During prep, one fixture entry (`run-fixtures-rev13.py`) needed the
+  single disclosed re-run the supervisor authorized, after a transient
+  local `lsof` call exceeded the 3 s telemetry timeout. The constant is
+  unchanged.
+- MED notes accepted, neither able to produce a false PASS:
+  - M1, as accepted under U16-134;
+  - a new availability note: a slow `lsof -d 9` on the Mac can spend
+    the attempt as `needs-inspection`.
+
+  The 3 s timeout is kept for this window.
+
+The supervisor will now deploy once, attached, in this order: dry
+install, `install --execute`, `preflight --execute`, `gate --execute`.
+Capture must start before 05:17Z, admission before 05:30Z, tail 10:15Z,
+hard stop 10:30Z. If the link drops, the outcome is read from host
+evidence; never retry. No pushes to main until the gate ends. No
+release-check, tag or publication.
+
 ## Decision — unattended window for attempt 3 via rev13 over NetBird — 2026-12-10T00:30Z
 
 **U16-134.** At 00:26Z the operator authorized a new window for one

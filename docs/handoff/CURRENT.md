@@ -4,6 +4,13 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T01:03Z, rev13 approved; gate attempt 3 deploying (U16-135).**
+Independent review approved rev13 (delivery `99c54166…19d1`) with notes
+and no blockers. It is deploying once, unattended over NetBird, on
+`66e05ee3`, with capture before 05:17Z and admission before 05:30Z.
+Do not push to main until the gate ends. No release-check, tag or
+publication.
+
 **2026-12-10T00:30Z, unattended attempt-3 window via NetBird; rev13 in preparation (U16-134).**
 The window runs from 00:30Z to a hard stop at 10:30Z. Rev13 uses the
 NetBird route, captures before 05:17Z and is admitted before 05:30Z. M1
@@ -1062,6 +1069,12 @@ unchanged.
   before 05:30Z, tail 10:15Z). It uses the NetBird destination and
   refuses any rev12 host path. M1 is accepted and Photos is paused. It
   needs an independent review.
+- **U16-135 — rev13 approved, deploying:** the independent review
+  approved rev13 with notes and no P1 or P2 finding; all five fixture
+  entries passed on the first run. It accepted M1 and a new availability
+  MED, under which a slow `lsof` call can spend the attempt as
+  `needs-inspection` but cannot produce a false PASS. Deploy runs once:
+  install, preflight, gate.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1314,7 +1327,13 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-134):** Seal rev13 and get it independently reviewed. Then,
+**Now (U16-135):** The rev13 gate runs once on `66e05ee3`. Monitor it
+read-only, without pushing to main. When it ends, archive the host
+evidence and record the outcome. If it passed, offer release-check and
+tagging for operator approval. If it failed or stopped, classify the
+cause and do not retry.
+
+**Earlier (U16-134):** Seal rev13 and get it independently reviewed. Then,
 unattended, run the dry install, `install --execute`,
 `preflight --execute` and `gate --execute` once each on `66e05ee3` over
 NetBird. Capture must start before 05:17Z and admission must come before
@@ -1488,7 +1507,10 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-134):** Rev13 must be sealed and independently reviewed in
+**Current (U16-135):** The gate is running; there is no Mac gate pass
+yet. Tagging is not authorized.
+
+**Earlier (U16-134):** Rev13 must be sealed and independently reviewed in
 time for capture before 05:17Z. There is still no Mac gate pass. Tagging
 is not authorized.
 
