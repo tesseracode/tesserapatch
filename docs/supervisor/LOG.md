@@ -1,3 +1,57 @@
+## Decision — OL dispatched: A3 options toward v0.23.1 with parallel #19/#20/#29 research — 2026-12-10T20:09Z
+
+**OL-D1 (operator, 2026-12-10T19:59:59Z).** The operator approved two
+parallel streams after v0.23.0: (A) the #25 A3 options toward v0.23.1,
+and (B) three read-only research tracks for #19, #20 and #29, run in
+parallel. This changes only the research order in
+PRD-legacy-migration-adoption §10 ("#19, then #20 with #29, then #18"):
+the three tracks now run concurrently and one synthesis of the joint
+ADR-024 amendment follows all three. #18 stays after them. Every §10
+boundary is unchanged: read-only inventory and drafting, no migration
+writer, receipt writer, history rewrite, downstream write or changed
+verify verdict, and attestation never passes V10.
+
+**OL-D2 (file partition).** Four delegates run in isolated worktrees from
+WAVE_BASE `57068039e4619d270f273f3e6dcdfa77f19cc2aa` (`origin/main` at dispatch) and never push. Their
+write sets do not overlap: the A6 drafter owns ADR-013 (Amendment 6 and
+its status line) plus at most one status sentence in
+PRD-overlap-verification-consolidation; R19, R20 and R29 each own one new
+note in `docs/state-of-the-art/case-studies/legacy-adoption-2026-12/`.
+The supervisor owns tracking files, the case-study index, CHANGELOG, and
+later ADR-024 and PRD-legacy-migration-adoption for the synthesis. The
+supervisor integrates by explicit path with the co-author trailer.
+Delegates run only targeted doc-guard tests, one `go test` at a time,
+and never `internal/cli` suites or `wave-close-check`.
+
+**OL-D3 (downstream pins).** Research uses fresh scratch clones of
+`tesseracode/copilot-api` at the issue pin
+`e2d7ce457f11ba077f508c360adac03a4db0e8ad` (2026-08-18; 56 entries under
+`.tpatch/features/`) and its current `master` head
+`4e4531910a913af52bda2a693a2ea17a437f8035` (2026-09-10; 60
+entries). The
+downstream is never written. #29's downstream is unavailable, so R29
+uses synthetic repositories and published issue facts only. Tracked
+notes carry no local paths, account details or raw logs.
+
+**OL-D4 (release path).** Stream A starts with ADR-013 Amendment 6 rev-1
+(PROPOSED; decisions from D58, tests A6-T1…) under the carried-forward
+operator confirmations 1, 2, 7 and 8, then a fresh independent contract
+review. Implementation, code review and exact-head CI follow only after
+acceptance. A v0.23.1 release needs a reviewed runner, operator
+authorization of a Mac window for the ADR-052 guarded serial gate, and
+operator approval of release-check and the tag. The CHANGELOG section and
+the release pin go in the last gated commit.
+
+Delegates: four T3 worktree delegates dispatched at about
+20:09Z: A6 contract drafter `e7a7ed9d` (`ol/a6-contract`), R19
+`6cacba9e` (`ol/r19-research`), R20 `b6105c8b` (`ol/r20-research`) and
+R29 `de552efa` (`ol/r29-research`). They were dispatched before the A3
+close commit, which waits for the tag CI `release` job; they need only
+the v0.23.0 sources at WAVE_BASE. CURRENT and ROADMAP take the OL state
+in the close and dispatch-record commits that follow. Doc-guard baseline
+at WAVE_BASE (`TestACL135|TestVerifyAnchoredCiteLedger|TestAcceptanceLedger|TestRGAS0`
+in `internal/workflow`): ok.
+
 ## Decision — v0.23.0 tagged; tag CI publishing — 2026-12-10T18:53Z
 
 **U16-145.** `make release-check RELEASE=v0.23.0
