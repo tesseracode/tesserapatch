@@ -1,3 +1,32 @@
+## Decision — host remediation without restart: Docker Desktop and OneDrive quit — 2026-12-10T02:55Z
+
+**U16-137.** At the operator's request, the supervisor quit two
+resident apps on the validation Mac over NetBird SSH. The Mac was not
+restarted, so the boot UUID is unchanged.
+- At 02:51:13Z, Docker Desktop and OneDrive were each sent an
+  AppleScript `quit` with a 30 s timeout; both returned 0.
+- At 02:53:03Z, three user-owned processes were still running: the
+  orphaned Docker Desktop UI (pid 12329), `docker-agent` (pid 12412) and
+  OneDrive Sync Service (pid 19658). Each was sent SIGTERM by exact PID
+  after its owner and path were re-checked, and all three exited.
+- Two root-owned helpers were left running: `com.docker.vmnetd`
+  (1 MiB) and OneDrive's StandaloneUpdaterDaemon (13 MiB). The operator's
+  T3 Code server (`node` under `caffeinate`) and Spotlight were left
+  running as well.
+- Effect at idle, 4 KiB pages, measured at 02:51Z and 02:53Z:
+  - free memory rose from 4,305 to 5,370 MiB;
+  - the compressor's footprint fell from 1,365 to 986 MiB, and the data
+    it stores from 5,477 to 4,681 MiB;
+  - used swap stayed at 991 MiB.
+
+  For comparison, ON gate03, which passed S7AQ, had a 959 MiB
+  compressor footprint at its S7AQ peak.
+
+Probe records are in `bin/v023-gate/host-probes/probe-20261210-quit-*.txt`.
+Nothing was run against the gate workload, and rev13 remains spent.
+Attempt 4 still needs an explicit window and a fresh, independently
+reviewed rev14. There is no release-check, tag or publication.
+
 ## Decision — attempt 3 stopped by the swap-out guard in S7AQ; no retry — 2026-12-10T02:45Z
 
 **U16-136.** Rev13 ran once, attached, over NetBird, on gated SHA

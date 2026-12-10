@@ -4,6 +4,14 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T02:55Z, host remediation without restart (U16-137).** At
+the operator's request, the supervisor quit Docker Desktop and OneDrive
+over SSH. Their leftover user processes received SIGTERM after identity
+checks. The Mac was not restarted. Idle free memory rose from 4,305 to
+5,370 MiB, and the compressor footprint fell from 1,365 to 986 MiB
+(ON gate03 passed at 959 MiB). Attempt 4 still needs a window and a
+reviewed rev14. No release-check, tag or publication.
+
 **2026-12-10T02:45Z, attempt 3 stopped by the swap-out guard in S7AQ; no retry (U16-136).**
 Rev13 ran once on `66e05ee3`. Commands 01–08 passed. At 02:41:02Z,
 5 min 53 s into S7AQ (command 09), ADR-052 stopped the run after a single
@@ -1096,6 +1104,12 @@ unchanged.
   ON gate03 passed S7AQ on the same boot with the compressor at
   959 MiB. Evidence: `gate-attempt-3/host-evidence.tar` (`ac53775b…`).
   Rev13 is spent, and there is no retry.
+- **U16-137 — host remediation without restart:** at the operator's
+  request, Docker Desktop and OneDrive were quit over SSH, and their
+  leftover user processes received SIGTERM after identity checks. Root
+  helpers, the T3 Code server and Spotlight were left running. Idle free
+  memory rose from 4,305 to 5,370 MiB; the compressor fell from 1,365 to
+  986 MiB. The boot UUID is unchanged.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1348,7 +1362,13 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-136):** Operator decision. Attempt 3 stopped in S7AQ, as
+**Now (U16-137):** Docker Desktop and OneDrive have been quit, and the
+Mac was not restarted. Attempt 4 needs an explicit window and a fresh
+rev14: rev13 rebound to new paths and bounds, refusing rev13 host paths
+and with the cached ref updated. Rev14 must be independently reviewed,
+then deployed once.
+
+**Earlier (U16-136):** Operator decision. Attempt 3 stopped in S7AQ, as
 attempt 2 did. Before any attempt 4:
 - choose a host remediation. The recommended option is to restart the
   Mac to clear the 62-day compressor state, and to quit resident apps
@@ -1544,7 +1564,11 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-136):** There is no Mac gate pass. Attempts 2 and 3 both
+**Current (U16-137):** There is no Mac gate pass. The host has been
+remediated without a restart; attempt 4 needs a window and a reviewed
+rev14. Tagging is not authorized.
+
+**Earlier (U16-136):** There is no Mac gate pass. Attempts 2 and 3 both
 stopped on host memory in S7AQ. Another attempt needs host remediation,
 a new window and a reviewed rev14. Tagging is not authorized.
 
