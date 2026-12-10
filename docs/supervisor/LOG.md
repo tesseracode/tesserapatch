@@ -23,6 +23,28 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Dispatch — OL Amendment 6 implementation — 2026-12-10T22:43Z
+
+**OL-D15 (supervisor dispatch).** The accepted Amendment 6 contract
+(OL-D14, `1c741a0f`) is dispatched to one product implementer in an
+isolated worktree: branch `ol/a6-impl` from `1c741a0f`, no pushes.
+Scope is D65: the six `--closure-*` flags, schema 1.5 / aggregate 1.1
+for option runs only, both R29 tokens, the advisory, the state gate,
+`TestA6…` tests for A6-T1-A6-T49 with their named mutations, the
+Windows-relevant A6 tests as `[required]` `TestA5Windows/A6-…` leaves
+with the regenerated manifest, the `a6-comparator` pinned to v0.23.0
+with no lift step, cite-ledger re-pins, SPEC, the legacy PRD line, the
+six skill surfaces and the parity anchor. Default output must stay
+byte-identical to v0.23.0.
+
+Out of the implementer's scope: CHANGELOG and the release pins (the
+supervisor adds them in the final gated commit when the release date is
+known; the implementer proposes the text), `.github/`, `Makefile`,
+`scripts/`, CI-parsing guards, the ADR and tracking. Same-file overlap
+is impossible: this is the only implementer, and the supervisor edits
+only tracking files. Next: independent code review of the returned
+branch, then exact-head CI.
+
 ## Decision — OL ADR-013 Amendment 6 ACCEPTED (operator Q1-Q3) — 2026-12-10T22:35Z
 
 **OL-D14 (operator decisions).** After the OL-D13 review clarifications,

@@ -36,7 +36,8 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
   returned APPROVED WITH NOTES; supervisor clarifications complete and
   awaiting operator decisions. The Amendment 6 review also returned
   APPROVED WITH NOTES (OL-D13); with the operator's Q1-Q3 answers,
-  Amendment 6 is ACCEPTED (OL-D14). Implementation dispatch is next.
+  Amendment 6 is ACCEPTED (OL-D14). Implementation dispatched (OL-D15,
+  branch `ol/a6-impl` from `1c741a0f`).
 
 ### File partition (OL-D2)
 
@@ -124,6 +125,9 @@ synthetic repositories and published issue facts only.
   nothing, `--no-write` required; Q2 ceilings 65536/4096/256/4096; Q3
   refuse `--closure-start` with `--all`). Amendment 6 is ACCEPTED as the
   v0.23.1 implementation contract; not a release decision.
+- OL-D15: implementation dispatched to one product implementer (isolated
+  worktree, `ol/a6-impl` from `1c741a0f`, no pushes). CHANGELOG and
+  release pins stay with the supervisor for the final gated commit.
 
 ## Current State
 
@@ -142,6 +146,7 @@ synthetic repositories and published issue facts only.
   | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | integrated as PROPOSED (`58aee5cb` → `bb62f156`, OL-D9) |
   | Independent ADR-024 amendment review | read-only, detached | APPROVED WITH NOTES; supervisor clarifications complete, operator decisions pending (OL-D11) |
   | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D13); ACCEPTED with operator Q1-Q3 (OL-D14) |
+  | Amendment 6 implementation | `ol/a6-impl` | running (OL-D15) |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
   kept outside the repository in supervisor storage; its `SHA256SUMS`
@@ -231,8 +236,10 @@ synthetic repositories and published issue facts only.
 
 1. Amendment 6 review APPROVED WITH NOTES and clarified (OL-D13).
 2. Amendment 6 ACCEPTED with the operator's Q1-Q3 answers (OL-D14).
-3. Dispatch implementation in an isolated worktree; then independent code
-   review and exact-head CI.
+3. Implementation running (OL-D15). On return: check scope and
+   evidence, then independent code review, exact-head CI, CHANGELOG and
+   release pins in the final gated commit, a reviewed runner, and operator
+   authorization of the gate.
 4. Obtain the eight ADR-024 A10 operator decisions after the supervisor
    clarifications under APPROVED WITH NOTES (OL-D11).
    Start with Q5's user-story/recovery distinction (OL-D12); the operator
