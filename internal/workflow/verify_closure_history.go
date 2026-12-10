@@ -1118,11 +1118,17 @@ func a3ProveUncached(ctx *verifyRunContext, target, member string, entry *invent
 		for _, a := range attestations {
 			eligible = eligible || a == reqStart
 		}
-		if !eligible && !a3Mut("a6-start-skip-eligibility") {
+		switch {
+		case eligible:
+		case a3Mut("a6-start-ineligible-default"):
+			reqStart = ""
+		default:
 			return a3Refuse(a3TokWalkStartIneligible, "%s is not an exact landing of %s reachable from the captured HEAD", reqStart, member)
 		}
-		if ref := a3StartPrecheck(ctx, anchor, member, reqStart); ref != nil {
-			return ref
+		if reqStart != "" && !a3Mut("a6-no-precheck") {
+			if ref := a3StartPrecheck(ctx, anchor, member, reqStart); ref != nil {
+				return ref
+			}
 		}
 	}
 	landing, dflt, r, ref := a3WalkStart(ctx, anchor, member, attestations, reqStart)
