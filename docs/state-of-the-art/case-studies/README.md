@@ -21,6 +21,7 @@
 | [`tws-dev-2026-05`](tws-dev-2026-05/) | Aggregate historical development-workflow study | [`study.json`](tws-dev-2026-05/study.json), [`metrics.json`](tws-dev-2026-05/metrics.json), [`summary.md`](tws-dev-2026-05/summary.md), [dependency analysis](tws-dev-2026-05/dependency-analysis.md), and [local notes](tws-dev-2026-05/local-notes.md) only | Early dependency discovery and smoke-test evidence were useful during greenfield Path B work, but the import has no `features.jsonl` / `hunks.jsonl` / `patches.jsonl`, so it is not a normal reconcile-validator corpus. |
 | [`adjacent-cli-args-conflict-2026-08`](adjacent-cli-args-conflict-2026-08/) | Synthetic reconcile reproduction | 4 asserted Git variants + tracked tpatch replay/safety trial | Merge and rebase conflict identically for the adjacent fixtures; an anchor-based operation produces a clean candidate, but current reconcile does not replay applicable operations and current recipe semantics require additional safety gates. |
 | [`copilot-api-cumulative-verify-2026-08`](copilot-api-cumulative-verify-2026-08/) | Long-lived cumulative verification study | 56 features, exact v0.15.1 verify/doctor reproduction, 38 own-base patch probes | Repository gates pass while verify reports 0 pass / 53 fail / 3 skip; 29 of 38 V8 failures replay on their recorded base, and four recent V10 failures are missing manual provenance rather than measured stale hashes. |
+| [`legacy-adoption-2026-12`](legacy-adoption-2026-12/) | Read-only legacy-adoption research (GH #19, #20, #29) | [#19 manual recipe provenance](legacy-adoption-2026-12/gh19-manual-recipe-provenance.md) at two fixed copilot-api pins plus synthetic fixtures; #20 and #29 notes pending | Research input for the joint ADR-024 amendment, not an accepted contract. For #19, the four original V10 failures are missing manual provenance with 11 of 11 nonempty preimages matching. At the newer pin, eight hand-written sidecars let V10 pass without proving generation, and two preimage mismatches stay hidden behind parent failures. |
 
 ## Import notes
 
@@ -49,6 +50,13 @@ source outside the fixture itself.
 The copilot-api cumulative-verification study records only aggregate results,
 artifact metadata and source-contract findings. Raw downstream source bodies
 and full verifier output remain outside this repository.
+
+The legacy-adoption notes are read-only research for the OL cluster's joint
+ADR-024 synthesis. Each note records fixed pins, commands, measured counts,
+evidence hashes and synthetic fixtures. Raw downstream bodies, verifier
+output and research drivers stay outside this repository. Their ledger
+hashes identify the retained copies, so the notes do not depend on a
+particular worktree.
 
 ## Candidate PRD signals
 

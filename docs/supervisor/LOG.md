@@ -1,3 +1,46 @@
+## Decision — OL R19 integrated (#19 manual recipe provenance research) — 2026-12-10T20:24Z
+
+**OL-D5 (R19 accepted as research input).** Delegate R19 returned
+`ol/r19-research` at `43be4c92cf065acd32c33892d166e65ea9fb7a56`, one
+commit from WAVE_BASE `57068039`. It touches only
+`docs/state-of-the-art/case-studies/legacy-adoption-2026-12/gh19-manual-recipe-provenance.md`
+(670 lines, SHA-256
+`5fd821c05976ef45c7a9e445c503039694c8337e266e1a2685b0854e32993460`).
+The supervisor cherry-picked it unchanged as `92ed8e4a` and added the
+`legacy-adoption-2026-12` row and an import note to the case-study
+index. `TestVerifyAnchoredCiteLedger` then reported five unclassified
+`verify_anchored.go` cites in the note. The delegate's guard search
+looked only for tests naming the note, so it missed this docs-wide
+scan. The note pins every anchor to its research base, so the
+supervisor added five historical ledger rows pinned to `57068039` in
+`internal/workflow/verify_anchored_cites_test.go`. With them, the doc
+guards (`TestACL135`, `TestVerifyAnchoredCite*`, `TestAcceptanceLedger*`,
+`TestRGAS0*`, `TestROCS*`) pass and gofmt is clean. Later integrations
+run the full doc-guard set, not a filename search.
+
+Supervisor checks: the write set matches OL-D2. A public-safety scan
+found no host addresses, account paths, credentials or raw logs; the
+only paths are the note's gitignored, repository-relative scratch
+directory. Five claims-audit anchors (C02, C03, C06, C08, C15/C16)
+were spot-checked at `57068039` and land on the cited code and text.
+The raw evidence was copied out of the delegate worktree to supervisor
+storage outside the repository; `SHA256SUMS` verified with zero
+failures and the five ledger hashes match the note.
+
+Findings carried to the joint synthesis, not accepted as contract: the
+four original V10 failures are missing manual provenance, with 11 of 11
+nonempty preimages matching their recorded bases. Eight later sidecars
+are hand-written backfills; current readers cannot tell them apart from
+generated provenance. Two real preimage mismatches at the newer pin are
+hidden behind parent failures. In a synthetic repository, a foreign
+superseder downgrades apply preview from error to warning, while target
+V10 stays block. Open decisions for synthesis: receipt-family packaging,
+literal gate proof versus V10's postimage shortcut for adoption, and the
+supported platform floor for journaled publication. R20 and R29 are
+still running; the A6 drafter is still running.
+
+---
+
 ## Decision — OL dispatched: A3 options toward v0.23.1 with parallel #19/#20/#29 research — 2026-12-10T20:09Z
 
 **OL-D1 (operator, 2026-12-10T19:59:59Z).** The operator approved two

@@ -39,6 +39,7 @@ const (
 	citePRDOverlap   = "docs/prds/PRD-overlap-verification-consolidation.md"
 	citePRDRecipe    = "docs/prds/PRD-recipe-generation-authority.md"
 	citePRDFreshness = "docs/prds/PRD-verify-freshness.md"
+	citeR19Research  = "docs/state-of-the-art/case-studies/legacy-adoption-2026-12/gh19-manual-recipe-provenance.md"
 )
 
 var verifyAnchoredCiteLedger = []verifyAnchoredCite{
@@ -193,6 +194,13 @@ var verifyAnchoredCiteLedger = []verifyAnchoredCite{
 	{citePRDFreshness, "969-972", 1, "", "32e96e7"},   // was live: moved by the A3 slice
 	{citePRDFreshness, "1011-1015", 2, "", "32e96e7"}, // was live: moved by the A3 slice
 	{citePRDFreshness, "1038-1082", 1, "", "32e96e7"}, // was live: moved by the A3 slice
+	// legacy-adoption-2026-12/gh19-manual-recipe-provenance.md (OL R19):
+	// every claims-audit anchor is pinned to its research base.
+	{citeR19Research, "161-188", 1, "", "57068039"},
+	{citeR19Research, "707-714", 1, "", "57068039"},
+	{citeR19Research, "732-739", 1, "", "57068039"},
+	{citeR19Research, "1005-1115", 1, "", "57068039"},
+	{citeR19Research, "1185-1226", 1, "", "57068039"},
 }
 
 const citeRangeList = `[0-9]+(?:-[0-9]+)?(?:,[0-9]+(?:-[0-9]+)?)*`
