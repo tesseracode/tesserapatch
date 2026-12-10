@@ -318,11 +318,12 @@ func a3StartPrecheck(ctx *verifyRunContext, anchor, member, start string) *a3Ref
 			return nil
 		}
 		rec, ok := idx[c]
-		if !ok || ctx.facts.ShallowBoundary[c] {
+		if !ok {
 			return nil
 		}
-		if len(rec.Parents) == 0 {
-			if shallow || a3Mut("a6-precheck-shallow-root") {
+		boundary := ctx.facts.ShallowBoundary[c]
+		if boundary || len(rec.Parents) == 0 {
+			if (boundary || shallow) && !a3Mut("a6-precheck-shallow-root") {
 				return nil
 			}
 			return a3Refuse(a3TokWalkStartNotReached, "the requested landing %s of %s is not on the first-parent chain from %s", start, member, anchor)
