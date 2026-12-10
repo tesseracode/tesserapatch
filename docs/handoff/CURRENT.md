@@ -2,55 +2,147 @@
 
 ## Status
 
-**Cluster state**: IDLE
+**Cluster state**: IN PROGRESS
 
-**2026-12-10T20:26Z, v0.23.0 SHIPPED; A3 archived (U16-146).** The GitHub Release
-[v0.23.0](https://github.com/tesseracode/tesserapatch/releases/tag/v0.23.0)
-was published by tag CI `48620839008` at 2026-12-10T20:23:40Z; its body matches the
-CHANGELOG section. Gated `66e05ee3`, tag commit `78c42117`. The terminal
-A3 handoff is archived byte-for-byte in `docs/handoff/HISTORY.md` under
-**2026-12-10T20:26Z - GH #25 A3 historical closure — SHIPPED v0.23.0**, including the Amendment 5 operator confirmations. #25 stays
-open for the v0.23.1 options. The next cluster (OL) is recorded in a
-separate dispatch commit.
+**2026-12-10T20:09Z, OL dispatched: A3 options toward v0.23.1, with parallel
+read-only research for #19, #20 and #29 (OL-D1 to OL-D4).**
+v0.23.0 shipped and its handoff is archived in `docs/handoff/HISTORY.md`
+("2026-12-10T20:26Z - GH #25 A3 historical closure — SHIPPED v0.23.0"). The operator approved two parallel streams. Stream A
+drafts ADR-013 Amendment 6 (A3 options) for independent contract review;
+implementation and any v0.23.1 release follow only after acceptance. Stream B
+runs three read-only research tracks in parallel, one note each; a single later
+synthesis drafts the joint ADR-024 amendment for #20/#29 with #19 cross-links.
+No migration writer, receipt writer, downstream write or changed verify verdict
+is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 
 ## Active Task
 
-- **Task ID**: None — next cluster dispatch pending
-- **Milestone**: Post-v0.23.0
-- **Description**: A3 shipped; awaiting the OL dispatch record
-- **Status**: IDLE
-- **Assigned**: 2026-12-10
+- **Task ID:** OL — #25 A3 options (v0.23.1) and legacy research (#19, #20, #29)
+- **Milestone:** Post-v0.23.0 (target v0.23.1)
+- **Description:**
+  - **Stream A (release):** ADR-013 Amendment 6, decisions from D58: adjustable
+    A3 bounds, a user-chosen starting landing of M (every later commit still
+    proven) and an opt-in `upstream_merged` explaining feature, each disclosed
+    in the report. Then independent contract review, implementation, code
+    review, exact-head CI, a reviewed Mac runner, the guarded serial gate and
+    operator-approved release-check/tag, exactly as for v0.23.0.
+  - **Stream B (research):** R19 (manual recipe provenance), R20 (pre-manifest
+    patch adoption) and R29 (same-byte binding correction), each a read-only
+    note in `docs/state-of-the-art/case-studies/legacy-adoption-2026-12/`.
+    Then one synthesis of the proposed joint ADR-024 amendment and its
+    independent review. #18 stays after these.
+- **Assigned:** 2026-12-10. WAVE_BASE `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
+- **Status:** Four delegates dispatched in isolated worktrees; none may push.
+
+### File partition (OL-D2)
+
+| Owner | Files |
+|---|---|
+| A6 contract drafter | `docs/adrs/ADR-013-verify-freshness-overlay.md` (Amendment 6 and its status line); at most one status sentence in `docs/prds/PRD-overlap-verification-consolidation.md` |
+| R19 | `docs/state-of-the-art/case-studies/legacy-adoption-2026-12/gh19-manual-recipe-provenance.md` |
+| R20 | `docs/state-of-the-art/case-studies/legacy-adoption-2026-12/gh20-pre-manifest-patch-adoption.md` |
+| R29 | `docs/state-of-the-art/case-studies/legacy-adoption-2026-12/gh29-same-byte-binding-correction.md` |
+| Supervisor | `docs/handoff/*`, `docs/supervisor/LOG.md`, `docs/ROADMAP.md`, `docs/state-of-the-art/case-studies/README.md`, `CHANGELOG.md`; later ADR-024 and `PRD-legacy-migration-adoption.md` (synthesis) |
+
+### A3 options — carried-forward operator decisions
+
+From Amendment 5 operator confirmations (2026-11-29T10:30Z, archived in
+HISTORY): (1) bounds 1024 walk / 512 footprint / 32 touching / 512 X paths were
+fixed for v0.23.0; follow-up: user-adjustable bounds. (2) The user may choose
+which of M's recorded exact landings starts the walk; every later commit must
+still be proven; no trusted or skipped history. (7) Follow-up: an opt-in flag
+admitting `upstream_merged` X, still with exact evidence and the full byte
+proof, reported distinctly. (8) Contract, review and implementation first;
+release v0.23.1 only if everything passes, including any CI fixes from
+v0.23.0. Every other Amendment 5 refusal, A1/E1–E6, and the #30 exclusion are
+unchanged.
+
+### Research boundaries (OL-D1, OL-D3)
+
+PRD-legacy-migration-adoption §10 (2026-11-29) still governs: read-only
+inventory and drafting only; attestation never passes V10; separate typed
+receipts; no v1 backfill or inferred provenance; validated acceptance only.
+OL-D1 changes only the research order: #19, #20 and #29 run in parallel, and
+the joint ADR-024 synthesis follows all three. Downstream pins:
+`tesseracode/copilot-api@e2d7ce457f11ba077f508c360adac03a4db0e8ad` (issue pin)
+and `@4e4531910a913af52bda2a693a2ea17a437f8035` (`master`, 2026-09-10), cloned
+fresh into scratch, never written. #29's downstream is unavailable; it uses
+synthetic repositories and published issue facts only.
 
 ## Session Summary
 
-v0.23.0 shipped (U16-146). Archive receipt: HISTORY prefix 1,448,443
-bytes, SHA-256 `1a0aa17b57f65534fd07ac02e280d1e6519f632f914bf28d2971ad217f585d1e`, unchanged; appended block 112,058
-bytes, SHA-256 `9d8f1b23faf8042b2d074ddbb521c3779ad015ff21bf3da1526517cdd5112198`; HISTORY after 1,560,501 bytes, SHA-256
-`31a5ef44d568011208fc81181e31bee2b572da1ab337f7422d1caf9061ba4432`.
+- OL dispatched at 2026-12-10T20:09Z under OL-D1 to OL-D4 (LOG commit
+  `43fd266f`). The supervisor dispatched before the v0.23.0 close because
+  the delegates need only the v0.23.0 sources and the close touches none
+  of their files.
+- v0.23.0 published by tag CI `48620839008` at 2026-12-10T20:23:40Z; the
+  A3 handoff is archived and the cluster was SHIPPED (U16-146).
+- R19 integrated as research input (OL-D5): the note was cherry-picked
+  unchanged as `92ed8e4a`, then indexed and cite-classified in `7ac3e0dd`.
 
 ## Current State
 
-`main` carries v0.23.0 plus tracking. No product change is in flight.
+- `main` carries v0.23.0 plus tracking. No OL product or contract change has
+  landed yet.
+- Delegates (T3 tasks, isolated worktrees, never push; each reports
+  `RESULT: <branch> <sha>`):
+
+  | Track | Branch | State |
+  |---|---|---|
+  | A6 contract (ADR-013 Amendment 6 rev-1) | `ol/a6-contract` | running |
+  | R19 manual recipe provenance | `ol/r19-research` | integrated (`43be4c92` → `92ed8e4a`, OL-D5) |
+  | R20 pre-manifest patch adoption | `ol/r20-research` | running |
+  | R29 same-byte binding correction | `ol/r29-research` | running |
+
+- R19 raw evidence (drivers, verifier output, scratch clone, build) is
+  kept outside the repository in supervisor storage; its `SHA256SUMS`
+  verified with zero failures.
 
 ## Files Changed
 
-`docs/handoff/CURRENT.md`, `docs/handoff/HISTORY.md`,
-`docs/supervisor/LOG.md`, `docs/ROADMAP.md` (tracking only).
+- `43fd266f`: `docs/supervisor/LOG.md` (OL-D1 to OL-D4).
+- `92ed8e4a`: R19 note (delegate commit, unchanged bytes).
+- `7ac3e0dd`: case-study index row and import note, LOG OL-D5, five
+  historical rows in `internal/workflow/verify_anchored_cites_test.go`.
+- Dispatch record: this file and `docs/ROADMAP.md`.
 
 ## Test Results
 
-None for this tracking-only close. v0.23.0 evidence is archived.
+- Baseline at WAVE_BASE: `go test ./internal/workflow -run
+  'TestACL135|TestVerifyAnchoredCiteLedger|TestAcceptanceLedger|TestRGAS0'
+  -count=1` passed.
+- After the R19 integration: the same set plus `TestROCS*` passed
+  (221.8 s); gofmt clean. Without the new ledger rows,
+  `TestVerifyAnchoredCiteLedger` failed on five unclassified cites.
+- v0.23.0 evidence is archived.
 
 ## Next Steps
 
-1. Record the OL dispatch (approved 2026-12-10T19:59:59Z).
+1. Receive Amendment 6 rev-1; supervisor check; integrate as PROPOSED on
+   `main`; dispatch a fresh independent contract review.
+2. Iterate bounded revisions until APPROVED (WITH NOTES); record acceptance.
+3. Dispatch implementation in an isolated worktree; then code review and
+   exact-head CI.
+4. Receive the R20 and R29 notes; supervisor check (public safety, pins,
+   claims audit); integrate; extend the case-study index row. Run the
+   full doc-guard set: any `verify_anchored.go` cite needs a ledger row.
+5. Dispatch the joint ADR-024 amendment synthesis, then its independent review.
+6. For a v0.23.1 release: a reviewed runner and operator authorization for a
+   Mac window, the guarded serial gate (ADR-052), then operator approval for
+   release-check and tag. CHANGELOG and the release pin go in the last gated
+   commit.
 
 ## Blockers
 
-None.
+None. The Mac gate and the release each need later operator authorization.
 
 ## Context for Next Agent
 
-- The archived A3 handoff holds the Amendment 5 operator confirmations;
-  items 1, 2, 7 and 8 define the v0.23.1 options.
-- Stage explicit file paths; every commit includes the Copilot trailer.
+- Delegates never push; the supervisor integrates by explicit path with the
+  co-author trailer. Never touch the primary checkout's uncommitted R3/A5
+  work-in-progress.
+- Research and drafting run on the supervisor laptop with targeted doc guards
+  only; no full suites there while a Mac gate runs.
+- Old Mac: ADR-052 serial admission; the working route is recorded in
+  LOG U16-143.
+- Hosted macOS runners can be cancelled for capacity; rerun only that job.
