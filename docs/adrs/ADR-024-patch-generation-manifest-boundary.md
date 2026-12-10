@@ -355,7 +355,10 @@ history (PRD §5.2); a repair surface for malformed manifests.
 ## Proposed amendment: legacy adoption and same-byte binding correction (#20 / #29)
 
 **Status**: Proposed; drafted 2026-12-10 from OL research R19/R20/R29;
-not accepted; independent review pending; no writer or reader authorized.
+independent review APPROVED WITH NOTES (OL-D11); supervisor clarifications
+below address R1-1 through R1-10. Operator decisions pending; not accepted;
+no writer or reader authorized. The review verdict applies to the original
+draft; these clarifications have not had a second independent review.
 
 ### A1. Evidence, case split and preserved boundaries
 
@@ -399,6 +402,9 @@ only**: v1 readers/writers of this amendment reject those payloads as
 unsupported. Their semantics, V10/D15 baseline, literal gate proof and manual
 tightening belong to a **later ADR-013 amendment drafted after A6 lands**.
 No recipe slot or transaction is specified here.
+Reserving names does not authorize implementation ahead of #19. A10 Q1
+separately asks about that sequencing; later #19 payloads must fit the
+accepted v1 envelope or explicitly version it.
 
 This combines R19 §5.1's shared envelope with R29 §5's explicit same-byte
 scope and subject-generation slot. Reject R20 §5.2's single
@@ -419,10 +425,18 @@ invalid UTF-8, wrong owner, null-for-typed values and ambiguous subjects.
 Use `ir_` plus **64 lowercase hex**:
 `SHA256("tpatch.identity-receipt/v1\0" || canonical envelope without receipt_id)`.
 This is distinct from 12-hex `pg_`; neither an abbreviation nor a signature.
-Canonical encoding uses lexicographically sorted object keys, compact UTF-8
-JSON, integer numbers only and Go `encoding/json` string escaping. Set arrays
-are unique and sorted by canonical element bytes; proof/operation order is
-preserved. The final encoding adds one LF, excluded from the hash input.
+Canonical encoding uses object keys sorted by UTF-8 byte order, compact
+UTF-8 JSON and integer numbers only. Pin Go `encoding/json`'s default string
+escaping, including HTML escaping: `"` and `\` are escaped; backspace,
+form feed, LF, CR and tab use `\b`, `\f`, `\n`, `\r`, `\t`; other controls
+U+0000-U+001F use lowercase `\u00xx`; `<`, `>` and `&` use `\u003c`,
+`\u003e`, `\u0026`; U+2028/U+2029 use `\u2028`/`\u2029`. Other scalars
+remain UTF-8, with no Unicode normalization or slash escaping. Reject invalid
+UTF-8 and unpaired escaped surrogates before any lossy decoding or hashing.
+Set arrays are unique and sorted by canonical element bytes; proof/operation
+order is preserved. The final file must equal the canonical full envelope
+(including `receipt_id`) plus exactly one LF; other encodings are invalid.
+Hashing omits `receipt_id` and the LF as specified above.
 An identical ID with different canonical payload is a conflict, not a no-op.
 Cross-platform byte vectors are an implementation acceptance prerequisite.
 
@@ -449,8 +463,16 @@ payload components (including state tags); no advisory extension bag:
 | `dependents` | Unknown historical dependency snapshot; duplicate-byte inventory is a read-time admission check, not a historical snapshot | Sorted live and historical reverse-edge inventory plus transitive dependents, classifications, old/proposed deltas and reviewed-binding-input digest |
 | `unknowns` | Capture mode, pathspecs, claim IDs, upper, recipe-at-capture, parent snapshot, capture time, author | Any unproved original capture selectors/time/author; never infer these from corrected values |
 
-For correction, raw entry means the exact JSON object span, including its
-internal whitespace, not reserialized values. Each proposed parent row binds
+For correction, the subject reader is deliberately stricter than the native
+v1 loader [C1]: tokenize the entire manifest, reject duplicate decoded keys
+at every depth (including escaped spellings of the same key), and require
+EOF after JSON whitespace following its single top-level value. Duplicate
+keys, trailing non-whitespace input or an ambiguous selected entry produce
+the correction-specific `subject-ambiguous` refusal, not an invented D7
+diagnostic. Native D7/D9/D2 behavior is unchanged. For the unique selected
+entry, raw span means the bytes from its opening `{` through its matching
+`}`, including internal whitespace but excluding separators and surrounding
+whitespace, not reserialized values. Each proposed parent row binds
 slug/kind/`satisfied_by`/optional `satisfied_patch_id`, generation/ID, raw
 manifest/entry identities, actual patch and recipe identities (including
 presence, length and mode), and independently checked landing/proof; optional
@@ -496,6 +518,12 @@ inventory refuses too. Failure yields an
 assessment, not a partial receipt. Thus R20's six compatible candidates are
 **four eligible candidates plus two duplicate-byte refusals**, not six
 pre-approved adoptions.
+Assessments list every independently established blocker; dependent checks
+whose prerequisites failed are marked not evaluated, never passed. Population
+counts use the primary blocker order: patch parse, base validity, forward
+compatibility, duplicate bytes. Nine of R20's candidates have duplicate bytes:
+seven also fail compatibility, two are otherwise compatible. The 4/2/17/1
+partition below counts each candidate once, not every blocker.
 
 **Correction (R29 §5):** present strictly decoded manifest, unambiguous current
 entry and unchanged raw canonical patch; exact subject/recipe bytes and
@@ -533,9 +561,22 @@ and the known R20 rewrite population are excluded by A7.
 
 ### A5. Reader precedence and compatibility
 
-Validity is **recomputed on every read**, not inferred from `receipt_id` or
-cached success: strict decode, ID, subject, raw bindings/modes, source fields,
-object availability/ancestry, relevant graph/inventory and named proof results.
+Every receipt-aware read recomputes strict decode, canonical encoding/ID,
+subject, raw bindings/modes, source fields, object availability/ancestry and
+relevant graph/inventory. A recorded proof result is never itself current
+validation. Readers use the following explicit proof policy:
+
+| Reader group | Proof policy |
+|---|---|
+| Explicit receipt assessment, publication, identical acceptance rerun and recovery | Re-execute adoption forward-apply or all correction landing/patch/recipe/parent proofs in private scratch; only a complete successful recheck may report `valid`. |
+| Verify annotations, doctor D2/D10, status/list and dependency display | Binding checks only; if they pass, report `proof-not-rechecked`, naming the recorded proof scope/base, not `valid` or a newly validated-at-base result. Do not allocate a proof index or replay tree. |
+| Receipt-aware writers (including candidate acceptance and capture) | Full proof recheck whenever a decision requires a valid receipt; lack of support refuses that decision rather than using recorded success. Pending-barrier and invalid-input refusals need no execution proof. |
+| Readers with no receipt authority in the table below | Preserve their existing algorithms; any receipt annotation follows the binding-only policy, never a success shortcut. |
+
+These policies apply transitively to referenced parent receipts. A failed
+binding check reports its actual `invalid`/`stale`/unavailable cause, not
+`proof-not-rechecked`. Ordinary verify still runs its own existing proofs;
+the binding-only policy concerns the separate receipt annotation only.
 Capture receipts and local pending state in one immutable inventory; changes
 during the read produce `unstable`, never a fresh receipt result.
 Unknown/invalid/conflicting/pending evidence is reported with its cause,
@@ -547,16 +588,20 @@ Native D7 behavior remains independent. No receipt means existing behavior.
 | Verify V7/V8/V10, D15/R24 | Annotation only; no anchor, verdict/severity or remediation bypass | Original artifacts/live graph and normal anchors only; old/prospective values separately annotated; no receipt-supplied pass |
 | E4, A3 explaining gate, anchored closure | Still legacy generation history; receipt cannot satisfy a hard-edge/own-generation gate | Original historical rows only; prospective B is never proof of old C-to-B capture; live supersession/closure policy unchanged [C6-C7] |
 | Verify report/freshness | Separate receipt assessment, not an integrity label | Do not call a prior `VerifyRecord` a correction validation; proposed annotations require report-schema review, not a silent 1.4 shape change. No new freshness input or pass persistence here [C10] |
-| Doctor D2 | Valid receipt/no manifest: non-fixable `legacy-adopted` advisory; absent: assessment guidance; invalid/stale: named diagnostic | Raw manifest validation plus separate original/effective binding diagnostics; no masking D7 with a receipt [C4] |
+| Doctor D2 | Keep `patch-generations-missing` drift and `Fixable:false`; add separate adoption annotation with `proof-not-rechecked` when bindings match, or the named failure. No exit-status downgrade proposed without A10 Q8 approval | Raw manifest validation plus separate original/prospective binding diagnostics; no masking D7 with a receipt [C4] |
 | Doctor D10 | Existing coverage assessment stays independent | Same; receipt cannot repair C/E or make an infeasible regeneration plan truthful [C4] |
 | `doctor --fix` | No selection/adoption/recapture/manifest repair | No correction, graph edit or journal recovery |
-| Status/list, text/JSON/DAG | Show validated-at-base and unknown capture separately | Show original/prospective/receipt status separately, never a new lifecycle or freshness pass |
+| Status/list, text/JSON/DAG | Show recorded acceptance-at-base, unknown capture and `proof-not-rechecked` separately | Show original/prospective/receipt status separately, never a new lifecycle or freshness pass |
 | Dependency show | Remains legacy parent, no synthesized `parent_generation` | Display live, historical and prospective views with full receipt ID; historical dependents remain listed, not rewritten |
 | ADR-026 D5 overlay; apply/reconcile hard/soft gate | Legacy-parent unknown behavior unchanged | Keep the accepted **raw** generation/patch comparison and its hard/soft policy. Add distinct correction diagnostics, not suppression of `parent-generation-stale`; broader recipe/live-edge comparison is deferred [C5] |
 | Refresh/fixup/amend/record | Receipt is not a prior generation for fixup; a real first capture may start native history | Preserve original IDs and ordinary same-byte skip; no implicit rebinding. Refuse capture that needs corrected parent authority until a source-reference contract exists |
 | Generation loader and snapshots | Never convert receipt into v1; native manifest takes generation precedence | Separate resolver, never merge projected fields into raw loader objects; future snapshots cannot silently copy effective values [C1-C2] |
 | Reconcile, later-touch and touched-path readers | Original patch/recipe/manifest sources, not receipt paths | Same; no generation/coverage/replay grant or historical-path replacement [C8] |
 | ADR-051 candidate acceptance/recovery | No eligibility shortcut; independent candidate tuple/proofs still required | Freeze and recheck relevant receipts; pending/invalid/conflicting correction blocks new acceptance. No generic correction through candidate staging; a real append deactivates the projection [C9] |
+| `land` embedded record | Same as record, not adoption | Same as record, no implicit rebinding |
+| `edit` | Receipt slots are not editable artifacts; refuse before invoking an editor | Same; receipt changes require their own accepted publication contract |
+| `remove` / `--cascade` | Check the complete removal set before mutation; refuse pending receipt work for any removed slug rather than orphan its journal | Same; removing a referenced parent makes child corrections stale, not repaired or cascaded into rewritten receipts |
+| `next`, `unapply`, `reopen`, `reject` | No receipt authority or new eligibility/lifecycle grant | Same; ordinary state and dependency rules remain in force |
 
 A new native generation leaves adoption as `superseded` audit (never deletes
 it); a changed correction subject manifest or selected generation makes its
@@ -591,6 +636,11 @@ receipt. Maximum encoded final receipt 1 MiB, self-contained journal 2 MiB;
 overflow refuses before final mutation. Journal binds kind/subject/ID, final
 bytes/mode, preview context/HEAD and input identities, original final absence
 and owned staging/directory identities; no arbitrary path/command fields.
+Its phase is `prepared` or `installed`. The initial durable journal is
+`prepared`; after checking the installed bytes and inputs and completing
+final-file/directory sync, durably advance it to `installed` before cleanup.
+Journal updates must themselves be atomic and synchronized under the same
+holds; a malformed or partial journal never licenses cleanup or publication.
 No status, patch, recipe, manifest, E/C, graph, real index, refs or products
 are publication targets. No cross-feature transaction or cascading writes.
 
@@ -603,13 +653,18 @@ is a separate durability requirement. A final file with only a matching
 journal left is usable **only after full read-time validation**; cleanup
 remains explicit. No claim of atomic multi-file visibility or cross-host
 exclusion; noncooperating edits remain detectable input drift, not prevented.
+Cleanup removes only the owned staged file first, syncs its directory, then
+removes the journal and syncs its directory. A missing owned stage with an
+intact matching journal is resumable cleanup, not lost ownership proof.
 
 | Crash/failure boundary | Reader and recovery rule |
 |---|---|
 | Before durable journal/final | No acceptance. Report owned staging residue; explicit rerun may discard only proved-owned prepublication residue and reassess. |
-| Journal present, final absent | Pending, no acceptance. Explicit resume checks identical reviewed context/inputs and republishes; changed input refuses and preserves evidence for a new assessment. |
+| `prepared` journal present, final absent | Pending, no acceptance. Cannot distinguish a preinstall crash from install followed by external removal before phase acknowledgement. Require explicit operator reconfirmation of publication intent as well as identical reviewed context/inputs before resume; changed input refuses. Never silently resurrect a receipt. |
+| `installed` journal present, final absent | Conflict: final was acknowledged and is now missing. Preserve evidence; no republish/resurrection through resume. |
 | Final installed, sync failed or not acknowledged | Return nonzero/uncertain durability, never rollback a possibly committed receipt. Recovery revalidates exact final and completes sync; no claim that power loss preserved it. |
 | Durable final, matching journal remains | Final validated receipt is authoritative only within its limited scope; resume does bounded cleanup, not another acceptance. |
+| Cleanup stopped after staged-file removal, journal remains | Revalidate final and journal; finish synchronization and journal cleanup only. Never require re-publication just because staging is absent. |
 | Foreign/different final, malformed/unowned journal, input or directory replacement | Conflict/manual intervention; no overwrite, chmod, implicit rollback or cleanup of foreign evidence. |
 
 Ordinary readers never recover. A normal rerun encountering pending work
@@ -618,10 +673,17 @@ as a side effect. Changed-input pending work requires operator preservation
 and explicit clearing of proved-owned prepublication evidence before a new
 assessment; this slice supplies no automatic abandon or rollback.
 After successful cleanup, an identical second invocation
-is a read-only success with the same ID: **zero file writes**, including
-timestamps, modes, locks, staging and journals. Detect this before any
+is a scoped read-only success with the same ID: **zero writes to the
+repository work tree (including `.tpatch/`) or Git storage (including
+private/common Git directories, the real index, objects, refs and logs)**,
+including timestamps, modes, locks, staging and journals. Detect this before any
 write-producing lock setup, using a stable read snapshot. Recovery cleanup
-is explicitly not that no-op case.
+is explicitly not that no-op case. Private temporary proof indexes/trees
+outside those roots are permitted for the full-recheck readers in A5; bind
+Git explicitly to that scratch, prohibit lazy fetch and clean it up on exit.
+Report cleanup failure, never claim zero filesystem activity. This scoped
+meaning also applies to A4's read-only preview. Binding-only readers such as
+doctor retain their no-proof-index behavior.
 
 **Platform claim:** none is qualified for this new no-replace protocol by
 this draft. Existing store replacement uses `os.Rename`; ADR-051 has reviewed
@@ -631,6 +693,13 @@ native failure-injection review of no-replace, file/directory sync and
 compatible holds. Windows and any unqualified filesystem remain assessment-only.
 R19's platform floor is an operator question, not a durability promise;
 unsupported sync/locking must fail, never downgrade to overwrite-rename.
+Candidate no-replace primitives include stdlib `os.Link` followed by removal
+of the owned staged link on supporting local filesystems, or platform
+exclusive-rename operations. Neither is qualified here. `os.Rename` alone
+is not sufficient; platform syscall wrappers or `golang.org/x/sys` would
+need explicit review against the locked minimal-dependency policy, not an
+implicit new dependency. Filesystems without a qualified primitive refuse
+publication and stay assessment-only (A10 Q6).
 
 ### A7. Replacement, subsequent corrections and rewritten history
 
@@ -638,6 +707,16 @@ Choose one immutable adoption receipt per feature slot and one correction
 per subject generation in the first slice. Same full payload is a no-op;
 any competing payload refuses, even if the old receipt is stale. No
 latest-timestamp rule, delete-and-retry workflow or implicit replacement.
+**Consequence requiring A10 Q5 consent (R1-2):** the dependent inventory is
+part of the correction identity. A later child re-record that adds a
+historical reference, a new dependent, or another inventory change makes
+that correction permanently stale within this first slice. Ordinary
+same-byte record cannot renew it; manual deletion is not a supported escape.
+This intentionally limited proposal is not an ongoing rebinding service.
+Alternatives for operator decision are removing that inventory from persistent
+identity (retaining preview and read-time diagnostics), or specifying stale
+correction replacement by explicit old-ID CAS with evidence retention.
+Neither alternative is selected by this clarification.
 R20 Q3's explicit compare-and-swap **naming the old full ID** is the required
 direction for a later adoption-replacement design, not authorized here:
 that follow-up must retain old evidence and prove atomic CAS/recovery rather
@@ -692,14 +771,15 @@ unusable pending evidence, not merely an exit message.
 | Case / source | Setup | Expected result | Reason |
 |---|---|---|---|
 | A / R20 F1; C / R29 absent | Manifest present for A; absent for C | Wrong-case refusal | Disjoint subjects |
-| B / R20 F2; R29 malformed | Malformed/duplicate-key/unknown-field/ambiguous manifest | Refuse, retain D7 diagnostics | Not absence or repair input |
+| B / R20 F2; R29 malformed | Malformed/unknown-field manifest | Refuse; retain whatever native D7 diagnostics apply | Not absence or repair input |
+| C / R29 malformed; R1-1 | Duplicate keys at any depth (also escaped aliases), trailing non-whitespace input or ambiguous selected entry | `subject-ambiguous`; native D7/D9/D2 unchanged; no receipt | Correction reader is stricter than native decoding |
 | A / R20 F3 | Missing/empty canonical despite `has_patch` | `patch-absent`/`patch-empty` | No bytes |
 | B / R20 F4 | Truncated hunk accepted by patch-id | `patch-unparseable` | Git-apply parse also required |
 | A / R20 F5-F8 | Empty, abbreviated, expression, tree/blob base | Distinct base refusal; never expand | Full commit identity |
 | B / R20 F9-F10; R29 objects | Unreachable/missing/shallow/partial proof objects | Distinct unavailable/ancestry diagnostic | No network or alternate-base guess |
 | A / R20 F11-F12 | Post-image base; or neither direction applies | Inconsistent, no receipt | Compatibility not proved |
 | A / R20 F13 | Cross-feature identical bytes, including G3 | Duplicate-byte refusal | No ownership inference/override |
-| B / R20 F14; R29 positive | Fully eligible plan, then identical rerun/HEAD advance | One final receipt, then zero writes after revalidation | Identity is not a clock/HEAD |
+| B / R20 F14; R29 positive | Fully eligible plan, then identical rerun/HEAD advance | One final receipt, then A6-scoped zero repository/Git-storage writes after full proof recheck; private scratch cleaned | Identity is not a clock/HEAD |
 | B / R20 F15; R29 competing | Different receipt in same slot, even stale/later time | Conflict, preserve evidence | No replacement in first slice |
 | B / R20 F16; R29 preview | Patch, recipe, manifest formatting/entry/mode, status/config/HEAD changes after preview | Stale-plan refusal | Exact reviewed context |
 | B / R20 F17 | Unrelated dirty product file | Same assessment/receipt as clean | No live capture |
@@ -714,9 +794,11 @@ unusable pending evidence, not merely an exit message.
 | A / R20 F25 | SHA-256 repository with 64-hex vs 40-hex base | Accept syntax only for 64; still run proofs | Object-format aware |
 | B / R20 F26; R29 prepublish | Crash before final, with/without durable journal | No acceptance; owned residue or explicit resume | A6, not automatic completion |
 | B / R29 postpublish | Crash after durable final with matching journal | Validate final; explicit cleanup only | Single commit point |
+| B / R1-7 | Crash after removing owned stage, before removing journal; crash during journal phase update | Recover only proved-owned state in A6 order; partial/invalid journal refuses | Cleanup retains ownership evidence |
+| B / R1-7 | Final externally removed with `installed` journal; absent final with `prepared` journal | Installed: conflict, never resurrect; prepared: explicit intent reconfirmation before any resume | Preinstall and postinstall/prephase crash cannot be distinguished |
 | B / R29 recovery | Corrupt journal/foreign lock/other pending transaction/unsupported primitive or sync failure | Refuse or explicit uncertain durability; preserve evidence | No overlap or false success |
 | A / R20 F27 | Genuine first native capture after adoption | Native gen 1, unedited superseded receipt | Not backfill |
-| A / R20 F28 | R20's 24 issue-pin candidates | 4 eligible, 2 duplicate refusals, 17 post-image, 1 corrupt; assessment-only | Chosen duplicate policy |
+| A / R20 F28 | R20's 24 issue-pin candidates | Primary counts: 4 eligible, 2 duplicate refusals, 17 post-image, 1 corrupt; nine duplicate annotations overall; assessment-only | A4 primary-blocker order, not exclusive blocker sets |
 | C / R29 positive | Reviewed A-to-B, B gen 5 proved, C patch unchanged | Prospective view; C gen 1/A gen 3 untouched | No fake product diff |
 | C / R29 different bytes | Same patch-id/products, different canonical raw digest | Refuse | Semantic equality insufficient |
 | C / R29 recipe | Wrong recipe owner, missing required recipe or changed raw recipe | Refuse before severity lookup | Exact ownership/bytes |
@@ -727,12 +809,16 @@ unusable pending evidence, not merely an exit message.
 | C / R29 parent receipt | Pending/conflicting/changed/cyclic parent receipts | Refuse activation/publication | Final independent chain only |
 | C / R29 substitution | Supersedes without prerequisite review; or reviewed B with failed proof | Refuse each independently | Attestation is insufficient |
 | C / R29 graph | Proposed/live graph differ, cycle, missing parent, kind conflict | Refuse | Receipt cannot edit graph |
-| C / R29 inventory | New/removed dependent or changed historical snapshot | Stale-inventory refusal | Complete preview |
+| C / R29 inventory | New/removed dependent or changed historical snapshot, before and after publication | Before: stale plan; after: stale correction with no renewal in first slice | Complete preview and A7/Q5 limitation |
 | B / R29 reader race | Receipt/pending state changes during verify/status inventory | Explicit unstable receipt result, no fresh validation | One read snapshot |
 | C / R29 historical misuse | Prospective B offered as historical C-to-B edge | Retain historical explanation refusal | Historical/prospective split |
 | B / synthesis | Proposed replacement after rewrite; base/upper remap or non-full v1 base | Refuse, route A7 follow-up | No remap/CAS writer yet |
 | C / R29 Q3 | New capture needs corrected parent identity without source-reference support | Refuse that capture | Never serialize untraceable effective hashes |
 | B / synthesis | Input/receipt/journal exceeds bounds; competing no-replace publishers | Refuse overflow; one winner, loser no overwrite | Bounded publication |
+| B / R1-3 | Same receipt read by explicit assessment vs status/doctor/verify annotations | Full proof required for `valid`; binding-only success is `proof-not-rechecked`, allocates no proof index | Stored proof results are not fresh validation |
+| A / R1-4 | Missing manifest plus receipt with matching bindings, no other doctor findings | Retain D2 drift and exit 1 under recommended Q8 policy | Adoption does not silently green CI |
+| B / R1-5 | Edit a receipt; remove/cascade a slug with pending receipt work; remove a referenced parent | Edit and pending removal refuse before mutation; completed parent removal leaves child stale | No side-door overwrite or orphaned journal |
+| B / R1-6 | Canonical byte vectors with HTML/control characters, non-ASCII keys, invalid UTF-8, lone surrogates and alternate whitespace/escapes | Identical canonical hashes across platforms; reject invalid or noncanonical final bytes | Exact A3 encoding, not implementation-dependent JSON |
 
 ### A10. Consolidated operator questions and autonomous choices
 
@@ -740,7 +826,12 @@ These recommendations need operator decision and independent review, not
 consent inferred from this draft.
 
 1. **Family/name scope** (R19 Q1; R20 §5.2; R29 §5): adopt A2's shared
-   envelope and two disjoint payloads; reserve #19 names only.
+   envelope and two disjoint payloads; reserve #19 names only. Later recipe
+   payloads must fit that v1 envelope or explicitly bump its version.
+   Confirm sequencing separately: recommendation is to keep the prior
+   #19-before-#20/#29 implementation order; parallel research approval did
+   not authorize patch-receipt implementation first. Advancing #20/#29 first
+   would require an explicit operator change to that order.
 2. **Adoption candidate source** (R20 Q1): status base only; narrative and
    alternative range evidence stay assessment-only.
 3. **Duplicate bytes** (R20 Q2): refuse cross-feature duplicates without
@@ -751,11 +842,25 @@ consent inferred from this draft.
 5. **Replacement/history** (R20 Q3, §6.2; R29 Q2): immutable first slice;
    later adoption CAS must name the old ID and retain evidence; no successive
    correction chains. Separate history-rewrite audit, never implicit remap.
+   The recommendation retains the current design **only with explicit
+   acceptance of A7's permanent-staleness limitation**: adding a dependent
+   or re-recording a child can stale its parent's correction with no in-tool
+   renewal. Alternatives: keep the inventory diagnostic-only outside
+   persistent identity, or design stale-correction CAS now. Either changes
+   the proposal and needs a bounded revision before acceptance.
 6. **Publication floor** (R19 Q3; R20 §5.5; R29 §5): A6's bounded journal
    plus no-replace final slot, Linux/macOS local-filesystem qualification
    first; no unreviewed durability guarantee or old-writer exclusion claim.
+   Qualification must respect the minimal-dependency policy; unsupported
+   no-replace/link/sync/lock semantics refuse, not fall back to replacement.
 7. **Non-adoptable population** (R20 Q4): A8's separate range-recapture and
    D2-remediation follow-ups; explicit corrupt-patch repair, not adoption.
+8. **Doctor D2 verdict** (R1-4): recommend keeping the missing-manifest
+   `drift` finding and exit 1, adding a separate adoption annotation only.
+   Alternative: replace that drift with a warning for qualifying adoption
+   evidence, which could change doctor/CI from exit 1 to 0; that needs an
+   explicit validity policy and updates to PRD-tpatch-doctor and its tests.
+   No downgrade is accepted by presenting this proposal.
 
 **For the later ADR-013 amendment:** R19 Q2 recommends literal gate proof
 (including empty-gate absence), not V10's postimage shortcut. R19 §§5.1-5.4
@@ -781,10 +886,10 @@ Proposed requirements above are not measurements.
 
 | ID | Inspected current behavior / accepted boundary | Anchor at synthesis base |
 |---|---|---|
-| C1 | Strict v1 loader/validator, empty absence; no base syntax or ID recomputation check; dependency rows excluded from `pg_` inputs | `internal/store/patch_generations.go:90-189`, `internal/store/patch_generations.go:254-276` |
+| C1 | V1 loader rejects unknown fields but its single Decode accepts duplicate keys/trailing input; empty absence; no base syntax or ID recomputation check; dependency rows excluded from `pg_` inputs | `internal/store/patch_generations.go:90-189`, `internal/store/patch_generations.go:254-276` |
 | C2 | Ordinary skip precedes recipe/parent capture; parents copied from latest generation, not rehashed files | `internal/workflow/patch_generations.go:88-110`, `internal/workflow/patch_generations.go:233-271` |
 | C3 | Refresh live capture, empty skip, P2 same-byte coverage checkpoint, patch replacement and base-only-if-empty | `internal/cli/feature_patch.go:77-159`, `internal/cli/feature_patch.go:190-193` |
-| C4 | D2 missing/malformed findings and refresh advice; D10 coverage/plan diagnostics, no binding repair | `internal/workflow/doctor_d2.go:12-57`, `internal/workflow/doctor_d10.go:10-38` |
+| C4 | D2 missing/malformed findings and refresh advice; drift produces doctor exit 1; D10 coverage/plan diagnostics, no binding repair | `internal/workflow/doctor_d2.go:12-57`, `internal/workflow/doctor.go:210-217`, `internal/workflow/doctor_d10.go:10-38` |
 | C5 | D5 compares raw stored parent generation/patch, ignoring legacy; live dependency display/add/remove | `internal/workflow/parent_generation_stale.go:24-61`, `internal/cli/feature_deps.go:135-193`, `internal/cli/feature_deps.go:212-275`; `docs/adrs/ADR-026-patch-amendment-policy.md:105-124` |
 | C6 | E4 checks original own/hard-parent patch bindings; A3 uses that gate for explaining features | `internal/workflow/verify_overlap.go:386-442`, `internal/workflow/verify_closure_history.go:994-996` |
 | C7 | Per-member D15, no live fallback, R24 regeneration; supersession preserves history and hard/soft semantics | `docs/adrs/ADR-013-verify-freshness-overlay.md:780-858`, `internal/workflow/verify_landed.go:1657-1659`; `docs/adrs/ADR-028-supersession-edge-model.md:48-94` |

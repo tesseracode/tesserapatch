@@ -23,6 +23,56 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Review — OL joint ADR-024 amendment — 2026-12-10T21:13Z
+
+**OL-D11. Reviewer:** independent ADR-024 contract reviewer.
+**Verdict: APPROVED WITH NOTES** for presentation to the operator, not
+acceptance of the amendment. Counts: 0 HIGH, 4 MED, 6 LOW. Report:
+`bin/ol/adr024-review/report.md`, SHA-256
+`402226233d263a3a00b67e3914c40560d74c3ef84b5fadc1711194186f45555e`.
+No tracked files changed in the review.
+
+Scope, research numbers, C1-C12 anchors and fixture mappings passed.
+The four MED findings require: a correction-specific strict manifest
+reader and defined entry span (R1-1); disclosure that dependent-inventory
+changes permanently stale an immutable correction (R1-2); a distinction
+between persistent writes and temporary proof scratch, with reader
+revalidation rules (R1-3); and an explicit operator choice about D2's
+missing-manifest drift and exit status after adoption (R1-4).
+
+The review also corrects the dispatch brief: `bb62f156`'s actual parent
+is `ea95dc02`, not the source-citation pin `24151da9`, and R29's result
+table contains 24 rows. Supervisor disposition: preserve the report,
+apply bounded documentation clarifications without accepting a contract
+or changing product behavior, then present the updated operator choices.
+The six LOW notes will be dispositioned with that edit. A6 review remains
+independent and in progress.
+
+**Supervisor clarification disposition (same review cycle):**
+
+| Finding | Disposition in the proposed amendment |
+|---|---|
+| R1-1 MED | A3 defines a correction-only strict tokenizer, exact entry byte span and `subject-ambiguous`; A9 separates native malformed/unknown-field diagnostics from duplicate-key/trailing-input refusal. C1 states the native decoder limitation explicitly. |
+| R1-2 MED | A7 and A10 Q5 retain, but explicitly disclose, permanent staleness after dependent inventory changes and the lack of renewal; diagnostic-only inventory and stale-receipt CAS are alternatives for operator decision, not silently selected. |
+| R1-3 MED | A5 specifies full-proof vs binding-only readers and `proof-not-rechecked`; A6 scopes zero writes to repository/Git storage while allowing cleaned private proof scratch. Doctor keeps its no-proof-index behavior. |
+| R1-4 MED | A5 recommends retaining D2 drift/exit 1; new A10 Q8 exposes the downgrade alternative and its required doctor contract/tests. No verdict change is authorized. |
+| R1-5 LOW | A5 covers `land`, `edit`, `remove`/`--cascade`, and the no-authority lifecycle readers. Pending removal is checked across the full removal set before mutation. |
+| R1-6 LOW | A3 pins UTF-8 key ordering, default Go JSON escaping including HTML characters, invalid Unicode rejection and exact canonical final bytes plus LF. A9 requires cross-platform vectors. |
+| R1-7 LOW | A6 defines durable prepared/installed journal phases and staged-file-before-journal cleanup. A missing installed final is conflict; a missing prepared final needs explicit intent reconfirmation because the install/phase-update crash interval remains ambiguous. |
+| R1-8 LOW | A6 names link/exclusive-rename candidates, withholding platform qualification and any new dependency approval. Unsupported filesystems refuse. |
+| R1-9 LOW | A4/A9 define primary-blocker ordering and disclose all nine duplicates, seven overlapping the compatibility failures. |
+| R1-10 LOW | A2/A10 Q1 expose the envelope-version constraint and retain #19-first implementation unless the operator changes that order. |
+
+The original review report and scratch decoder probe are preserved in
+supervisor storage; the report hash matches. Accepted D1-D9 and the PRD's
+historical operator disposition remain untouched. This is a supervisor
+text revision under APPROVED WITH NOTES, not a second independent verdict.
+Eight A10 questions now await operator decisions. The full five-pattern
+documentation guard set passed (204.252 s, `GOMAXPROCS=1`, `-p=1`, +10
+niceness); protected ADR text and the historical PRD body were unchanged,
+the eight questions are sequential, and no new numeric anchored-verifier
+cites or local-path/token patterns were added. Whitespace checks passed.
+
 ## Decision — OL ADR-013 Amendment 6 rev-1 integrated as PROPOSED; independent contract review dispatched — 2026-12-10T21:10Z
 
 **OL-D10 (A6 integrated, review dispatched).** The A6 delegate committed

@@ -1,6 +1,6 @@
 # PRD - Truthful Legacy Feature Migration and Adoption
 
-**Status**: Draft — OL research integrated and joint ADR-024 amendment proposed 2026-12-10; independent review pending; no writer, reader change or migration authorized
+**Status**: Draft — OL research integrated; joint ADR-024 proposal reviewed APPROVED WITH NOTES (OL-D11), supervisor clarifications awaiting operator decisions; no writer, reader change or migration authorized
 **Date**: 2026-11-15
 **Issues**: #18 (cumulative stacks), #19 (manual recipe provenance), #20 (legacy patch generations)
 **Related**: `SPEC.md`; `CHANGELOG.md`; `docs/ROADMAP.md`;
@@ -707,6 +707,17 @@ guidance. Neither patch receipt supplies a V10/D15 baseline or changes V7/V8.
 New operator questions are in amendment A10. #19 names alone are reserved;
 recipe baseline/gate/manual semantics await a later ADR-013 amendment after
 A6 lands. None of these recommendations is an accepted contract.
+
+**Review update (2026-12-10, OL-D11):** the independent review approved the
+proposal with notes for operator discussion, not acceptance. Supervisor
+clarifications distinguish correction-only strict decoding from native D7,
+binding-only reader annotations from freshly rechecked proofs, and
+repository/Git-storage write freedom from private proof scratch. A10 now
+explicitly discloses that dependent-inventory changes can permanently stale
+an immutable correction and asks whether adoption should change D2's drift
+and exit status (recommendation: keep them). The shared-envelope decision
+does not authorize #20/#29 implementation ahead of #19. See A10 Q1-Q8 for
+the remaining operator choices; no production reader or writer changed.
 
 ## Appendix A. Claims audit of current behavior
 

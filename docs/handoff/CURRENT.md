@@ -32,7 +32,10 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
     Then one synthesis of the proposed joint ADR-024 amendment and its
     independent review. #18 stays after these.
 - **Assigned:** 2026-12-10. WAVE_BASE `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
-- **Status:** Four delegates dispatched in isolated worktrees; none may push.
+- **Status:** Research and proposed contracts integrated. ADR-024 review
+  returned APPROVED WITH NOTES; supervisor clarifications complete and
+  awaiting operator decisions.
+  Independent Amendment 6 review remains running.
 
 ### File partition (OL-D2)
 
@@ -94,6 +97,12 @@ synthetic repositories and published issue facts only.
   delegate commit was cherry-picked unchanged as `ab026fa6` (D58-D65,
   A6-T1 to A6-T49, operator questions Q1-Q3). One fresh independent
   contract review is dispatched; operator decisions on Q1-Q3 follow it.
+- Joint ADR-024 review returned APPROVED WITH NOTES (OL-D11): 0 HIGH,
+  4 MED, 6 LOW. Report and decoder probe preserved in supervisor storage;
+  report SHA-256 `402226233d263a3a00b67e3914c40560d74c3ef84b5fadc1711194186f45555e`.
+  Bounded documentation clarifications completed for all ten findings;
+  documentation guards passed, eight A10 operator decisions pending.
+  No amendment acceptance or product changes.
 
 ## Current State
 
@@ -110,7 +119,7 @@ synthetic repositories and published issue facts only.
   | R20 pre-manifest patch adoption | `ol/r20-research` | integrated (`8412723c`, OL-D7) |
   | R29 same-byte binding correction | `ol/r29-research` | integrated (`5b48ef60`, OL-D6) |
   | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | integrated as PROPOSED (`58aee5cb` → `bb62f156`, OL-D9) |
-  | Independent ADR-024 amendment review | read-only, detached | running (OL-D9) |
+  | Independent ADR-024 amendment review | read-only, detached | APPROVED WITH NOTES; supervisor clarifications complete, operator decisions pending (OL-D11) |
   | Independent Amendment 6 contract review | read-only, detached | running (OL-D10) |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
@@ -126,6 +135,13 @@ synthetic repositories and published issue facts only.
   receipts; the rewritten-history population goes to a named follow-up.
   Synthesis raw evidence (11 MB) is kept in supervisor storage; its
   `SHA256SUMS` verifies.
+- The reviewed ADR-024 proposal now specifies correction-only strict
+  decoding, binding-only reader annotations (`proof-not-rechecked`),
+  private scratch vs repository-write scope, and crash/encoding details.
+  A10 Q5 explicitly exposes permanent staleness when a dependent is added
+  or re-recorded; Q8 recommends keeping D2 drift/exit 1 after adoption.
+  Q1 also requires an explicit sequencing decision before #20/#29 could
+  precede #19 implementation. None of these choices is accepted yet.
 - Amendment 6 rev-1 proposes six `--closure-*` flags on `tpatch verify`
   only (no config key or environment variable), strict parsers, option runs
   that require `--no-write` and report schema 1.5 / aggregate 1.1, default
@@ -153,6 +169,8 @@ synthetic repositories and published issue facts only.
 - `ab026fa6`: ADR-013 Amendment 6 rev-1 and the PRD status sentence
   (A6 delegate bytes unchanged).
 - A6 integration: LOG OL-D10, this file and ROADMAP.
+- ADR-024 review clarifications (OL-D11): ADR-024, PRD §11.1 review update,
+  this file, LOG and ROADMAP. No production/test changes.
 
 ## Test Results
 
@@ -171,6 +189,10 @@ synthetic repositories and published issue facts only.
 - After the A6 integration (`ab026fa6`): the full set passed (206.0 s)
   with no new ledger rows; `git diff --check` clean. The A6 delegate had
   run an older selection without `TestRGAS0`/`TestROCS`.
+- After ADR-024 review clarifications (OL-D11): the full five-pattern set
+  passed (204.252 s, `GOMAXPROCS=1`, `-p=1`, +10 niceness); protected ADR
+  and historical PRD text unchanged, A10 questions sequential, no new
+  numeric anchored cites or local-path/token patterns; whitespace clean.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
@@ -180,11 +202,12 @@ synthetic repositories and published issue facts only.
    the operator; record acceptance.
 3. Dispatch implementation in an isolated worktree; then code review and
    exact-head CI.
-4. Receive the independent ADR-024 amendment review (OL-D9); apply or
-   dispatch bounded revisions until APPROVED (WITH NOTES); then bring the
-   seven A10 operator questions to the operator. Acceptance follows only
-   those decisions; a later ADR-013 amendment for #19 recipe payloads
-   follows A6, then #18.
+4. Obtain the eight ADR-024 A10 operator decisions after the supervisor
+   clarifications under APPROVED WITH NOTES (OL-D11).
+   Acceptance follows only those decisions; choices changing the proposal
+   need a bounded revision. A later ADR-013 amendment for #19 recipe
+   payloads follows A6; no #20/#29 implementation-order change is implied.
+   #18 remains later.
 5. For a v0.23.1 release: a reviewed runner and operator authorization for a
    Mac window, the guarded serial gate (ADR-052), then operator approval for
    release-check and tag. CHANGELOG and the release pin go in the last gated
