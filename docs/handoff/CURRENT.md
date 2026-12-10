@@ -34,8 +34,9 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 - **Assigned:** 2026-12-10. WAVE_BASE `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 - **Status:** Research and proposed contracts integrated. ADR-024 review
   returned APPROVED WITH NOTES; supervisor clarifications complete and
-  awaiting operator decisions.
-  Independent Amendment 6 review remains running.
+  awaiting operator decisions. The Amendment 6 review also returned
+  APPROVED WITH NOTES (OL-D13); supervisor clarifications complete;
+  operator decisions Q1-Q3 pending.
 
 ### File partition (OL-D2)
 
@@ -109,6 +110,16 @@ synthetic repositories and published issue facts only.
   acceptable. Supervisor analysis distinguishes dependent-only inventory
   changes from invalidated parent proof; receipt-dependent correction can
   dead-end, but a universal reconcile block has not been established.
+- Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
+  2 MED, 8 LOW; report SHA-256
+  `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
+  preserved in supervisor storage. No false-pass or skipped-history path.
+  Supervisor clarifications for all ten findings: D62 now covers feature
+  removal after retirement (auto-drop, `remove`, cascade; fail-closed
+  `explaining-evidence`, A6-T32 (c)); D65 makes Windows-relevant A6 tests
+  blocking `TestA5Windows/A6-…` leaves (supervisor choice); plus wording,
+  boolean repetition, shallow predicate, schema comment and test gaps.
+  Nothing accepted; Q1-Q3 go to the operator next.
 
 ## Current State
 
@@ -126,7 +137,7 @@ synthetic repositories and published issue facts only.
   | R29 same-byte binding correction | `ol/r29-research` | integrated (`5b48ef60`, OL-D6) |
   | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | integrated as PROPOSED (`58aee5cb` → `bb62f156`, OL-D9) |
   | Independent ADR-024 amendment review | read-only, detached | APPROVED WITH NOTES; supervisor clarifications complete, operator decisions pending (OL-D11) |
-  | Independent Amendment 6 contract review | read-only, detached | running (OL-D10) |
+  | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; supervisor clarifications complete, operator decisions Q1-Q3 pending (OL-D13) |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
   kept outside the repository in supervisor storage; its `SHA256SUMS`
@@ -177,6 +188,9 @@ synthetic repositories and published issue facts only.
 - A6 integration: LOG OL-D10, this file and ROADMAP.
 - ADR-024 review clarifications (OL-D11): ADR-024, PRD §11.1 review update,
   this file, LOG and ROADMAP. No production/test changes.
+- Amendment 6 review clarifications (OL-D13): ADR-013 (status/date lines
+  and Amendment 6 only), the PRD-overlap status sentence, this file, LOG
+  and ROADMAP. No production/test changes.
 
 ## Test Results
 
@@ -199,13 +213,17 @@ synthetic repositories and published issue facts only.
   passed (204.252 s, `GOMAXPROCS=1`, `-p=1`, +10 niceness); protected ADR
   and historical PRD text unchanged, A10 questions sequential, no new
   numeric anchored cites or local-path/token patterns; whitespace clean.
+- After Amendment 6 review clarifications (OL-D13): the full five-pattern
+  set passed (225.2 s, same settings); ADR lines 1-2 and 5-7167 unchanged;
+  new cites checked at `57068039`; whitespace clean.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
 
-1. Receive the independent Amendment 6 contract review (OL-D10).
-2. Iterate bounded revisions until APPROVED (WITH NOTES); bring Q1-Q3 to
-   the operator; record acceptance.
+1. Amendment 6 review APPROVED WITH NOTES and clarified (OL-D13).
+2. Bring Q1-Q3 to the operator (recommended: store nothing; ceilings
+   65536/4096/256/4096; refuse `--closure-start` with `--all`); record
+   acceptance, or run a bounded revision if an answer changes the design.
 3. Dispatch implementation in an isolated worktree; then code review and
    exact-head CI.
 4. Obtain the eight ADR-024 A10 operator decisions after the supervisor

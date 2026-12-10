@@ -52,8 +52,10 @@ fresh independent review of `262949c` returned APPROVED WITH NOTES (LOW
 only; both notes applied at acceptance). Implementation may start
 (U16-10). 2026-12-10: ADR-013 **Amendment 6** (D58–D65; rev-1,
 PROPOSED) drafts the v0.23.1 A3 options (adjustable bounds, a chosen
-walk start, opt-in `upstream_merged` explaining features); planning
-only until reviewed.
+walk start, opt-in `upstream_merged` explaining features). Its
+independent review returned APPROVED WITH NOTES, with supervisor
+clarifications (OL-D13); planning only until the operator answers Q1–Q3
+and the amendment is accepted.
 **Date**: 2026-11-05
 **Owner**: Core
 **Issue**: [GH #25](https://github.com/tesseracode/tesserapatch/issues/25)

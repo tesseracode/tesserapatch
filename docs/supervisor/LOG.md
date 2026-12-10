@@ -23,6 +23,60 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Review — OL ADR-013 Amendment 6 rev-1 contract — 2026-12-10T22:05Z
+
+**OL-D13. Reviewer:** independent contract reviewer with no earlier A3 role.
+**Verdict: APPROVED WITH NOTES** for presentation of Q1-Q3 to the operator,
+not acceptance of the amendment. Counts: 0 HIGH, 2 MED, 8 LOW. Report:
+`bin/ol/a6-review/report.md`, SHA-256
+`424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
+reviewed at detached `676d49a1` (subject `ab026fa6`). No tracked files
+changed in the review.
+
+The reviewer found no false-pass, trusted-history or skipped-history path:
+defaults stay byte-identical, every option still requires the full proof,
+nothing is stored, and every Amendment 5 refusal keeps its precedence.
+All 45 claims-audit rows land and describe true behavior; 15 evidence
+hashes were recomputed and match; the reviewer's own pflag probe confirms
+the strict-parser design. It agrees with all three Q1-Q3 recommendations.
+It ran no build and no tests; the supervisor's doc-guard pass stands.
+
+The two MED findings:
+- **A6R1-1:** D62 omitted the shipped commands that delete a retired
+  feature's directory (`reconcile --auto-drop-merged`, `remove`, cascade
+  removal). The outcome is already fail-closed (`explaining-evidence`,
+  "not a readable recorded feature"), but the evidence analysis and tests
+  were incomplete.
+- **A6R1-2:** D65 left the A6 tests without blocking Windows coverage; the
+  Windows job blocks only on `^TestA5Windows` and its leaf manifest.
+
+**Supervisor clarification disposition (same review cycle):**
+
+| Finding | Disposition in Amendment 6 |
+|---|---|
+| A6R1-1 MED | D62 "What it may lack" names the three removal commands with cites and the fail-closed result; A6-T32 (c) runs the real auto-drop; the planned SPEC paragraph says a removed feature cannot explain history. |
+| A6R1-2 MED | Supervisor choice (reviewer option a, recommended as supervisor-decidable): Windows-relevant A6 tests (at least A6-T4 to T8, T15, T25, T41, T45) are `[required]` `TestA5Windows/A6-…` leaves; CI step and guard command text unchanged; a leaf that cannot run natively is reported, not made optional. Consequences note Windows' 32,767-character command line (fail-closed `query-failed`); autonomous choice 14 records the choice. |
+| A6R1-3 LOW | D61 disclosure and R28 suffix say "default start", defined as `default_start_commit`; A6-T16 matches. |
+| A6R1-4 LOW | A6.2 R3-x row reworded: start checks follow admission; the footprint limit only changes how many paths reach the unchanged lexical checks. |
+| A6R1-5 LOW | D62 lists D50 steps as cardinality, self, exact evidence with its prefilter, binding, and the byte proof with its path limit. |
+| A6R1-6 LOW | The boolean flag may appear at most once (exit 1 from `Set`); A6-T11 and autonomous choice 3 updated. |
+| A6R1-7 LOW | D65 updates the `verifySchemaVersion` doc comment (1.4 default, 1.5 additive option runs); D61 and the appendix cite the R29 count comment at `:24`. |
+| A6R1-8 LOW | D61's precheck uses publish's predicate (`Shallow || factsErr != nil`), so unknown facts fall through and never report `walk-start-not-reached`. |
+| A6R1-9 LOW | A6-T7 (no suffix on an ungiven bound), A6-T8 (lowered explaining-paths limit with suffix), A6-T25 (consistent legacy empty verdict passes). |
+| A6R1-10 LOW | D65 runtime note: `fast-import` fixtures at A6.1 sizes, no ceiling-sized history, both 40-minute budgets kept, measured durations reported with exact-head CI. |
+
+New cites (removal commands, `RemoveFeature`, the missing-X refusal,
+publish's shallow predicate, the schema comment, the Windows step, leaf
+table and manifest check) were checked at `57068039` and added to the
+claims-audit appendix. Amendment 5 text and ADR lines 1-2 and 5-7167 are
+byte-identical; only the status/date lines and Amendment 6 changed. The
+PRD status sentence records the review. This is a supervisor text revision
+under APPROVED WITH NOTES, not a second independent verdict, and nothing is
+accepted. Three operator questions (Q1 persistence, Q2 ceilings, Q3 start
+with `--all`) are next. Report and doc-guard log are preserved in
+supervisor storage. The full five-pattern documentation guard set passed
+(225.2 s, `GOMAXPROCS=1`, `-p=1`, +10 niceness); whitespace checks passed.
+
 ## Decision discussion — OL correction lifetime must follow user workflows — 2026-12-10
 
 **OL-D12 (operator criterion, no Q5 selection).** Asked about A10 Q5, the

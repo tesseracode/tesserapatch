@@ -1,7 +1,7 @@
 # ADR-013 — Verify Freshness Overlay
 
-**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 ACCEPTED 2026-11-30 at rev-17 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; independent design review rev-17 APPROVED WITH NOTES (two LOW notes, R17-1 and R17-2, applied at acceptance under U16-71); implementation started under U16-10; rev-18 2026-12-07 records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation); rev-19 2026-12-07 addresses R18-1–R18-5 under U16-103; independent contract review of rev-19 APPROVED WITH NOTES (three LOW notes, R19-1–R19-3); rev-20 2026-12-07 applies them and the raw seam's `closeObject` rename under U16-107; the operator ratified U16-98 on 2026-12-08 under U16-117, so rev-18 to rev-20 are ACCEPTED; rev-21 2026-12-08 records that acceptance and, under U16-118, lets the GH #17 allowed-failure inventory skip only the duplicate `TestA5Windows`; rev-21 is ACCEPTED under U16-121 after independent review of `59c7a1e8` (APPROVED WITH NOTES))** · **Amendment 6 (rev-1, PROPOSED 2026-12-10; GH #25 A3 options for v0.23.1 — adjustable bounds, a chosen walk start, opt-in `upstream_merged` explaining features; D58–D65 below)**
-**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-17) · 2026-12-07 (Amendment 5 rev-18, implementation adjudications U16-97–U16-99; PROPOSED) · 2026-12-07 (Amendment 5 rev-19, R18-1–R18-5 under U16-103; PROPOSED) · 2026-12-07 (Amendment 5 rev-20, R19-1–R19-3 and the `closeObject` seam rename under U16-107; PROPOSED) · 2026-12-08 (rev-18 to rev-20 ACCEPTED under U16-117) · 2026-12-08 (Amendment 5 rev-21, GH #17 inventory duplicate skip under U16-118; ACCEPTED under U16-121) · 2026-12-10 (Amendment 6 draft, rev-1, PROPOSED)
+**Status**: Accepted (M15 Wave 3 design — Git-like freshness redesign; PRD: `docs/prds/PRD-verify-freshness.md`) · **Amendment 1 rev-7 (final) ACCEPTED 2026-08-12 (v0.15.1 Wave B / GH #8 — landed-evidence semantics; D8–D19 below)** · **Amendment 2 ACCEPTED 2026-11-06 (GH #25 C1–C2 — read-only overlap assessment; D20–D27 below)** · **Amendment 3 ACCEPTED 2026-11-06 (GH #25 A1 — the current anchor explained by one recorded child; D28–D35 below; shipped in v0.20.0)** · **Amendment 4 ACCEPTED 2026-11-07 (rev-4; GH #26 attestation-preferred anchor selection and the R14 split; D40–D45 below; design review rev-4 APPROVED; slice N1 (D40, D41, D44) implemented 2026-11-11 and approved on code review; its D44 measurement found differences rev-4's pins did not name, so rev-5 (2026-11-11, D44 only) answers them, design review rev-5 APPROVED; N1 shipped in v0.21.0; slice N2 (D42, D43) scheduled and implemented 2026-11-11, approved on code review, shipped in v0.22.0)** · **Amendment 5 ACCEPTED 2026-11-30 at rev-17 (GH #25 A3 — a landed hard parent's postimage explained by recorded linear landings at the historical anchor; D46–D57 below; edge-less explaining landings accepted by the operator 2026-11-29; rev-5 2026-11-30 addresses R4-1–R4-7 under U16-4–U16-8; rev-6 2026-11-30 addresses R5-1–R5-2 under U16-11–U16-12; rev-7 2026-11-30 addresses R6-1–R6-9 under U16-14–U16-18 (admission evidence model AE1–AE9); rev-8 2026-11-30 addresses R7-1–R7-3 under U16-19–U16-22; rev-9 2026-11-30 addresses R8-1–R8-4 under U16-23–U16-26; rev-10 2026-11-30 addresses R9-1–R9-5 under U16-27–U16-31; rev-11 2026-11-30 addresses R10-1–R10-8 under U16-33–U16-39; rev-12 2026-11-30 addresses R11-1–R11-5 under U16-41–U16-45; rev-13 2026-11-30 addresses R12-1–R12-2 under U16-47–U16-49; rev-14 2026-11-30 addresses R13-1–R13-4 under U16-51–U16-54; rev-15 2026-11-30 addresses R14-1, R14-2 and Q2 under U16-56–U16-59; rev-16 2026-11-30 addresses R15-1–R15-7 under U16-61–U16-65; rev-17 2026-11-30 addresses R16-1–R16-4 under U16-67–U16-69; independent design review rev-17 APPROVED WITH NOTES (two LOW notes, R17-1 and R17-2, applied at acceptance under U16-71); implementation started under U16-10; rev-18 2026-12-07 records implementation adjudications U16-97 (A5-T118 release comparator host Git), U16-98 (D49 platform argv encoding) and U16-99 (A5-T141(c) distinct allocation); rev-19 2026-12-07 addresses R18-1–R18-5 under U16-103; independent contract review of rev-19 APPROVED WITH NOTES (three LOW notes, R19-1–R19-3); rev-20 2026-12-07 applies them and the raw seam's `closeObject` rename under U16-107; the operator ratified U16-98 on 2026-12-08 under U16-117, so rev-18 to rev-20 are ACCEPTED; rev-21 2026-12-08 records that acceptance and, under U16-118, lets the GH #17 allowed-failure inventory skip only the duplicate `TestA5Windows`; rev-21 is ACCEPTED under U16-121 after independent review of `59c7a1e8` (APPROVED WITH NOTES))** · **Amendment 6 (rev-1, PROPOSED 2026-12-10; independent review APPROVED WITH NOTES (OL-D13) with supervisor clarifications; GH #25 A3 options for v0.23.1 — adjustable bounds, a chosen walk start, opt-in `upstream_merged` explaining features; D58–D65 below)**
+**Date**: 2026-04-27 (original) · 2026-08-12 (Amendment 1) · 2026-11-06 (Amendment 2) · 2026-11-06 (Amendment 3) · 2026-11-06 (Amendment 4 draft) · 2026-11-07 (Amendment 4 rev-2 to rev-4, accepted) · 2026-11-11 (Amendment 4 rev-5, D44 only) · 2026-11-29 (Amendment 5 draft) · 2026-11-29 (Amendment 5 rev-2 and rev-3) · 2026-11-30 (Amendment 5 rev-4 through rev-17) · 2026-12-07 (Amendment 5 rev-18, implementation adjudications U16-97–U16-99; PROPOSED) · 2026-12-07 (Amendment 5 rev-19, R18-1–R18-5 under U16-103; PROPOSED) · 2026-12-07 (Amendment 5 rev-20, R19-1–R19-3 and the `closeObject` seam rename under U16-107; PROPOSED) · 2026-12-08 (rev-18 to rev-20 ACCEPTED under U16-117) · 2026-12-08 (Amendment 5 rev-21, GH #17 inventory duplicate skip under U16-118; ACCEPTED under U16-121) · 2026-12-10 (Amendment 6 draft, rev-1, PROPOSED) · 2026-12-10 (Amendment 6 review clarifications, OL-D13)
 **Deciders**: Core (M15 Wave 3 design — second revision after re-review); Amendment 1 — v0.15.1 Wave B planning writer
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
@@ -7180,6 +7180,13 @@ plus one docs-only commit; only `docs/handoff/CURRENT.md`,
 `docs/supervisor/LOG.md` and `docs/ROADMAP.md` differ, so every code
 cite holds for the released v0.23.0 source as well.
 
+**Review update (OL-D13).** The independent contract review of rev-1
+returned APPROVED WITH NOTES (0 HIGH, 2 MED, 8 LOW). Supervisor
+clarifications address A6R1-1 through A6R1-10 in place; the
+"Amendment 6 — review disposition" section lists where. They change
+no default behavior and have not had a second independent review.
+Operator decisions Q1–Q3 are pending; the amendment is not accepted.
+
 ## A6.0 Context
 
 Amendment 5 shipped in v0.23.0. When a landed feature T blocks because a
@@ -7326,7 +7333,7 @@ the git-ignored `bin/ol/a6/` and are cited by name and SHA-256.
 | N1 Unicode argv | Every option value has a strict ASCII grammar checked in `Set`; non-ASCII digits or names exit 1. | D59, D61 | A6-T10, A6-T12 |
 | N2 selectors | Unchanged; no option bypasses `repository-selection`. | D64 | A6-T47 |
 | N6 uniqueness | Unchanged for every X; a start never changes X's prefilter. | D61, D62 | A6-T30 |
-| R3-x, R4-x, R5-1 (non-ASCII, non-canonical, alias) | Unchanged; the options act only after footprint and lexical admission. | D61, D64 | A6-T47 |
+| R3-x, R4-x, R5-1 (non-ASCII, non-canonical, alias) | Unchanged; start checks act after footprint and lexical admission, and the footprint limit only changes how many paths reach the unchanged lexical checks. | D61, D64 | A6-T47 |
 | R3-4, R4-2, D54 (HEAD movement, invalidation) | Unchanged; withdrawal removes both advisories and every explanation; `closure_options` stays because it describes the invocation. | D64 | A6-T41 |
 | R6-x to R9-x (execution, roots, cleanup) | Untouched: options change no allocation, observation, gate or cleanup. | D64 | A6-T47 |
 
@@ -7350,6 +7357,9 @@ the git-ignored `bin/ol/a6/` and are cited by name and SHA-256.
 - A limit flag may appear at most once; a second occurrence is an error
   from `Set` (exit 1). `--closure-start` may repeat for different
   members; naming a member twice is an error from `Set` (exit 1).
+  `--closure-allow-upstream-merged` may also appear at most once, in
+  any form; a second occurrence is an error from `Set` (exit 1), not
+  last-wins.
 - `--closure-allow-upstream-merged` accepts the bare form (`true`),
   `=true` and `=false`, and nothing else (no `1`, `t`, `TRUE`). Like
   every pflag boolean, a space-separated `false` is a positional
@@ -7590,6 +7600,11 @@ footprint and lexical checks and before the walk:
    - If it reaches a commit missing from the index, a shallow boundary,
      or a root in a shallow repository, do not refuse here; the walk
      below then refuses with its own released token.
+   - "Shallow" in this precheck is `ctx.facts.Shallow ||
+     ctx.factsErr != nil`, the predicate publish uses
+     (`internal/workflow/verify_closure_history_exec.go:198`). When
+     shallowness is unknown the precheck falls through, so it never
+     reports `walk-start-not-reached` on unknown facts.
 3. **The walk** is D47's walk except that it stops only at S. Every
    other member of E met before S is an ordinary commit of R:
    - if it changes F, it is a touching commit naming M, and D50 refuses
@@ -7622,15 +7637,16 @@ unchanged.
 - Each explanation for a member with a requested start gains
   `default_start_commit` (`omitempty`): the first member of E met on the
   walk from A, which is where the default walk would have stopped. It
-  equals `member_landing_commit` when the requested start is the newest
-  landing. `member_landing_commit` is S and `commits_walked` counts the
+  equals `member_landing_commit` when the requested start is the
+  default start. `member_landing_commit` is S and `commits_walked` counts the
   commits from S (exclusive) to A (inclusive), as released.
 - The R28 advisory message gains a suffix only when a start was
   requested for that member: `; the walk started at the requested
-  landing <S> (--closure-start), not at the newest landing <D>, and
+  landing <S> (--closure-start), not at the default start <D>, and
   examined <N> commits`, or, when S = D, `; the walk started at the
-  requested landing <S> (--closure-start), which is also the newest
-  landing, and examined <N> commits`.
+  requested landing <S> (--closure-start), which is also the default
+  start, and examined <N> commits`. <D> is `default_start_commit`, which
+  need not be M's newest landing.
 
 **Inference for A6-E7 (not measured; the option does not exist yet).**
 With `--closure-start provider=<L1>` the walk from A = L2 visits L2
@@ -7648,7 +7664,7 @@ and of `a3R29Tokens`
 to **27**: `walk-start-ineligible`, `walk-start-not-reached`. The R29
 suffix text (`internal/workflow/verify_closure_history.go:96-99`) is
 unchanged. The comment at
-`internal/workflow/verify_closure_history.go:25` changes to "27".
+`internal/workflow/verify_closure_history.go:24` changes to "27".
 
 **Rejected alternatives.**
 - Accepting refs or abbreviations: needs `rev-parse`, adds a Git
@@ -7670,7 +7686,7 @@ unchanged. The comment at
   commit, and state `upstream_merged`, and saves `status.json`
   (`internal/cli/cobra.go:3153-3160`). `tpatch reconcile` sets the state
   from outcome `upstreamed` (`internal/workflow/reconcile.go:1380-1382`).
-- None of these removes or rewrites the canonical patch or
+- Neither command removes or rewrites the canonical patch or
   `patch-generations.json`. X's own exact landing commit, if it had one,
   stays in history. A6-E9 and A6-E10 show that such an X passes every
   D50 step except the state gate.
@@ -7687,6 +7703,17 @@ token; nothing new is trusted.
 - **Removed or changed artifacts after retirement.** A missing patch
   refuses `explaining-evidence`; a stale generation refuses
   `explaining-generation`.
+- **Feature removed after retirement.** `tpatch reconcile
+  --auto-drop-merged` (`internal/cli/reconcile_auto_drop.go:41-69`),
+  `tpatch remove` (`internal/cli/c1.go:559`) and cascade removal
+  (`internal/cli/feature_deps.go:389`,
+  `internal/cli/feature_deps.go:444`) delete the whole feature
+  directory (`internal/store/store.go:683-692`). Auto-drop exists for
+  upstreamed features, so this is a common state. X is then not in the
+  run inventory and refuses `explaining-evidence` (`<C> names <X>,
+  which is not a readable recorded feature`,
+  `internal/workflow/verify_closure_history.go:947-949`). The flag
+  cannot revive a removed feature.
 - `reconcile.upstream_commit` and `satisfied_by` are **never** evidence.
   They name upstream commits without any byte proof, and
   `satisfied_by` lives on a dependent, not on X
@@ -7705,10 +7732,11 @@ upstream_merged without confirmed retirement`. Without the flag the
 released detail `<C>, <X>: state upstream_merged` is unchanged. Every
 other state (`rejected`, `unapplied`, `blocked`, and any pre-apply or
 in-progress state) still refuses as released. Steps 1–3, 5 and 6 run
-unchanged and in the same order: the exact-only prefilter, exact
-evidence at C, generation binding through `overlapMemberBinding`
-(`internal/workflow/verify_overlap.go:389-443`, which has no state
-check), the path limit, and the temp-index byte proof.
+unchanged and in the same order: cardinality, self, exact evidence at
+C with its exact-only prefilter, generation binding through
+`overlapMemberBinding` (`internal/workflow/verify_overlap.go:389-443`,
+which has no state check), and the temp-index byte proof with its
+path limit.
 
 **Distinct report.**
 - `VerifyClosureLanding` (`internal/workflow/verify.go:201-204`) gains
@@ -7830,7 +7858,9 @@ option run.
   `internal/workflow/verify.go:287-292` only in option runs; the D63
   library guard and option copy in `RunVerify`
   (`internal/workflow/verify.go:212-219`); the human line in
-  `WriteHumanReport`.
+  `WriteHumanReport`; the `verifySchemaVersion` doc comment
+  (`internal/workflow/verify.go:80-81`) changes to say that default
+  runs emit 1.4 and option runs emit the additive superset 1.5.
 - `internal/workflow/verify_all.go`: the same guard and copy in
   `RunVerifyAll`; aggregate `closure_options` and schema `"1.1"`; the
   header line in `WriteHumanAggregate`.
@@ -7876,7 +7906,8 @@ shapes, with **no lift step**.
 - `SPEC.md:421-461`: a new "Historical-closure options (v0.23.1,
   schema 1.5)" paragraph after the A3 paragraph, covering the flags,
   grammars, ceilings, exit codes, `--no-write` requirement, both new
-  tokens and the upstream-merged rule.
+  tokens and the upstream-merged rule, including that a removed
+  feature cannot explain history.
 - `SPEC.md:693`: append "1.5 for option runs since v0.23.1".
 - `docs/prds/PRD-legacy-migration-adoption.md:549`: "current verify
   schema 1.4 (1.5 only with historical-closure options)".
@@ -7902,9 +7933,33 @@ shapes, with **no lift step**.
   `assets/recipe_authority_parity_test.go:886-887` move to the v0.23.1
   heading and the v0.23.0 boundary.
 
-**CI.** New tests are named `TestA6…`, so they fall in the existing
-non-S6/S7/AVP shard 1 of `scripts/wave-close-test-shards.sh`; no
-partition change.
+**CI.**
+- **Linux, macOS, serial and lanes.** New tests are named `TestA6…`,
+  so they fall in the existing non-S6/S7/AVP shard 1 of
+  `scripts/wave-close-test-shards.sh`; no partition change.
+- **Windows (supervisor choice, A6R1-2).** The Windows job's only
+  blocking A3 step runs `^TestA5Windows` against
+  `internal/workflow/testdata/a5-windows-leaves.txt`
+  (`.github/workflows/ci.yml:282-299`); other Windows tests do not
+  block. The Windows-relevant A6 tests are therefore also registered
+  as `TestA5Windows/A6-…` leaves through the `a5Leaf` table
+  (`internal/workflow/verify_closure_history_gate_test.go:22`), and
+  the manifest is regenerated and checked by
+  `TestA5LeafManifestMatchesWindowsGate`
+  (`internal/workflow/verify_closure_history_manifest_test.go:3`). At
+  minimum: A6-T4 to A6-T8, A6-T15, A6-T25, A6-T41 and A6-T45, all
+  `[required]`. The CI step and its guards keep their command text.
+  A leaf that cannot run natively on Windows is reported to the
+  supervisor, not silently made `[optional]`. Rejected: a new
+  blocking `^TestA6Windows` step (more CI and guard surface for the
+  same coverage) and non-blocking Windows coverage (A6 changes the A3
+  paths that A5 deliberately gated on Windows).
+- **Runtime.** Fixtures reuse `git fast-import` (A6-E4) and the A6.1
+  sizes: 1025 commits, 513 paths, 33 landings. No test builds a
+  ceiling-sized history; A6-T9 only parses ceilings. Shard 1 keeps
+  its 40-minute per-process budget, and the Windows A3 step keeps its
+  40-minute timeout; implementation reports both measured durations
+  with its exact-head CI evidence.
 
 ## Amendment 6 — tests (mutation-sensitive)
 
@@ -7935,10 +7990,14 @@ invocation counter or a counting shim on `PATH`.
   suffix and passes at `=3`; a 513-path M refuses by default and passes
   at `=513`. *Mutation:* the constant is still used.
 - **A6-T7 Touching limit.** The k = 33 fixture passes at `=33` and
-  refuses at `=32` with the suffix. *Mutation:* the constant is still
-  used.
+  refuses at `=32` with the suffix. An option run that sets only the
+  walk limit refuses the same fixture `landings-bound` with the
+  released text and no suffix. *Mutation:* the constant is still used;
+  suffix on an ungiven bound.
 - **A6-T8 Explaining-paths limit.** A 513-path X refuses by default and
-  passes at `=513`. *Mutation:* the constant is still used.
+  passes at `=513`; a three-path X refuses `explaining-patch` at `=2`
+  with the "(limit set by --closure-explaining-paths-limit)" suffix.
+  *Mutation:* the constant is still used.
 - **A6-T9 Ceilings.** Each limit flag accepts its ceiling exactly; the
   ceiling plus one exits 1 with the D59 message, with no store open and
   no Git (run in a non-tpatch directory with a counting shim).
@@ -7948,7 +8007,9 @@ invocation counter or a counting shim on `PATH`.
   25-digit value each exit 1 before `RunE` with no Git. *Mutation:*
   stock `pflag.Int` or `strconv.Atoi` without the pattern.
 - **A6-T11 Repetition.** A limit flag twice exits 1; `--closure-start`
-  naming one member twice exits 1; two different members succeed.
+  naming one member twice exits 1; two different members succeed;
+  `--closure-allow-upstream-merged --closure-allow-upstream-merged=false`
+  exits 1.
   *Mutation:* last-wins.
 - **A6-T12 Start grammar.** Exit 1 for: no `=`, two `=`, empty member,
   empty commit, `Provider`, `a--b`, `-a`, a 61-byte slug, a non-ASCII
@@ -7967,9 +8028,9 @@ invocation counter or a counting shim on `PATH`.
   [`upgrade`@U], R28 with the start suffix, human line
   `starts=provider@<L1>`. Without the flag, A6-E7's `start-not-clean`.
   *Mutation:* stop at the first member of E.
-- **A6-T16 Start equals default.** On A6-E1 with the newest landing:
+- **A6-T16 Start equals default.** On A6-E1 with the default start:
   same explanation as default plus `default_start_commit` equal to
-  `member_landing_commit`, and R28's "which is also the newest landing"
+  `member_landing_commit`, and R28's "which is also the default start"
   form. *Mutation:* omit the field when equal.
 - **A6-T17 `walk-start-ineligible`.** S is (a) an unknown full ID,
   (b) another feature's landing, (c) a landing of M whose trailers are
@@ -8000,8 +8061,10 @@ invocation counter or a counting shim on `PATH`.
   the real `tpatch reconcile` upstreamed path and, separately,
   `tpatch reconcile confirm-upstreamed`. With the flag: `passed`,
   landing `state: "upstream_merged"`, the new advisory directly after
-  R28, both in human output. *Mutation:* advisory missing or misplaced;
-  `state` set on applied X.
+  R28, both in human output. A hand-built consistent legacy record
+  (outcome `upstreamed`, empty verdict) also passes. *Mutation:*
+  advisory missing or misplaced; `state` set on applied X; requiring a
+  non-empty verdict.
 - **A6-T26 Flag off.** Default and `=false`: released
   `explaining-state` detail. *Mutation:* default on.
 - **A6-T27 Retirement inconsistent.** State `upstream_merged` with
@@ -8019,8 +8082,12 @@ invocation counter or a counting shim on `PATH`.
   and `satisfied_by` on a dependent both name the touching commit; X has
   no landing there; still `unexplained-commit`. *Mutation:* consult
   either field.
-- **A6-T32 Retired artifacts.** Patch removed → `explaining-evidence`;
-  generation made stale → `explaining-generation`.
+- **A6-T32 Retired artifacts.** With the flag on: (a) patch removed →
+  `explaining-evidence`; (b) generation made stale →
+  `explaining-generation`; (c) X dropped by the real `tpatch reconcile
+  --auto-drop-merged` → `explaining-evidence` with "not a readable
+  recorded feature". *Mutation:* fall back to `upstream_commit` or
+  skip X when its feature is gone.
 - **A6-T33 Adoption through a merge.** `merge-in-range`.
 - **A6-T34 Nested upstream-merged.** The descendant's landing carries
   `state`, R27 gains the upstream-merged clause, and the parent gets no
@@ -8092,6 +8159,10 @@ invocation counter or a counting shim on `PATH`.
   all are closed and listed here.
 - An option run can be stricter than the default (lower bounds). That
   is intended and disclosed.
+- On Windows, whose command lines are limited to 32,767 characters, a
+  raised footprint or explaining-paths limit may in practice be
+  bounded by the command-line limit and refuse `query-failed` (D59).
+  That is fail-closed; A6-T45 is a blocking Windows leaf.
 - Persisting non-default verdicts (Q1, P-a) remains possible later, but
   it needs a schema change and a `doctor` change that are
   downgrade-unsafe (A6-E14).
@@ -8104,7 +8175,8 @@ and is open to review:
    effective values (D58).
 2. Value errors exit 1 from `Set`; combination errors exit 2 in `RunE`
    (D59, D61).
-3. Limit and start flags may not repeat for the same target (D58).
+3. Limit, start (per member) and boolean closure flags may not repeat
+   (D58).
 4. `--closure-allow-upstream-merged` is a strict boolean (D58).
 5. The start member grammar is a `Slugify` fixed point, and the commit
    must be a full lowercase object ID (D61).
@@ -8122,6 +8194,9 @@ and is open to review:
     M's own re-landing is out of scope (D61).
 13. The R28 message gains a start suffix only when a start was
     requested for that member (D61).
+14. Windows coverage: Windows-relevant A6 tests are blocking leaves
+    under `TestA5Windows` (D65). Chosen by the supervisor in review
+    (A6R1-2), not by the drafter.
 
 ## Amendment 6 — operator questions
 
@@ -8137,6 +8212,21 @@ and is open to review:
   because a start is a per-investigation choice and `--all` also
   verifies M itself, where a start for M has no meaning. Alternative:
   allow it run-wide, keyed by member as in single-feature runs.
+
+## Amendment 6 — review disposition (OL-D13)
+
+| Finding | Where addressed |
+|---|---|
+| A6R1-1 MED, feature removal | D62 "What it may lack" names auto-drop, `remove` and cascade removal; A6-T32 (c); D65 SPEC clause. |
+| A6R1-2 MED, Windows blocking coverage | D65 CI (A6 leaves under `TestA5Windows`); consequences; autonomous choice 14. |
+| A6R1-3 LOW, "newest landing" | D61 disclosure and R28 suffix say "default start"; A6-T16. |
+| A6R1-4 LOW, R3-x row | A6.2 row reworded. |
+| A6R1-5 LOW, D50 steps gloss | D62 rule lists cardinality and self, the prefilter inside step 3, the path limit inside step 6. |
+| A6R1-6 LOW, boolean repetition | D58 (at most once), A6-T11, autonomous choice 3. |
+| A6R1-7 LOW, schema comment and cite | D65 updates the `verifySchemaVersion` comment; D61 and the appendix cite `:24`. |
+| A6R1-8 LOW, precheck shallow predicate | D61 step 2. |
+| A6R1-9 LOW, test gaps | A6-T7, A6-T8, A6-T25. |
+| A6R1-10 LOW, fixture runtime | D65 CI runtime note. |
 
 ## Amendment 6 — references
 
@@ -8156,7 +8246,7 @@ Source cites are at `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 
 | Claim | Cite at `57068039` |
 |---|---|
-| R29 vocabulary has 25 tokens in table order | `internal/workflow/verify_closure_history.go:25`, `internal/workflow/verify_closure_history.go:54-63` |
+| R29 vocabulary has 25 tokens in table order | `internal/workflow/verify_closure_history.go:24`, `internal/workflow/verify_closure_history.go:54-63` |
 | Bounds are constants 1024, 512, 32, 512 | `internal/workflow/verify_closure_history.go:65-71` |
 | R29 suffix text | `internal/workflow/verify_closure_history.go:96-99` |
 | R28 message | `internal/workflow/verify_closure_history.go:101-113` |
@@ -8201,3 +8291,8 @@ Source cites are at `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 | Skill parity anchors and release pins | `assets/assets_test.go:100-101`, `assets/recipe_authority_parity_test.go:16`, `assets/recipe_authority_parity_test.go:886-887` |
 | SPEC schema sentence, A3 paragraph, schema history | `SPEC.md:362-368`, `SPEC.md:421-461`, `SPEC.md:693` |
 | Legacy PRD schema sentence | `docs/prds/PRD-legacy-migration-adoption.md:549` |
+| Removal commands delete the feature directory | `internal/cli/reconcile_auto_drop.go:41-69`, `internal/cli/c1.go:559`, `internal/cli/feature_deps.go:389`, `internal/cli/feature_deps.go:444`, `internal/store/store.go:683-692` |
+| A missing X refuses `explaining-evidence` | `internal/workflow/verify_closure_history.go:947-949` |
+| Publish's shallow predicate | `internal/workflow/verify_closure_history_exec.go:198` |
+| Schema version doc comment | `internal/workflow/verify.go:80-81` |
+| Windows blocking A3 step, leaf table and manifest check | `.github/workflows/ci.yml:282-299`, `internal/workflow/verify_closure_history_gate_test.go:22`, `internal/workflow/verify_closure_history_manifest_test.go:3` |
