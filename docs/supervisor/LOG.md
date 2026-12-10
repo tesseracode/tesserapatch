@@ -1,3 +1,34 @@
+## Decision — attempt 4 authorized; rev14 in preparation — 2026-12-10T06:06Z
+
+**U16-138.** At 06:03Z the operator authorized attempt 4 to start now.
+The operator asked whether the Mac could be restarted over SSH first and
+otherwise to proceed without a restart. A restart was not possible:
+`sudo` requires a password, which a BatchMode SSH session cannot
+provide. (FileVault is off.) The operator's answer arrived about three
+hours after the question was asked at 02:54Z.
+
+The supervisor applied the window proposed in that question:
+- start at 06:06Z, hard stop at 2026-12-10T16:00:00Z;
+- capture before 10:47:00Z, admission before 11:00:00Z, runtime tail
+  15:45Z;
+- unattended, over NetBird, which remains valid until 16:29Z;
+- M1 and the slow-`lsof` availability note remain accepted.
+
+A probe at 06:04Z found the same boot UUID, no process with pid or pgid
+65406, idle Photos daemons and no Go processes. The compressor footprint
+was 954 MiB. OneDrive Sync Service had relaunched at 64 MiB and was left
+running.
+
+Rev14 is rev13 rebound to fresh paths and the new bounds, with these
+changes:
+- it refuses every rev13 host path;
+- it verifies rev13's spent attempt from `gate-attempt-3`;
+- it updates its cached ref.
+
+Policy constants, route, pins and workload are unchanged. Rev14 needs an
+independent review and then deploys once. There is no release-check, tag
+or publication.
+
 ## Decision — host remediation without restart: Docker Desktop and OneDrive quit — 2026-12-10T02:55Z
 
 **U16-137.** At the operator's request, the supervisor quit two

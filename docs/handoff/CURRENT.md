@@ -4,6 +4,14 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T06:06Z, attempt 4 authorized; rev14 in preparation (U16-138).**
+The operator authorized attempt 4 to start now. A restart over SSH was
+not possible (`sudo` needs a password), so the Mac keeps its boot. The
+window runs to a hard stop at 16:00Z, with capture before 10:47Z and
+admission before 11:00Z. Rev14 is rev13 rebound to new paths and bounds.
+It needs an independent review and then deploys once. No release-check,
+tag or publication.
+
 **2026-12-10T02:55Z, host remediation without restart (U16-137).** At
 the operator's request, the supervisor quit Docker Desktop and OneDrive
 over SSH. Their leftover user processes received SIGTERM after identity
@@ -1110,6 +1118,12 @@ unchanged.
   helpers, the T3 Code server and Spotlight were left running. Idle free
   memory rose from 4,305 to 5,370 MiB; the compressor fell from 1,365 to
   986 MiB. The boot UUID is unchanged.
+- **U16-138 — attempt 4 authorized:** the window runs from 06:06Z to a
+  hard stop at 16:00Z (capture before 10:47Z, admission before 11:00Z,
+  tail 15:45Z). There was no restart, because `sudo` needs a password.
+  Rev14 is rev13 rebound to fresh paths and bounds. It refuses rev13
+  host paths, verifies the attempt-3 evidence and updates its cached
+  ref. It needs an independent review.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1362,7 +1376,13 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-137):** Docker Desktop and OneDrive have been quit, and the
+**Now (U16-138):** Seal rev14 and have it independently reviewed.
+Then run the dry install, `install --execute`, `preflight --execute` and
+`gate --execute` once each on `66e05ee3`, with capture before 10:47Z and
+admission before 11:00Z. Never redeploy rev9–rev13. No release-check,
+tag or publication.
+
+**Earlier (U16-137):** Docker Desktop and OneDrive have been quit, and the
 Mac was not restarted. Attempt 4 needs an explicit window and a fresh
 rev14: rev13 rebound to new paths and bounds, refusing rev13 host paths
 and with the cached ref updated. Rev14 must be independently reviewed,
@@ -1564,7 +1584,11 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-137):** There is no Mac gate pass. The host has been
+**Current (U16-138):** There is no Mac gate pass. Rev14 must be sealed
+and reviewed in time for capture before 10:47Z. Tagging is not
+authorized.
+
+**Earlier (U16-137):** There is no Mac gate pass. The host has been
 remediated without a restart; attempt 4 needs a window and a reviewed
 rev14. Tagging is not authorized.
 
