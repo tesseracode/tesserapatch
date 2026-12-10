@@ -70,6 +70,9 @@ type AggregateReport struct {
 	SchemaVersion string                  `json:"schema_version"`
 	Features      []AggregateFeatureEntry `json:"features"`
 	Summary       AggregateSummary        `json:"summary"`
+	// ClosureOptions (aggregate 1.1, ADR-013 Amendment 6 D58) is present
+	// only in an option run, even when no row carries a report.
+	ClosureOptions *VerifyClosureOptions `json:"closure_options,omitempty"`
 }
 
 // HasFailures reports whether the aggregate run should produce a
@@ -116,6 +119,11 @@ func RunVerifyAll(s *store.Store, opts VerifyOptions) (*AggregateReport, error) 
 	if s == nil {
 		return nil, fmt.Errorf("verify --all: nil store")
 	}
+	// Amendment 6 D61/D63: no start with --all, and an option run must be
+	// --no-write; both refused before the run context.
+	if err := opts.Closure.admit(opts.NoWrite, true); err != nil {
+		return nil, err
+	}
 
 	// D10/D17: ONE preflight, ONE inventory and ONE `git log`
 	// enumeration for the entire aggregate run, reused by every feature.
@@ -124,6 +132,7 @@ func RunVerifyAll(s *store.Store, opts VerifyOptions) (*AggregateReport, error) 
 	// rev-1 adjudication rejected (finding 2).
 	ctx := newVerifyRunContext(s)
 	defer ctx.closeA3()
+	ctx.setClosureOptions(opts.Closure)
 
 	feats, err := ctx.inventoryEntries()
 	if err != nil {
@@ -131,8 +140,12 @@ func RunVerifyAll(s *store.Store, opts VerifyOptions) (*AggregateReport, error) 
 	}
 
 	report := &AggregateReport{
-		SchemaVersion: aggregateSchemaVersion,
-		Features:      make([]AggregateFeatureEntry, 0, len(feats)),
+		SchemaVersion:  aggregateSchemaVersion,
+		Features:       make([]AggregateFeatureEntry, 0, len(feats)),
+		ClosureOptions: ctx.reportClosureOptions(),
+	}
+	if report.ClosureOptions != nil {
+		report.SchemaVersion = aggregateSchemaVersionClosureOptions
 	}
 
 	if len(feats) == 0 {
@@ -301,6 +314,9 @@ func (r *AggregateReport) WriteHumanAggregate(w io.Writer) {
 		return
 	}
 	fmt.Fprintf(w, "verify --all (%d feature(s))\n", len(r.Features))
+	if r.ClosureOptions != nil {
+		fmt.Fprintln(w, r.ClosureOptions.HumanLine())
+	}
 	for i, e := range r.Features {
 		switch e.Status {
 		case AggregateStatusSkipped:

@@ -200,8 +200,15 @@ func (ctx *verifyRunContext) a3Publish(report *VerifyReport, slug string, phase 
 		// A is the verification baseline the member's ladder blocked at:
 		// the target's historical anchor, which is the shadow base.
 		base := ex.alloc.baseCommit
-		report.Advisories = append(report.Advisories, warnAdvisory(AdvisoryExplainedByRecordedLandings, e.Member, "",
-			remediationR28(e.Member, base, e.MemberLandingCommit, e.Landings, shallow)))
+		msg := remediationR28(e.Member, base, e.MemberLandingCommit, e.Landings, shallow)
+		if ctx.a3Opts().starts[e.Member] != "" {
+			msg += remediationR28Start(e)
+		}
+		report.Advisories = append(report.Advisories, warnAdvisory(AdvisoryExplainedByRecordedLandings, e.Member, "", msg))
+		// Amendment 6 D62: directly after this explanation's R28.
+		if adv := a3UpstreamMergedAdvisory(e); adv != nil {
+			report.Advisories = append(report.Advisories, *adv)
+		}
 	}
 }
 

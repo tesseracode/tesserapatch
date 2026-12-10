@@ -914,5 +914,13 @@ func a3DisclosureSuffix(row VerifyOverlapDescendant) string {
 	if len(ms) == 0 {
 		return ""
 	}
-	return fmt.Sprintf("; %s's own same-run verify passed only because historical closure (ADR-013 Amendment 5) explained the drift of its hard parent(s) %s — see overlap_assessment.descendants[0].closure_explanations", row.Slug, strings.Join(ms, ", "))
+	um := ""
+	for _, e := range row.ClosureExplanations {
+		for _, l := range e.Landings {
+			if l.State == string(store.StateUpstreamMerged) {
+				um = "; at least one of those explanations used a landing of a feature in state upstream_merged (--closure-allow-upstream-merged)"
+			}
+		}
+	}
+	return fmt.Sprintf("; %s's own same-run verify passed only because historical closure (ADR-013 Amendment 5) explained the drift of its hard parent(s) %s — see overlap_assessment.descendants[0].closure_explanations", row.Slug, strings.Join(ms, ", ")) + um
 }

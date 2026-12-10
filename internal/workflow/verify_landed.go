@@ -96,7 +96,8 @@ func FailedAtVocabulary() []string {
 }
 
 // Advisory codes — the closed set of six (D12 / §4.3.9, widened by
-// ADR-013 Amendment 3 D32). All are `warn`; none flips `passed`.
+// ADR-013 Amendment 3 D32), nine with Amendment 5 D52's, Amendment 6
+// D62's and `inventory-unreadable`. All are `warn`; none flips `passed`.
 // `explained-by-descendant` exists only next to a V8 current half that
 // Amendment 3 promoted.
 const (
@@ -109,6 +110,10 @@ const (
 	// AdvisoryExplainedByRecordedLandings (ADR-013 Amendment 5 D52)
 	// accompanies every published `closure_explanations` entry.
 	AdvisoryExplainedByRecordedLandings = "explained-by-recorded-landings"
+	// AdvisoryExplainedByUpstreamMergedLanding (ADR-013 Amendment 6 D62)
+	// follows the R28 of an explanation that used an upstream_merged
+	// landing admitted by --closure-allow-upstream-merged.
+	AdvisoryExplainedByUpstreamMergedLanding = "explained-by-upstream-merged-landing"
 	// AdvisoryInventoryUnreadable is the §3.6.9 read-error advisory for
 	// an UNRELATED feature. It is named in §3.6.9 and R-less by design
 	// (the closed set of five covers the check-level advisories); it is
@@ -623,6 +628,11 @@ type verifyRunContext struct {
 	// D47/D54); a3Exec is the current execution's record (AE4).
 	a3     *a3RunState
 	a3Exec *a3Exec
+
+	// closureOptions are the run's historical-closure options (ADR-013
+	// Amendment 6 D58); nil in a default run. Set only by RunVerify and
+	// RunVerifyAll, never by nested runs, which share this context.
+	closureOptions *a3Options
 }
 
 // headRev is the revision every HEAD reference in the verify pipeline
