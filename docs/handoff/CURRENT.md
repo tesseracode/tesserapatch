@@ -4,6 +4,16 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-10T00:25Z, rev12 approved but expired undeployed; no attempt 3 (U16-133).**
+The independent review approved rev12 with notes, and the supervisor
+accepted its MED note M1 (a recycled process-group false refusal). The
+operator's laptop left the home LAN, so the sealed route could not
+resolve. The operator chose to return and signal, but the answer arrived
+at 00:23Z, after the 22:32Z capture cutoff. Nothing ran on the Mac. There
+is still no gate pass for `66e05ee3`, and any further attempt needs a new
+window, a rebound rev13 and a route decision. No release-check, tag or
+publication.
+
 **2026-12-09T18:12Z, rev12 sealed; independent review in progress (U16-132).**
 Rev12 was sealed at 18:07Z: delivery `636747ec…6363`, launcher
 `7afd8be1…3f61`. All its fixtures passed once. One authorized deviation
@@ -1033,6 +1043,12 @@ unchanged.
   deviation: `66e05ee3` must be an ancestor of cached origin/main
   `ca1d457f`, with differences limited to tracking files, instead of
   equal to it. An independent review is due by 20:15Z.
+- **U16-133 — rev12 expired undeployed:** the review approved rev12 with
+  notes. The supervisor accepted M1 (MED): a new group leader that
+  draws process ID 65406 would be falsely refused, at about 2–3% in the
+  run. A host probe at 19:03Z was clean. The laptop had left the LAN, so
+  the sealed route could not resolve, and the operator's answer arrived
+  at 00:23Z, after the 22:32Z capture cutoff. Nothing ran on the Mac.
 
 **Supervisor direction (N1, corrected 2026-11-30):** the byte-preserving
 Unicode fix goes in the shared Git helpers, including `WildmatchLiteral`
@@ -1285,7 +1301,19 @@ offline reproducer and proof are private in `bin/gh25-20261129/`.
 
 ## Next Steps
 
-**Now (U16-132):** Wait for the independent rev12 review. If it approves,
+**Now (U16-133):** Operator decision. Rev12 cannot be deployed: it is
+approved but its capture cutoff has passed. For another attempt:
+- authorize a new window, with explicit start and stop times, that does
+  not depend on a synchronous answer inside it;
+- choose the route: LAN, or NetBird, which is connected again;
+- optionally authorize the M1 fix (exclude recycled group leaders),
+  which is a policy change.
+
+Then prepare and independently review a rebound rev13 and run it once on
+`66e05ee3`. Never redeploy rev11 or rev12. No release-check, tag or
+publication.
+
+**Earlier (U16-132):** Wait for the independent rev12 review. If it approves,
 record the decision and confirm that Photos analysis is paused. Then, from
 `runner-work`, run the dry install, `install --execute`,
 `preflight --execute` and `gate --execute` once each on `66e05ee3`.
@@ -1440,7 +1468,12 @@ reparse-flag gap; G10's command lists, transcribed from a real run; and
 
 ## Blockers
 
-**Current (U16-132):** Rev12 is sealed but cannot be deployed until the
+**Current (U16-133):** There is no Mac gate pass. Rev12 expired
+undeployed because the route was unavailable and the operator's answer
+arrived after the capture cutoff. Another attempt needs a new window, a
+reviewed rev13 and a route decision. Tagging is not authorized.
+
+**Earlier (U16-132):** Rev12 is sealed but cannot be deployed until the
 independent review approves it, in time for capture before 22:32Z. There
 is still no Mac gate pass. Tagging is not authorized.
 

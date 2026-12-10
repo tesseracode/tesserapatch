@@ -1,3 +1,38 @@
+## Decision — rev12 approved but expired undeployed; attempt 3 not run — 2026-12-10T00:25Z
+
+**U16-133.** The independent review approved the exact rev12 seal with
+notes at about 19:00Z, with no P1 or P2 finding (report
+`bin/v023-gate/runner-review-rev12/report.md`, sha256 `6f1f82d5…5afc`).
+It recomputed every pin and found 110/110 seal checks passing,
+16,588 predecessor entries unchanged and 169 fixtures passing. It
+confirmed all four cases of the ancestry check, and ADR-052's constants
+are unchanged.
+
+- **M1 (MED):** rev12 is the first run whose prior-group census is not
+  empty (rev11's root 65406 in the same boot). A new process that
+  receives process ID 65406 as a group leader would therefore be
+  refused, or would stop the run as `needs-inspection`. Estimated
+  exposure is about 0.1–0.5% at setup, with an in-run model estimate of
+  2–3%. The supervisor accepted M1 as sealed, as recommended. A
+  read-only probe at 19:03Z found no process with that ID or group, the
+  same boot, 73% free memory, idle Photos daemons, no Go or gate
+  processes, no rev12 paths, rev11 `failed`/started/0 retries and 34 GB
+  of free disk.
+- **Route:** the operator's laptop had left the home LAN, so the sealed
+  LAN hostname no longer resolved. NetBird was connected again (relayed
+  to the Mac). Changing the route without the operator was not safe,
+  because a failed SSH spends that step's one-shot record, so the
+  supervisor asked. The operator chose to return to the LAN before 22:00Z
+  and signal, but the answer reached the supervisor at 00:23Z (checked
+  against GitHub's clock). That was after the 22:32Z capture and 22:45Z
+  admission cutoffs.
+
+Rev12 expired unspent. Nothing was installed or run on the Mac and no
+`hosted-rev12/` record exists. There is still no Mac gate pass for
+`66e05ee3`. A further attempt needs a new operator window and a rebound
+rev13 with a route decision; fixing M1 would need policy-change
+authorization. No release-check, tag or publication.
+
 ## Dispatch — rev12 sealed; independent review requested — 2026-12-09T18:12Z
 
 **U16-132.** Rev12 was sealed at 18:07Z. The supervisor checked the
