@@ -4,7 +4,7 @@
 
 **Cluster state**: APPROVED
 
-**2026-12-10T07:12Z, rev14 seal 1 rejected; retry-predicate repair (U16-140).**
+**2026-12-10T07:10Z, rev14 seal 1 rejected; retry-predicate repair (U16-140).**
 The independent review returned NEEDS REVISION with one P1. The shared
 finished-state check accepts spent rev11 and rev13 records whose
 `automatic_retries` field is missing or nonzero. The real host records

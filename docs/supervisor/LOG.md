@@ -1,4 +1,4 @@
-## Decision — rev14 seal 1 rejected; bounded retry-predicate repair — 2026-12-10T07:12Z
+## Decision — rev14 seal 1 rejected; bounded retry-predicate repair — 2026-12-10T07:10Z
 
 **U16-140.** The independent review of rev14 seal 1 returned **NEEDS
 REVISION** with one P1 and no P2 (`runner-review-rev14/report.md`,
