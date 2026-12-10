@@ -79,11 +79,17 @@ const (
 
 // verifySchemaVersion is the PRD §4.3 schema_version field for the
 // `--json` report. Bumping is a breaking change for harness consumers.
+// Default runs emit 1.4; option runs (ADR-013 Amendment 6 D58) emit the
+// additive superset 1.5.
 const verifySchemaVersion = "1.4"
 
 // VerifyOptions controls a single `RunVerify` invocation.
 type VerifyOptions struct {
 	NoWrite bool // when true, skip persistence of the Verify record.
+	// Closure carries the historical-closure options (Amendment 6 D58).
+	// RunVerify and RunVerifyAll copy it into the run context; nothing
+	// else reads it.
+	Closure ClosureOptions
 }
 
 // RefusedError is returned by RunVerify when the feature's lifecycle
@@ -182,6 +188,10 @@ type VerifyReport struct {
 	// landings. Present only when non-empty; never written to status.json.
 	ClosureExplanations []VerifyClosureExplanation `json:"closure_explanations,omitempty"`
 
+	// ClosureOptions (schema 1.5, Amendment 6 D58) are the effective
+	// historical-closure options of an option run; absent otherwise.
+	ClosureOptions *VerifyClosureOptions `json:"closure_options,omitempty"`
+
 	// Persisted is the trimmed record that gets written to status.json.
 	// It is NOT a separate JSON field on the report — RunVerify uses it
 	// internally to call `store.WriteVerifyRecord`. Tests inspect it
@@ -195,12 +205,18 @@ type VerifyClosureExplanation struct {
 	MemberLandingCommit string                 `json:"member_landing_commit"`
 	CommitsWalked       int                    `json:"commits_walked"`
 	Landings            []VerifyClosureLanding `json:"landings"`
+	// DefaultStartCommit (Amendment 6 D61) is set only when a start was
+	// requested for the member: where the default walk would have stopped.
+	DefaultStartCommit string `json:"default_start_commit,omitempty"`
 }
 
 // VerifyClosureLanding is one explaining feature's exact landing.
 type VerifyClosureLanding struct {
 	Slug   string `json:"slug"`
 	Commit string `json:"commit"`
+	// State (Amendment 6 D62) is "upstream_merged" only for an explaining
+	// feature admitted by --closure-allow-upstream-merged.
+	State string `json:"state,omitempty"`
 }
 
 // RunVerify executes the Slice A check set against the named feature
@@ -213,8 +229,14 @@ func RunVerify(s *store.Store, slug string, opts VerifyOptions) (*VerifyReport, 
 	if strings.TrimSpace(slug) == "" {
 		return nil, errors.New("verify requires a feature slug")
 	}
+	// Amendment 6 D63: an option run must be --no-write; refused before
+	// the run context, so no Git process starts.
+	if err := opts.Closure.admit(opts.NoWrite, false); err != nil {
+		return nil, err
+	}
 	ctx := newVerifyRunContext(s)
 	defer ctx.closeA3()
+	ctx.setClosureOptions(opts.Closure)
 	return runVerifyWithContext(s, slug, opts, ctx)
 }
 
@@ -238,11 +260,12 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 		}()
 	}
 	report := &VerifyReport{
-		SchemaVersion: verifySchemaVersion,
-		Slug:          slug,
-		VerifiedAt:    time.Now().UTC().Format(time.RFC3339),
-		Checks:        make([]store.VerifyCheckResult, 0, 12),
-		Repository:    ctx.repositoryInfo(),
+		SchemaVersion:  ctx.reportSchemaVersion(),
+		Slug:           slug,
+		VerifiedAt:     time.Now().UTC().Format(time.RFC3339),
+		Checks:         make([]store.VerifyCheckResult, 0, 12),
+		Repository:     ctx.repositoryInfo(),
+		ClosureOptions: ctx.reportClosureOptions(),
 	}
 
 	// V0 — status_loaded (severity: block-abort). Answered from the ONE
@@ -285,7 +308,7 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 	if !postApplyVerifyStates()[status.State] {
 		reason := fmt.Sprintf("feature %s is in lifecycle state %q; verify refuses pre-apply / mid-flight states (PRD §5)", slug, status.State)
 		refused := &VerifyReport{
-			SchemaVersion:  verifySchemaVersion,
+			SchemaVersion:  ctx.reportSchemaVersion(),
 			Slug:           slug,
 			VerifiedAt:     report.VerifiedAt,
 			Verdict:        "refused",
@@ -293,6 +316,7 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 			Reason:         reason,
 			Checks:         []store.VerifyCheckResult{},
 			LifecycleState: status.State,
+			ClosureOptions: ctx.reportClosureOptions(),
 		}
 		return refused, &RefusedError{Slug: slug, State: status.State, Reason: reason}
 	}
@@ -474,6 +498,9 @@ func (r *VerifyReport) WriteJSONReport(w io.Writer) error {
 // WriteHumanReport emits a brief per-check summary suitable for stderr.
 func (r *VerifyReport) WriteHumanReport(w io.Writer) {
 	fmt.Fprintf(w, "verify %s — %s\n", r.Slug, r.Verdict)
+	if r.ClosureOptions != nil {
+		fmt.Fprintln(w, r.ClosureOptions.HumanLine())
+	}
 	// §3.6.9: two lines above the check list naming both anchors, the
 	// replay anchor when it differs from the attestation, and the
 	// isolated-index probe.

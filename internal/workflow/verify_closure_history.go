@@ -22,7 +22,7 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
-// R29 tokens (D53): the closed vocabulary of 25.
+// R29 tokens (D53, D61): the closed vocabulary of 27.
 const (
 	a3TokQueryFailed                = "query-failed"
 	a3TokRepositorySelection        = "repository-selection"
@@ -49,9 +49,12 @@ const (
 	a3TokExplainingState            = "explaining-state"
 	a3TokExplainingGeneration       = "explaining-generation"
 	a3TokExplainingPatch            = "explaining-patch"
+	a3TokWalkStartIneligible        = "walk-start-ineligible"
+	a3TokWalkStartNotReached        = "walk-start-not-reached"
 )
 
-// a3R29Tokens is the closed R29 vocabulary in D53's table order.
+// a3R29Tokens is the closed R29 vocabulary in D53's table order, then
+// D61's two tokens.
 var a3R29Tokens = []string{
 	a3TokQueryFailed, a3TokRepositorySelection, a3TokNonASCIIPath, a3TokNonCanonicalPath,
 	a3TokPathAliasHazard, a3TokContextInvalidated, a3TokReplacedHistory, a3TokObjectMissing,
@@ -60,6 +63,7 @@ var a3R29Tokens = []string{
 	a3TokUnsupportedFootprintChange, a3TokFootprintUnchanged, a3TokLandingsBound,
 	a3TokUnexplainedCommit, a3TokMultipleAttestations, a3TokSelfLanding,
 	a3TokExplainingEvidence, a3TokExplainingState, a3TokExplainingGeneration, a3TokExplainingPatch,
+	a3TokWalkStartIneligible, a3TokWalkStartNotReached,
 }
 
 // Limits (D47–D50).
@@ -132,10 +136,12 @@ func (c a3Cause) String() string { return c.reason + "/" + c.probe + "@" + c.con
 // a3ProofKey binds a memoized proof to (T, M, A) and to everything its
 // alias-dependent lexical results were computed under: the alias policy
 // and the digest of the envelope tuples it was checked against. A proof
-// computed under another policy or tuple set is never reused.
+// computed under another policy or tuple set is never reused. options is
+// D60's canonical effective-options string.
 type a3ProofKey struct {
 	target, member, anchor string
 	policy, envDigest      string
+	options                string
 }
 
 // closureProof is the immutable proof content memoized by a3ProofKey.
@@ -723,37 +729,53 @@ func (ctx *verifyRunContext) a3CommitIndex() map[string]*gitutil.CommitRecord {
 // a3Walk walks first parents from A to M's landing L (the first commit in
 // E). It returns L and R (oldest first) as (C, P) pairs.
 func a3Walk(ctx *verifyRunContext, anchor, member string, attestations []string) (string, [][2]string, *a3Refusal) {
+	l, _, r, ref := a3WalkStart(ctx, anchor, member, attestations, "")
+	return l, r, ref
+}
+
+// a3WalkStart is a3Walk with D61's requested start S: when S is set the
+// walk stops only at S, and every other member of E met before it is an
+// ordinary commit of R. It also returns D, the first member of E met.
+func a3WalkStart(ctx *verifyRunContext, anchor, member string, attestations []string, start string) (string, string, [][2]string, *a3Refusal) {
 	idx := ctx.a3CommitIndex()
+	opts := ctx.a3Opts()
 	inE := map[string]bool{}
 	for _, a := range attestations {
 		inE[a] = true
 	}
 	var w [][2]string
-	c := anchor
+	c, dflt := anchor, ""
 	for {
-		if inE[c] {
+		if inE[c] && dflt == "" {
+			dflt = c
+		}
+		if start == "" && inE[c] || start != "" && c == start {
 			break
 		}
 		rec, ok := idx[c]
 		if !ok {
-			return "", nil, a3Refuse(a3TokNotFirstParent, "commit %s was not enumerated from the captured HEAD", c)
+			return "", "", nil, a3Refuse(a3TokNotFirstParent, "commit %s was not enumerated from the captured HEAD", c)
 		}
 		if ctx.facts.ShallowBoundary[c] {
-			return "", nil, a3Refuse(a3TokShallowBoundary, "commit %s has hidden parents; run git fetch --deepen=<n> or git fetch --unshallow and re-run verify", c)
+			return "", "", nil, a3Refuse(a3TokShallowBoundary, "commit %s has hidden parents; run git fetch --deepen=<n> or git fetch --unshallow and re-run verify", c)
 		}
 		switch len(rec.Parents) {
 		case 0:
 			if ctx.facts.Shallow {
-				return "", nil, a3Refuse(a3TokShallowBoundary, "commit %s has hidden parents; run git fetch --deepen=<n> or git fetch --unshallow and re-run verify", c)
+				return "", "", nil, a3Refuse(a3TokShallowBoundary, "commit %s has hidden parents; run git fetch --deepen=<n> or git fetch --unshallow and re-run verify", c)
 			}
-			return "", nil, a3Refuse(a3TokNotFirstParent, "the root commit %s was reached before a landing of %s", c, member)
+			return "", "", nil, a3Refuse(a3TokNotFirstParent, "the root commit %s was reached before a landing of %s", c, member)
 		case 1:
 		default:
-			return "", nil, a3Refuse(a3TokMergeInRange, "commit %s is a merge with %d parents", c, len(rec.Parents))
+			return "", "", nil, a3Refuse(a3TokMergeInRange, "commit %s is a merge with %d parents", c, len(rec.Parents))
 		}
 		w = append(w, [2]string{c, rec.Parents[0]})
-		if len(w) > a3WalkLimit {
-			return "", nil, a3Refuse(a3TokWalkBound, "more than %d commits from %s back to a landing of %s", a3WalkLimit, anchor, member)
+		if len(w) > opts.walk {
+			suffix := a3LimitSuffix(opts.walkGiven, ClosureWalkLimitFlag)
+			if start != "" {
+				return "", "", nil, a3Refuse(a3TokWalkBound, "more than %d commits from %s back to the requested landing %s of %s%s", opts.walk, anchor, start, member, suffix)
+			}
+			return "", "", nil, a3Refuse(a3TokWalkBound, "more than %d commits from %s back to a landing of %s%s", opts.walk, anchor, member, suffix)
 		}
 		c = rec.Parents[0]
 	}
@@ -761,12 +783,18 @@ func a3Walk(ctx *verifyRunContext, anchor, member string, attestations []string)
 	for i := range w {
 		r[i] = w[len(w)-1-i]
 	}
-	return c, r, nil
+	return c, dflt, r, nil
 }
 
 // ── Footprint (D48) ──────────────────────────────────────────────────────
 
 func a3Footprint(patch []byte) ([]string, *a3Refusal) {
+	return a3FootprintLimited(patch, a3DefaultOptions)
+}
+
+// a3FootprintLimited is a3Footprint under the run's effective footprint
+// limit (D59).
+func a3FootprintLimited(patch []byte, opts a3Options) ([]string, *a3Refusal) {
 	effects, err := gitutil.NormalizePatchEffects(string(patch))
 	if err != nil {
 		return nil, a3Refuse(a3TokUnsupportedMemberPatch, "the member patch cannot be parsed")
@@ -788,8 +816,8 @@ func a3Footprint(patch []byte) ([]string, *a3Refusal) {
 		return nil, a3Refuse(a3TokUnsupportedMemberPatch, "the member patch names no path")
 	}
 	sort.Strings(f)
-	if len(f) > a3FootprintLimit {
-		return nil, a3Refuse(a3TokFootprintBound, "%d paths exceed the limit %d", len(f), a3FootprintLimit)
+	if len(f) > opts.footprint {
+		return nil, a3Refuse(a3TokFootprintBound, "%d paths exceed the limit %d%s", len(f), opts.footprint, a3LimitSuffix(opts.footprintGiven, ClosureFootprintLimitFlag))
 	}
 	return f, nil
 }
@@ -875,8 +903,8 @@ func a3Touch(ctx *verifyRunContext, member, landing, anchor string, r [][2]strin
 	if len(touching) == 0 {
 		return nil, nil, nil, a3Refuse(a3TokFootprintUnchanged, "no commit from %s to %s changed %s's paths, so the block is outside them", landing, anchor, member)
 	}
-	if len(touching) > a3LandingsLimit {
-		return nil, nil, nil, a3Refuse(a3TokLandingsBound, "%d touching commits exceed the limit %d", len(touching), a3LandingsLimit)
+	if opts := ctx.a3Opts(); len(touching) > opts.touching {
+		return nil, nil, nil, a3Refuse(a3TokLandingsBound, "%d touching commits exceed the limit %d%s", len(touching), opts.touching, a3LimitSuffix(opts.touchingGiven, ClosureTouchingLimitFlag))
 	}
 	return touching, firstPath, touchTuples, nil
 }
@@ -986,16 +1014,22 @@ func a3ExplainCommit(ctx *verifyRunContext, target, member, commit, parent strin
 	if ev.Evidence.State != EvidenceExact || ev.ArtifactsAbsent || ev.Evidence.AttestationCommit != commit {
 		return x, a3Refuse(a3TokExplainingEvidence, "%s, %s: evidence %s at %s", commit, x, ev.Evidence.State, ev.Evidence.AttestationCommit)
 	}
-	switch entry.Status.State {
-	case store.StateApplied, store.StateActive:
+	switch st := entry.Status.State; {
+	case st == store.StateApplied || st == store.StateActive:
+	case st == store.StateUpstreamMerged && ctx.a3Opts().allowUpstreamMerged:
+		// D62: admitted only with a consistent retirement record, read
+		// from the run inventory's captured status.
+		if !a3RetirementConfirmed(entry.Status) && !a3Mut("a6-um-state-only") {
+			return x, a3Refuse(a3TokExplainingState, "%s, %s: state upstream_merged without confirmed retirement", commit, x)
+		}
 	default:
 		return x, a3Refuse(a3TokExplainingState, "%s, %s: state %s", commit, x, entry.Status.State)
 	}
 	if d := overlapMemberBinding(ctx, x, nil); d != "" {
 		return x, a3Refuse(a3TokExplainingGeneration, "%s, %s: %s", commit, x, d)
 	}
-	if len(px) > a3XPatchLimit {
-		return x, a3Refuse(a3TokExplainingPatch, "%s, %s: %d paths exceed the limit %d", commit, x, len(px), a3XPatchLimit)
+	if opts := ctx.a3Opts(); len(px) > opts.xpaths {
+		return x, a3Refuse(a3TokExplainingPatch, "%s, %s: %d paths exceed the limit %d%s", commit, x, len(px), opts.xpaths, a3LimitSuffix(opts.xpGiven, ClosureExplainingPathsLimitFlag))
 	}
 	// Step 6: temp-index proof.
 	ti, err := ctx.newTempIndex()
@@ -1051,7 +1085,8 @@ func a3ExplainCommit(ctx *verifyRunContext, target, member, commit, parent strin
 
 // a3Prove computes (or reuses) the immutable proof content for (T, M, A).
 func a3Prove(ctx *verifyRunContext, target, member string, entry *inventoryEntry, anchor string, attestations []string, envLex []a3PathTuple) *closureProof {
-	key := a3ProofKey{target: target, member: member, anchor: anchor, policy: "alias-v2", envDigest: a3TupleDigest(envLex)}
+	key := a3ProofKey{target: target, member: member, anchor: anchor, policy: "alias-v2", envDigest: a3TupleDigest(envLex),
+		options: ctx.a3Opts().memoKey(member)}
 	if p, ok := ctx.a3.closureMemo[key]; ok {
 		return p.clone()
 	}
@@ -1062,7 +1097,8 @@ func a3Prove(ctx *verifyRunContext, target, member string, entry *inventoryEntry
 }
 
 func a3ProveUncached(ctx *verifyRunContext, target, member string, entry *inventoryEntry, anchor string, attestations []string, envLex []a3PathTuple, p *closureProof) *a3Refusal {
-	footprint, ref := a3Footprint(entry.Patch.Bytes)
+	opts := ctx.a3Opts()
+	footprint, ref := a3FootprintLimited(entry.Patch.Bytes, opts)
 	if ref != nil {
 		return ref
 	}
@@ -1074,7 +1110,22 @@ func a3ProveUncached(ctx *verifyRunContext, target, member string, entry *invent
 	if ref := a3LexicalCheck(lex); ref != nil {
 		return ref
 	}
-	landing, r, ref := a3Walk(ctx, anchor, member, attestations)
+	// D61: a requested start is checked for eligibility and reachability
+	// before the walk, which then stops only at it.
+	reqStart := opts.starts[member]
+	if reqStart != "" {
+		eligible := false
+		for _, a := range attestations {
+			eligible = eligible || a == reqStart
+		}
+		if !eligible && !a3Mut("a6-start-skip-eligibility") {
+			return a3Refuse(a3TokWalkStartIneligible, "%s is not an exact landing of %s reachable from the captured HEAD", reqStart, member)
+		}
+		if ref := a3StartPrecheck(ctx, anchor, member, reqStart); ref != nil {
+			return ref
+		}
+	}
+	landing, dflt, r, ref := a3WalkStart(ctx, anchor, member, attestations, reqStart)
 	if ref != nil {
 		return ref
 	}
@@ -1093,12 +1144,19 @@ func a3ProveUncached(ctx *verifyRunContext, target, member string, entry *invent
 	}
 	lex = append(lex, touchTuples...)
 	expl := VerifyClosureExplanation{Member: member, MemberLandingCommit: landing, CommitsWalked: len(r)}
+	if reqStart != "" && !a3Mut("a6-omit-default-start") {
+		expl.DefaultStartCommit = dflt
+	}
 	for _, tc := range touching {
 		x, ref := a3ExplainCommit(ctx, target, member, tc[0], tc[1], footprint, firstPath[tc[0]], &lex)
 		if ref != nil {
 			return ref
 		}
-		expl.Landings = append(expl.Landings, VerifyClosureLanding{Slug: x, Commit: tc[0]})
+		l := VerifyClosureLanding{Slug: x, Commit: tc[0]}
+		if e := ctx.inv.Entry(x); e != nil && e.Status != nil && e.Status.State == store.StateUpstreamMerged {
+			l.State = string(store.StateUpstreamMerged)
+		}
+		expl.Landings = append(expl.Landings, l)
 	}
 	p.explanation = expl
 	p.lexTuples = lex[len(envLex):]
