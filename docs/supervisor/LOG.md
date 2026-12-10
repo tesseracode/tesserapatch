@@ -1,3 +1,64 @@
+## Decision — rev14 seal 1 rejected; bounded retry-predicate repair — 2026-12-10T07:12Z
+
+**U16-140.** The independent review of rev14 seal 1 returned **NEEDS
+REVISION** with one P1 and no P2 (`runner-review-rev14/report.md`,
+SHA-256 `38affc0a…2644`). The reviewer withdrew its own 07:02Z APPROVED
+WITH NOTES draft after reclassifying a retry-count finding.
+
+**P1-1.** The shared finished-state check, `check_prior_work`
+(`rev14/policy.py:141-143`), validates only `status == "failed"` and
+`gate_started is True` for the spent rev11 and rev13 records. It never
+reads `automatic_retries`, so a record with that field missing or
+nonzero passes. This affects the installer and both host preflight
+actions. The supervisor brief required zero retries, so the finding
+stands. A local probe against the unchanged function reproduced the
+acceptance. The historical archive shows zero retries; that does not
+replace a host-side check.
+
+**Host fact (read-only, 07:09Z).** Both real records hold
+`automatic_retries` as integer `0`, `status` as `"failed"` and
+`gate_started` as `true`. A strict predicate therefore still admits the
+real host. No rev14 host path exists.
+
+**Decision.** Repair it in place as rev14 seal 2; rev14 has never been
+deployed.
+- Require the key to be present, `type(value) is int` and
+  `value == 0`, with no default and no coercion. Make no other
+  production change.
+- Add zero to the valid prior-record fixtures, and add refusal coverage
+  for missing, `1`, `-1`, `None`, `False`, `True`, `"0"` and `0.0` on
+  both records. Cover the shared function, the embedded installer and
+  both preflight actions, and show each refusal happens before any rev14
+  path or claim exists.
+- Preserve seal 1 byte-for-byte under `evidence-rev14/rejected-seal-1/`.
+- Revalidate all five fixture entries under `validation-3/`, with the
+  same single telemetry-timeout rerun rule.
+- A new independent review of the seal-2 pins is required.
+
+**Notes.** N1, the MED risk that a recycled prior group ID 65406 or
+80604 triggers a fail-closed refusal, is accepted under the M1 class.
+The two-root census increases that exposure and is not redesigned in
+this window. N2 (a live process without paths: needs-inspection, LOW),
+N3 (slow `lsof`, MED) and N6 (test-14 coverage, LOW) are accepted. N5
+(handoff deviation numbering, and the unpreserved pre-fix
+`complete.py`) is directed to the seal-2 handoff.
+
+The review's other checks passed:
+- seal integrity and preservation (25,412 files);
+- diff scope and the test-14 correction;
+- the rev13 census, derived from the archive: root 80604, 2,515
+  samples;
+- no weakening of any constant;
+- bounds, fresh paths and one attempt;
+- push safety (the runtime check is ancestry-only, and `faaedca1` was
+  accepted);
+- all five fixture entries passed on the reviewer's single run.
+
+**State:** no deployment. The existing bounds are unchanged: capture
+strictly before 10:47Z, admission before 11:00Z, hard stop 16:00Z. If
+the repaired seal cannot be reviewed in time, stop for new authorization.
+No release-check, tag or publication.
+
 ## Decision — rev14 fixture correction, seal and review dispatch — 2026-12-10T06:30Z
 
 **U16-139.** Rev14 is not sealed. Its retained full-suite fixture failed
