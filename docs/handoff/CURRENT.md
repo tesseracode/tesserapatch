@@ -139,6 +139,8 @@ synthetic repositories and published issue facts only.
   LOW: C13 wording. Extending Q5 to adoption duplicates is rejected.
   Reading Q4's surfaces as examples is accepted for display only. No new
   operator decision is needed.
+- OL-D21: rev-3 dispatched (isolated worktree, `ol/adr024-rev3` from
+  `454fd387`, task suffix `dab97b6c`, no pushes; proposed section only).
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -175,6 +177,7 @@ synthetic repositories and published issue facts only.
   | Independent ADR-024 amendment review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D11); operator answered A10 Q1-Q8 (OL-D16) |
   | ADR-024 rev-2 (apply OL-D16 answers) | `ol/adr024-rev2` | integrated as PROPOSED (`700ff20d` → `dbc76a2a`, OL-D18) |
   | Independent ADR-024 rev-2 review | read-only, detached at `6e9c7a10` | NEEDS REVISION, 1 HIGH / 2 MED / 1 LOW (OL-D20) |
+  | ADR-024 rev-3 (fix R2-1 to R2-4) | `ol/adr024-rev3` | running (OL-D21) |
   | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D13); ACCEPTED with operator Q1-Q3 (OL-D14) |
   | Amendment 6 implementation | `ol/a6-impl` | running (OL-D15) |
 
@@ -242,6 +245,7 @@ synthetic repositories and published issue facts only.
   unchanged); LOG, this file and ROADMAP.
 - ADR-024 rev-2 review dispatch (OL-D19): LOG and this file.
 - ADR-024 rev-2 review verdict (OL-D20): LOG, this file and ROADMAP.
+- ADR-024 rev-3 dispatch (OL-D21): LOG and this file.
 
 ## Test Results
 
@@ -287,9 +291,10 @@ synthetic repositories and published issue facts only.
    release pins in the final gated commit, a reviewed runner, and operator
    authorization of the gate.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
-   returned NEEDS REVISION (OL-D20). Next: bounded rev-3 (R2-1 to R2-4,
-   ADR-024 proposed section only), a focused independent re-review, the
-   supervisor guard rerun, then operator acceptance. The legacy PRD status
+   returned NEEDS REVISION (OL-D20). Bounded rev-3 running (OL-D21,
+   R2-1 to R2-4, ADR-024 proposed section only); then a focused
+   independent re-review, the supervisor guard rerun, then operator
+   acceptance. The legacy PRD status
    waits for A6 integration because the implementer owns that file.
    A later ADR-013 amendment for #19 recipe
    payloads follows A6; no #20/#29 implementation-order change is implied.

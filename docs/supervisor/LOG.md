@@ -23,6 +23,24 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Dispatch — OL ADR-024 rev-3 — 2026-12-11T01:00Z
+
+**OL-D21 (supervisor dispatch).** One drafter is running in an isolated
+worktree on `ol/adr024-rev3` from `454fd387`, task suffix
+`dab97b6c-e857-4135-bae4-7f18416dea40`. No pushes. Write scope: ADR-024's
+proposed-amendment section only, with protected prefix, suffix and
+headings. The brief quotes R2-1 to R2-4, the reviewer's lifetime matrix
+and both interpretation conclusions verbatim. It requires:
+- duplicate inventory outside identity but a fresh Q3 adoption admission
+  check;
+- the Q5 exemption limited to correction dependents;
+- narrowed writer refusals with a native-append control;
+- separate prepared-resume and post-final cleanup rules;
+- corrected C13 wording with store anchors.
+No new operator decision is authorized. Anything that would need one is
+returned as an open question. A focused independent re-review follows
+integration.
+
 ## Review — OL ADR-024 rev-2 contract — 2026-12-11T00:55Z
 
 **OL-D20. Reviewer:** fresh independent ADR-024 contract reviewer
