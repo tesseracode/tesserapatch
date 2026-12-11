@@ -361,8 +361,10 @@ R19/R20/R29; the first independent review returned APPROVED WITH NOTES
 (`docs/supervisor/LOG.md`), chiefly removing the dependents inventory from
 correction identity (Q5). The second independent review returned NEEDS
 REVISION (OL-D20, `docs/supervisor/LOG.md`); rev-3, revised 2026-12-11,
-resolves its R2-1 to R2-4 with the OL-D16 decisions unchanged. A **focused
-re-review is pending**. Not accepted; no writer or reader authorized.
+resolves its R2-1 to R2-4 with the OL-D16 decisions unchanged. The focused
+re-review returned APPROVED WITH NOTES (OL-D24); its one fixture note (R3-1)
+is applied in A9. **Awaiting operator acceptance.** Not accepted; no writer
+or reader authorized.
 
 ### A1. Evidence, case split and preserved boundaries
 
@@ -925,6 +927,8 @@ unusable pending evidence, not merely an exit message.
 | A / R2-1 unreadable inventory | Same, but another feature's canonical patch/status is unreadable or the inventory incomplete | Admission `unavailable`; otherwise as the previous row, own proof reported separately | Incomplete inventory refuses (A4) |
 | A / R2-1 races | Duplicate appears during the captured read; or between preview and publication | During the read: `unstable`, no fresh `valid` or admission; before publication: stale-plan refusal naming the duplicate, no final | One snapshot; publication rechecks A10 Q3 |
 | A / R2-1 recovery | Duplicate present at absent-final `prepared` resume; or at post-final cleanup (stage present or removed); then Q is removed or re-recorded and P reassessed | Resume refuses, no final. Cleanup completes and reports `blocked`, never restored eligibility. After reassessment: same receipt/ID, `admissible`, overall `valid`; no replacement/CAS | Cleanup is not acceptance (A6) |
+| A / R2-1 unavailable prepared resume | P has an owned `prepared` journal and no final; another feature's canonical patch/status is unreadable or the duplicate inventory is incomplete | Admission `unavailable`; resume refuses and creates no final. Restoring readability does not waive the exact reviewed-context/input and explicit intent-reconfirmation checks; changed inputs follow A6's preservation and explicit-clearing route before a new assessment | Prepared resume is publication, so Q3 admission is required |
+| A / R2-1 unavailable cleanup | P's exact adoption final and matching owned journal remain, with stage present or already removed; another feature's canonical patch/status is unreadable or the duplicate inventory is incomplete; P-owned proof still passes | Own proof `valid`, admission `unavailable`; owned cleanup completes without republication or any claim of restored eligibility. After inventory readability/completeness is restored and reassessment establishes no duplicate, overall `valid` uses the unchanged receipt bytes/ID; no replacement/CAS | Post-final cleanup is not acceptance, even when admission cannot be determined |
 | A / R2-1 native control | Native record/refresh/candidate append for P or Q, using no adoption authority, while the duplicate exists | Existing native behavior, no new uniqueness refusal; a native append for P supersedes adoption | A10 Q3 binds adoption only |
 | C / R2-2 authority vs native | P's correction retained but `stale`/`invalid` (e.g. P's recipe changed): (a) a child correction citing it, or capture needing corrected parent authority; (b) control: an independently eligible ADR-051 candidate-only append or ordinary record that does not need the receipt | (a) refuses with the named receipt cause; (b) proceeds on its own proofs, receipt diagnosed only, append makes P's projection audit-only. Pending receipt work for the slug still blocks both | Only authority consumers refuse (A5 scope) |
 | C / R2-3 journal tail | P's exact correction final installed, matching journal left with stage present or already removed; then a new/re-recorded/removed child, transitive growth, unreadable dependent inventory or unrelated HEAD/status change | Fresh P-owned proof `valid`; dependents diagnostic shows the change or `unavailable`; owned cleanup completes without republication; same receipt bytes/ID | Post-final dependents are diagnostic (A6) |

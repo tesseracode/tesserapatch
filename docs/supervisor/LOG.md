@@ -23,6 +23,27 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Review — OL ADR-024 rev-3 focused re-review — 2026-12-11T01:25Z
+
+**OL-D24 (reviewer verdict and supervisor fix).** The fresh independent
+re-reviewer (OL-D23, detached at `a4d3c933`) returned **APPROVED WITH
+NOTES: 0 HIGH, 1 MED, 0 LOW** (report SHA-256
+`1ef84d662ca6be71f456432513c1f958bab17429e64e966c0d6b8ac92ad19628`).
+Checklist: scope, R2-2, R2-3, R2-4/claims, no regression, internal
+consistency, no new operator decision and public safety PASS; R2-1 and
+fixtures FINDING only for R3-1. R2-1's normative defect, R2-2, R2-3 and
+R2-4 are closed; R1-1 to R1-10 stay closed; A10 matches all eight OL-D16
+answers; every crash/recovery state has a defined outcome.
+
+| ID | Severity | Finding | Disposition |
+|---|---|---|---|
+| R3-1 | MED | A9 lacked adoption recovery fixtures for `unavailable` duplicate inventory (prepared resume; post-final cleanup with stage present or removed). The normative result was already defined (A5/A6). | Applied by the supervisor: the reviewer's two exact rows inserted verbatim after the R2-1 recovery row; no design choice or operator decision. |
+
+The section status now records the re-review and awaits operator
+acceptance. Protected prefix, suffix and the 29 headings are unchanged;
+whitespace clean. Next: present the amendment to the operator for
+acceptance.
+
 ## Dispatch — OL ADR-024 rev-3 focused re-review — 2026-12-11T01:20Z
 
 **OL-D23 (supervisor dispatch).** A fresh independent reviewer (isolated
