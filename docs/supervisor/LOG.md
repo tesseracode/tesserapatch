@@ -23,6 +23,23 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Dispatch — OL ADR-024 rev-2 — 2026-12-11T00:35Z
+
+**OL-D17 (supervisor dispatch).** OL-D16 (`0202c51e`) is pushed. The
+bounded ADR-024 revision is dispatched to one drafter in an isolated
+worktree: branch `ol/adr024-rev2` from `0202c51e`, no pushes. Write scope
+is ADR-024's proposed-amendment section only (heading and A11 anchors kept
+byte-identical; D1-D9 and everything outside the section unchanged). The
+brief applies Q5 (no dependents inventory or digest of it in either
+receipt's identity or persistent bytes; the inventory moves to the
+reviewed local plan, still shown in preview, still blocking publication
+when unreadable, and recomputed by read-time diagnostics that never stale
+the receipt) across A3/A4/A5/A7/A9, folds Q1-Q4 and Q6-Q8 into the text,
+turns A10 into a decision record and keeps A11 pinned to the synthesis
+base (production code unchanged since). Validation is the full
+five-pattern doc-guard set on the final commit. The legacy PRD stays with
+the A6 implementer. A fresh independent review follows rev-2.
+
 ## Decision — OL ADR-024 A10 operator answers — 2026-12-10T23:00Z
 
 **OL-D16 (operator decisions).** Asked one question at a time, each with a
