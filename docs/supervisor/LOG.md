@@ -23,6 +23,19 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Dispatch — OL ADR-024 rev-3 focused re-review — 2026-12-11T01:20Z
+
+**OL-D23 (supervisor dispatch).** A fresh independent reviewer (isolated
+worktree, read-only, detached at `a4d3c933`, task suffix `6142c475`, no
+pushes or Go suites) checks rev-3 (`aa7253e9`) for: scope; closure of
+R2-1 to R2-4 against the second review's minimal remedies and lifetime
+matrix; no new unapproved refusal or eligibility gate; no regression of
+R1-1 to R1-10, the correction identity fix, OL-D12 or OL-D16; internal
+consistency across A1-A11; the new A9 rows; the C13 store anchors and A11
+pin; and whether any product choice needs a new operator decision. The
+brief embeds the second review report verbatim. Verdict question: is the
+amendment ready for operator acceptance as written?
+
 ## Decision — OL ADR-024 rev-3 integrated as PROPOSED — 2026-12-11T01:10Z
 
 **OL-D22 (supervisor integration).** The rev-3 drafter (OL-D21) returned

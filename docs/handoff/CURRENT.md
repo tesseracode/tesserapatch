@@ -148,6 +148,8 @@ synthetic repositories and published issue facts only.
   are a fresh Q3 admission check again (four-part reader result);
   writer refusals limited to three; prepared resume separated from
   post-final cleanup. Still PROPOSED.
+- OL-D23: focused independent re-review of rev-3 dispatched (read-only,
+  detached at `a4d3c933`, task suffix `6142c475`).
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -185,6 +187,7 @@ synthetic repositories and published issue facts only.
   | ADR-024 rev-2 (apply OL-D16 answers) | `ol/adr024-rev2` | integrated as PROPOSED (`700ff20d` → `dbc76a2a`, OL-D18) |
   | Independent ADR-024 rev-2 review | read-only, detached at `6e9c7a10` | NEEDS REVISION, 1 HIGH / 2 MED / 1 LOW (OL-D20) |
   | ADR-024 rev-3 (fix R2-1 to R2-4) | `ol/adr024-rev3` | integrated as PROPOSED (`48523fa9` → `aa7253e9`, OL-D22) |
+  | Focused ADR-024 rev-3 re-review | detached `a4d3c933` | running (OL-D23) |
   | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D13); ACCEPTED with operator Q1-Q3 (OL-D14) |
   | Amendment 6 implementation | `ol/a6-impl` | running (OL-D15) |
 
@@ -256,6 +259,7 @@ synthetic repositories and published issue facts only.
 - ADR-024 rev-3 dispatch (OL-D21): LOG and this file.
 - ADR-024 rev-3 integration (OL-D22): ADR-024 (`aa7253e9`, delegate bytes
   unchanged); LOG, this file and ROADMAP.
+- ADR-024 rev-3 re-review dispatch (OL-D23): LOG and this file.
 
 ## Test Results
 
@@ -305,8 +309,8 @@ synthetic repositories and published issue facts only.
    authorization of the gate.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
    returned NEEDS REVISION (OL-D20); rev-3 integrated as PROPOSED
-   (OL-D22). Next: a focused independent re-review, then operator
-   acceptance. The legacy PRD status
+   (OL-D22). Focused independent re-review running (OL-D23); then
+   operator acceptance. The legacy PRD status
    waits for A6 integration because the implementer owns that file.
    A later ADR-013 amendment for #19 recipe
    payloads follows A6; no #20/#29 implementation-order change is implied.
