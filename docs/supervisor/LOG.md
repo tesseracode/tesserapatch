@@ -23,6 +23,33 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL A6 candidate CI complete; evidence PR closed unmerged — 2026-12-11T05:07Z
+
+**OL-D30.** [Run 48704666803](https://github.com/tesseracode/tesserapatch/actions/runs/48704666803)
+passed at `6ad175a7` (the two test-only fixes following OL-D28). All five
+test/observer jobs passed; `release` was skipped. The native Windows A3
+results match all 563 manifest entries: all 533 required leaves passed
+exactly once, including all 69 A6 leaves and `A6-T40/no-persistence`.
+Of 30 optional leaves, 28 passed and two skipped. The separate #17 suite
+exited 1 with the same 300 top-level failures as OL-D29. Its CLI schema
+test again stopped before `verify` at the `land` directory-sync error.
+
+| D65 measurement | Ubuntu | macOS | Windows |
+|---|---:|---:|---:|
+| Shard 1 elapsed (approximate, OL-D29 method) | 400 s | 1,863 s | — |
+| Shard 1 `internal/workflow` test process (Go-reported) | 373.947 s | 1,765.785 s | — |
+| Full `Test` step, all shards | 2,358 s | 6,141 s | — |
+| Blocking A3 native-leaf step | — | — | 1,231 s |
+
+Both CI archives were verified. The final archive (`a6-ci/6ad175a7`)
+contains the logs, run metadata, exact-head manifest, leaf results and
+timings; `SHA256SUMS` digest `e05cf31cecb688b8f5ec94e202ba455ed3facb5febf1cac337edd2e8ae12926d`.
+[Draft #34](https://github.com/tesseracode/tesserapatch/pull/34) was closed
+unmerged after archiving. `ol/a6-candidate` is retained. The next decision
+is whether to land A6 with the v0.23.1 CHANGELOG, release pins and A6-T48
+release check, then run CI on that main commit. No product landing, Mac
+gate, tag or release is authorized by this CI result.
+
 ## Decision — OL A6 candidate CI passed; review fixes pushed to draft #34 — 2026-12-11T03:17Z
 
 **OL-D29.** [Run 48690429505](https://github.com/tesseracode/tesserapatch/actions/runs/48690429505)

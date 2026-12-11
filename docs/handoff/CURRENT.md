@@ -43,8 +43,8 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
   Amendment 6 is ACCEPTED (OL-D14). Implementation dispatched (OL-D15),
   returned COMPLETE and verified (OL-D26); independent code review
   APPROVED WITH NOTES (0 HIGH, 0 MED, 5 LOW; OL-D28). Candidate `635bd239`
-  passed CI. Draft #34 now tests the two review fixes at `6ad175a7`
-  (run 48704666803, OL-D29).
+  passed CI, as did the two review fixes at `6ad175a7`. Both CI runs are
+  archived; #34 is closed unmerged, pending a landing decision (OL-D30).
 
 ### File partition (OL-D2)
 
@@ -180,6 +180,8 @@ synthetic repositories and published issue facts only.
 - OL-D29: candidate run 48690429505 passed and its evidence is archived.
   Draft #34 is still CI-only; the test-only fixes are pushed at `6ad175a7`
   and their run 48704666803 is in progress.
+- OL-D30: run 48704666803 passed at `6ad175a7`; the evidence and D65
+  durations are archived. Closed #34 unmerged; candidate branch retained.
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -203,7 +205,7 @@ synthetic repositories and published issue facts only.
 - `main` carries v0.23.0 plus tracking, the ACCEPTED ADR-024 A1-A11
   amendment (OL-D25) and the ACCEPTED ADR-013 Amendment 6 (OL-D14). No OL
   product change has landed. Candidate `6ad175a7` is on `ol/a6-candidate`
-  (draft #34, CI evidence only).
+  (#34 closed unmerged, CI evidence only).
 - Delegates (T3 tasks, isolated worktrees, never push; each reports
   `RESULT: <branch> <sha>`):
 
@@ -353,6 +355,10 @@ synthetic repositories and published issue facts only.
   passed; manifest and binding guards passed; full `TestA5Windows` 300.3 s,
   533 required leaves each passed once, leaf set equals the manifest;
   both negative controls red.
+- Hosted run 48704666803 on `6ad175a7` (OL-D30): all five jobs passed;
+  the blocking Windows A3 step took 1,231 s and all 533 required leaves
+  passed exactly once, including `A6-T40/no-persistence`. The separate
+  #17 inventory had no new top-level failures relative to the first run.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
@@ -360,12 +366,11 @@ synthetic repositories and published issue facts only.
 1. Amendment 6 review APPROVED WITH NOTES and clarified (OL-D13).
 2. Amendment 6 ACCEPTED with the operator's Q1-Q3 answers (OL-D14).
 3. Implementation verified (OL-D26); code review APPROVED WITH NOTES
-   (OL-D28); first CI evidence and D65 durations archived (OL-D29). On
-   completion of run 48704666803 at `6ad175a7`, check the blocking jobs and
-   all 533 required Windows leaves, including `A6-T40/no-persistence`.
-   If green, archive the evidence, close #34 unmerged and confirm the
-   landing plan with the operator. CHANGELOG, release pins and A6-T48's
-   release-pin clause belong in the final gated commit.
+   (OL-D28). Both CI runs and D65 durations are archived; #34 is closed
+   unmerged (OL-D29/30). Confirm the landing with the operator. If
+   approved, integrate the candidate, include CHANGELOG, release pins and
+   A6-T48's release-pin clause in the final gated commit, and obtain CI
+   on that exact `main` head. No Mac run or release follows automatically.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
    returned NEEDS REVISION (OL-D20); rev-3 integrated as PROPOSED
    (OL-D22); focused re-review APPROVED WITH NOTES, R3-1 applied
