@@ -23,6 +23,18 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — rev15 local fixture validation only — 2026-12-11T06:42Z
+
+**OL-D33.** The preparer reported 15 end-to-end fixture errors on the
+first local pass: the outer `nice -n 10` plus the relay's `+10` put the
+fake tool at +20, where `os.nice(0)` returned `EPERM`. Preserve that
+pass as failed. The supervisor authorized one separately recorded local
+pass at parent niceness +9 (expected tool niceness +19), with actual
+priorities recorded. Stop on any further failure. Do not change the
+assertions or runner, or interfere with the concurrent workflow tests.
+This is not a gate attempt: the old Mac still requires +10, independent
+review and a single admission.
+
 ## Decision — Mac gate authorized; shard 1 timeout projected; split first — 2026-12-11T06:15Z
 
 **OL-D32.** At 2026-12-11T06:04Z the operator authorized the guarded

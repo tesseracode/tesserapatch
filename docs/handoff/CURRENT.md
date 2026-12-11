@@ -333,6 +333,9 @@ synthetic repositories and published issue facts only.
 
 ## Test Results
 
+- OL-D33: rev15 local runner fixtures, first pass **failed** (15 errors).
+  One new local pass at parent niceness +9 is authorized to check the
+  nested-priority diagnosis. Result pending; no old-Mac gate started.
 - Baseline at WAVE_BASE: `go test ./internal/workflow -run
   'TestACL135|TestVerifyAnchoredCiteLedger|TestAcceptanceLedger|TestRGAS0'
   -count=1` passed.
