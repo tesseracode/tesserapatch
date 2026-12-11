@@ -23,6 +23,41 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — rev15 phase-2 fixture defect; one fix, re-seal and validation — 2026-12-11T07:50Z
+
+**OL-D39.** rev15 phase 2 failed its single validation pass at entry 1
+(test-runner: 121 tests, 24 errors) in a recorded quiet window
+(07:40:34-07:41:35Z, no Go, pressure normal, no new swap-outs). It did
+not rerun. Record: `runner-work/FAILURE-rev15-phase2.txt`, SHA-256
+`33a191c3f7de79d49cec1cbb4d27dc78f7a0ae7607a66fdfd9278818e8bd5568`.
+
+Cause: a rev15 fixture defect introduced in phase 1, not load and not
+the f1 grace issue. The builder reuses the archived two-commit seed
+(`10c6ab9`/`48bdc5d`), whose tree holds the rev8 public bytes, and then
+writes the candidate's bytes over it. Every fixture checkout is dirty,
+so `verify_source` refuses it before `summary.json` exists. The
+supervisor confirmed the mismatch independently. `Makefile` and the
+untracked sentinel match; `profile-validation.py` (`2d33687f` vs
+`0e939aa1`), `wave-close-test-shards.sh` (`f0eddcbd` vs `c9e71cc1`)
+and `wave-close-test-lanes.sh` (`4e0918f3` vs `e85ad591`) differ. rev14
+passed because its builder forced the public bytes to equal the seed's.
+The host gate clones the real candidate and is not expected to be
+affected; the review must confirm this.
+
+Decision: approve the preparer's minimal fix, applied once. The builder
+adds one deterministic synthetic commit on top of `10c6ab9` in the
+private reference repository only, holding the five candidate public
+files. It pins the resulting HEAD in the builder and in
+`rev15/test-runner.py`, and refuses a reference whose status is not
+clean. A builder fixture must show that a mismatch between seed and
+public bytes is refused. Then builder run 2, new hunk records, one fresh
+quiet window and one full validation pass of all five entries, followed
+by the dry install. This is a first fix for a diagnosed defect and
+falls within OL-D36. A second failure under quiet conditions ends rev15
+for this window, and no gate runs. If the validation has not started by
+09:55Z, it does not run. The independent rev15 review follows only
+after a pass.
+
 ## Dispatch — GATED candidate on main; exact-head CI; rev15 phase 2 — 2026-12-11T07:40Z
 
 **OL-D38.** `8122c47229a168a6eb79e136c88edc48e3ab7503` is on `main`:
