@@ -354,14 +354,13 @@ history (PRD §5.2); a repair surface for malformed manifests.
 
 ## Proposed amendment: legacy adoption and same-byte binding correction (#20 / #29)
 
-**Status**: Proposed; drafted 2026-12-10 from OL research R19/R20/R29;
-independent review APPROVED WITH NOTES (OL-D11); supervisor clarifications
-below address R1-1 through R1-10. The operator answered A10 Q1-Q8 on
-2026-12-10 (OL-D16, `docs/supervisor/LOG.md`); the Q5 answer keeps the
-dependents inventory out of correction identity and needs a bounded
-revision before acceptance. Not accepted;
-no writer or reader authorized. The review verdict applies to the original
-draft; these clarifications have not had a second independent review.
+**Status**: Proposed rev-2. Drafted 2026-12-10 from OL research
+R19/R20/R29; the first independent review returned APPROVED WITH NOTES
+(OL-D11), with supervisor clarifications for R1-1 through R1-10. Revised
+2026-12-11 to apply the operator's A10 decisions recorded as OL-D16
+(`docs/supervisor/LOG.md`), chiefly removing the dependents inventory from
+correction identity (Q5). A **second independent review is pending**. Not
+accepted; no writer or reader authorized.
 
 ### A1. Evidence, case split and preserved boundaries
 
@@ -405,9 +404,9 @@ only**: v1 readers/writers of this amendment reject those payloads as
 unsupported. Their semantics, V10/D15 baseline, literal gate proof and manual
 tightening belong to a **later ADR-013 amendment drafted after A6 lands**.
 No recipe slot or transaction is specified here.
-Reserving names does not authorize implementation ahead of #19. A10 Q1
-separately asks about that sequencing; later #19 payloads must fit the
-accepted v1 envelope or explicitly version it.
+Reserving names does not authorize implementation ahead of #19: the
+#19-before-#20/#29 implementation order stays (A10 Q1). Later #19 payloads
+must fit the accepted v1 envelope or explicitly bump its version.
 
 This combines R19 §5.1's shared envelope with R29 §5's explicit same-byte
 scope and subject-generation slot. Reject R20 §5.2's single
@@ -453,18 +452,36 @@ can be a validated absence value. An artifact identity contains presence,
 raw SHA-256, byte length and permission mode; an absent identity has no hash,
 length or mode. Empty-present bytes are never absence.
 
-The identity tuple is the complete envelope above, with these exhaustive
-payload components (including state tags); no advisory extension bag:
+The identity tuple is the complete envelope above, with exactly these six
+payload members (including state tags); no advisory extension bag. The
+subject feature is called P below:
 
 | Payload member | Adoption | Correction |
 |---|---|---|
 | `subject` | Validated manifest absence | Raw manifest SHA-256/length/mode; raw selected-entry SHA-256/length; generation number, original ID, recomputed ID and match/mismatch result |
 | `patch` | Derived raw SHA-256/length/mode, stable patch-id with literal `git-patch-id-stable`, normalized-effects digest | Same, independently recomputed; equality with subject entry required |
 | `base` | Source enum `status-apply-base`, exact full OID; candidate source observed, commit type/ancestry/forward compatibility validated | Original base/upper assertions retained via manifest binding; full landing and parent-tree OIDs in `proof`; no proposed base/upper edits |
-| `bindings` | No recipe or parent authority; recipe-at-capture and dependencies unknown | Old recipe assertion and complete old dependency rows; proposed raw recipe identity or proved absence; complete proposed parent rows; live-edge-set digest; reviewed prerequisite-statement digest for substitutions |
+| `bindings` | No recipe or parent authority; recipe-at-capture and dependencies unknown | Old recipe assertion and complete old dependency rows; proposed raw recipe identity or proved absence; complete proposed parent rows; digest of P's own outgoing live `status.depends_on` rows; reviewed-binding-input digest over P's own inputs; reviewed prerequisite-statement digest for substitutions |
 | `proof` | Literal `isolated-index-forward-apply/v1`; strict-parse and forward-apply results | `same-byte-binding/v1`; landing/trailer tuple, immutable blob-set digest, per-member baseline OIDs, ordered named checks/results and parent evidence references |
-| `dependents` | Unknown historical dependency snapshot; duplicate-byte inventory is a read-time admission check, not a historical snapshot | Sorted live and historical reverse-edge inventory plus transitive dependents, classifications, old/proposed deltas and reviewed-binding-input digest |
 | `unknowns` | Capture mode, pathspecs, claim IDs, upper, recipe-at-capture, parent snapshot, capture time, author | Any unproved original capture selectors/time/author; never infer these from corrected values |
+
+Rev-2 removed rev-1's `dependents` member (A10 Q5); a payload carrying it
+has an unknown key and is invalid. Its former content moved as follows:
+
+| Former `dependents` content | Rev-2 location |
+|---|---|
+| Adoption: unknown historical dependency snapshot | Already carried by `bindings` (dependencies unknown) and `unknowns` (parent snapshot); no replacement field |
+| Adoption: cross-feature duplicate-byte inventory | Reviewed local plan as a publication admission check (A4); recomputed read-time diagnostic (A5) |
+| Correction: reviewed-binding-input digest | `bindings`, restricted to P's own inputs; any reverse-edge half is dropped |
+| Correction: live/historical reverse-edge inventory, transitive dependents, classifications, old/proposed dependent deltas | Reviewed local plan (A4) and recomputed read-time diagnostics (A5) only |
+
+No reverse-edge or dependents inventory, transitive-dependents list,
+classification or digest of any of them is part of either receipt's
+identity tuple or persistent bytes. Edges live on the child and dependents
+are derived by scanning, not persisted [C13], so P's identity no longer
+depends on its dependents. A parent's correction referenced by a child's
+correction (full `ir_` ID) is part of the **child's** own bindings, never
+the parent's.
 
 For correction, the subject reader is deliberately stricter than the native
 v1 loader [C1]: tokenize the entire manifest, reject duplicate decoded keys
@@ -486,11 +503,13 @@ Exclude timestamps, CLI version, host/account data, local paths and persisted
 touched-path lists from both identity and receipt. Artifact roles are closed
 enums; paths/effects are rederived from bound bytes, with semantic path/mode
 identity committed through the effects/blob-set digests. Unknown pathspecs
-are never `[]`. Full raw status/config bytes and captured assessment HEAD
-belong to the reviewed local plan, not persistent identity: unrelated status
-updates or HEAD advancement must not mint another receipt. Persistent
-binding-input digests cover only the listed artifact identities, source
-fields, edges and dependent inventory, not that transient context.
+are never `[]`. Full raw status/config bytes, captured assessment HEAD and
+the dependents and duplicate-byte inventories belong to the reviewed local
+plan, not persistent identity: unrelated status updates, HEAD advancement
+or dependent changes must not mint another receipt or stale an existing
+one. Persistent binding-input digests cover only the artifact identities,
+source fields and outgoing edges listed in P's payload (its parent rows
+included), never reverse edges, dependents or that transient context.
 Keep assessment HEAD separate from historical proof anchors. R19 §5.1 and
 R20 §5.2 motivate this split; no hash authenticates a consistently forged story.
 
@@ -510,14 +529,17 @@ Dirty unrelated product files cannot supply or change evidence.
 effects/path parse **and `git apply --stat` parse**; a defined stable patch-id;
 exact `status.apply.base_commit`, full lowercase OID in the repository's
 `sha1`/`sha256` format, local commit object and ancestor of captured HEAD.
-No abbreviations, revision expressions, narrative hints, automatic base
+That field is the only candidate source (A10 Q2); narrative and alternative
+range evidence are assessment-only. No abbreviations, revision expressions,
+narrative hints, automatic base
 search or explicit alternate-base override. Distinguish missing objects,
 non-ancestry and unanswerable shallow/partial history. Seed an isolated index
 with `git read-tree <base>` and require full
 `git apply --cached --check -` on the canonical bytes, without whitespace
 relaxation; never touch the real index. Refuse another feature with identical
-canonical SHA-256, with no override in this slice; incomplete duplicate
-inventory refuses too. Failure yields an
+canonical SHA-256, with no override (A10 Q3); incomplete duplicate inventory
+refuses too. The report names both features and the shared hash; recovery
+is to remove or re-record one of them, then reassess. Failure yields an
 assessment, not a partial receipt. Thus R20's six compatible candidates are
 **four eligible candidates plus two duplicate-byte refusals**, not six
 pre-approved adoptions.
@@ -554,8 +576,12 @@ current-content failure remains visible.
 
 Inventory **all features' live reverse edges and every generation's historical
 references**, then their transitive dependents, including removed/live-only
-edges; unreadable inventory blocks rather than disappearing. Preview each
-classification; a new/removed/changed dependent invalidates approval.
+edges, into the **reviewed local plan**, never the receipt (A3). Preview
+shows each classification; an unreadable or incomplete inventory blocks
+publication rather than disappearing, and a new/removed/changed dependent
+between preview and publication is a stale-plan refusal. After
+publication, inventory changes never make the receipt stale or invalid;
+readers recompute dependents as a separate diagnostic (A5).
 Original generation IDs remain opaque assertions: expose recomputation
 disagreement, never reidentify an entry. A recipe-field mismatch such as
 R29's synthetic edited-hash control is not automatically eligible; only
@@ -565,9 +591,12 @@ and the known R20 rewrite population are excluded by A7.
 ### A5. Reader precedence and compatibility
 
 Every receipt-aware read recomputes strict decode, canonical encoding/ID,
-subject, raw bindings/modes, source fields, object availability/ancestry and
-relevant graph/inventory. A recorded proof result is never itself current
-validation. Readers use the following explicit proof policy:
+subject, raw bindings/modes, source fields, object availability/ancestry and,
+for correction, P's own outgoing edges. It separately recomputes the
+dependents (correction) or duplicate-byte (adoption) inventory and shows it beside, never inside,
+the receipt's own status, as `unavailable` when unreadable; that inventory
+never makes a receipt stale or invalid. A recorded proof result is never
+itself current validation. Readers use the following explicit proof policy:
 
 | Reader group | Proof policy |
 |---|---|
@@ -591,11 +620,11 @@ Native D7 behavior remains independent. No receipt means existing behavior.
 | Verify V7/V8/V10, D15/R24 | Annotation only; no anchor, verdict/severity or remediation bypass | Original artifacts/live graph and normal anchors only; old/prospective values separately annotated; no receipt-supplied pass |
 | E4, A3 explaining gate, anchored closure | Still legacy generation history; receipt cannot satisfy a hard-edge/own-generation gate | Original historical rows only; prospective B is never proof of old C-to-B capture; live supersession/closure policy unchanged [C6-C7] |
 | Verify report/freshness | Separate receipt assessment, not an integrity label | Do not call a prior `VerifyRecord` a correction validation; proposed annotations require report-schema review, not a silent 1.4 shape change. No new freshness input or pass persistence here [C10] |
-| Doctor D2 | Keep `patch-generations-missing` drift and `Fixable:false`; add separate adoption annotation with `proof-not-rechecked` when bindings match, or the named failure. No exit-status downgrade proposed without A10 Q8 approval | Raw manifest validation plus separate original/prospective binding diagnostics; no masking D7 with a receipt [C4] |
+| Doctor D2 | Keep `patch-generations-missing` drift, `Fixable:false` and doctor exit 1 (A10 Q8); add only a separate adoption annotation with `proof-not-rechecked` when bindings match, or the named failure. No downgrade | Raw manifest validation plus separate original/prospective binding diagnostics; no masking D7 with a receipt [C4] |
 | Doctor D10 | Existing coverage assessment stays independent | Same; receipt cannot repair C/E or make an infeasible regeneration plan truthful [C4] |
 | `doctor --fix` | No selection/adoption/recapture/manifest repair | No correction, graph edit or journal recovery |
 | Status/list, text/JSON/DAG | Show recorded acceptance-at-base, unknown capture and `proof-not-rechecked` separately | Show original/prospective/receipt status separately, never a new lifecycle or freshness pass |
-| Dependency show | Remains legacy parent, no synthesized `parent_generation` | Display live, historical and prospective views with full receipt ID; historical dependents remain listed, not rewritten |
+| Dependency show | Remains legacy parent, no synthesized `parent_generation` | Display live, historical and prospective views with full receipt ID; dependents are recomputed and listed separately, never read from or rewritten into a receipt |
 | ADR-026 D5 overlay; apply/reconcile hard/soft gate | Legacy-parent unknown behavior unchanged | Keep the accepted **raw** generation/patch comparison and its hard/soft policy. Add distinct correction diagnostics, not suppression of `parent-generation-stale`; broader recipe/live-edge comparison is deferred [C5] |
 | Refresh/fixup/amend/record | Receipt is not a prior generation for fixup; a real first capture may start native history | Preserve original IDs and ordinary same-byte skip; no implicit rebinding. Refuse capture that needs corrected parent authority until a source-reference contract exists |
 | Generation loader and snapshots | Never convert receipt into v1; native manifest takes generation precedence | Separate resolver, never merge projected fields into raw loader objects; future snapshots cannot silently copy effective values [C1-C2] |
@@ -603,13 +632,15 @@ Native D7 behavior remains independent. No receipt means existing behavior.
 | ADR-051 candidate acceptance/recovery | No eligibility shortcut; independent candidate tuple/proofs still required | Freeze and recheck relevant receipts; pending/invalid/conflicting correction blocks new acceptance. No generic correction through candidate staging; a real append deactivates the projection [C9] |
 | `land` embedded record | Same as record, not adoption | Same as record, no implicit rebinding |
 | `edit` | Receipt slots are not editable artifacts; refuse before invoking an editor | Same; receipt changes require their own accepted publication contract |
-| `remove` / `--cascade` | Check the complete removal set before mutation; refuse pending receipt work for any removed slug rather than orphan its journal | Same; removing a referenced parent makes child corrections stale, not repaired or cascaded into rewritten receipts |
+| `remove` / `--cascade` | Check the complete removal set before mutation; refuse pending receipt work for any removed slug rather than orphan its journal | Same; removing a referenced parent makes child corrections stale, not repaired or cascaded into rewritten receipts; removing a dependent changes only the parent's dependents diagnostic |
 | `next`, `unapply`, `reopen`, `reject` | No receipt authority or new eligibility/lifecycle grant | Same; ordinary state and dependency rules remain in force |
 
 A new native generation leaves adoption as `superseded` audit (never deletes
 it); a changed correction subject manifest or selected generation makes its
-projection audit-only. Changed recipe/patch/source/parent/inventory produces
-`stale`; malformed payload produces `invalid`. A malformed native manifest
+projection audit-only. A changed P-owned recipe, patch, source field,
+outgoing edge, parent binding (including a referenced parent correction) or
+proof input produces `stale`; dependents or duplicate-byte inventory changes
+never do. Malformed payload produces `invalid`. A malformed native manifest
 never activates adoption. Even inactive receipts are decoded and diagnosed,
 not silently discarded. HEAD advancement alone does not change identity;
 recompute reachability and current checks, not a new historical acceptance.
@@ -689,50 +720,59 @@ meaning also applies to A4's read-only preview. Binding-only readers such as
 doctor retain their no-proof-index behavior.
 
 **Platform claim:** none is qualified for this new no-replace protocol by
-this draft. Existing store replacement uses `os.Rename`; ADR-051 has reviewed
+this ADR. Existing store replacement uses `os.Rename`; ADR-051 has reviewed
 sync/ownership primitives, but does not establish this new slot protocol
-[C11]. Recommend Linux/macOS supported local filesystems first, only after
-native failure-injection review of no-replace, file/directory sync and
-compatible holds. Windows and any unqualified filesystem remain assessment-only.
-R19's platform floor is an operator question, not a durability promise;
-unsupported sync/locking must fail, never downgrade to overwrite-rename.
+[C11]. Decided (A10 Q6): Linux/macOS supported local filesystems qualify
+first, and only after native failure-injection review of no-replace,
+file/directory sync and compatible holds; that qualification is required
+before any publication. Windows and any unqualified filesystem remain
+assessment-only. Unsupported no-replace/sync/lock semantics refuse, with no
+fallback to overwrite-rename, and no unreviewed durability or old-writer
+exclusion is claimed.
 Candidate no-replace primitives include stdlib `os.Link` followed by removal
 of the owned staged link on supporting local filesystems, or platform
 exclusive-rename operations. Neither is qualified here. `os.Rename` alone
 is not sufficient; platform syscall wrappers or `golang.org/x/sys` would
 need explicit review against the locked minimal-dependency policy, not an
-implicit new dependency. Filesystems without a qualified primitive refuse
-publication and stay assessment-only (A10 Q6).
+implicit new dependency.
 
 ### A7. Replacement, subsequent corrections and rewritten history
 
-Choose one immutable adoption receipt per feature slot and one correction
-per subject generation in the first slice. Same full payload is a no-op;
-any competing payload refuses, even if the old receipt is stale. No
-latest-timestamp rule, delete-and-retry workflow or implicit replacement.
-**Consequence requiring A10 Q5 consent (R1-2):** the dependent inventory is
-part of the correction identity. A later child re-record that adds a
-historical reference, a new dependent, or another inventory change makes
-that correction permanently stale within this first slice. Ordinary
-same-byte record cannot renew it; manual deletion is not a supported escape.
-This intentionally limited proposal is not an ongoing rebinding service.
-Alternatives for operator decision are removing that inventory from persistent
-identity (retaining preview and read-time diagnostics), or specifying stale
-correction replacement by explicit old-ID CAS with evidence retention.
-Neither alternative is selected by this clarification.
-R20 Q3's explicit compare-and-swap **naming the old full ID** is the required
-direction for a later adoption-replacement design, not authorized here:
-that follow-up must retain old evidence and prove atomic CAS/recovery rather
-than reuse overwrite-rename. R29 Q2's successive correction chains remain
-deferred. Combine all desired correction fields into one reviewed receipt.
+Decided (A10 Q5): one immutable adoption receipt per feature slot and one
+correction per subject generation in the first slice. Same full payload is
+a no-op; any competing payload refuses, even if the old receipt is stale.
+No latest-timestamp rule, delete-and-retry workflow or implicit replacement.
+
+**Dependents (A10 Q5; resolves R1-2):** proof is separated from the
+dependents inventory (A3). Adding a dependent, or re-recording or removing
+a child, never stales or invalidates P's correction; preview and read-time
+diagnostics show dependents separately. Rationale (OL-D12): dependent-only
+graph growth needs a fresh impact assessment, not invalidation of unchanged
+proof; otherwise a parent correction that A4 requires for a child correction
+becomes an active-evidence dead end with no in-tool renewal. What still
+stales a correction is P's own inputs: canonical patch, recipe bytes/mode,
+source fields, outgoing live edges or proposed parent rows, a referenced
+parent's artifacts or correction, the reviewed prerequisite statement, or
+a proof input; a changed subject manifest or selected generation makes it
+audit-only (A5). Such staleness has no renewal in this first slice:
+ordinary same-byte record cannot renew it and manual deletion is not a
+supported escape. This intentionally limited proposal is not an ongoing
+rebinding service.
+
+A later adoption replacement must be an explicit compare-and-swap **naming
+the old full ID** (R20 Q3) that retains old evidence and proves atomic
+CAS/recovery rather than reusing overwrite-rename; it is not authorized
+here. No successive correction chains (R29 Q2): combine all desired
+correction fields into one reviewed receipt.
 
 R20 §6.2 measured at
 `tesseracode/copilot-api@4e4531910a913af52bda2a693a2ea17a437f8035`:
 45 `base_commit` and 2 `upper` changes among 47 shared generations, unchanged
 IDs, **0/52 IDs recomputing** across the newer manifests; two bases are
-abbreviated/revision expressions. These are **out of scope**, assigned to
-the proposed **history-rewrite binding audit and explicit revalidation**
-follow-up, not ordinary same-byte recipe/parent correction. Old full-OID
+abbreviated/revision expressions. These are **out of scope**, assigned
+(A10 Q5) to a separate **history-rewrite binding audit and explicit
+revalidation** follow-up, never an implicit remap or ordinary same-byte
+recipe/parent correction. Old full-OID
 objects may be absent or unreachable; structural v1 loading does not prove
 ID recomputation or base syntax [C1]. Preserve bytes/IDs and report this
 population; do not invent a remap writer, silently expand old bases or
@@ -742,23 +782,26 @@ base still certifies compatibility there, never original provenance.
 ### A8. Non-adoptable #20 populations and remediation follow-up
 
 R20 §§3.3, 5.6 measured **17 post-image status bases** plus **one corrupt
-patch** at both downstream pins. Recommend a separate **committed-range
-recapture without live-tree round-trip** follow-up: operator-selected lower
+patch** at both downstream pins. Decided (A10 Q7; Q2 routes the 17 here): a
+separate **committed-range recapture without live-tree round-trip**
+follow-up, including re-record without `--lenient`: operator-selected lower
 bound, immutable range proof against `--to`, retention of historical
 `record.md`, explicit coverage/provenance side-effect policy coordinated with
 #19. Until accepted, report the range read-only and leave these unsupported
 for adoption. The corrupt `effort-model-suffix` additionally requires an
-explicit byte-changing repair decision; never append the missing bytes
-silently. Only one native `--lenient` re-record was exercised end-to-end in
+explicit, operator-reviewed byte-changing repair, never adoption; never
+append the missing bytes silently.
+Only one native `--lenient` re-record was exercised end-to-end in
 R20 §3.6; 17 range byte reproductions are not 17 migration runs.
 
 R20 §3.5's disposable-copy experiment measured the D2 hazard: clean refresh
 does nothing; dirty refresh replaced the historical patch with an unrelated
 README diff and removed that D2 finding. Source confirms live capture and
-base-only-if-empty behavior [C3-C4]. Propose a separate coordinated
-D2/remediation change: say "generation history unknown; assess canonical
-bytes and recorded base; refresh captures current changes and is not
-adoption". No unconditional refresh or `--lenient` advice; name an adoption
+base-only-if-empty behavior [C3-C4]. Decided (A10 Q7): a separate
+coordinated D2 remediation follow-up whose advice says "generation history
+unknown; assess canonical bytes and recorded base; refresh captures current
+changes and is not adoption".
+No unconditional refresh or `--lenient` advice; name an adoption
 command only after it ships, retain `Fixable:false`, and distinguish empty
 live capture from same-byte comparison. A future guarded/previewed recapture
 must be an explicit operator action, never `doctor --fix`.
@@ -781,7 +824,7 @@ unusable pending evidence, not merely an exit message.
 | A / R20 F5-F8 | Empty, abbreviated, expression, tree/blob base | Distinct base refusal; never expand | Full commit identity |
 | B / R20 F9-F10; R29 objects | Unreachable/missing/shallow/partial proof objects | Distinct unavailable/ancestry diagnostic | No network or alternate-base guess |
 | A / R20 F11-F12 | Post-image base; or neither direction applies | Inconsistent, no receipt | Compatibility not proved |
-| A / R20 F13 | Cross-feature identical bytes, including G3 | Duplicate-byte refusal | No ownership inference/override |
+| A / R20 F13 | Cross-feature identical bytes, including G3 | Duplicate-byte refusal naming both features and the shared hash; recovery: remove or re-record one, then reassess | No ownership inference/override (A10 Q3) |
 | B / R20 F14; R29 positive | Fully eligible plan, then identical rerun/HEAD advance | One final receipt, then A6-scoped zero repository/Git-storage writes after full proof recheck; private scratch cleaned | Identity is not a clock/HEAD |
 | B / R20 F15; R29 competing | Different receipt in same slot, even stale/later time | Conflict, preserve evidence | No replacement in first slice |
 | B / R20 F16; R29 preview | Patch, recipe, manifest formatting/entry/mode, status/config/HEAD changes after preview | Stale-plan refusal | Exact reviewed context |
@@ -812,58 +855,76 @@ unusable pending evidence, not merely an exit message.
 | C / R29 parent receipt | Pending/conflicting/changed/cyclic parent receipts | Refuse activation/publication | Final independent chain only |
 | C / R29 substitution | Supersedes without prerequisite review; or reviewed B with failed proof | Refuse each independently | Attestation is insufficient |
 | C / R29 graph | Proposed/live graph differ, cycle, missing parent, kind conflict | Refuse | Receipt cannot edit graph |
-| C / R29 inventory | New/removed dependent or changed historical snapshot, before and after publication | Before: stale plan; after: stale correction with no renewal in first slice | Complete preview and A7/Q5 limitation |
+| C / R29 inventory | Between preview and publication: new/removed/changed dependent or historical reference; or unreadable/incomplete inventory | Stale-plan refusal; unreadable/incomplete inventory blocks publication | Complete reviewed plan (A4) |
+| C / A10 Q5 new dependent | Valid published correction for P; a new child then gains a live edge to P | P's receipt bytes/ID unchanged; full-recheck assessment still `valid`; dependents diagnostic lists the child separately | Dependents are outside identity (A3/A7) |
+| C / A10 Q5 child re-record | Same, then an existing child re-records (native append) or is removed | P's receipt bytes/ID unchanged and still `valid` after full recheck; dependents diagnostic shows the change; identical P rerun is the A6 no-op with the same ID | Only P's own inputs stale P |
+| C / A10 Q5 unreadable inventory | Same, then a child's status/manifest is unreadable at read time | Dependents diagnostic `unavailable`; P's receipt status from its own bindings | Diagnostic beside, not inside, receipt status |
 | B / R29 reader race | Receipt/pending state changes during verify/status inventory | Explicit unstable receipt result, no fresh validation | One read snapshot |
 | C / R29 historical misuse | Prospective B offered as historical C-to-B edge | Retain historical explanation refusal | Historical/prospective split |
 | B / synthesis | Proposed replacement after rewrite; base/upper remap or non-full v1 base | Refuse, route A7 follow-up | No remap/CAS writer yet |
 | C / R29 Q3 | New capture needs corrected parent identity without source-reference support | Refuse that capture | Never serialize untraceable effective hashes |
 | B / synthesis | Input/receipt/journal exceeds bounds; competing no-replace publishers | Refuse overflow; one winner, loser no overwrite | Bounded publication |
 | B / R1-3 | Same receipt read by explicit assessment vs status/doctor/verify annotations | Full proof required for `valid`; binding-only success is `proof-not-rechecked`, allocates no proof index | Stored proof results are not fresh validation |
-| A / R1-4 | Missing manifest plus receipt with matching bindings, no other doctor findings | Retain D2 drift and exit 1 under recommended Q8 policy | Adoption does not silently green CI |
+| A / R1-4 | Missing manifest plus receipt with matching bindings, no other doctor findings | Retain D2 drift and exit 1 (A10 Q8); separate adoption annotation only | Adoption does not silently green CI |
 | B / R1-5 | Edit a receipt; remove/cascade a slug with pending receipt work; remove a referenced parent | Edit and pending removal refuse before mutation; completed parent removal leaves child stale | No side-door overwrite or orphaned journal |
 | B / R1-6 | Canonical byte vectors with HTML/control characters, non-ASCII keys, invalid UTF-8, lone surrogates and alternate whitespace/escapes | Identical canonical hashes across platforms; reject invalid or noncanonical final bytes | Exact A3 encoding, not implementation-dependent JSON |
 
 ### A10. Consolidated operator questions and autonomous choices
 
-These recommendations need operator decision and independent review, not
-consent inferred from this draft.
+The operator decided each question on 2026-12-10, recorded as OL-D16
+(`docs/supervisor/LOG.md`). These choices shape this proposal; they do not
+accept the amendment, which still needs a second independent review and
+operator acceptance.
 
-1. **Family/name scope** (R19 Q1; R20 §5.2; R29 §5): adopt A2's shared
-   envelope and two disjoint payloads; reserve #19 names only. Later recipe
-   payloads must fit that v1 envelope or explicitly bump its version.
-   Confirm sequencing separately: recommendation is to keep the prior
-   #19-before-#20/#29 implementation order; parallel research approval did
-   not authorize patch-receipt implementation first. Advancing #20/#29 first
-   would require an explicit operator change to that order.
-2. **Adoption candidate source** (R20 Q1): status base only; narrative and
-   alternative range evidence stay assessment-only.
-3. **Duplicate bytes** (R20 Q2): refuse cross-feature duplicates without
-   override; four rather than six candidates remain eligible at either pin.
-4. **Correction authority and consumers** (R29 Q1/Q3): prospective diagnostics
-   only, no historical/verify authority; preserve raw D5 and defer its broader
-   overlay and future parent-capture source references to companion contracts.
-5. **Replacement/history** (R20 Q3, §6.2; R29 Q2): immutable first slice;
-   later adoption CAS must name the old ID and retain evidence; no successive
-   correction chains. Separate history-rewrite audit, never implicit remap.
-   The recommendation retains the current design **only with explicit
-   acceptance of A7's permanent-staleness limitation**: adding a dependent
-   or re-recording a child can stale its parent's correction with no in-tool
-   renewal. Alternatives: keep the inventory diagnostic-only outside
-   persistent identity, or design stale-correction CAS now. Either changes
-   the proposal and needs a bounded revision before acceptance.
-6. **Publication floor** (R19 Q3; R20 §5.5; R29 §5): A6's bounded journal
-   plus no-replace final slot, Linux/macOS local-filesystem qualification
-   first; no unreviewed durability guarantee or old-writer exclusion claim.
-   Qualification must respect the minimal-dependency policy; unsupported
-   no-replace/link/sync/lock semantics refuse, not fall back to replacement.
-7. **Non-adoptable population** (R20 Q4): A8's separate range-recapture and
-   D2-remediation follow-ups; explicit corrupt-patch repair, not adoption.
-8. **Doctor D2 verdict** (R1-4): recommend keeping the missing-manifest
-   `drift` finding and exit 1, adding a separate adoption annotation only.
-   Alternative: replace that drift with a warning for qualifying adoption
-   evidence, which could change doctor/CI from exit 1 to 0; that needs an
-   explicit validity policy and updates to PRD-tpatch-doctor and its tests.
-   No downgrade is accepted by presenting this proposal.
+1. **Family, names and sequencing** (R19 Q1; R20 §5.2; R29 §5): one receipt
+   family or several, and which issue ships first? Decided 2026-12-10
+   (OL-D16): shared A2 envelope, two disjoint payloads, reserve only the
+   #19 names; keep the #19-before-#20/#29 implementation order; later
+   payloads fit v1 or bump the version. Rejected: separate families, or
+   #20/#29 implementation first.
+2. **Adoption candidate source** (R20 Q1): which base may adoption name?
+   Decided 2026-12-10 (OL-D16): `status.apply.base_commit` only; narrative
+   and alternative ranges are assessment-only; the 17 wrong-base
+   (post-image) features go to the A8 recapture follow-up. Rejected: a
+   narrative, searched or operator-supplied alternate base.
+3. **Duplicate bytes** (R20 Q2): may two features share identical canonical
+   bytes? Decided 2026-12-10 (OL-D16): refuse, with no override; the report
+   names both features and the hash; recovery is to remove or re-record one
+   of them; four candidates remain eligible. Rejected: an ownership
+   override or inference.
+4. **Correction authority and consumers** (R29 Q1/Q3): what may a
+   correction drive? Decided 2026-12-10 (OL-D16): prospective diagnostics
+   only (doctor, capture/record previews); no verify or historical
+   authority; raw D5 preserved; broader consumers deferred to companion
+   contracts. Rejected: verify/historical authority or a D5 overlay now.
+5. **Dependents, replacement and history** (R20 Q3, §6.2; R29 Q2; R1-2):
+   does the dependents inventory bind a correction, and how are receipts
+   replaced? Decided 2026-12-10 (OL-D16): separate proof from the
+   dependents inventory; receipt identity covers only P's own bytes and
+   history; dependents are checked fresh at read time and shown in
+   preview/diagnostics; adding or re-recording a child never stales P's
+   correction (A3-A5, A7). Immutable first slice: same payload no-op,
+   competing payload refuses; a later adoption CAS must name the old full
+   ID and retain evidence; no correction chains; separate history-rewrite
+   audit, never implicit remap. Rejected: inventory in identity with
+   permanent staleness (rev-1), or stale-correction CAS now.
+6. **Publication floor** (R19 Q3; R20 §5.5; R29 §5): what may publish, and
+   where? Decided 2026-12-10 (OL-D16): A6's bounded journal plus no-replace
+   final slot; Linux/macOS local-filesystem qualification first;
+   unsupported semantics refuse with no fallback; no unreviewed durability
+   or old-writer claims; minimal dependencies. Rejected: overwrite-rename
+   fallback or an unqualified platform floor.
+7. **Non-adoptable population** (R20 Q4): what happens to the 17 post-image
+   and one corrupt feature? Decided 2026-12-10 (OL-D16): A8's separate
+   follow-ups (range recapture, including re-record without `--lenient`,
+   and D2 remediation); the corrupt patch needs an explicit
+   operator-reviewed repair, never adoption. Rejected: adopting or silently
+   repairing them.
+8. **Doctor D2 verdict** (R1-4): does adoption change D2? Decided 2026-12-10
+   (OL-D16): keep the missing-manifest `drift` and doctor exit 1; add a
+   separate adoption annotation only; no downgrade. Rejected: a warning
+   replacing the drift (exit 1 to 0), which would need its own validity
+   policy and PRD-tpatch-doctor/test updates.
 
 **For the later ADR-013 amendment:** R19 Q2 recommends literal gate proof
 (including empty-gate absence), not V10's postimage shortcut. R19 §§5.1-5.4
@@ -872,10 +933,13 @@ old-sidecar conflicts and state/receipt/E/C transaction qualification. Their
 semantics are deliberately not accepted or specified by this patch amendment.
 
 **Autonomous choices:** current-generation-only correction; `ir_` full hashes;
-fixed family slots; diagnostic-only projection with raw D5 retained;
-no initial replacement; 1/2 MiB final/journal bounds; shared bounded recovery;
-no new CLI spellings; no added numeric anchored-verifier citations. All are
-proposals. No product/downstream command was run for synthesis; only a fresh
+fixed family slots; 1/2 MiB final/journal bounds; shared bounded recovery;
+no new CLI spellings; no added numeric anchored-verifier citations. Rev-2
+adds: delete the `dependents` member rather than keep a fixed placeholder;
+scope P's live-edge digest to outgoing edges; treat adoption's duplicate-byte
+inventory like correction dependents. The diagnostic-only projection and no
+initial replacement are now Q4/Q5 decisions. All are proposals. No
+product/downstream command was run for synthesis or rev-2; only a fresh
 read-only clone and source/document inspection supplemented the notes.
 
 ### A11. Claims audit (synthesis base)
@@ -883,7 +947,10 @@ read-only clone and source/document inspection supplemented the notes.
 All current-behavior anchors in this amendment refer to
 `24151da99d55a5092271e8dfc461704c247cd580`. Source comparison with the notes'
 `57068039` base across `cmd/`, `internal/`, `assets/`, `go.mod` and `go.sum`
-changes only the citation-ledger test; production is identical. Existing ADR
+changes only the citation-ledger test; production is identical. Rev-2
+reconfirmed that `cmd/`, `internal/`, `assets/`, `go.mod`, `go.sum`,
+`SPEC.md` and `docs/feature-layout.md` are unchanged from the synthesis base
+to the rev-2 base `0202c51e`, so C1-C13 keep that pin. Existing ADR
 text outside this amendment retains its original historical anchors.
 Proposed requirements above are not measurements.
 
@@ -901,6 +968,7 @@ Proposed requirements above are not measurements.
 | C10 | Captured generation inventory/instability; verify hash/state persistence and freshness; report 1.4 | `internal/workflow/verify_landed.go:412-459`, `internal/workflow/verify_landed.go:482-545`, `internal/workflow/verify.go:370-430`, `internal/workflow/verify.go:698-719`, `internal/workflow/labels.go:647-677`; `SPEC.md:362-368` |
 | C11 | Store uses overwrite-rename, file sync; S8 has separate journal/marker and native sync contract | `internal/store/store.go:874-918`; `docs/adrs/ADR-051-operation-candidate-acceptance-recovery.md:166-263`, `docs/adrs/ADR-051-operation-candidate-acceptance-recovery.md:323-345` |
 | C12 | Coverage recomputes bindings; ordinary publication is per file, recovery by rerun, not receipt protocol | `docs/adrs/ADR-036-recipe-coverage-authority.md:1674-1804`; `docs/feature-layout.md:153-183` |
+| C13 | Edges flow child to parent in the child's `status.depends_on` and generation `dependencies` rows; dependents are derived by scanning, not persisted; `deps add` saves only the child's status | `internal/store/types.go:219-234`, `internal/store/patch_generations.go:69-77`, `internal/cli/feature_deps.go:171-190`, `internal/cli/feature_deps.go:212-237` |
 
 Evidence classification: R19 §§3.1-3.4 are measured downstream inventories/
 artifact reads, §3.5 synthetic; R20 §§3.1-3.7 and §6.2 are measured downstream/
