@@ -23,6 +23,25 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — operator pre-authorizations for this window — 2026-12-11T18:20Z
+
+**OL-D42.** The operator answered two questions at the start of the
+OL-D41 window:
+1. **Old-Mac hygiene:** quit Docker Desktop and the OneDrive app over SSH
+   right before the gate preflight, as for attempt 4 (U16-137), which
+   then passed. Root helpers (`com.docker.vmnetd`, OneDrive's updater)
+   and the operator's T3 server stay untouched. At 18:07Z Docker
+   Desktop (backend, UI and helpers) and OneDrive Sync were running; no
+   Go process; swap used 927 MiB; uptime 63 days.
+2. **Release on PASS:** if the single serial gate passes, the
+   supervisor runs `make release-check RELEASE=v0.23.1
+   GATED=8122c47229a168a6eb79e136c88edc48e3ab7503` on the committed tag
+   commit and, only on PASS, creates and pushes the annotated `v0.23.1`
+   tag. Then it verifies the release workflow and the GitHub Release
+   notes against CHANGELOG, flips the cluster to SHIPPED and archives
+   the handoff. The tag commit differs from GATED only in tracking files.
+   A failed gate or release-check stops here, for the operator.
+
 ## Decision — new operator window; exact-head CI passed; rev15 seal 3 — 2026-12-11T18:15Z
 
 **OL-D41.** At 18:07Z the operator opened a new 22-hour window, ending
