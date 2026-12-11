@@ -365,7 +365,11 @@ The `--json` report is `schema_version` **1.4** — an additive superset of
 `overlap_assessment`; 1.3 adds the `explained-by-descendant` values below;
 1.4 adds the optional `closure_explanations` (top level and on
 `overlap_assessment.descendants[]`) and the `explained-by-recorded-landings`
-advisory of historical closure below.
+advisory of historical closure below. Version 1.5 is emitted only by option
+runs (historical-closure options below): it adds the top-level
+`closure_options`, an explanation's optional `default_start_commit`, a
+landing's optional `state` and the `explained-by-upstream-merged-landing`
+advisory. A run without closure options still emits 1.4.
 Every `HEAD`-dependent read of a run (V4, V5, the trailer enumeration and
 anchor C) uses the commit captured when the run starts.
 
@@ -460,6 +464,49 @@ explanations are never merged into the parent's own
 triggered, verify output is unchanged apart from the shared Git path
 helpers, which now compare paths byte for byte (correcting Unicode path
 filtering in the overlap assessment). See ADR-013 Amendment 5 (D46–D57).
+
+**Historical-closure options (v0.23.1, schema 1.5).** Six `tpatch verify`
+flags let a human-requested investigation widen or redirect historical
+closure; there is no configuration key and no environment variable.
+`--closure-walk-limit`, `--closure-footprint-limit`,
+`--closure-touching-limit` and `--closure-explaining-paths-limit` take a
+plain decimal integer from 1 to their ceilings 65536, 4096, 256 and 4096
+(defaults unchanged: 1024, 512, 32 and 512); a sign, leading zero, base
+prefix, separator, exponent, space or non-ASCII digit is rejected.
+`--closure-start <member>=<commit>` names a member slug and a full 40- or
+64-character lowercase hex object ID (no abbreviation, ref or revision
+expression) and may repeat once per member.
+`--closure-allow-upstream-merged` accepts only the bare form, `=true` or
+`=false`. A limit or the boolean given twice, a member named twice, or a
+malformed value is a flag error (exit 1) before the store opens or Git
+runs. A run with any given closure flag, including an explicit default
+value, is an option run. An option run requires `--no-write` and stores
+nothing: without it verify exits 2 with "verify --closure-* options
+require --no-write: …". `--closure-start` with `--all` exits 2, and a
+start naming an unknown feature exits 2. Option-run reports carry
+`schema_version` 1.5 and a `closure_options` object with all six effective
+values (`walk_starts` sorted by member), and the human report prints a
+`closure options: …` line after the verdict line. With `--all` the
+aggregate becomes schema 1.1 with its own `closure_options`. A bound
+refusal under a given limit appends "(limit set by --closure-…-limit)" to
+its detail. A requested start must be one of the member's exact landings
+(otherwise R29 token `walk-start-ineligible`) and must lie on the
+first-parent chain from the anchor (otherwise `walk-start-not-reached`);
+the walk still proves every first-parent commit from the start to the
+anchor, the explanation gains `default_start_commit`, and R28 states where
+the walk started. With `--closure-allow-upstream-merged`, an explaining
+feature in state `upstream_merged` is admitted only when its retirement
+record is consistent (reconcile outcome `upstreamed`, review verdict
+empty or `confirmed-upstreamed`) and every other explaining-feature check
+passes, including the byte-for-byte proof of its recorded patch; its
+landing carries `state: upstream_merged` and the report adds one `warn`
+advisory `explained-by-upstream-merged-landing` per such explanation. A
+feature removed after retirement (`tpatch reconcile --auto-drop-merged`,
+`tpatch remove` or cascade removal) is no longer a recorded feature and
+still refuses `explaining-evidence`, and `reconcile.upstream_commit` and
+`satisfied_by` are never evidence. No option skips history or turns a
+refusal into a pass without the full proof. See ADR-013 Amendment 6
+(D58–D65).
 
 #### Phase 2 (Post-MVP)
 
@@ -690,7 +737,7 @@ P2's coverage-only checkpoint adds no rewrite reasons.
 
 ##### Verify and doctor
 
-Verify adds `recipe_generation_coverage` without changing the report schema (1.1 at the time; 1.2 since GH #25, 1.3 since GH #25 A1, 1.4 since GH #25 A3).
+Verify adds `recipe_generation_coverage` without changing the report schema (1.1 at the time; 1.2 since GH #25, 1.3 since GH #25 A1, 1.4 since GH #25 A3, 1.5 for option runs since v0.23.1).
 The first matching D13 rung wins:
 
 | Rung | Condition | Row / report implication |
