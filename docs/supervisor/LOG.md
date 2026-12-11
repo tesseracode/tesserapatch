@@ -23,6 +23,41 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Review — OL A6 independent code review — 2026-12-11T02:12Z
+
+**OL-D28 (review verdict and dispositions).** The independent code review
+of candidate `635bd239` (OL-D27) returned **APPROVED WITH NOTES: 0 HIGH,
+0 MED, 5 LOW** (report SHA-256
+`3db95414ebc8b5703b2fd7971f2722d774d3643716f1f2394593dc0acb72a75f`, kept in
+supervisor storage). It found no false pass, no option-run persistence and
+no change to default output. gofmt, vet and build (native and windows),
+the workflow, CLI and assets selections, and `TestA5Windows` (532 required
+leaves, each passing once) all exited 0. Seven hand mutations each turned
+their test red. The seven `a3Mut` seams cannot be armed in production. The
+native controls passed, including the real `reconcile --auto-drop-merged`
+and `tpatch remove` paths. A replay of 150 command forms gave identical
+output and `.tpatch` trees on v0.23.0 and the candidate. The verdict is
+conditional on run 48690429505 finishing green.
+
+| Finding | Disposition |
+|---|---|
+| A6C-1 LOW: D65 asks for exact-head CI durations | Accepted. The supervisor records both D65 durations from the exact-head runs (Windows "GH #25 A3 native leaves" step; ubuntu/macOS `Test`) before tagging. |
+| A6C-2 LOW: handback Q/A 18 calls A6-T20 "a real shallow clone"; it injects shallow facts | Accepted as white-box, which A6-T20 permits. This entry is the correction; the archived handback stays byte-identical. The reviewer's real `.git/shallow` runs matched v0.23.0. |
+| A6C-3 LOW: the CLI Git counter has no positive control | Fixed in supervisor commit `6ad175a7` (test only): A6-T14 `known-member-proceeds` asserts the counter saw Git. Disabling the counter turns it red. |
+| A6C-4 LOW: "records the default start it replaced" in the CHANGELOG proposal | The gated CHANGELOG uses the reviewer's wording: each explanation records `default_start_commit`, where the default walk would have stopped. |
+| A6C-5 LOW: `A6-T40/no-persistence` needs no shim but is not a Windows leaf | Fixed in `6ad175a7`: a required `TestA5Windows` leaf, with both manifests updated. Dropping the bindings row turns `TestA5LeafManifestMatchesWindowsGate` red. |
+
+INFO (iii), reference builds without `-trimpath`: no change for v0.23.1;
+the commit, tree and archive hashes authenticate the reference.
+
+**Fix verification (local, `6ad175a7` on `635bd239`).** gofmt and vet
+(native and windows) are clean. `^TestA6CLI` passed. The manifest and
+binding guards passed. Full `TestA5Windows` exit 0 in 300.3 s: each of 533
+required leaves (69 A6) passed exactly once, and the leaf set equals the
+manifest. Logs and `SHA256SUMS` are in supervisor storage. `6ad175a7` is
+pushed to `ol/a6-candidate` only after run 48690429505 finishes, because a
+push to the same ref cancels it.
+
 ## Decision — OL A6 implementation verified; v0.23.1 candidate on draft PR #34; code review dispatched — 2026-12-11T01:31Z
 
 **OL-D26 (supervisor verification).** The Amendment 6 implementer (OL-D15)

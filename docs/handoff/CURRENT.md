@@ -42,7 +42,9 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
   APPROVED WITH NOTES (OL-D13); with the operator's Q1-Q3 answers,
   Amendment 6 is ACCEPTED (OL-D14). Implementation dispatched (OL-D15),
   returned COMPLETE and verified (OL-D26); candidate `635bd239` on draft
-  #34 for exact-head CI; independent code review dispatched (OL-D27).
+  #34 for exact-head CI; independent code review APPROVED WITH NOTES
+  (0 HIGH, 0 MED, 5 LOW; OL-D28), with test fixes A6C-3 and A6C-5 in
+  local commit `6ad175a7`.
 
 ### File partition (OL-D2)
 
@@ -168,6 +170,13 @@ synthetic repositories and published issue facts only.
   OL-D23 to OL-D25 corrected to their commit times.
 - OL-D27: independent read-only code review dispatched (task suffix
   `2f684162`, detached at `635bd239`).
+- OL-D28: code review APPROVED WITH NOTES, 0 HIGH / 0 MED / 5 LOW (report
+  `3db95414…a75f`), conditional on run 48690429505 finishing green.
+  A6C-3 (Git counter positive control) and A6C-5 (`A6-T40/no-persistence`
+  as a required Windows leaf) are fixed in test-only commit `6ad175a7`,
+  pushed after that run finishes. A6C-1 (record exact-head durations),
+  A6C-2 (handback Q/A 18 correction) and A6C-4 (CHANGELOG wording) are
+  handled by the supervisor.
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -209,7 +218,7 @@ synthetic repositories and published issue facts only.
   | Focused ADR-024 rev-3 re-review | detached `a4d3c933` | APPROVED WITH NOTES; R3-1 applied (OL-D24) |
   | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D13); ACCEPTED with operator Q1-Q3 (OL-D14) |
   | Amendment 6 implementation | `ol/a6-impl` | COMPLETE `e2790737`; verified, candidate `635bd239` (OL-D26) |
-  | Independent A6 code review | read-only, detached at `635bd239` | running (OL-D27) |
+  | Independent A6 code review | read-only, detached at `635bd239` | APPROVED WITH NOTES, 5 LOW (OL-D28); A6C-3/A6C-5 fixed in `6ad175a7` |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
   kept outside the repository in supervisor storage; its `SHA256SUMS`
@@ -333,15 +342,20 @@ synthetic repositories and published issue facts only.
 - A6 candidate `635bd239` (OL-D26): implementer validation all exit 0
   (see LOG); supervisor reran gofmt, `go vet` (native and windows) and both
   builds on the candidate, all clean. Hosted CI on draft #34 is running.
+- A6 review fixes `6ad175a7` (OL-D28): gofmt and vet clean; `^TestA6CLI`
+  passed; manifest and binding guards passed; full `TestA5Windows` 300.3 s,
+  533 required leaves each passed once, leaf set equals the manifest;
+  both negative controls red.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
 
 1. Amendment 6 review APPROVED WITH NOTES and clarified (OL-D13).
 2. Amendment 6 ACCEPTED with the operator's Q1-Q3 answers (OL-D14).
-3. Implementation verified (OL-D26); code review running (OL-D27) and
-   exact-head CI running on draft #34. Then: archive the CI evidence and
-   close #34 unmerged, land the candidate, add CHANGELOG and release pins
+3. Implementation verified (OL-D26); code review APPROVED WITH NOTES
+   (OL-D28). When run 48690429505 finishes: archive its evidence and record
+   the D65 durations, push `6ad175a7` to `ol/a6-candidate` for a second
+   PR run, then close #34 unmerged, land the candidate, add CHANGELOG and release pins
    (and A6-T48's release-pin clause) in the final gated commit, a reviewed
    runner, and operator authorization of the gate.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
