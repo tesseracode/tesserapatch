@@ -37,7 +37,7 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
   rev-2 is integrated as PROPOSED (OL-D18); the second review returned
   NEEDS REVISION (OL-D20); rev-3 is integrated as PROPOSED (OL-D22); the
   focused re-review returned APPROVED WITH NOTES and its R3-1 fixture rows
-  are applied (OL-D24). Operator acceptance is next.
+  are applied (OL-D24); the operator ACCEPTED the amendment (OL-D25).
   The Amendment 6 review also returned
   APPROVED WITH NOTES (OL-D13); with the operator's Q1-Q3 answers,
   Amendment 6 is ACCEPTED (OL-D14). Implementation dispatched (OL-D15,
@@ -153,8 +153,10 @@ synthetic repositories and published issue facts only.
   detached at `a4d3c933`, task suffix `6142c475`).
 - OL-D24: re-review APPROVED WITH NOTES (0 HIGH, 1 MED, 0 LOW; report
   `1ef84d66…9628`). R3-1 (missing `unavailable`-inventory adoption
-  recovery fixtures) applied verbatim as two A9 rows; status awaits
-  operator acceptance.
+  recovery fixtures) applied verbatim as two A9 rows.
+- OL-D25: operator ACCEPTED the ADR-024 amendment as written. ADR header
+  and section status record it; no implementation is authorized yet
+  (#19 first, A10 Q1).
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -218,7 +220,8 @@ synthetic repositories and published issue facts only.
   second review (OL-D20): duplicate inventory is a current adoption
   admission check (Q3), writer refusals are limited to three, and
   post-final cleanup is separated from prepared resume. The focused
-  re-review approved with one fixture note, applied (OL-D24).
+  re-review approved with one fixture note, applied (OL-D24), and the
+  operator accepted the amendment (OL-D25).
 - Accepted Amendment 6 specifies six `--closure-*` flags on `tpatch verify`
   only (no config key or environment variable), strict parsers, option runs
   that require `--no-write` and report schema 1.5 / aggregate 1.1, default
@@ -267,6 +270,8 @@ synthetic repositories and published issue facts only.
 - ADR-024 rev-3 re-review dispatch (OL-D23): LOG and this file.
 - ADR-024 re-review verdict and R3-1 fix (OL-D24): ADR-024 (status line,
   two A9 rows), LOG, this file and ROADMAP.
+- ADR-024 amendment acceptance (OL-D25): ADR-024 (header status/date,
+  section status, A10 preamble), LOG, this file and ROADMAP.
 
 ## Test Results
 
@@ -307,6 +312,8 @@ synthetic repositories and published issue facts only.
 - ADR-024 R3-1 fix (OL-D24): the full five-pattern set passed (128.653 s,
   same settings; no new swap-outs); protected prefix/suffix and headings
   unchanged; whitespace clean.
+- ADR-024 acceptance (OL-D25): the full five-pattern set passed (128.516 s,
+  same settings); D1-D9, headings and suffix unchanged; whitespace clean.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
@@ -320,7 +327,7 @@ synthetic repositories and published issue facts only.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
    returned NEEDS REVISION (OL-D20); rev-3 integrated as PROPOSED
    (OL-D22); focused re-review APPROVED WITH NOTES, R3-1 applied
-   (OL-D24). Next: operator acceptance. The legacy PRD status
+   (OL-D24); ACCEPTED by the operator (OL-D25). The legacy PRD status
    waits for A6 integration because the implementer owns that file.
    A later ADR-013 amendment for #19 recipe
    payloads follows A6; no #20/#29 implementation-order change is implied.
@@ -332,7 +339,6 @@ synthetic repositories and published issue facts only.
 
 ## Blockers
 
-ADR-024 awaits operator acceptance.
 The Mac gate and the release each need later operator authorization.
 
 ## Context for Next Agent

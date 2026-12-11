@@ -23,6 +23,25 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL ADR-024 amendment ACCEPTED — 2026-12-11T01:35Z
+
+**OL-D25 (operator decision).** Presented with the three-review record
+(OL-D11, OL-D20, OL-D24), the R3-1 fix and the A10 decisions (OL-D16), the
+operator **accepted the ADR-024 amendment as written** (legacy adoption #20
+and same-byte binding correction #29: rev-3 plus the two R3-1 fixture rows,
+ADR SHA-256 at OL-D24
+`cca35d87285fdc0469fda914a6ca441c8ab8749d6ee0d18d8f2defc6e9dc8870`).
+Supervisor edits for the acceptance only: the ADR header status/date lines,
+the section status paragraph and the A10 preamble. The section heading keeps
+"Proposed" so the PRD links still resolve; D1-D9, every heading and the text
+from "Open questions deferred" onward are byte-identical.
+
+Acceptance makes the section the contract. It authorizes no writer or reader
+implementation: #19 recipe payloads (a later ADR-013 amendment drafted after
+A6 lands) are still implemented first (A10 Q1), and the receipt writer and
+readers need their own reviewed implementation. The legacy PRD status update
+waits for the A6 integration, because the A6 implementer owns that file.
+
 ## Review — OL ADR-024 rev-3 focused re-review — 2026-12-11T01:25Z
 
 **OL-D24 (reviewer verdict and supervisor fix).** The fresh independent

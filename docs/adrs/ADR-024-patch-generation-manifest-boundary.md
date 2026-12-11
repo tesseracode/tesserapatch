@@ -1,7 +1,7 @@
 # ADR-024 — Patch generation manifest boundary
 
-**Status**: Accepted
-**Date**: 2026-05-16
+**Status**: Accepted · **Amendment (legacy adoption and same-byte binding correction, #20 / #29) ACCEPTED 2026-12-11 (OL-D25)**
+**Date**: 2026-05-16 (original) · 2026-12-11 (amendment accepted)
 
 > **Note**: this ADR-024 covers the WP-002 cluster's patch-generation manifest
 > boundary (`PRD-feature-patch-identity-metadata`). It is distinct from
@@ -354,7 +354,9 @@ history (PRD §5.2); a repair surface for malformed manifests.
 
 ## Proposed amendment: legacy adoption and same-byte binding correction (#20 / #29)
 
-**Status**: Proposed rev-3. Drafted 2026-12-10 from OL research
+**Status**: **Accepted 2026-12-11** by the operator (OL-D25,
+`docs/supervisor/LOG.md`) as rev-3 plus the R3-1 fixture rows; the heading
+keeps "Proposed" for link stability. Drafted 2026-12-10 from OL research
 R19/R20/R29; the first independent review returned APPROVED WITH NOTES
 (OL-D11), with supervisor clarifications for R1-1 through R1-10. Rev-2
 (2026-12-11) applied the operator's A10 decisions recorded as OL-D16
@@ -363,8 +365,9 @@ correction identity (Q5). The second independent review returned NEEDS
 REVISION (OL-D20, `docs/supervisor/LOG.md`); rev-3, revised 2026-12-11,
 resolves its R2-1 to R2-4 with the OL-D16 decisions unchanged. The focused
 re-review returned APPROVED WITH NOTES (OL-D24); its one fixture note (R3-1)
-is applied in A9. **Awaiting operator acceptance.** Not accepted; no writer
-or reader authorized.
+is applied in A9. Acceptance makes this section the contract; it authorizes
+no writer or reader implementation, which follows #19 (A10 Q1) and needs its
+own reviewed implementation.
 
 ### A1. Evidence, case split and preserved boundaries
 
@@ -946,9 +949,8 @@ unusable pending evidence, not merely an exit message.
 ### A10. Consolidated operator questions and autonomous choices
 
 The operator decided each question on 2026-12-10, recorded as OL-D16
-(`docs/supervisor/LOG.md`). These choices shape this proposal; they do not
-accept the amendment, which still needs a focused independent re-review
-after OL-D20 and operator acceptance.
+(`docs/supervisor/LOG.md`). The operator accepted the amendment with these
+decisions on 2026-12-11 (OL-D25), after the focused re-review (OL-D24).
 
 1. **Family, names and sequencing** (R19 Q1; R20 §5.2; R29 §5): one receipt
    family or several, and which issue ships first? Decided 2026-12-10
