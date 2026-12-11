@@ -23,7 +23,54 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
-## Dispatch — rev15 seal 4 validated; independent P1 review — 2026-12-11T19:33Z
+## Review — rev15 seal 4 NEEDS REVISION; seal 5 authorized — 2026-12-11T19:50Z
+
+**OL-D46.** The independent seal-4 review returned **NEEDS REVISION:
+one P1, no P2**. Report `runner-review-rev15-seal4/report.md`, SHA-256
+`6824e46656fc5f2271e047e80159ad20fc3d95b76b3e44f9362bd91db2351527`;
+its checksum file verified at 19:46Z. No approved pins were issued.
+
+**P1-1 is still open.** `live_tip.py:60-73` collects every `parent `
+line in the commit header, but Git reads only the contiguous parent
+block straight after `tree`. A genuine commit (stored without
+`--literally`, `git fsck --strict` clean) with no Git parents and a
+late `parent <candidate>` header after `committer` passed deploy, the
+embedded installer and both host preflights. Execute then took the one
+claim before the clone-side `git merge-base` refused, so the attempt
+would be spent. The reviewer reproduced this against the literal
+candidate `8122c472` with a synthetic tip that was never pushed. Tree
+and path checks, live-ref transport, object hashing, binding order and
+a real tracking-only tip (`3ba3c711`) all passed. The five fixture
+entries passed once (121/28/10/38/121), but they had no such case.
+Carried notes N1/M1, N3, R1 and the LOW items are unchanged. One new
+LOW: the 90 s proof budget is checked before each object, not as a
+hard wall-clock limit; the handoff must say so.
+
+**Decision.** Seal 4 is rejected and preserved, like seal 3. One
+private seal 5 is authorized in a new `runner-work/seal5/` tree,
+limited to:
+
+1. Parse parents only from the contiguous block right after `tree`.
+   Refuse any later header line that starts with `parent `. Keep
+   ordinary multi-parent merges working.
+2. Add the fsck-clean late-header case, with the literal-candidate
+   control, to the negative matrix on the real entry points: all three
+   executing deploy stages, the embedded installer, both host
+   preflights and execute before the claim.
+3. Correct the handoff's 90 s budget wording.
+4. Builder run 5 once, one quiet validation pass, dry install,
+   preservation and completion records.
+
+The candidate, workload, bounds, thresholds, locks, route and the public
+HK-D2/NW-D24 rule stay unchanged. A fresh independent review must close
+P1-1 with no open P1/P2 before any host action.
+
+**No-push rule for deployment.** The tracking-only approval push
+happens before `install --execute`. From then until the attached gate
+call returns, nothing is pushed to `main`; the supervisor is the only
+pusher. A tip change after the final live read can spend the claim
+before the clone check refuses.
+
 
 **OL-D45.** The preparer returned seal 4 in a separate tree,
 `runner-work/seal4/`. Seal 3 and all earlier evidence are preserved:

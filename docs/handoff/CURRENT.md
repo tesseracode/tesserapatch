@@ -4,6 +4,16 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-11T19:50Z, OL-D46: seal 4 rejected; seal 5 authorized.**
+The independent review found that seal 4 accepts a parentless commit
+with a late `parent` header as a descendant of GATED, so a bad `main`
+tip could spend the gate claim. One seal 5 is authorized in
+`runner-work/seal5/` with a fix limited to commit parsing, new negative
+fixtures and a handoff wording correction. It needs one quiet validation
+and a fresh independent review. From `install --execute` until the
+attached gate returns, nothing may be pushed to `main`. No host action
+has happened.
+
 **2026-12-11T19:33Z, OL-D45: seal 4 is awaiting independent P1 closure.**
 The preparer's new delivery is only in `runner-work/seal4/`; the
 original paths remain rejected seal 3 and must not be deployed. The
@@ -383,6 +393,9 @@ synthetic repositories and published issue facts only.
 
 ## Test Results
 
+- OL-D46: the independent seal-4 review passed all five fixture entries
+  once (318/318) but reproduced P1-1 with a real, fsck-clean late-header
+  commit. Seal 4 is rejected.
 - OL-D45: seal-4 handoff and artifact hashes match the preparer's
   completion. Its five fixture entries passed once (121/28/10/38/121);
   independent closure and the real host gate are still pending.
@@ -477,16 +490,17 @@ synthetic repositories and published issue facts only.
    A later ADR-013 amendment for #19 recipe
    payloads follows A6; no #20/#29 implementation-order change is implied.
    #18 remains later.
-5. Close the runner review finding (OL-D44), then run the guarded serial
+5. Close the runner review finding (OL-D44/46), then run the guarded serial
    gate under OL-D41/42. Only a gate PASS permits release-check; only its
    PASS permits the annotated tag and publication.
 
 ## Blockers
 
-Seal 4's independent review is running; P1 is not yet closed. Seal 3
-has no approved pins and is permanently excluded from this deployment.
-Do not install, quit Docker/OneDrive or start preflight until seal 4
-has an independent approval with P1 closed. Use only its own reviewed
+Seal 4 was rejected (OL-D46); seal 5 is being prepared. Seals 3 and 4
+have no approved pins and are permanently excluded from this deployment.
+Do not install, quit Docker/OneDrive or start preflight until seal 5
+has an independent approval with P1 closed. Push nothing to `main` from
+`install --execute` until the attached gate returns. Use only its own reviewed
 paths and approved pins. The capture cutoff is 11:02Z Dec 12; admission
 is strictly before 11:15Z. No automatic retry.
 
