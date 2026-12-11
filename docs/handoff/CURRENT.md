@@ -4,6 +4,12 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-11T07:30Z, OL-D37: split approved with notes; landing.** The
+review reproduced the partition (3,009 tests once each, 59 moved). The
+supervisor adds the reviewer's LOW guard fix (A5 shard pinned right
+after shard 1) as the GATED candidate and accepts the MED residual CLI
+margin for this window (projected 1,846–1,994 s vs 2,400 s timeout).
+
 **2026-12-11T07:24Z, OL-D36: unattended window until 16:23Z.** The
 supervisor proceeds without the operator and records each decision in
 LOG: review, landing and main CI of the split; rev15 phase 2 and its

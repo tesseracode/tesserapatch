@@ -23,6 +23,39 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — land the reviewed split with the R2 guard fix; accept R1 margin — 2026-12-11T07:30Z
+
+**OL-D37.** The OL-D35 review returned **APPROVED WITH NOTES** (0 HIGH,
+1 MED operational, 1 LOW; report SHA-256 `7d2f99e2…324b`). It reproduced
+the partition from both commits' actual Go inventories: on Darwin,
+3,009 top-level tests each run once in old and new serial, lanes and CI;
+exactly 59 tests (47 workflow, 12 gitutil) move from shard 1 to the new
+shard 14; 37 test commands, 40 total. Linux has 3,003 build-eligible
+tests (46 + 12 move), a pre-existing difference. Windows steps are
+byte-identical from `ci.yml:99` to EOF.
+
+- **R2 (LOW), fixed by the supervisor.** The lane guard required the A5
+  shard in lane A but not immediately after shard 1, which AGENTS, the
+  lane script and the ADR note state. A follow-up test commit adds that
+  adjacency check and two in-lane reorder mutations, shown red before
+  the check and green after. That commit is the v0.23.1 GATED
+  candidate; `43945285` is cherry-picked unchanged beneath it.
+- **R1 (MED), accepted for this window under OL-D36.** The CLI process
+  in shard 1 is unchanged by the split and projects to 1,846–1,994 s on
+  the old Mac from the two slower A6 hosted samples, 1,381 s from the
+  latest. That misses the ~1,600 s planning target but stays under the
+  2,400 s timeout with 406 s (16.9%) headroom at the slow end. The whole
+  shard-1 command projects to 3,294–3,565 s of 4,500 s. Splitting the
+  CLI package needs per-test timing plus another review cycle, which
+  would miss the 12:30Z admission. A timeout would fail the gate, which
+  is not retried; it cannot produce a false pass or a release. The
+  reviewer's whole-gate model, 3h24m–3h31m from a 12:30Z admission,
+  finishes 44–51 min before the 16:45Z tail. This is a model, not a
+  bound; the runner's deadlines remain unchanged and enforced.
+
+The split itself is coverage-preserving and strictly shortens shard 1,
+so it lands independently of R1.
+
 ## Decision — unattended window until 16:23Z; supervisor decides and records — 2026-12-11T07:24Z
 
 **OL-D36.** At 07:23Z the operator went offline for a nine-hour
