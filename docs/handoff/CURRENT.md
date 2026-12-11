@@ -2,7 +2,18 @@
 
 ## Status
 
-**Cluster state**: APPROVED
+**Cluster state**: AWAITING REVIEW
+
+**2026-12-11T19:33Z, OL-D45: seal 4 is awaiting independent P1 closure.**
+The preparer's new delivery is only in `runner-work/seal4/`; the
+original paths remain rejected seal 3 and must not be deployed. The
+supervisor rechecked all six handback hashes. The preparer reports one
+passing sealed validation of 121/28/10/38/121 tests and a dry install
+without contact. The independent review was launched at 19:32:56Z
+(`runner-review-rev15-seal4/`); it is not an approval yet.
+The source candidate `8122c472` remains approved and its exact-head CI
+passed. The cluster is not finished: no install, app quit, preflight,
+old-Mac gate, release-check or tag has run for this candidate.
 
 **2026-12-11T19:07Z, OL-D44: rev15 seal 3 rejected; no deployment.**
 The candidate remains `8122c472`; the runner review found that a later
@@ -372,6 +383,9 @@ synthetic repositories and published issue facts only.
 
 ## Test Results
 
+- OL-D45: seal-4 handoff and artifact hashes match the preparer's
+  completion. Its five fixture entries passed once (121/28/10/38/121);
+  independent closure and the real host gate are still pending.
 - OL-D40: final quiet validation passed runner (121), delivery (28)
   and wrapper (10). Four of 27 deploy tests failed in shared setup
   because it treated a module docstring as executable code. The fifth
@@ -451,9 +465,9 @@ synthetic repositories and published issue facts only.
 3. Implementation verified (OL-D26); code review APPROVED WITH NOTES
    (OL-D28). Both CI runs and D65 durations are archived; #34 is closed
    unmerged (OL-D29/30). Landing authorized and integrated (OL-D31).
-   Verify and archive the `push` run on this exact main commit. Stop on
-   failure; neither a green run nor source approval starts a Mac run or
-   release. Do not supersede this CI run with another main push.
+   The split's exact-head `push` run `48737115629` on `8122c472` passed
+   and is archived (OL-D41). That evidence does not substitute for the
+   pending old-Mac gate.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
    returned NEEDS REVISION (OL-D20); rev-3 integrated as PROPOSED
    (OL-D22); focused re-review APPROVED WITH NOTES, R3-1 applied
@@ -469,9 +483,11 @@ synthetic repositories and published issue facts only.
 
 ## Blockers
 
-Seal 3 has no approved pins. Do not install, quit Docker/OneDrive or
-start preflight until the revised private runner has an independent
-approval with P1 closed. The capture cutoff is 11:02Z Dec 12; admission
+Seal 4's independent review is running; P1 is not yet closed. Seal 3
+has no approved pins and is permanently excluded from this deployment.
+Do not install, quit Docker/OneDrive or start preflight until seal 4
+has an independent approval with P1 closed. Use only its own reviewed
+paths and approved pins. The capture cutoff is 11:02Z Dec 12; admission
 is strictly before 11:15Z. No automatic retry.
 
 ## Context for Next Agent

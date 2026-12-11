@@ -23,7 +23,7 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
-## Dispatch — rev15 seal 4 validated; independent P1 review — 2026-12-11T19:36Z
+## Dispatch — rev15 seal 4 validated; independent P1 review — 2026-12-11T19:33Z
 
 **OL-D45.** The preparer returned seal 4 in a separate tree,
 `runner-work/seal4/`. Seal 3 and all earlier evidence are preserved:
@@ -57,6 +57,16 @@ public: an unauthenticated live read of `main` returned `a557c156`.
 The tracking and landing worktrees share one object store, so tracking
 pushes are available locally to the proof. A fresh independent review
 must close P1-1 before any host action.
+
+**Tracking correction:** the dispatch tool records creation at
+19:32:56Z and start at 19:32:59Z; the original 19:36Z heading was an
+incorrect future timestamp. CURRENT now explicitly says AWAITING REVIEW
+for this cluster, without revoking the source candidate's approval.
+Rehashed handoff/delivery/launcher/deploy/validation/completion all
+match the six pins above. This is receipt verification, not P1 closure.
+The earlier `quit-rev15.sh` is a draft and is not authorized for its
+broad process-prefix TERM mode; after approval, use only the OL-D42
+app quit and freshly identity-checked, specifically permitted PIDs.
 
 ## Review and decision — rev15 seal 3: NEEDS REVISION — 2026-12-11T19:07Z
 
