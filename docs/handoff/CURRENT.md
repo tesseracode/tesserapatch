@@ -4,6 +4,11 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-11T08:01Z, OL-D40: no old-Mac gate in this window.** Source
+approval stands; the runner is not approved. Candidate `8122c472` is on
+`main`. Its CI run `48737115629` is separate and still in progress.
+Archive that result before pushing tracking. No release-check or tag.
+
 **2026-12-11T07:30Z, OL-D37: split approved with notes; landing.** The
 review reproduced the partition (3,009 tests once each, 59 moved). The
 supervisor adds the reviewer's LOW guard fix (A5 shard pinned right
@@ -355,6 +360,10 @@ synthetic repositories and published issue facts only.
 
 ## Test Results
 
+- OL-D40: final quiet validation passed runner (121), delivery (28)
+  and wrapper (10). Four of 27 deploy tests failed in shared setup
+  because it treated a module docstring as executable code. The fifth
+  suite and dry install did not run; nothing was deployed.
 - OL-D34: main CI run `48719986703` on `7b6cf602` **passed**. Windows A3
   ran 533/533 required leaves once each, including 69 A6. #17 has the
   same 300 failures. On macOS, workflow took 1,527.5 s and cli 804.1 s.
@@ -449,7 +458,11 @@ synthetic repositories and published issue facts only.
 
 ## Blockers
 
-The Mac gate and the release each need later operator authorization.
+OL-D39's stop condition has been reached. No retries or gate in this
+window, even if hosted CI passes. A new operator-authorized window with
+valid bounds, a fixture-only correction, a complete validation and an
+independently reviewed runner are needed before gate admission.
+Release-check and tagging still need separate approval after a gate pass.
 
 ## Context for Next Agent
 

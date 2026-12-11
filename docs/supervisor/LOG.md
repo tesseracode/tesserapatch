@@ -23,6 +23,34 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — rev15 validation stopped; no Mac gate in this window — 2026-12-11T08:01Z
+
+**OL-D40.** The final quiet-window attempt (OL-D39) stopped at entry 4
+of 5. The corrected synthetic reference reproduced, and the runner
+(121/121, including f1 grace), delivery (28/28) and wrapper (10/10)
+tests passed. The deploy suite ran 27 tests with four failures in the
+same setup: it mistook the builder's leading Python module docstring
+for an executable statement before `check_constants()` and
+`check_sources()`. Those four test bodies were not exercised. `suite-01`
+and the dry install did not run. Failure record:
+`bin/v023-gate/runner-work/FAILURE-rev15-phase2b.txt`, verified SHA-256
+`ea8d10a369145f2e4db0d15818f9050600a5773b8d3c7e897fb9258514df8e5c`.
+
+The OL-D39 stop applies: no more fixture edits or retries, independent
+runner review, deployment, or old-Mac gate in this window. This is a
+local runner validation failure, not a failed gate on `8122c472`.
+The separate exact-head CI run `48737115629` remains in progress;
+archive its result before pushing tracking. Green CI cannot lift the stop.
+
+For a newly authorized window: fix the fixture to skip **only** the
+leading module docstring, retaining the ordering assertions. The
+supervisor verified seal 2's delivery and launcher hashes and that
+`test-deploy-rev15.py` is outside the manifest. That fixture-only change
+does not itself require a re-seal; changed window bounds are separate
+inputs. Confirm the bounds and pins, validate all five entries under
+quiet conditions, then obtain independent review before any deployment.
+Release-check, tagging and publication remain on hold.
+
 ## Decision — rev15 phase-2 fixture defect; one fix, re-seal and validation — 2026-12-11T07:50Z
 
 **OL-D39.** rev15 phase 2 failed its single validation pass at entry 1
