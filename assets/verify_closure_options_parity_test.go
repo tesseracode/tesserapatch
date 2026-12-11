@@ -95,10 +95,12 @@ func a6ReadRepoDoc(t *testing.T, rel string) string {
 	return string(raw)
 }
 
-// TestA6T48DocsAndParity covers A6-T48 except the release pin, which the
-// supervisor sets in the gated release commit (AGENTS.md Wave-Close
-// Checklist) and which assets/recipe_authority_parity_test.go guards.
 func TestA6T48DocsAndParity(t *testing.T) {
+	t.Run("A6-T48/release-pin", func(t *testing.T) {
+		if rgaCurrentChangelogRelease != "0.23.1" {
+			t.Fatalf("release pin = %q, want 0.23.1", rgaCurrentChangelogRelease)
+		}
+	})
 	t.Run("A6-T48/parity-anchor", func(t *testing.T) {
 		found := 0
 		for _, a := range requiredAnchors {

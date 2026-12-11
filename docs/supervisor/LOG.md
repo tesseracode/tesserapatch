@@ -23,6 +23,29 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL A6 source approved for main; exact-head CI only — 2026-12-11T05:15Z
+
+**OL-D31.** The operator chose “Land A6 on main and run CI only.”
+The 13 commits through `6ad175a7` were cherry-picked onto `ad11cd71`
+through `b11d2a53`. Before the release-preparation changes, that tree was
+identical to the reviewed candidate except for CURRENT, LOG and ROADMAP.
+There is no further production change. #34 remains closed without merge.
+
+This commit is the source to validate: it adds the v0.23.1 CHANGELOG
+dated 2026-12-11 UTC, the release/heading/boundary pins and their
+mutation fixtures, and A6-T48's release-pin assertion. The notes explain
+`default_start_commit` (A6C-4), retain the required recipe and editor
+disclosures, and leave all historical notes byte-identical. The release
+notes extractor returned only the new section (3,302 bytes, SHA-256
+`cb93aeacd26c9821ffe750a43c5aed59b30d560cfbbfb72cc2b41946feeb5f86`).
+A6-T48 failed specifically on the former pin and the asset suite passed
+with the new one. Formatting, vet and CLI build passed.
+
+Validate GitHub's `push` run for **this exact main commit**, independently
+of both PR runs. On failure stop here. On success archive the results
+and report back. This is source approval, not a local Mac gate pass or
+authorization to run the gate, run release-check, create a tag or publish.
+
 ## Decision — OL A6 candidate CI complete; evidence PR closed unmerged — 2026-12-11T05:07Z
 
 **OL-D30.** [Run 48704666803](https://github.com/tesseracode/tesserapatch/actions/runs/48704666803)

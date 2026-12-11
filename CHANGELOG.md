@@ -2,6 +2,62 @@
 
 All notable changes to tpatch are recorded here.
 
+## v0.23.1 — 2026-12-11 — historical-closure options for a human-requested investigation
+
+### Added
+
+- `tpatch verify` has six flags for investigating a historical-closure
+  refusal. `--closure-walk-limit`, `--closure-footprint-limit`,
+  `--closure-touching-limit` and `--closure-explaining-paths-limit` set
+  the bounds for one run. Each takes a plain decimal integer starting at
+  1; the ceilings are 65,536, 4,096, 256 and 4,096 respectively, and the
+  defaults stay 1,024, 512, 32 and 512. `--closure-start <member>=<commit>`
+  starts the walk at a chosen exact landing of that member, given as a
+  full lowercase object ID. `--closure-allow-upstream-merged` lets a
+  feature retired as `upstream_merged` explain history. There is no
+  configuration key or environment variable. A malformed value, a
+  repeated limit or boolean, or naming the same start member twice is a
+  flag error (exit 1) before verify opens the store or runs Git.
+- An option run (any closure flag given, even with its default value)
+  **requires `--no-write`** and stores nothing; without it verify exits 2.
+  Using `--closure-start` with `--all`, or naming an unknown start
+  member, also exits 2.
+- Option runs report `tpatch verify --json` schema **1.5** with a
+  `closure_options` object holding all six effective values, and the human
+  report prints a `closure options: …` line. With `--all` the aggregate is
+  schema **1.1** with its own `closure_options`. A refusal for exceeding
+  an explicitly set limit names the flag that set it.
+- A start that is not one of the member's exact landings refuses with the
+  new token `walk-start-ineligible`; a start off the first-parent chain to
+  the anchor refuses with `walk-start-not-reached`. The walk still proves
+  every first-parent commit from the chosen start to the anchor. Each
+  explanation using that start records `default_start_commit`, where the
+  default walk would have stopped.
+- An `upstream_merged` feature admitted by
+  `--closure-allow-upstream-merged` must have a consistent retirement
+  record and pass every other check, including the byte-for-byte proof of
+  its recorded patch. The report adds one `warn` advisory,
+  `explained-by-upstream-merged-landing`, per such explanation. A feature
+  removed after retirement (`tpatch reconcile --auto-drop-merged`,
+  `tpatch remove` or cascade removal) still cannot explain history.
+
+### Unchanged safeguards
+
+Without closure flags, verify output (schema 1.4, aggregate 1.0), exit
+codes and stored verdicts are byte-identical to v0.23.0. No option skips
+history or turns a refusal into a pass without the full proof. This is
+ADR-013 Amendment 6 (D58–D65), a GH #25 follow-up.
+
+Recipe coverage is necessary, not sufficient, for future replay eligibility; it is not cross-base safety.
+A warn/exit0 coverage row is not eligibility and never grants replay permission.
+
+**Editor failures:** `tpatch edit` returns a non-zero exit when the editor
+process fails, even if coverage publication succeeds. It still inspects
+bound-artifact changes and attempts coverage publication for changed canonical
+recipe/patch bytes before returning the editor error. A non-zero exit does not
+imply that saved edits were rolled back. An editor-only failure normally
+returns tpatch exit 1, not the editor's exact exit code.
+
 ## v0.23.0 — 2026-12-08 — historical closure explains parent drift through recorded landings
 
 ### Added

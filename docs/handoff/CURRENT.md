@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: APPROVED
+
+**2026-12-11, OL-D31: A6 source approved for `main` and exact-head CI
+only.** The operator authorized landing the reviewed changes and v0.23.1
+release pins. This commit is the source to validate. No Mac gate,
+release-check, tag or publication has been authorized.
 
 **2026-12-10T20:09Z, OL dispatched: A3 options toward v0.23.1, with parallel
 read-only research for #19, #20 and #29 (OL-D1 to OL-D4).**
@@ -44,7 +49,8 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
   returned COMPLETE and verified (OL-D26); independent code review
   APPROVED WITH NOTES (0 HIGH, 0 MED, 5 LOW; OL-D28). Candidate `635bd239`
   passed CI, as did the two review fixes at `6ad175a7`. Both CI runs are
-  archived; #34 is closed unmerged, pending a landing decision (OL-D30).
+  archived; #34 is closed unmerged (OL-D30). A6 is approved for `main`
+  and CI on the landing commit (OL-D31).
 
 ### File partition (OL-D2)
 
@@ -182,6 +188,9 @@ synthetic repositories and published issue facts only.
   and their run 48704666803 is in progress.
 - OL-D30: run 48704666803 passed at `6ad175a7`; the evidence and D65
   durations are archived. Closed #34 unmerged; candidate branch retained.
+- OL-D31: operator authorized the main landing and CI only; integrated
+  the 13 candidate commits and added the v0.23.1 notes, release pins and
+  A6-T48 pin assertion in the landing commit.
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -203,9 +212,9 @@ synthetic repositories and published issue facts only.
 ## Current State
 
 - `main` carries v0.23.0 plus tracking, the ACCEPTED ADR-024 A1-A11
-  amendment (OL-D25) and the ACCEPTED ADR-013 Amendment 6 (OL-D14). No OL
-  product change has landed. Candidate `6ad175a7` is on `ol/a6-candidate`
-  (#34 closed unmerged, CI evidence only).
+  amendment (OL-D25), the ACCEPTED ADR-013 Amendment 6 (OL-D14), and its
+  implementation (OL-D31). `ol/a6-candidate` still points at `6ad175a7`.
+  The published CLI remains v0.23.0.
 - Delegates (T3 tasks, isolated worktrees, never push; each reports
   `RESULT: <branch> <sha>`):
 
@@ -301,7 +310,10 @@ synthetic repositories and published issue facts only.
   section status, A10 preamble), LOG, this file and ROADMAP.
 - A6 verification and code review dispatch (OL-D26, OL-D27): LOG (new
   entry; OL-D23 to OL-D25 heading times), this file and ROADMAP. Product
-  files are on `ol/a6-candidate` only.
+  files were then on `ol/a6-candidate` only.
+- OL-D31: candidate product tree integrated unchanged through `b11d2a53`;
+  landing adds `CHANGELOG.md`, the release-pin tests in `assets/` and
+  the three tracking files.
 
 ## Test Results
 
@@ -359,6 +371,10 @@ synthetic repositories and published issue facts only.
   the blocking Windows A3 step took 1,231 s and all 533 required leaves
   passed exactly once, including `A6-T40/no-persistence`. The separate
   #17 inventory had no new top-level failures relative to the first run.
+- Landing (OL-D31): the A6-T48 pin check failed on 0.23.0 as intended.
+  With the 0.23.1 pin, `./assets/...`, gofmt, vet, CLI build and release
+  notes extraction passed. The two candidate runs do not substitute for
+  the separate main CI run.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
@@ -367,22 +383,23 @@ synthetic repositories and published issue facts only.
 2. Amendment 6 ACCEPTED with the operator's Q1-Q3 answers (OL-D14).
 3. Implementation verified (OL-D26); code review APPROVED WITH NOTES
    (OL-D28). Both CI runs and D65 durations are archived; #34 is closed
-   unmerged (OL-D29/30). Confirm the landing with the operator. If
-   approved, integrate the candidate, include CHANGELOG, release pins and
-   A6-T48's release-pin clause in the final gated commit, and obtain CI
-   on that exact `main` head. No Mac run or release follows automatically.
+   unmerged (OL-D29/30). Landing authorized and integrated (OL-D31).
+   Verify and archive the `push` run on this exact main commit. Stop on
+   failure; neither a green run nor source approval starts a Mac run or
+   release. Do not supersede this CI run with another main push.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
    returned NEEDS REVISION (OL-D20); rev-3 integrated as PROPOSED
    (OL-D22); focused re-review APPROVED WITH NOTES, R3-1 applied
    (OL-D24); ACCEPTED by the operator (OL-D25). The legacy PRD status
-   waits for A6 integration because the implementer owns that file.
+   can be updated after the release boundary; changing it on the gated
+   release line would require a new gated source.
    A later ADR-013 amendment for #19 recipe
    payloads follows A6; no #20/#29 implementation-order change is implied.
    #18 remains later.
 5. For a v0.23.1 release: a reviewed runner and operator authorization for a
    Mac window, the guarded serial gate (ADR-052), then operator approval for
-   release-check and tag. CHANGELOG and the release pin go in the last gated
-   commit.
+   release-check and tag. CHANGELOG and the release pin are included in
+   the OL-D31 source.
 
 ## Blockers
 
