@@ -23,6 +23,34 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Dispatch — rev15 seal 3 validated; independent review — 2026-12-11T18:55Z
+
+**OL-D43.** rev15 seal 3 is sealed and fixture-validated, not yet
+reviewed or deployed. Handoff `runner-work/HANDOFF-rev15.txt`, SHA-256
+`ff304f6b57a6e2330d8bb94561d3f7ccfa0f2fc331514cb399270365da8074f4`.
+The supervisor re-hashed the seal: delivery `8e32bf4a…2fa2d05`, launcher
+`539d1b6e…250a576`, deploy `33a29967…d4830ea`, validation
+`28095a3a…46e8e1`. Builder run 3 exited 0 with the OL-D41 docstring
+fix and bounds, and no other policy constant changed. After a 61 s quiet
+window, one pass at niceness +9 passed all five entries: test-runner
+121/121, delivery 28/28, wrapper 10/10, deploy 28/28 and suite-01
+121/121. The f1 grace subtest passed. The dry install exited 0 and
+`hosted-rev15/` is absent. Two late bookkeeping deviations
+(D-P3-13/14) are disclosed and touch no sealed file.
+
+A fresh independent review covers the whole rev15 delta against rev14
+seal 2, all of it read-only plus one private fixture run per entry:
+- the phase-1 D4 proof-predicate narrowing and the rev14 root;
+- the status matrix;
+- the candidate binding at 40/37;
+- the synthetic reference;
+- the bounds;
+- the tracking-only ancestry rule;
+- the OL-D42 Docker/OneDrive quit step.
+
+Deployment follows only an APPROVED or APPROVED WITH NOTES verdict with
+no open P1 or P2.
+
 ## Decision — operator pre-authorizations for this window — 2026-12-11T18:20Z
 
 **OL-D42.** The operator answered two questions at the start of the
