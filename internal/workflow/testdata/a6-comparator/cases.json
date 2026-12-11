@@ -1,0 +1,329 @@
+[
+  {
+    "name": "a5-e1-one-explained-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "e1-one-explained",
+    "slug": "client"
+  },
+  {
+    "name": "a5-e1-sparse-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "e1-sparse",
+    "slug": "client"
+  },
+  {
+    "name": "a5-lexical-parent-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "lexical-parent",
+    "slug": "client"
+  },
+  {
+    "name": "a5-t108-fresh-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "t108-fresh",
+    "slug": "client"
+  },
+  {
+    "name": "a5-two-explained-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "two-explained",
+    "slug": "client"
+  },
+  {
+    "name": "a5-nested-ordinary-parent",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "nested-ordinary",
+    "slug": "parent"
+  },
+  {
+    "name": "a5-ordinary-child-dclient",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "ordinary-child",
+    "slug": "dclient"
+  },
+  {
+    "name": "a5-ordinary-parent-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "ordinary-parent",
+    "slug": "client"
+  },
+  {
+    "name": "a5-ordinary-child-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "ordinary-child",
+    "slug": "client"
+  },
+  {
+    "name": "a5-e1-one-explained-client-snapshot",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "e1-one-explained",
+    "slug": "client",
+    "fault": "snapshot"
+  },
+  {
+    "name": "a5-two-explained-client-snapshot",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "two-explained",
+    "slug": "client",
+    "fault": "snapshot"
+  },
+  {
+    "name": "a5-control-client-snapshot",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "control",
+    "slug": "client",
+    "fault": "snapshot"
+  },
+  {
+    "name": "a5-t107-alias-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "t107-alias",
+    "slug": "client"
+  },
+  {
+    "name": "a5-recipe-absent-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "recipe-absent",
+    "slug": "client"
+  },
+  {
+    "name": "a5-empty-recipe-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "empty-recipe",
+    "slug": "client"
+  },
+  {
+    "name": "a5-no-patch-forward",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "no-patch",
+    "slug": "forward"
+  },
+  {
+    "name": "a5-control-client-reset",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "control",
+    "slug": "client",
+    "fault": "reset"
+  },
+  {
+    "name": "a5-control-client-terminal",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "control",
+    "slug": "client",
+    "fault": "terminal"
+  },
+  {
+    "name": "a5-recipe-absent-client-terminal",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "recipe-absent",
+    "slug": "client",
+    "fault": "terminal"
+  },
+  {
+    "name": "a5-target-v10-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "target-v10",
+    "slug": "client"
+  },
+  {
+    "name": "a5-target-replay-client",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "target-replay",
+    "slug": "client"
+  },
+  {
+    "name": "a5-faulty-child-dclient",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "faulty-child",
+    "slug": "dclient"
+  },
+  {
+    "name": "a5-unicode-ordinary-unicode",
+    "mode": "single",
+    "corpus": "a5",
+    "fixture": "unicode-ordinary",
+    "slug": "unicode"
+  },
+  {
+    "name": "a6-e1",
+    "mode": "single",
+    "corpus": "a6",
+    "fixture": "a6-e1",
+    "slug": "client"
+  },
+  {
+    "name": "a6-e3",
+    "mode": "single",
+    "corpus": "a6",
+    "fixture": "a6-e3",
+    "slug": "client"
+  },
+  {
+    "name": "a6-e6-k33",
+    "mode": "single",
+    "corpus": "a6",
+    "fixture": "a6-e6-k33",
+    "slug": "client"
+  },
+  {
+    "name": "a6-e9",
+    "mode": "single",
+    "corpus": "a6",
+    "fixture": "a6-e9",
+    "slug": "client"
+  },
+  {
+    "name": "all-a5-control",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "control"
+  },
+  {
+    "name": "all-a5-control-two",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "control-two"
+  },
+  {
+    "name": "all-a5-e1-one-explained",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "e1-one-explained"
+  },
+  {
+    "name": "all-a5-e1-sparse",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "e1-sparse"
+  },
+  {
+    "name": "all-a5-empty-recipe",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "empty-recipe"
+  },
+  {
+    "name": "all-a5-faulty-child",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "faulty-child"
+  },
+  {
+    "name": "all-a5-lexical-parent",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "lexical-parent"
+  },
+  {
+    "name": "all-a5-nested-ordinary",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "nested-ordinary"
+  },
+  {
+    "name": "all-a5-no-patch",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "no-patch"
+  },
+  {
+    "name": "all-a5-ordinary-child",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "ordinary-child"
+  },
+  {
+    "name": "all-a5-ordinary-parent",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "ordinary-parent"
+  },
+  {
+    "name": "all-a5-recipe-absent",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "recipe-absent"
+  },
+  {
+    "name": "all-a5-t107-alias",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "t107-alias"
+  },
+  {
+    "name": "all-a5-t108-fresh",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "t108-fresh"
+  },
+  {
+    "name": "all-a5-target-replay",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "target-replay"
+  },
+  {
+    "name": "all-a5-target-v10",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "target-v10"
+  },
+  {
+    "name": "all-a5-two-explained",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "two-explained"
+  },
+  {
+    "name": "all-a5-unicode-ordinary",
+    "mode": "all",
+    "corpus": "a5",
+    "fixture": "unicode-ordinary"
+  },
+  {
+    "name": "all-a6-e1",
+    "mode": "all",
+    "corpus": "a6",
+    "fixture": "a6-e1"
+  },
+  {
+    "name": "all-a6-e3",
+    "mode": "all",
+    "corpus": "a6",
+    "fixture": "a6-e3"
+  },
+  {
+    "name": "all-a6-e6-k33",
+    "mode": "all",
+    "corpus": "a6",
+    "fixture": "a6-e6-k33"
+  },
+  {
+    "name": "all-a6-e9",
+    "mode": "all",
+    "corpus": "a6",
+    "fixture": "a6-e9"
+  }
+]

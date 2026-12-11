@@ -230,7 +230,7 @@ func (o a3Options) memoKey(member string) string {
 
 // a3LimitSuffix is D59's suffix, present only when that limit was given.
 func a3LimitSuffix(given bool, flag string) string {
-	if !given {
+	if !given && !a3Mut("a6-default-suffix") {
 		return ""
 	}
 	return " (limit set by --" + flag + ")"
@@ -292,7 +292,7 @@ func (ctx *verifyRunContext) reportClosureOptions() *VerifyClosureOptions {
 // reportSchemaVersion is 1.5 in an option run and the released 1.4
 // otherwise.
 func (ctx *verifyRunContext) reportSchemaVersion() string {
-	if ctx.closureOptions != nil {
+	if ctx.closureOptions != nil || a3Mut("a6-default-schema-1.5") {
 		return verifySchemaVersionClosureOptions
 	}
 	return verifySchemaVersion

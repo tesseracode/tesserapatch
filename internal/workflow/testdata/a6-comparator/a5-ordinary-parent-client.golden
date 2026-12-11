@@ -1,0 +1,357 @@
+$ verify client --no-write --json --quiet
+exit 0
+stdout 5010
+{
+  "schema_version": "1.4",
+  "slug": "client",
+  "verified_at": "2026-12-11T00:17:01Z",
+  "verdict": "passed",
+  "exit_code": 0,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "da294845e7e16c4f075153630d9fafd1e276a90f",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "2171f2dc2565e12fa69be435f14dc0285541800c",
+      "replay_anchor_commit": "ac16d4b5f36e9fcc8de7e2d6d8011e89d6f0f200",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "exact",
+    "attestation_commit": "ac16d4b5f36e9fcc8de7e2d6d8011e89d6f0f200",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "present-nonempty-with-ops",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "explained-by-descendant",
+        "historical": "passed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor",
+      "member_baselines": {
+        "client": "2171f2dc2565e12fa69be435f14dc0285541800c",
+        "provider": "023469d18ab49eaf78e8eb4afedaef8950d84ce5"
+      }
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "recipe_hash_at_verify": "45b5058b965baf9b7c3cbc3d40cc4f73ce5eb2f7844e489a200b3cdd80e55659",
+  "patch_hash_at_verify": "29dabd6ef2900c38fc4056581a36d526bebfdb64a5d2ce15453ac59e1fec745b",
+  "parent_snapshot": {
+    "provider": "applied"
+  },
+  "advisories": [
+    {
+      "code": "explained-by-descendant",
+      "severity": "warn",
+      "slug": "client",
+      "message": "landed feature: post-apply.patch postimage is not present at HEAD, but HEAD on every one of its paths is exactly landing commit ac16d4b5f36e9fcc8de7e2d6d8011e89d6f0f200 evolved by its recorded hard child dclient @ da294845e7e16c4f075153630d9fafd1e276a90f (overlap assessment: recorded-descendant-evolution), so the current anchor passes — do NOT re-land client or run tpatch reconcile to restore it, which would undo dclient; change these paths through dclient; dclient's own same-run verify passed only because historical closure (ADR-013 Amendment 5) explained the drift of its hard parent(s) provider — see overlap_assessment.descendants[0].closure_explanations"
+    }
+  ],
+  "overlap_assessment": {
+    "class": "recorded-descendant-evolution",
+    "verdict_effect": "current-anchor-passed",
+    "detail": "this feature's landing commit ac16d4b5f36e9fcc8de7e2d6d8011e89d6f0f200, evolved by its recorded descendants in landing order (dclient), reproduces HEAD on every one of its paths",
+    "descendants": [
+      {
+        "slug": "dclient",
+        "attestation_commit": "da294845e7e16c4f075153630d9fafd1e276a90f",
+        "evidence": "exact",
+        "closure_explanations": [
+          {
+            "member": "provider",
+            "member_landing_commit": "2171f2dc2565e12fa69be435f14dc0285541800c",
+            "commits_walked": 2,
+            "landings": [
+              {
+                "slug": "upgrade",
+                "commit": "3e827518ed1bd9b4ed3ba37cc562a146d14d5623"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+
+stderr 0
+
+$ verify client --no-write
+exit 0
+stdout 1850
+verify client — passed
+  baseline: historical-anchor @ 2171f2d (replay anchor ac16d4b) · current @ da29484 (isolated index)
+  landing evidence: exact @ ac16d4b (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✓ [block] post_apply_patch_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
+  ! [warn] explained-by-descendant — landed feature: post-apply.patch postimage is not present at HEAD, but HEAD on every one of its paths is exactly landing commit ac16d4b5f36e9fcc8de7e2d6d8011e89d6f0f200 evolved by its recorded hard child dclient @ da294845e7e16c4f075153630d9fafd1e276a90f (overlap assessment: recorded-descendant-evolution), so the current anchor passes — do NOT re-land client or run tpatch reconcile to restore it, which would undo dclient; change these paths through dclient; dclient's own same-run verify passed only because historical closure (ADR-013 Amendment 5) explained the drift of its hard parent(s) provider — see overlap_assessment.descendants[0].closure_explanations
+  ~ overlap assessment: recorded-descendant-evolution (explains the current anchor; V8 passes) — this feature's landing commit ac16d4b5f36e9fcc8de7e2d6d8011e89d6f0f200, evolved by its recorded descendants in landing order (dclient), reproduces HEAD on every one of its paths
+    - dclient @ da29484
+
+stderr 0
+
+$ verify client --no-write --quiet
+exit 0
+stdout 25
+verify client — passed
+
+stderr 0
+
+$ verify client --json --quiet
+exit 0
+stdout 5010
+{
+  "schema_version": "1.4",
+  "slug": "client",
+  "verified_at": "2026-12-11T00:17:06Z",
+  "verdict": "passed",
+  "exit_code": 0,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "da294845e7e16c4f075153630d9fafd1e276a90f",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "2171f2dc2565e12fa69be435f14dc0285541800c",
+      "replay_anchor_commit": "ac16d4b5f36e9fcc8de7e2d6d8011e89d6f0f200",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "exact",
+    "attestation_commit": "ac16d4b5f36e9fcc8de7e2d6d8011e89d6f0f200",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "present-nonempty-with-ops",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "explained-by-descendant",
+        "historical": "passed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor",
+      "member_baselines": {
+        "client": "2171f2dc2565e12fa69be435f14dc0285541800c",
+        "provider": "023469d18ab49eaf78e8eb4afedaef8950d84ce5"
+      }
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "recipe_hash_at_verify": "45b5058b965baf9b7c3cbc3d40cc4f73ce5eb2f7844e489a200b3cdd80e55659",
+  "patch_hash_at_verify": "29dabd6ef2900c38fc4056581a36d526bebfdb64a5d2ce15453ac59e1fec745b",
+  "parent_snapshot": {
+    "provider": "applied"
+  },
+  "advisories": [
+    {
+      "code": "explained-by-descendant",
+      "severity": "warn",
+      "slug": "client",
+      "message": "landed feature: post-apply.patch postimage is not present at HEAD, but HEAD on every one of its paths is exactly landing commit ac16d4b5f36e9fcc8de7e2d6d8011e89d6f0f200 evolved by its recorded hard child dclient @ da294845e7e16c4f075153630d9fafd1e276a90f (overlap assessment: recorded-descendant-evolution), so the current anchor passes — do NOT re-land client or run tpatch reconcile to restore it, which would undo dclient; change these paths through dclient; dclient's own same-run verify passed only because historical closure (ADR-013 Amendment 5) explained the drift of its hard parent(s) provider — see overlap_assessment.descendants[0].closure_explanations"
+    }
+  ],
+  "overlap_assessment": {
+    "class": "recorded-descendant-evolution",
+    "verdict_effect": "current-anchor-passed",
+    "detail": "this feature's landing commit ac16d4b5f36e9fcc8de7e2d6d8011e89d6f0f200, evolved by its recorded descendants in landing order (dclient), reproduces HEAD on every one of its paths",
+    "descendants": [
+      {
+        "slug": "dclient",
+        "attestation_commit": "da294845e7e16c4f075153630d9fafd1e276a90f",
+        "evidence": "exact",
+        "closure_explanations": [
+          {
+            "member": "provider",
+            "member_landing_commit": "2171f2dc2565e12fa69be435f14dc0285541800c",
+            "commits_walked": 2,
+            "landings": [
+              {
+                "slug": "upgrade",
+                "commit": "3e827518ed1bd9b4ed3ba37cc562a146d14d5623"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+
+stderr 0
+

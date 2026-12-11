@@ -1,0 +1,294 @@
+$ verify client --no-write --json --quiet
+exit 2
+stdout 3594
+{
+  "schema_version": "1.4",
+  "slug": "client",
+  "verified_at": "2026-12-11T00:17:40Z",
+  "verdict": "failed",
+  "exit_code": 2,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "2a1d9f5a5538fa3a01f41623d6b14eaa9c8afdac",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "ce0e101f95510d7255a48e2d04450877ab30ade9",
+      "replay_anchor_commit": "2a1d9f5a5538fa3a01f41623d6b14eaa9c8afdac",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "exact",
+    "attestation_commit": "2a1d9f5a5538fa3a01f41623d6b14eaa9c8afdac",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "present-nonempty-with-ops",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "materialized-clean",
+        "historical": "passed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": false,
+      "remediation": "recipe drift: [client] op 2 product/sdk.txt: new-file collision — the path already exists at baseline d983b8661824cea432c41209fcdf6954fa09e545 but the recipe expected an empty preimage; regenerate the recipe against the current tree or reconcile before replay",
+      "mode": "historical-anchor",
+      "member_baselines": {
+        "client": "ce0e101f95510d7255a48e2d04450877ab30ade9",
+        "provider": "659e3a0f9162f7e9958b5e747421bf30ed77f235"
+      }
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "recipe_hash_at_verify": "1f93e4dd3a9751f96bf41492862bf6627845c67d739d6193b47b16d8bb32298d",
+  "patch_hash_at_verify": "29dabd6ef2900c38fc4056581a36d526bebfdb64a5d2ce15453ac59e1fec745b",
+  "parent_snapshot": {
+    "provider": "applied"
+  }
+}
+
+stderr 47
+error: verify failed (1 check(s) did not pass)
+
+$ verify client --no-write
+exit 2
+stdout 1107
+verify client — failed
+  baseline: historical-anchor @ ce0e101 (replay anchor 2a1d9f5) · current @ 2a1d9f5 (isolated index)
+  landing evidence: exact @ 2a1d9f5 (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✓ [block] post_apply_patch_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✗ [block] write_file_preimage_fresh — recipe drift: [client] op 2 product/sdk.txt: new-file collision — the path already exists at baseline d983b8661824cea432c41209fcdf6954fa09e545 but the recipe expected an empty preimage; regenerate the recipe against the current tree or reconcile before replay
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
+
+stderr 47
+error: verify failed (1 check(s) did not pass)
+
+$ verify client --no-write --quiet
+exit 2
+stdout 25
+verify client — failed
+
+stderr 47
+error: verify failed (1 check(s) did not pass)
+
+$ verify client --json --quiet
+exit 2
+stdout 3594
+{
+  "schema_version": "1.4",
+  "slug": "client",
+  "verified_at": "2026-12-11T00:17:41Z",
+  "verdict": "failed",
+  "exit_code": 2,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "2a1d9f5a5538fa3a01f41623d6b14eaa9c8afdac",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "ce0e101f95510d7255a48e2d04450877ab30ade9",
+      "replay_anchor_commit": "2a1d9f5a5538fa3a01f41623d6b14eaa9c8afdac",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "exact",
+    "attestation_commit": "2a1d9f5a5538fa3a01f41623d6b14eaa9c8afdac",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "present-nonempty-with-ops",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "materialized-clean",
+        "historical": "passed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": false,
+      "remediation": "recipe drift: [client] op 2 product/sdk.txt: new-file collision — the path already exists at baseline d983b8661824cea432c41209fcdf6954fa09e545 but the recipe expected an empty preimage; regenerate the recipe against the current tree or reconcile before replay",
+      "mode": "historical-anchor",
+      "member_baselines": {
+        "client": "ce0e101f95510d7255a48e2d04450877ab30ade9",
+        "provider": "659e3a0f9162f7e9958b5e747421bf30ed77f235"
+      }
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "recipe_hash_at_verify": "1f93e4dd3a9751f96bf41492862bf6627845c67d739d6193b47b16d8bb32298d",
+  "patch_hash_at_verify": "29dabd6ef2900c38fc4056581a36d526bebfdb64a5d2ce15453ac59e1fec745b",
+  "parent_snapshot": {
+    "provider": "applied"
+  }
+}
+
+stderr 47
+error: verify failed (1 check(s) did not pass)
+

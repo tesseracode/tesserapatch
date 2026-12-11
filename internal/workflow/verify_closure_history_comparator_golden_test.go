@@ -141,8 +141,15 @@ func a5ComparatorTreeEntry(t *testing.T, data []byte, name string) string {
 
 func a5ComparatorRestore(t *testing.T, fixture string) *store.Store {
 	t.Helper()
+	return a5ComparatorRestoreArchive(t, a5ComparatorData(t, fixture+".tar.gz"))
+}
+
+// a5ComparatorRestoreArchive restores one frozen portable repository
+// snapshot into a fresh canonical directory and opens its store.
+func a5ComparatorRestoreArchive(t *testing.T, archive []byte) *store.Store {
+	t.Helper()
 	root := a5CanonicalDir(t)
-	z, err := gzip.NewReader(bytes.NewReader(a5ComparatorData(t, fixture+".tar.gz")))
+	z, err := gzip.NewReader(bytes.NewReader(archive))
 	if err != nil {
 		t.Fatal(err)
 	}
