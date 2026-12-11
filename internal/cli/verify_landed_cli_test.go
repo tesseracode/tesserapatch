@@ -640,3 +640,33 @@ func readIndex(t *testing.T, root string) string {
 }
 
 func jsonUnmarshal(data []byte, v any) error { return json.Unmarshal(data, v) }
+
+// ADR-013 Amendment 6 (D58, D65): next to the default "1.4" pin of
+// TestACL2CLI_LandedFeaturePasses, the same landed feature verified with a
+// closure flag is an option run: schema "1.5", `closure_options` with the
+// given value, and the same pass.
+func TestACL2CLI_A6OptionRunSchema15(t *testing.T) {
+	f := newGH8Fixture(t)
+	f.Implement()
+	f.Record()
+	f.Land()
+
+	def, defCode, _ := f.VerifyJSON()
+	report, code, stderr := f.VerifyJSON("--closure-walk-limit=1024")
+	if defCode != 0 || code != 0 {
+		t.Fatalf("verify exited %d (default %d): %s", code, defCode, stderr)
+	}
+	if def["schema_version"] != "1.4" || def["closure_options"] != nil {
+		t.Fatalf("default run schema=%v closure_options=%v", def["schema_version"], def["closure_options"])
+	}
+	if report["schema_version"] != "1.5" {
+		t.Errorf("schema_version=%v want 1.5", report["schema_version"])
+	}
+	co, _ := report["closure_options"].(map[string]any)
+	if co == nil || co["walk_limit"] != float64(1024) || co["touching_limit"] != float64(32) {
+		t.Errorf("closure_options=%v", report["closure_options"])
+	}
+	if report["target_mode"] != "landed" {
+		t.Errorf("target_mode=%v want landed", report["target_mode"])
+	}
+}
