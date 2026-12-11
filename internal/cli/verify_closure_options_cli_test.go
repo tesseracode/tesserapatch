@@ -269,6 +269,11 @@ func TestA6CLIUnknownStartMember(t *testing.T) {
 		if strings.Contains(errOut, "unknown feature") {
 			t.Fatalf("a recorded member was refused: %s", errOut)
 		}
+		// Positive control: the zero-Git assertions above are vacuous
+		// unless the counter sees the Git processes of a proceeding run.
+		if count() == 0 {
+			t.Fatal("git counter saw no Git process on a proceeding run")
+		}
 	})
 }
 
