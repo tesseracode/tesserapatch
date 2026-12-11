@@ -23,6 +23,15 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Dispatch — independent review of the OL-D32 partition — 2026-12-11T07:11Z
+
+**OL-D35.** Review local `4394528583e959e3af3734d42840c74249ad53b8`
+against `7b6cf602`. The implementer reports unchanged coverage and the
+same timeouts; the reviewer must independently verify the partition and
+guards, and assess the residual CLI projection (1,846–1,994 s vs a
+2,400 s timeout and a ~1,600 s target). No landing or old-Mac admission
+on the strength of the implementer's handback alone.
+
 ## Decision — OL-D31 main CI passed; rev15 phase 1 prepared, not validated — 2026-12-11T07:00Z
 
 **OL-D34.** [Run 48719986703](https://github.com/tesseracode/tesserapatch/actions/runs/48719986703)

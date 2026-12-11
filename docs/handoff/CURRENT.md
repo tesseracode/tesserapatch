@@ -4,6 +4,16 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-11T07:11Z, OL-D32: split implemented; independent review
+in progress.** `43945285` is local, not the landed GATED commit. The
+implementer reports the same 3,009 top-level tests selected once before
+and after the split; 47 workflow and 12 gitutil tests move to shard 14.
+The new partition has 37 test commands, 40 commands total. Both workflow
+processes project below the 1,600 s planning target on the old Mac. The
+unchanged CLI process projects to 1,846–1,994 s, below the 2,400 s
+timeout but above target. The reviewer is checking coverage and that
+remaining timing margin before landing. The old-Mac gate has not started.
+
 **2026-12-11T06:15Z, OL-D32: Mac gate authorized; partition split
 first.** The operator authorized the guarded serial old-Mac gate at
 06:04Z. Shard 1 is projected to exceed Go's 40-minute limit in
