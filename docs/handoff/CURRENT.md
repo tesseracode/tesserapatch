@@ -2,7 +2,16 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**2026-12-11T20:33Z, OL-D48: seal 5 approved; old-Mac gate starting.**
+The independent review approved seal 5 with notes: P1-1 is closed and no
+P1 or P2 is open. The supervisor verified the report checksum and the
+seven approved pins. Deploy and run the gate from `runner-work/seal5/`
+only. **Nothing is pushed to `main` from `install --execute` until the
+attached gate returns.** If the session is lost mid-gate, treat the
+result as unknown: do not rerun; read the host evidence under the
+remote run directory and `runner-work/seal5/hosted-rev15/`.
 
 **2026-12-11T20:13Z, OL-D47: seal 5 is ready for independent review.**
 The supervisor verified the seven handback hashes. Only the private
@@ -399,6 +408,8 @@ synthetic repositories and published issue facts only.
 
 ## Test Results
 
+- OL-D48: the independent seal-5 review reran the five fixture entries
+  once each (121/29/10/42/121) and approved seal 5 with P1-1 closed.
 - OL-D47: seal 5 passed its five local fixture entries on one pass
   (121/29/10/42/121); dry install exited zero without host contact.
   Neither result is the old-Mac serial gate.
@@ -505,12 +516,10 @@ synthetic repositories and published issue facts only.
 
 ## Blockers
 
-Seal 5 needs independent P1-1 closure (OL-D47). Seals 3 and 4
+Seal 5 is approved (OL-D48); the gate is being deployed. Seals 3 and 4
 have no approved pins and are permanently excluded from this deployment.
-Do not install, quit Docker/OneDrive or start preflight until seal 5
-has an independent approval with P1 closed. Push nothing to `main` from
-`install --execute` until the attached gate returns. Use only its own reviewed
-paths and approved pins. The capture cutoff is 11:02Z Dec 12; admission
+Push nothing to `main` from `install --execute` until the attached gate
+returns. Use only seal 5's reviewed paths and approved pins. The capture cutoff is 11:02Z Dec 12; admission
 is strictly before 11:15Z. No automatic retry.
 
 ## Context for Next Agent

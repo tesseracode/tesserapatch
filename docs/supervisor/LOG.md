@@ -23,6 +23,41 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — rev15 seal 5 APPROVED; deploy and run the gate — 2026-12-11T20:33Z
+
+**OL-D48.** The independent seal-5 review returned **APPROVED WITH NOTES:
+P1-1 CLOSED, 0 open P1, 0 open P2**. Report
+`runner-review-rev15-seal5/report.md`, SHA-256
+`9cf7d1c5121954242f783bf83c27810a6ea6368d44367e87254ad21e9ca03751`
+(checksum file verified). Approved pins
+`runner-review-rev15-seal5/approved-pins.sha256`, SHA-256
+`ccb828b8ab4eeeeb9fc84353e6a72cb4940e9bfc3359521ae5c8763946873aee`;
+all seven entries verify from `runner-work/seal5/`.
+
+The reviewer confirmed that `commit()` now reads parents only from the
+contiguous block after `tree` and refuses a later `parent` header. Six
+stored controls pass `git fsck --full --strict`; case (b) uses only the
+OL-D46 exception. The new controls refuse at all seven entry points,
+before any hosted state, installer `mkdir` or claim, and the positive
+controls (continuation, both merge orders) are accepted. The reviewer's
+independent fixtures passed once each: 121/29/10/42/121. Candidate,
+workload (40/37, A5 is command 17), public pins, bounds, thresholds,
+locks and the no-retry rule are unchanged. A public read of `main`
+observed tracking tip `1c8928a0` and accepted it as tracking-only.
+
+Carried notes, all accepted operational risks rather than open
+findings: recycled group IDs 65406/80604/81077 can only cause a false
+refusal; slow `lsof` may exceed 3 s; the CLI shard's margin to its
+2,400 s model limit is about 406 s; GitHub, DNS or TLS failures refuse;
+a clone-tip change after the final live read can spend the claim.
+
+**Decision.** Deploy seal 5 only, following the reviewer's sequence:
+dry install, then `install --execute`; OL-D42 quits Docker Desktop and
+the OneDrive app; then `preflight --execute` and one attached
+`gate --execute`. **This commit is the last push to `main` until the
+gate returns.** Only a gate PASS permits release-check (OL-D42), and
+only a release-check PASS permits the tag.
+
 ## Dispatch — rev15 seal 5 ready for independent review — 2026-12-11T20:13Z
 
 **OL-D47.** The supervisor rehashed all seven seal-5 handback artifacts;
