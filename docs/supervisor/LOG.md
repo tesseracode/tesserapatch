@@ -23,6 +23,41 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Dispatch — rev15 seal 4 validated; independent P1 review — 2026-12-11T19:36Z
+
+**OL-D45.** The preparer returned seal 4 in a separate tree,
+`runner-work/seal4/`. Seal 3 and all earlier evidence are preserved:
+the preparer reports zero changes across 71,373 inventoried entries.
+Seal 4 adds one sealed module, `live_tip.py`. Every executing deploy
+stage reads `refs/heads/main` live from the fixed HTTPS origin and
+builds a bounded proof from local Git objects, checking the commit and
+tree objects. The host rehashes that proof, checks the candidate's
+ancestry and the binary tree diff, and reads the same live ref before
+any claim. The actual clone tip is checked again before ambient capture
+and before the workload. Only the four tracking paths may differ from
+GATED. The gate still checks out and tests `8122c472`; bounds,
+thresholds, locks and no-retry rules are unchanged.
+
+The supervisor re-hashed:
+
+| File | SHA-256 |
+|---|---|
+| Handoff | `47b1cd3f5cde45824d2e9fc8e3481492b65c0d535e98336ef94d41fa4ce6e73d` |
+| Delivery | `302209c6…c6c9981` |
+| Launcher | `0d1ea92c…ff2ad43e` |
+| Deploy | `a7e5c976…10798805` |
+| Validation | `89934071…30d16d6b` |
+| Completion | `ece356b3…1271bbba0` |
+
+Builder run 4 ran once. After a quiet window of at least 60 s (no Go
+process, pressure normal, no pageouts or swap-outs), one pass at niceness
++9 passed all five entries: 121, 28, 10, 38 and 121 tests. The dry
+install made no contact. The supervisor confirmed the repository is
+public: an unauthenticated live read of `main` returned `a557c156`.
+The tracking and landing worktrees share one object store, so tracking
+pushes are available locally to the proof. A fresh independent review
+must close P1-1 before any host action.
+
 ## Review and decision — rev15 seal 3: NEEDS REVISION — 2026-12-11T19:07Z
 
 **OL-D44.** The independent reviewer found one P1 and no P2. All five
