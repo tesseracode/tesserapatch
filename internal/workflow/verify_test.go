@@ -757,3 +757,59 @@ func TestRunVerify_AllowsPostApplyStates(t *testing.T) {
 		})
 	}
 }
+
+// ADR-013 Amendment 6 (D58, D65): the default pin above stays "1.4"; an
+// option run of the same report is schema "1.5" with `closure_options`,
+// and every default key keeps its name and order.
+func TestRunVerify_JSONShape_A6OptionRunSchema15(t *testing.T) {
+	slug := "shape"
+	s := setupVerifyFeature(t, slug)
+	writeIntentFiles(t, s, slug)
+	writeVerifyRecipe(t, s, slug, ApplyRecipe{Feature: slug, Operations: nil})
+
+	keys := func(o VerifyOptions) (string, []string, map[string]any) {
+		report, err := RunVerify(s, slug, o)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var buf strings.Builder
+		if err := report.WriteJSONReport(&buf); err != nil {
+			t.Fatal(err)
+		}
+		var m map[string]any
+		if err := json.Unmarshal([]byte(buf.String()), &m); err != nil {
+			t.Fatal(err)
+		}
+		var order []string
+		dec := json.NewDecoder(strings.NewReader(buf.String()))
+		dec.Token()
+		for dec.More() {
+			k, _ := dec.Token()
+			order = append(order, k.(string))
+			var skip json.RawMessage
+			dec.Decode(&skip)
+		}
+		return m["schema_version"].(string), order, m
+	}
+	defSchema, defKeys, defMap := keys(VerifyOptions{NoWrite: true})
+	optSchema, optKeys, optMap := keys(VerifyOptions{NoWrite: true, Closure: ClosureOptions{WalkLimit: 1024}})
+	if defSchema != "1.4" || defMap["closure_options"] != nil {
+		t.Fatalf("default run: schema %q closure_options %v, want 1.4 and none", defSchema, defMap["closure_options"])
+	}
+	if optSchema != "1.5" {
+		t.Fatalf("option run schema_version=%q want 1.5", optSchema)
+	}
+	co, _ := optMap["closure_options"].(map[string]any)
+	if co == nil || co["walk_limit"] != float64(1024) {
+		t.Fatalf("option run closure_options=%v want walk_limit 1024", optMap["closure_options"])
+	}
+	i := 0
+	for _, k := range optKeys {
+		if i < len(defKeys) && k == defKeys[i] {
+			i++
+		}
+	}
+	if i != len(defKeys) || len(optKeys) != len(defKeys)+1 {
+		t.Fatalf("option run keys %v are not the default keys %v plus closure_options", optKeys, defKeys)
+	}
+}

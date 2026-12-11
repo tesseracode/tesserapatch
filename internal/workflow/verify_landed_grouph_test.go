@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -851,3 +852,29 @@ func TestACL127_DiagnosticsNeverCertify(t *testing.T) {
 }
 
 var _ = gitutil.TrailerFeature
+
+// AC-L113, ADR-013 Amendment 6 (D58, D65): the default pin stays "1.4";
+// the same report as an option run is "1.5", carries `closure_options`
+// with the effective values, and is otherwise the default report.
+func TestACL113_A6OptionRunSchema15(t *testing.T) {
+	f := newLandedFixture(t, "forward-shape")
+	f.Implement("l1\nl2\nCHANGED\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\n")
+	def := f.Verify()
+	opt, err := RunVerify(f.Store, f.Slug, VerifyOptions{NoWrite: true, Closure: ClosureOptions{TouchingLimit: 32}})
+	if opt == nil {
+		t.Fatalf("RunVerify: %v", err)
+	}
+	if def.SchemaVersion != "1.4" || def.ClosureOptions != nil {
+		t.Fatalf("default run schema %q closure_options %v", def.SchemaVersion, def.ClosureOptions)
+	}
+	if opt.SchemaVersion != "1.5" {
+		t.Fatalf("option run schema_version=%q want 1.5", opt.SchemaVersion)
+	}
+	want := VerifyClosureOptions{WalkLimit: 1024, FootprintLimit: 512, TouchingLimit: 32, ExplainingPathsLimit: 512, WalkStarts: []VerifyClosureWalkStart{}}
+	if opt.ClosureOptions == nil || !reflect.DeepEqual(*opt.ClosureOptions, want) {
+		t.Fatalf("closure_options=%+v want %+v", opt.ClosureOptions, want)
+	}
+	if opt.ExitCode != def.ExitCode || opt.Verdict != def.Verdict || len(opt.Checks) != len(def.Checks) {
+		t.Fatalf("option run changed the outcome: exit %d/%d verdict %q/%q", opt.ExitCode, def.ExitCode, opt.Verdict, def.Verdict)
+	}
+}
