@@ -331,8 +331,9 @@ func TestACL113_SchemaIsAdditiveSuperset(t *testing.T) {
 }
 
 // AC-L114 — `failed_at` only takes a value from the closed set of
-// thirteen, and advisory `code` only from the closed set of eight
-// (ADR-013 Amendment 5 D52 adds `explained-by-recorded-landings`).
+// thirteen, and advisory `code` only from the closed set of nine
+// (ADR-013 Amendment 5 D52 adds `explained-by-recorded-landings`;
+// A6-T44: Amendment 6 D60 adds `explained-by-upstream-merged-landing`).
 func TestACL114_ClosedVocabularies(t *testing.T) {
 	if len(FailedAtVocabulary()) != 13 {
 		t.Fatalf("failed_at vocabulary has %d values, want 13", len(FailedAtVocabulary()))
@@ -349,9 +350,10 @@ func TestACL114_ClosedVocabularies(t *testing.T) {
 		AdvisoryUnattributedMaterialized: true, AdvisoryBaseCommitUnreachable: true,
 		AdvisoryProvenanceUnreachable: true, AdvisoryInventoryUnreadable: true,
 		AdvisoryExplainedByDescendant: true, AdvisoryExplainedByRecordedLandings: true,
+		AdvisoryExplainedByUpstreamMergedLanding: true,
 	}
-	if len(codes) != 8 {
-		t.Fatalf("advisory vocabulary has %d codes, want 8", len(codes))
+	if len(codes) != 9 {
+		t.Fatalf("advisory vocabulary has %d codes, want 9", len(codes))
 	}
 	// Adversarial sweep over every landed shape produced by the matrix.
 	for _, r := range collectRepresentativeReports(t) {
