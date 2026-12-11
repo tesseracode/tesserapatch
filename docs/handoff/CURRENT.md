@@ -111,6 +111,11 @@ synthetic repositories and published issue facts only.
   acceptable. Supervisor analysis distinguishes dependent-only inventory
   changes from invalidated parent proof; receipt-dependent correction can
   dead-end, but a universal reconcile block has not been established.
+- OL-D16: the operator answered all eight A10 questions, each with the
+  recommendation. For Q5 they chose to separate the proof from the
+  dependents inventory: dependents are computed at read time, so adding
+  a child never stales a parent correction. That changes the proposal;
+  a bounded ADR-024-only revision and a fresh review precede acceptance.
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -144,7 +149,7 @@ synthetic repositories and published issue facts only.
   | R20 pre-manifest patch adoption | `ol/r20-research` | integrated (`8412723c`, OL-D7) |
   | R29 same-byte binding correction | `ol/r29-research` | integrated (`5b48ef60`, OL-D6) |
   | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | integrated as PROPOSED (`58aee5cb` → `bb62f156`, OL-D9) |
-  | Independent ADR-024 amendment review | read-only, detached | APPROVED WITH NOTES; supervisor clarifications complete, operator decisions pending (OL-D11) |
+  | Independent ADR-024 amendment review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D11); operator answered A10 Q1-Q8 (OL-D16) |
   | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D13); ACCEPTED with operator Q1-Q3 (OL-D14) |
   | Amendment 6 implementation | `ol/a6-impl` | running (OL-D15) |
 
@@ -203,6 +208,8 @@ synthetic repositories and published issue facts only.
 - Amendment 6 acceptance (OL-D14): ADR-013 status/date lines, heading,
   status paragraph and operator-questions note; the PRD-overlap status
   sentence; LOG, this file and ROADMAP.
+- ADR-024 A10 answers (OL-D16): the ADR-024 proposed-amendment Status
+  paragraph; LOG, this file and ROADMAP.
 
 ## Test Results
 
@@ -230,6 +237,8 @@ synthetic repositories and published issue facts only.
   new cites checked at `57068039`; whitespace clean.
 - After Amendment 6 acceptance (OL-D14): the full five-pattern set passed
   (121.4 s, same settings); whitespace clean.
+- After recording the ADR-024 A10 answers (OL-D16): the full five-pattern
+  set passed (126.0 s, same settings); whitespace clean.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
@@ -240,12 +249,10 @@ synthetic repositories and published issue facts only.
    evidence, then independent code review, exact-head CI, CHANGELOG and
    release pins in the final gated commit, a reviewed runner, and operator
    authorization of the gate.
-4. Obtain the eight ADR-024 A10 operator decisions after the supervisor
-   clarifications under APPROVED WITH NOTES (OL-D11).
-   Start with Q5's user-story/recovery distinction (OL-D12); the operator
-   has requested analysis, not selected permanent staleness or replacement.
-   Acceptance follows only those decisions; choices changing the proposal
-   need a bounded revision. A later ADR-013 amendment for #19 recipe
+4. ADR-024 A10 answered (OL-D16). Q5's dependents choice needs a
+   bounded ADR-024 revision (delegate, ADR-024 only; the legacy PRD
+   status waits for the A6 implementation because both touch that file),
+   then a fresh independent review, then acceptance. A later ADR-013 amendment for #19 recipe
    payloads follows A6; no #20/#29 implementation-order change is implied.
    #18 remains later.
 5. For a v0.23.1 release: a reviewed runner and operator authorization for a

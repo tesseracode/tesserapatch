@@ -23,6 +23,51 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL ADR-024 A10 operator answers — 2026-12-10T23:00Z
+
+**OL-D16 (operator decisions).** Asked one question at a time, each with a
+user story and a recovery path, the operator chose:
+- **Q1 family/sequence:** the shared A2 envelope with two disjoint
+  payloads; reserve only #19 names; later payloads fit v1 or bump its
+  version; the #19-before-#20/#29 implementation order stays.
+- **Q2 adoption source:** `status.apply.base_commit` only; narrative and
+  alternative ranges stay assessment-only; the 17 post-image-base
+  features go to the re-capture follow-up.
+- **Q3 duplicate bytes:** refuse cross-feature byte-identical patches with
+  no override; the report names both features and the hash; recovery is to
+  remove or re-record one. Four candidates stay eligible.
+- **Q4 correction authority:** prospective diagnostics only (doctor,
+  capture/record previews); no verify or historical authority; raw D5
+  unchanged; broader consumers go to companion contracts.
+- **Q5 dependents (applies the OL-D12 criterion):** **separate the proof
+  from the dependents inventory.** A correction's persistent identity
+  covers only the subject's own bytes and history; dependents are computed
+  fresh at read time and shown in previews and diagnostics. Adding or
+  re-recording a child never stales the parent's correction. This is the
+  A10 Q5 alternative "keep the inventory diagnostic-only outside
+  persistent identity", so it changes the proposal.
+- **Q5 replacement/history:** immutable first slice (same payload no-op,
+  competing payload refuses); a later adoption replacement must be a CAS
+  naming the old full ID and must keep the old evidence; no correction
+  chains; a separate history-rewrite audit, never implicit remap.
+- **Q6 publication floor:** A6's bounded journal plus a no-replace final
+  slot; Linux/macOS local filesystems qualify first; unsupported
+  semantics refuse rather than fall back.
+- **Q7 non-adoptable population:** A8's separate follow-ups (range
+  re-capture including re-record without `--lenient`; D2 remediation);
+  the corrupt patch needs explicit, operator-reviewed repair, never
+  adoption.
+- **Q8 doctor D2:** keep the missing-manifest `drift` and exit 1; add a
+  separate adoption annotation only.
+
+Supervisor action: the Q5 dependents answer requires a bounded revision of
+ADR-024 A3/A5/A7/A9/A10 (and any table that keys a correction on the
+dependents inventory). The revision is dispatched to one delegate, editing
+ADR-024 only; the legacy PRD is held back because the A6 implementer edits
+it (file-level partition, AGENTS.md). A fresh independent review of the
+revision precedes acceptance. Recommendations Q1-Q4 and Q6-Q8 are recorded
+as chosen, not yet as an accepted amendment.
+
 ## Dispatch — OL Amendment 6 implementation — 2026-12-10T22:43Z
 
 **OL-D15 (supervisor dispatch).** The accepted Amendment 6 contract

@@ -356,7 +356,10 @@ history (PRD §5.2); a repair surface for malformed manifests.
 
 **Status**: Proposed; drafted 2026-12-10 from OL research R19/R20/R29;
 independent review APPROVED WITH NOTES (OL-D11); supervisor clarifications
-below address R1-1 through R1-10. Operator decisions pending; not accepted;
+below address R1-1 through R1-10. The operator answered A10 Q1-Q8 on
+2026-12-10 (OL-D16, `docs/supervisor/LOG.md`); the Q5 answer keeps the
+dependents inventory out of correction identity and needs a bounded
+revision before acceptance. Not accepted;
 no writer or reader authorized. The review verdict applies to the original
 draft; these clarifications have not had a second independent review.
 
