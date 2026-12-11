@@ -504,6 +504,7 @@ TestA5Windows/A6-T3/false-alone	required	a5RowLeaf(a6GroupMisc,"A6-T3/false-alon
 TestA5Windows/A6-T4/default-and-ungiven-no-suffix	required	a5RowLeaf(a6GroupLimits,"A6-T4/default-and-ungiven-no-suffix")
 TestA5Windows/A6-T4/walk-limit-1024-refuses-with-suffix	required	a5RowLeaf(a6GroupLimits,"A6-T4/walk-limit-1024-refuses-with-suffix")
 TestA5Windows/A6-T4/walk-limit-1025-passes	required	a5RowLeaf(a6GroupLimits,"A6-T4/walk-limit-1025-passes")
+TestA5Windows/A6-T40/no-persistence	required	a5RowLeaf(a6GroupMisc,"A6-T40/no-persistence")
 TestA5Windows/A6-T41/head-moves-withdraws-upstream-merged	required	a5RowLeaf(a6GroupUpstream,"A6-T41/head-moves-withdraws-upstream-merged")
 TestA5Windows/A6-T45/argument-overflow-is-query-failed	required	a5RowLeaf(a6GroupLimits,"A6-T45/argument-overflow-is-query-failed")
 TestA5Windows/A6-T49/reference-integrity	required	a6ComparatorReferenceIntegrity()

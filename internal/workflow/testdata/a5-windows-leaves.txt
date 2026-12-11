@@ -59,6 +59,7 @@ TestA5Windows/A6-T8/three-path-x-at-2
 TestA5Windows/A6-T45/argument-overflow-is-query-failed
 TestA5Windows/A6-T2/explicit-defaults
 TestA5Windows/A6-T3/false-alone
+TestA5Windows/A6-T40/no-persistence
 TestA5Windows/A6-T15/start-at-L1-passes
 TestA5Windows/A6-T15/default-run-start-not-clean
 TestA5Windows/A6-T25/consistent-confirmed-upstreamed
