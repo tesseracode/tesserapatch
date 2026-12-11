@@ -40,8 +40,9 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
   are applied (OL-D24); the operator ACCEPTED the amendment (OL-D25).
   The Amendment 6 review also returned
   APPROVED WITH NOTES (OL-D13); with the operator's Q1-Q3 answers,
-  Amendment 6 is ACCEPTED (OL-D14). Implementation dispatched (OL-D15,
-  branch `ol/a6-impl` from `1c741a0f`).
+  Amendment 6 is ACCEPTED (OL-D14). Implementation dispatched (OL-D15),
+  returned COMPLETE and verified (OL-D26); candidate `635bd239` on draft
+  #34 for exact-head CI; independent code review dispatched (OL-D27).
 
 ### File partition (OL-D2)
 
@@ -157,6 +158,16 @@ synthetic repositories and published issue facts only.
 - OL-D25: operator ACCEPTED the ADR-024 amendment as written. ADR header
   and section status record it; no implementation is authorized yet
   (#19 first, A10 Q1).
+- OL-D26: A6 implementation returned COMPLETE (`ol/a6-impl`, 12 commits
+  `da500800`…`e2790737`). Scope inside D65, no forbidden path; implementer
+  validation all exit 0 (`./internal/workflow` 853.9 s, `TestA5Windows`
+  306.4 s with all 532 required leaves passing once); default output equal
+  to v0.23.0 in 25/25 native forms. Cherry-picked onto `448a5c39` as
+  `ol/a6-candidate` = `635bd239` (byte-identical product tree); draft #34
+  (DO NOT MERGE) runs exact-head CI, run 48690429505. LOG heading times for
+  OL-D23 to OL-D25 corrected to their commit times.
+- OL-D27: independent read-only code review dispatched (task suffix
+  `2f684162`, detached at `635bd239`).
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -179,7 +190,8 @@ synthetic repositories and published issue facts only.
 
 - `main` carries v0.23.0 plus tracking, the PROPOSED ADR-024 A1-A11 draft
   and the ACCEPTED ADR-013 Amendment 6 (OL-D14). No OL product change has
-  landed.
+  landed. The A6 candidate `635bd239` is on side branch `ol/a6-candidate`
+  (draft #34, CI evidence only).
 - Delegates (T3 tasks, isolated worktrees, never push; each reports
   `RESULT: <branch> <sha>`):
 
@@ -196,7 +208,8 @@ synthetic repositories and published issue facts only.
   | ADR-024 rev-3 (fix R2-1 to R2-4) | `ol/adr024-rev3` | integrated as PROPOSED (`48523fa9` → `aa7253e9`, OL-D22) |
   | Focused ADR-024 rev-3 re-review | detached `a4d3c933` | APPROVED WITH NOTES; R3-1 applied (OL-D24) |
   | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D13); ACCEPTED with operator Q1-Q3 (OL-D14) |
-  | Amendment 6 implementation | `ol/a6-impl` | running (OL-D15) |
+  | Amendment 6 implementation | `ol/a6-impl` | COMPLETE `e2790737`; verified, candidate `635bd239` (OL-D26) |
+  | Independent A6 code review | read-only, detached at `635bd239` | running (OL-D27) |
 
 - R19 raw evidence (drivers, verifier output, scratch clone, build) is
   kept outside the repository in supervisor storage; its `SHA256SUMS`
@@ -272,6 +285,9 @@ synthetic repositories and published issue facts only.
   two A9 rows), LOG, this file and ROADMAP.
 - ADR-024 amendment acceptance (OL-D25): ADR-024 (header status/date,
   section status, A10 preamble), LOG, this file and ROADMAP.
+- A6 verification and code review dispatch (OL-D26, OL-D27): LOG (new
+  entry; OL-D23 to OL-D25 heading times), this file and ROADMAP. Product
+  files are on `ol/a6-candidate` only.
 
 ## Test Results
 
@@ -314,16 +330,20 @@ synthetic repositories and published issue facts only.
   unchanged; whitespace clean.
 - ADR-024 acceptance (OL-D25): the full five-pattern set passed (128.516 s,
   same settings); D1-D9, headings and suffix unchanged; whitespace clean.
+- A6 candidate `635bd239` (OL-D26): implementer validation all exit 0
+  (see LOG); supervisor reran gofmt, `go vet` (native and windows) and both
+  builds on the candidate, all clean. Hosted CI on draft #34 is running.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
 
 1. Amendment 6 review APPROVED WITH NOTES and clarified (OL-D13).
 2. Amendment 6 ACCEPTED with the operator's Q1-Q3 answers (OL-D14).
-3. Implementation running (OL-D15). On return: check scope and
-   evidence, then independent code review, exact-head CI, CHANGELOG and
-   release pins in the final gated commit, a reviewed runner, and operator
-   authorization of the gate.
+3. Implementation verified (OL-D26); code review running (OL-D27) and
+   exact-head CI running on draft #34. Then: archive the CI evidence and
+   close #34 unmerged, land the candidate, add CHANGELOG and release pins
+   (and A6-T48's release-pin clause) in the final gated commit, a reviewed
+   runner, and operator authorization of the gate.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
    returned NEEDS REVISION (OL-D20); rev-3 integrated as PROPOSED
    (OL-D22); focused re-review APPROVED WITH NOTES, R3-1 applied

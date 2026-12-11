@@ -23,7 +23,65 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
-## Decision — OL ADR-024 amendment ACCEPTED — 2026-12-11T01:35Z
+## Decision — OL A6 implementation verified; v0.23.1 candidate on draft PR #34; code review dispatched — 2026-12-11T01:31Z
+
+**OL-D26 (supervisor verification).** The Amendment 6 implementer (OL-D15)
+returned COMPLETE: branch `ol/a6-impl`, 12 commits `da500800`…`e2790737`
+on `1c741a0f`, not pushed.
+
+- **Scope.** Production edits stay inside D65 "Code":
+  `internal/cli/verify.go`, seven `internal/workflow/verify*.go` files and
+  the new `verify_closure_options.go` (+731/−44). The rest is tests,
+  testdata, SPEC, the legacy PRD line, the six skill surfaces and asset
+  parity tests. One extra edit: an A6 step in the skill-hash guard
+  `internal/cli/prepare_s7_ap_dangling_test.go` (old pins unchanged per the
+  implementer; not on the forbidden list; flagged for review). No
+  forbidden path (`.github/`, `Makefile`, `scripts/`, CHANGELOG, ADRs, the
+  overlap PRD, tracking, CI-parsing guards, release pins, `go.mod`/`go.sum`)
+  and no new dependency. The privacy scan is clean and every commit carries
+  the trailer.
+- **Implementer evidence (all exit 0).** gofmt; vet native, windows and
+  linux; build native and windows; `./internal/workflow` 853.9 s (D65's
+  shard-1 duration evidence); the `./internal/cli` selector 199.8 s;
+  `./assets/...` 3.1 s; `TestA5Windows` 306.4 s, where each of the 532
+  required leaves passed exactly once and the leaf set equals the manifest
+  (68 new `[required]` A6 leaves; no A6 FAIL or SKIP).
+- **Native controls.** Every A6.1 outcome was as predicted. Default output
+  matched v0.23.0 in 25 of 25 forms (exit code, stdout, stderr and the
+  stored tree, with timestamps normalized). After a real `tpatch remove`,
+  verify refuses with `explaining-evidence`; `--auto-drop-merged` is
+  covered by a test only, so the code review repeats it natively.
+- The handback (40 Question/Answer/Rationale entries), validation record,
+  controls, Windows log and CHANGELOG proposal (SHA-256
+  `ab3a9a694d952fe9feddbe42a9da5ff5cfaa44cd1985c309e5bd8aab42ceaa54`) are
+  kept in supervisor storage with `SHA256SUMS`.
+- Reserved for the supervisor's final gated commit: the CHANGELOG section,
+  `rgaCurrentChangelogRelease` and the heading pins, and A6-T48's
+  release-pin clause.
+
+**Candidate.** The 12 commits were cherry-picked onto `main` `448a5c39` as
+branch `ol/a6-candidate` at `635bd23908a354c3294f72842a8fb67f0a0df8b3`.
+Apart from the four tracking and ADR-024 files `main` changed, its tree is
+byte-identical to `e2790737`. gofmt, vet (native and windows) and both
+builds pass. The side branch is pushed and draft
+[#34](https://github.com/tesseracode/tesserapatch/pull/34) ("DO NOT MERGE")
+exists only for exact-head hosted CI, as with #31;
+[run 48690429505](https://github.com/tesseracode/tesserapatch/actions/runs/48690429505)
+started. #34 will be closed without merging once its evidence is archived.
+Landing and the gated commit follow review and CI; the release still needs
+the OL-D4 operator authorizations.
+
+**OL-D27 (dispatch).** An independent read-only code review is dispatched
+(T3 task `2f684162`, detached at `635bd239`; brief SHA-256
+`1786076793d412030fd6ce8ffcec17bc962f48f4c7f17d454eb97c5c3e154710`). Its
+order: no false pass, default byte parity, seam inertness, A6-T coverage,
+the Windows leaves, guards and docs, the CHANGELOG proposal, then native
+controls, including the real `reconcile --auto-drop-merged` path.
+
+**Heading times.** The OL-D23, OL-D24 and OL-D25 headings were ahead of
+their commits; they now read 01:15Z, 01:21Z and 01:25Z.
+
+## Decision — OL ADR-024 amendment ACCEPTED — 2026-12-11T01:25Z
 
 **OL-D25 (operator decision).** Presented with the three-review record
 (OL-D11, OL-D20, OL-D24), the R3-1 fix and the A10 decisions (OL-D16), the
@@ -42,7 +100,7 @@ A6 lands) are still implemented first (A10 Q1), and the receipt writer and
 readers need their own reviewed implementation. The legacy PRD status update
 waits for the A6 integration, because the A6 implementer owns that file.
 
-## Review — OL ADR-024 rev-3 focused re-review — 2026-12-11T01:25Z
+## Review — OL ADR-024 rev-3 focused re-review — 2026-12-11T01:21Z
 
 **OL-D24 (reviewer verdict and supervisor fix).** The fresh independent
 re-reviewer (OL-D23, detached at `a4d3c933`) returned **APPROVED WITH
@@ -63,7 +121,7 @@ acceptance. Protected prefix, suffix and the 29 headings are unchanged;
 whitespace clean. Next: present the amendment to the operator for
 acceptance.
 
-## Dispatch — OL ADR-024 rev-3 focused re-review — 2026-12-11T01:20Z
+## Dispatch — OL ADR-024 rev-3 focused re-review — 2026-12-11T01:15Z
 
 **OL-D23 (supervisor dispatch).** A fresh independent reviewer (isolated
 worktree, read-only, detached at `a4d3c933`, task suffix `6142c475`, no
