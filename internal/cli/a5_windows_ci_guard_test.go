@@ -957,24 +957,45 @@ func TestA3WindowsCIStepGuardMutations(t *testing.T) {
 			t.Logf("behavior: %s", first)
 		})
 	}
+	// OL-D32: TestA5Windows runs in the ^TestA5.*$ split shard, and shard 1
+	// skips the whole A5 family.
+	const a5Run = `-run '^TestA5.*$'`
+	const shard1Skip = `-skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*)$'`
+	const shard1SkipKeepsA5 = `-skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'`
 	t.Run("non-windows-skip-drops-a5", func(t *testing.T) {
-		const from = `-skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'`
-		mutant := strings.Replace(source, from, `-skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5Windows)$'`, 1)
+		mutant := strings.Replace(source, a5Run, a5Run+` -skip '^TestA5Windows$'`, 1)
 		if mutant == source {
-			t.Fatal("non-Windows skip anchor is missing")
+			t.Fatal("non-Windows A5 split anchor is missing")
 		}
 		if err := a3ValidateNonWindowsSelection(mutant, string(shards)); err == nil {
 			t.Fatal("non-Windows selection guard accepted a CI line that skips TestA5Windows")
 		}
 	})
 	t.Run("wave-close-skip-drops-a5", func(t *testing.T) {
-		const from = `-skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'`
-		mutant := strings.Replace(string(shards), from, `-skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5Windows)$'`, 1)
+		mutant := strings.Replace(string(shards), a5Run, a5Run+` -skip '^TestA5Windows$'`, 1)
 		if mutant == string(shards) {
-			t.Fatal("wave-close skip anchor is missing")
+			t.Fatal("wave-close A5 split anchor is missing")
 		}
 		if err := a3ValidateNonWindowsSelection(source, mutant); err == nil {
 			t.Fatal("non-Windows selection guard accepted a wave-close partition that skips TestA5Windows")
+		}
+	})
+	t.Run("non-windows-shard-1-keeps-a5", func(t *testing.T) {
+		mutant := strings.Replace(source, shard1Skip, shard1SkipKeepsA5, 1)
+		if mutant == source {
+			t.Fatal("non-Windows shard 1 skip anchor is missing")
+		}
+		if err := a3ValidateNonWindowsSelection(mutant, string(shards)); err == nil {
+			t.Fatal("non-Windows selection guard accepted a CI partition that selects TestA5Windows twice")
+		}
+	})
+	t.Run("wave-close-shard-1-keeps-a5", func(t *testing.T) {
+		mutant := strings.Replace(string(shards), shard1Skip, shard1SkipKeepsA5, 1)
+		if mutant == string(shards) {
+			t.Fatal("wave-close shard 1 skip anchor is missing")
+		}
+		if err := a3ValidateNonWindowsSelection(source, mutant); err == nil {
+			t.Fatal("non-Windows selection guard accepted a wave-close partition that selects TestA5Windows twice")
 		}
 	})
 	t.Run("wave-close-double-selection", func(t *testing.T) {
@@ -1063,36 +1084,36 @@ func TestA3WindowsCIStepGuardMutations(t *testing.T) {
 			}
 		})
 	}
-	const ciSkip = `go test ./... -count=1 -timeout 40m -skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'`
-	const shardSkip = `go test -p=1 ./... -count=1 -timeout 40m -skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'`
+	const ciA5 = `go test ./... -count=1 -timeout 40m -run '^TestA5.*$'`
+	const shardA5 = `go test -p=1 ./... -count=1 -timeout 40m -run '^TestA5.*$'`
 	for _, mutation := range []struct {
 		name, from, to string
 		ci             bool
 	}{
-		{"ci-skip-equals-drops-a5", ciSkip,
-			`go test ./... -count=1 -timeout 40m -skip='^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5Windows)$'`, true},
-		{"ci-double-dash-skip-drops-a5", ciSkip,
-			`go test ./... -count=1 -timeout 40m --skip='^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5Windows)$'`, true},
-		{"ci-test-prefixed-skip-drops-a5", ciSkip,
-			`go test ./... -count=1 -timeout 40m -test.skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5Windows)$'`, true},
-		{"ci-run-equals-excludes-a5", ciSkip,
-			ciSkip + ` -run='^TestNotA5$'`, true},
-		{"ci-last-run-excludes-a5", ciSkip,
-			ciSkip + ` -run '^TestA5Windows$' -run '^TestNotA5$'`, true},
-		{"ci-exact-package-duplicate", ciSkip,
-			ciSkip + "\n          go test ./internal/workflow -count=1 -timeout 40m -run '^TestA5Windows$'", true},
-		{"ci-subtree-package-duplicate", ciSkip,
-			ciSkip + "\n          go test ./internal/... -count=1 -timeout 40m -run='^TestA5Windows$'", true},
-		{"ci-import-path-duplicate", ciSkip,
-			ciSkip + "\n          go test github.com/tesseracode/tesserapatch/internal/workflow -count=1 -timeout 40m -run '^TestA5Windows$'", true},
-		{"ci-only-other-package", ciSkip,
-			`go test ./internal/cli -count=1 -timeout 40m -skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'`, true},
-		{"ci-unknown-flag", ciSkip,
-			ciSkip + ` -unknownflag x`, true},
-		{"shard-skip-equals-drops-a5", shardSkip,
-			`go test -p=1 ./... -count=1 -timeout 40m -skip='^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5Windows)$'`, false},
-		{"shard-exact-package-duplicate", shardSkip,
-			shardSkip + "\ngo test -p=1 ./internal/workflow -count=1 -timeout 40m -run='^TestA5Windows$'", false},
+		{"ci-skip-equals-drops-a5", ciA5,
+			ciA5 + ` -skip='^Test(S6[A-Z].*|A5Windows)$'`, true},
+		{"ci-double-dash-skip-drops-a5", ciA5,
+			ciA5 + ` --skip='^Test(S6[A-Z].*|A5Windows)$'`, true},
+		{"ci-test-prefixed-skip-drops-a5", ciA5,
+			ciA5 + ` -test.skip '^Test(S6[A-Z].*|A5Windows)$'`, true},
+		{"ci-run-equals-excludes-a5", ciA5,
+			ciA5 + ` -run='^TestNotA5$'`, true},
+		{"ci-last-run-excludes-a5", ciA5,
+			ciA5 + ` -run '^TestA5Windows$' -run '^TestNotA5$'`, true},
+		{"ci-exact-package-duplicate", ciA5,
+			ciA5 + "\n          go test ./internal/workflow -count=1 -timeout 40m -run '^TestA5Windows$'", true},
+		{"ci-subtree-package-duplicate", ciA5,
+			ciA5 + "\n          go test ./internal/... -count=1 -timeout 40m -run='^TestA5Windows$'", true},
+		{"ci-import-path-duplicate", ciA5,
+			ciA5 + "\n          go test github.com/tesseracode/tesserapatch/internal/workflow -count=1 -timeout 40m -run '^TestA5Windows$'", true},
+		{"ci-only-other-package", ciA5,
+			`go test ./internal/cli -count=1 -timeout 40m -run '^TestA5.*$'`, true},
+		{"ci-unknown-flag", ciA5,
+			ciA5 + ` -unknownflag x`, true},
+		{"shard-skip-equals-drops-a5", shardA5,
+			shardA5 + ` -skip='^Test(S6[A-Z].*|A5Windows)$'`, false},
+		{"shard-exact-package-duplicate", shardA5,
+			shardA5 + "\ngo test -p=1 ./internal/workflow -count=1 -timeout 40m -run='^TestA5Windows$'", false},
 	} {
 		t.Run(mutation.name, func(t *testing.T) {
 			ci, shard := source, string(shards)

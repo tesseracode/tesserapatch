@@ -66,11 +66,10 @@ jobs:
       - name: Build
         run: go build ./...
 
-      # ubuntu-latest and macos-latest gate on the whole repository: the full
-      # suite is blocking there and always has been. S7 AR runs in smaller
-      # fresh processes so recursive analyzer fixtures release package-local
-      # caches between groups, while complementary regexes retain complete
-      # non-overlapping coverage.
+      # ubuntu-latest and macos-latest block on the full suite. S7 AR runs in
+      # fresh processes so analyzer fixtures release package-local caches, and
+      # the A5 family runs alone to fit its 40-minute budget (OL-D32); the
+      # complementary regexes retain complete non-overlapping coverage.
       - name: Test
         if: runner.os != 'Windows'
         shell: bash
@@ -80,7 +79,7 @@ jobs:
           GOENV: "off"
         run: |
           set -euo pipefail
-          go test ./... -count=1 -timeout 40m -skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'
+          go test ./... -count=1 -timeout 40m -skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*)$'
           go test ./... -count=1 -timeout 40m -run '^TestAVP.*$'
           go test ./... -count=1 -timeout 40m -run '^TestS6[A-Z].*$'
           go test ./... -count=1 -timeout 40m -run '^TestS7A[A-O].*$'
@@ -93,6 +92,7 @@ jobs:
           go test ./... -count=1 -timeout 40m -run '^TestS7AW.*$'
           go test ./... -count=1 -timeout 40m -run '^TestS7AX.*$'
           go test ./... -count=1 -timeout 40m -run '^TestS7(A([YZ]|[^A-Z]|$)|[B-Z]).*$' -skip '^(TestS7AR.*|TestS7Observed(AMThroughAO|AP|AQ|AR(Core|Purge|Claims)|AS|AT|AU|AV|AW|AX)RegistrationAuthority)$'
+          go test ./... -count=1 -timeout 40m -run '^TestA5.*$'
           go test ./internal/cli -count=1 -timeout 40m -run '^TestS7ARRev(11|12|13|14|15).*$'
           go test ./internal/cli -count=1 -timeout 40m -run '^TestS7ARRev16.*$'
           go test ./internal/cli -count=1 -timeout 40m -run '^TestS7ARRev17.*$'

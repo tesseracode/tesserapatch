@@ -239,6 +239,23 @@ families are now shards 28-30. The earlier 39-shard/42-command measurements
 above describe the pre-merge partition, not the current one. CI, the
 profiler and mutation-sensitive guards must move with any partition change.
 
+**A5 split (2026-12-11, OL-D32):** shard 1 no longer runs the A5
+verify-closure family. A new shard 14,
+`go test -p=1 ./... -count=1 -timeout 40m -run '^TestA5.*$'`, runs it
+(47 `internal/workflow` and 12 `internal/gitutil` tests), and shard 1's
+`-skip` gains the same alternation:
+`'^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*)$'`. Coverage is the same
+multiset and every timeout stays 40 minutes. The serial partition now has
+**37 test commands**, or **40 commands** including formatting, vet and
+build. Shard 14 runs in lane A right after shard 1, so lane A's total is
+unchanged. Later shards move up by one: the heavy lane B shards are
+3, 6, 21, 23 and 26, and the solo observer shards are 29-31. Reason: on
+the old validation Mac, shard 1's `internal/workflow` process took
+2,325 s at v0.23.0, and with the A6 tests it was projected at about
+2,650-2,920 s, over the 2,400 s per-process `-timeout 40m`. Split, the A5
+shard and the rest of shard 1's workflow tests project at about 1,420-1,560
+s and 1,230-1,360 s. The 36/39-command counts above are historical.
+
 **Old validation Mac exception (current default, 2026-11-29).** Use one
 guarded serial job at +10 niceness, explicitly exporting
 `WAVE_CLOSE_TEST_LANES=0`. On this host the admission rules in

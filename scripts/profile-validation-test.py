@@ -272,19 +272,20 @@ class TelemetryTests(unittest.TestCase):
     def test_shards_are_exact_source_commands_and_mutations_refuse(self):
         root = self.root
         stages = profiler.workload(root, Path("/fixture/go"))
-        self.assertEqual(len(stages), 39)
+        self.assertEqual(len(stages), 40)
         original = (root / "scripts/wave-close-test-shards.sh").read_text()
         expected = [shlex.split(line)[1:] for line in original.splitlines()
                     if line.startswith("go test ")]
         self.assertEqual([cmd[1:] for _, cmd in stages[3:]], expected)
         self.assertEqual(profiler.workload(root, Path("/fixture/go"), "partition"), stages[3:])
-        self.assertEqual(profiler.workload(root, Path("/fixture/go"), "broad"), stages[3:16])
+        self.assertEqual(profiler.workload(root, Path("/fixture/go"), "broad"), stages[3:17])
+        self.assertEqual(stages[16][1][-2:], ["-run", "^TestA5.*$"])
         pilot = profiler.workload(root, Path("/fixture/go"), "pilot")
-        self.assertEqual(pilot, [stages[i] for i in (0, 1, 2, 16, 31)])
+        self.assertEqual(pilot, [stages[i] for i in (0, 1, 2, 17, 32)])
         self.assertIn("^TestS7ARRev(11|12|13|14|15).*$", pilot[3][1])
         self.assertIn("^TestS7ObservedAPRegistrationAuthority$", pilot[4][1])
         self.assertEqual(profiler.workload(root, Path("/fixture/go"), "ap-observer"),
-                         [stages[31]])
+                         [stages[32]])
         with self.assertRaises(ValueError):
             profiler.workload(root, Path("/fixture/go"), "unbounded")
         for changed in (
@@ -294,6 +295,8 @@ class TelemetryTests(unittest.TestCase):
             original.replace("-timeout 40m", "-timeout 60m", 1),
             original[:original.rfind("go test ")],
             original.replace("-run '^TestS6[A-Z].*$'", "-run '^TestAVP.*$'", 1),
+            original.replace("-run '^TestA5.*$'", "-run '^TestAVP.*$'", 1),
+            original.replace("go test -p=1 ./... -count=1 -timeout 40m -run '^TestA5.*$'\n", "", 1),
         ):
             self.assertNotEqual(changed, original)
             with tempfile.TemporaryDirectory(dir=root / "bin") as directory:

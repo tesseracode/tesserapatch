@@ -32,7 +32,7 @@ type s7CITimeoutStep struct {
 }
 
 const (
-	s7CISplitPattern               = `^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$`
+	s7CISplitPattern               = `^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*)$`
 	s7CIAVPPattern                 = `^TestAVP.*$`
 	s7CIS6Pattern                  = `^TestS6[A-Z].*$`
 	s7CIS7EarlyPattern             = `^TestS7A[A-O].*$`
@@ -45,6 +45,7 @@ const (
 	s7CIS7AWPattern                = `^TestS7AW.*$`
 	s7CIS7AXPattern                = `^TestS7AX.*$`
 	s7CIS7OtherPattern             = `^TestS7(A([YZ]|[^A-Z]|$)|[B-Z]).*$`
+	s7CIA5Pattern                  = `^TestA5.*$`
 	s7CIARPartitionPattern         = `^(TestS7AR.*|TestS7Observed(AMThroughAO|AP|AQ|AR(Core|Purge|Claims)|AS|AT|AU|AV|AW|AX)RegistrationAuthority)$`
 	s7CIAMThroughAOObserverPattern = `^TestS7ObservedAMThroughAORegistrationAuthority$`
 	s7CIAPObserverPattern          = `^TestS7ObservedAPRegistrationAuthority$`
@@ -72,6 +73,7 @@ const (
 	s7CINonWindowsFullCommand      = `go test ./... -count=1 -timeout 40m -skip '` + s7CISplitPattern + `'`
 	s7CIGenericCommandPrefix       = `go test ./... -count=1 -timeout 40m -run '`
 	s7CINonWindowsAVPCommand       = s7CIGenericCommandPrefix + s7CIAVPPattern + "'"
+	s7CINonWindowsA5Command        = s7CIGenericCommandPrefix + s7CIA5Pattern + "'"
 	s7CIGenericTestScript          = s7CINonWindowsAVPCommand + "\n" +
 		s7CIGenericCommandPrefix + s7CIS6Pattern + "'\n" +
 		s7CIGenericCommandPrefix + s7CIS7EarlyPattern + "'\n" +
@@ -83,7 +85,8 @@ const (
 		s7CIGenericCommandPrefix + s7CIS7AVPattern + "'\n" +
 		s7CIGenericCommandPrefix + s7CIS7AWPattern + "'\n" +
 		s7CIGenericCommandPrefix + s7CIS7AXPattern + "'\n" +
-		s7CIGenericCommandPrefix + s7CIS7OtherPattern + "' -skip '" + s7CIARPartitionPattern + "'"
+		s7CIGenericCommandPrefix + s7CIS7OtherPattern + "' -skip '" + s7CIARPartitionPattern + "'\n" +
+		s7CINonWindowsA5Command
 	s7CINonWindowsAMThroughAOObserverCommand = `go test ./internal/cli -count=1 -timeout 40m -run '` + s7CIAMThroughAOObserverPattern + `'`
 	s7CINonWindowsAPObserverCommand          = `go test ./internal/cli -count=1 -timeout 40m -run '` + s7CIAPObserverPattern + `'`
 	s7CINonWindowsAQObserverCommand          = `go test ./internal/cli -count=1 -timeout 40m -run '` + s7CIAQObserverPattern + `'`
@@ -170,6 +173,31 @@ func TestS7WaveCloseShardParity(t *testing.T) {
 			mutateScript: func(body string) string {
 				command := "go test -p=1 ./... -count=1 -timeout 40m -run '" + s7CIS6Pattern + "'"
 				return strings.Replace(body, command, strings.Replace(command, "./...", "./internal/cli", 1), 1)
+			},
+		},
+		{
+			name: "a5-split-removed",
+			mutateScript: func(body string) string {
+				return strings.Replace(body, strings.Replace(s7CINonWindowsA5Command, "go test ", "go test -p=1 ", 1)+"\n", "", 1)
+			},
+		},
+		{
+			name: "a5-split-workflow-only",
+			mutateScript: func(body string) string {
+				command := strings.Replace(s7CINonWindowsA5Command, "go test ", "go test -p=1 ", 1)
+				return strings.Replace(body, command, strings.Replace(command, "./...", "./internal/workflow", 1), 1)
+			},
+		},
+		{
+			name: "a5-split-narrowed",
+			mutateScript: func(body string) string {
+				return strings.Replace(body, "-run '"+s7CIA5Pattern+"'", "-run '^TestA5Windows$'", 1)
+			},
+		},
+		{
+			name: "shard-1-skip-keeps-a5",
+			mutateScript: func(body string) string {
+				return strings.Replace(body, "|AVP.*|A5.*)$'", "|AVP.*)$'", 1)
 			},
 		},
 		{
@@ -1013,6 +1041,35 @@ func TestS7CIFullSuiteTimeoutGuard(t *testing.T) {
 				strings.Replace(s7CINonWindowsAVPCommand, s7CIAVPPattern, "^TestAVPRoot.*$", 1), 1),
 		},
 		{
+			name:     "a5-split-omitted",
+			mutation: strings.Replace(workflow, "\n          "+s7CINonWindowsA5Command, "", 1),
+		},
+		{
+			name: "a5-split-loses-non-workflow-coverage",
+			mutation: strings.Replace(workflow, s7CINonWindowsA5Command,
+				strings.Replace(s7CINonWindowsA5Command, "./...", "./internal/workflow", 1), 1),
+		},
+		{
+			name: "a5-split-selector-narrowed",
+			mutation: strings.Replace(workflow, s7CINonWindowsA5Command,
+				strings.Replace(s7CINonWindowsA5Command, s7CIA5Pattern, "^TestA5Closure.*$", 1), 1),
+		},
+		{
+			name: "a5-split-selector-widened",
+			mutation: strings.Replace(workflow, s7CINonWindowsA5Command,
+				strings.Replace(s7CINonWindowsA5Command, s7CIA5Pattern, "^TestA[56].*$", 1), 1),
+		},
+		{
+			name: "a5-split-timeout-lowered",
+			mutation: strings.Replace(workflow, s7CINonWindowsA5Command,
+				strings.Replace(s7CINonWindowsA5Command, "-timeout 40m", "-timeout 20m", 1), 1),
+		},
+		{
+			name: "full-suite-skip-keeps-a5",
+			mutation: strings.Replace(workflow, s7CINonWindowsFullCommand,
+				strings.Replace(s7CINonWindowsFullCommand, "|AVP.*|A5.*)$", "|AVP.*)$", 1), 1),
+		},
+		{
 			name: "ar-partition-removed",
 			mutation: strings.Replace(
 				workflow, "\n          "+s7CINonWindowsARLegacyCommand, "", 1,
@@ -1326,6 +1383,7 @@ func TestS7CIFullSuiteTimeoutGuard(t *testing.T) {
 		"tools/go.mod/README":                         "a directory named go.mod is not a module\n",
 		"tools/internal/cli/kept_directory_test.go":   "package cli\n\nfunc TestS6AKept() {}\n",
 		"internal/store/unrelated_test.go":            "package store\n\nfunc TestUnrelated() {}\n",
+		"internal/workflow/a5_kept_test.go":           "package workflow\n\nfunc TestA5Kept() {}\n",
 		"internal/store/.tpatch/hidden_state_test.go": "package store\n\nfunc TestS7AXHidden() {}\n",
 	} {
 		path := filepath.Join(moduleTree, filepath.FromSlash(rel))
@@ -1346,7 +1404,8 @@ func TestS7CIFullSuiteTimeoutGuard(t *testing.T) {
 	}
 	slices.Sort(visited)
 	if want := []string{
-		"internal/cli/kept_test.go", "tools/internal/cli/kept_directory_test.go",
+		"internal/cli/kept_test.go", "internal/workflow/a5_kept_test.go",
+		"tools/internal/cli/kept_directory_test.go",
 	}; !slices.Equal(visited, want) {
 		t.Fatalf("S7 partition walk visited %q, want %q (root module only)", visited, want)
 	}
@@ -1853,14 +1912,16 @@ func validateS7CITestStrategy(
 	return nil
 }
 
-const s7CIGenericShardCount = 12
+// s7CIA5Pattern (index 12) is the ADR-013 Amendment 5 verify-closure family,
+// split out of shard 1 so neither half nears the 40-minute budget (OL-D32).
+const s7CIGenericShardCount = 13
 
 func s7CITestShardPatterns() []string {
 	return []string{
 		s7CIAVPPattern, s7CIS6Pattern,
 		s7CIS7EarlyPattern, s7CIS7APPattern, s7CIS7AQPattern, s7CIS7ASPattern,
 		s7CIS7ATPattern, s7CIS7AUPattern, s7CIS7AVPattern, s7CIS7AWPattern,
-		s7CIS7AXPattern, s7CIS7OtherPattern,
+		s7CIS7AXPattern, s7CIS7OtherPattern, s7CIA5Pattern,
 		s7CIAMThroughAOObserverPattern, s7CIAPObserverPattern, s7CIAQObserverPattern,
 		s7CIASObserverPattern, s7CIATObserverPattern, s7CIAUObserverPattern,
 		s7CIAVObserverPattern, s7CIAWObserverPattern, s7CIAXObserverPattern,
@@ -1902,6 +1963,8 @@ func TestS7MemoryShardCoverageSensitivity(t *testing.T) {
 	patterns := s7CITestShardPatterns()
 	for _, row := range []struct{ rel, name string }{
 		{"internal/intent/avp_classification_test.go", "TestAVPStructuralClassification"},
+		{"internal/workflow/verify_closure_history_gate_test.go", "TestA5Windows"},
+		{"internal/gitutil/argv_encoding_test.go", "TestA5ClosureGitutil_ArgvCarries"},
 		{"internal/intentlock/s6_injection_nil_test.go", "TestS6InjectionSeamsNilAtInitialization"},
 		{"internal/cli/prepare_s6_contract_test.go", "TestS6AdvisoryGuardSensitivity"},
 		{"internal/gitutil/s7_ap_git_test.go", "TestS7APGitContracts"},
@@ -1992,14 +2055,15 @@ func validateS7ARPartitionTestOwners(root string) error {
 }
 
 // walkS7PartitionTestFiles visits the root module's `_test.go` files that
-// mention S6, S7 or AVP tests. Like `go test ./...`, it never descends into
+// mention S6, S7, AVP or A5 tests. Like `go test ./...`, it never descends into
 // a nested module (a directory below root with its own go.mod): the root
 // module's CI never runs those tests.
 func walkS7PartitionTestFiles(root string, visit func(path string, content []byte) error) error {
 	return walkRootModuleTestFiles(root, func(path string, content []byte) error {
 		if !strings.Contains(string(content), "TestS6") &&
 			!strings.Contains(string(content), "TestS7") &&
-			!strings.Contains(string(content), "TestAVP") {
+			!strings.Contains(string(content), "TestAVP") &&
+			!strings.Contains(string(content), "TestA5") {
 			return nil
 		}
 		return visit(path, content)

@@ -8304,3 +8304,33 @@ Source cites are at `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 | Publish's shallow predicate | `internal/workflow/verify_closure_history_exec.go:198` |
 | Schema version doc comment | `internal/workflow/verify.go:80-81` |
 | Windows blocking A3 step, leaf table and manifest check | `.github/workflows/ci.yml:282-299`, `internal/workflow/verify_closure_history_gate_test.go:22`, `internal/workflow/verify_closure_history_manifest_test.go:3` |
+
+## Amendment 6 — CI partition note (OL-D32, 2026-12-11)
+
+Appended after acceptance. It changes no decision above except the one
+partition sentence named here, and no test, threshold or timeout.
+
+- **Measured reason.** On the old validation Mac (ADR-052 serial gate),
+  shard 1's `internal/workflow` test process took 2,325 s at v0.23.0.
+  Hosted macOS CI measured that package at 1,547 s at v0.23.0 and at
+  1,766-1,945 s with the A6 tests, so the old Mac projects to about
+  2,650-2,920 s, over the 2,400 s that `-timeout 40m` allows one test
+  binary. A local serial run of the package (`GOMAXPROCS=1`, `-p=1`)
+  attributed 805 s of its 1,506 s (53%) to `^TestA5.*$`, including
+  564 s for `TestA5Windows`.
+- **New shard.** The Linux and macOS CI `Test` step, the serial
+  wave-close script and the lane runner add one shard,
+  `go test ./... -count=1 -timeout 40m -run '^TestA5.*$'` (with `-p=1`
+  in the scripts), and shard 1's skip becomes
+  `'^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*)$'`. The shard selects 47
+  `internal/workflow` and 12 `internal/gitutil` tests. It is shard 14 of
+  the serial script, and the lane runner keeps it in lane A right after
+  shard 1.
+- **Unchanged.** Every top-level test still runs in one blocking shard,
+  the same set as before, and every process keeps its 40-minute timeout.
+  The Windows A3 step keeps its command text and its lines
+  (`.github/workflows/ci.yml:282-299`).
+- **Superseded.** D65's **CI** sentence "no partition change" is
+  superseded for the serial, lanes and CI partition only: new `TestA6…`
+  tests still fall in shard 1, but the A5 tests now run in shard 14.
+  The rest of D65 stands.

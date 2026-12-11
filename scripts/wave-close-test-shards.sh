@@ -7,7 +7,7 @@ GOENV=off
 GOMAXPROCS=1
 export BASH_ENV GOFLAGS GOENV GOMAXPROCS
 
-go test -p=1 ./... -count=1 -timeout 40m -skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'
+go test -p=1 ./... -count=1 -timeout 40m -skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*)$'
 go test -p=1 ./... -count=1 -timeout 40m -run '^TestAVP.*$'
 go test -p=1 ./... -count=1 -timeout 40m -run '^TestS6[A-Z].*$'
 go test -p=1 ./... -count=1 -timeout 40m -run '^TestS7A[A-O].*$'
@@ -20,6 +20,7 @@ go test -p=1 ./... -count=1 -timeout 40m -run '^TestS7AV.*$'
 go test -p=1 ./... -count=1 -timeout 40m -run '^TestS7AW.*$'
 go test -p=1 ./... -count=1 -timeout 40m -run '^TestS7AX.*$'
 go test -p=1 ./... -count=1 -timeout 40m -run '^TestS7(A([YZ]|[^A-Z]|$)|[B-Z]).*$' -skip '^(TestS7AR.*|TestS7Observed(AMThroughAO|AP|AQ|AR(Core|Purge|Claims)|AS|AT|AU|AV|AW|AX)RegistrationAuthority)$'
+go test -p=1 ./... -count=1 -timeout 40m -run '^TestA5.*$'
 go test -p=1 ./internal/cli -count=1 -timeout 40m -run '^TestS7ARRev(11|12|13|14|15).*$'
 go test -p=1 ./internal/cli -count=1 -timeout 40m -run '^TestS7ARRev16.*$'
 go test -p=1 ./internal/cli -count=1 -timeout 40m -run '^TestS7ARRev17.*$'
