@@ -41,10 +41,10 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
   The Amendment 6 review also returned
   APPROVED WITH NOTES (OL-D13); with the operator's Q1-Q3 answers,
   Amendment 6 is ACCEPTED (OL-D14). Implementation dispatched (OL-D15),
-  returned COMPLETE and verified (OL-D26); candidate `635bd239` on draft
-  #34 for exact-head CI; independent code review APPROVED WITH NOTES
-  (0 HIGH, 0 MED, 5 LOW; OL-D28), with test fixes A6C-3 and A6C-5 in
-  local commit `6ad175a7`.
+  returned COMPLETE and verified (OL-D26); independent code review
+  APPROVED WITH NOTES (0 HIGH, 0 MED, 5 LOW; OL-D28). Candidate `635bd239`
+  passed CI. Draft #34 now tests the two review fixes at `6ad175a7`
+  (run 48704666803, OL-D29).
 
 ### File partition (OL-D2)
 
@@ -177,6 +177,9 @@ synthetic repositories and published issue facts only.
   pushed after that run finishes. A6C-1 (record exact-head durations),
   A6C-2 (handback Q/A 18 correction) and A6C-4 (CHANGELOG wording) are
   handled by the supervisor.
+- OL-D29: candidate run 48690429505 passed and its evidence is archived.
+  Draft #34 is still CI-only; the test-only fixes are pushed at `6ad175a7`
+  and their run 48704666803 is in progress.
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -197,9 +200,9 @@ synthetic repositories and published issue facts only.
 
 ## Current State
 
-- `main` carries v0.23.0 plus tracking, the PROPOSED ADR-024 A1-A11 draft
-  and the ACCEPTED ADR-013 Amendment 6 (OL-D14). No OL product change has
-  landed. The A6 candidate `635bd239` is on side branch `ol/a6-candidate`
+- `main` carries v0.23.0 plus tracking, the ACCEPTED ADR-024 A1-A11
+  amendment (OL-D25) and the ACCEPTED ADR-013 Amendment 6 (OL-D14). No OL
+  product change has landed. Candidate `6ad175a7` is on `ol/a6-candidate`
   (draft #34, CI evidence only).
 - Delegates (T3 tasks, isolated worktrees, never push; each reports
   `RESULT: <branch> <sha>`):
@@ -341,7 +344,11 @@ synthetic repositories and published issue facts only.
   same settings); D1-D9, headings and suffix unchanged; whitespace clean.
 - A6 candidate `635bd239` (OL-D26): implementer validation all exit 0
   (see LOG); supervisor reran gofmt, `go vet` (native and windows) and both
-  builds on the candidate, all clean. Hosted CI on draft #34 is running.
+  builds on the candidate, all clean. Hosted run 48690429505 passed
+  (OL-D29). All 532 required native Windows leaves passed exactly once;
+  the A3 step took 1,061 s. The separate #17 inventory failed; its new
+  CLI schema test stopped at the same `land` fixture error as v0.23.0,
+  before `verify` ran. Shard and full-step timings are in LOG.
 - A6 review fixes `6ad175a7` (OL-D28): gofmt and vet clean; `^TestA6CLI`
   passed; manifest and binding guards passed; full `TestA5Windows` 300.3 s,
   533 required leaves each passed once, leaf set equals the manifest;
@@ -353,11 +360,12 @@ synthetic repositories and published issue facts only.
 1. Amendment 6 review APPROVED WITH NOTES and clarified (OL-D13).
 2. Amendment 6 ACCEPTED with the operator's Q1-Q3 answers (OL-D14).
 3. Implementation verified (OL-D26); code review APPROVED WITH NOTES
-   (OL-D28). When run 48690429505 finishes: archive its evidence and record
-   the D65 durations, push `6ad175a7` to `ol/a6-candidate` for a second
-   PR run, then close #34 unmerged, land the candidate, add CHANGELOG and release pins
-   (and A6-T48's release-pin clause) in the final gated commit, a reviewed
-   runner, and operator authorization of the gate.
+   (OL-D28); first CI evidence and D65 durations archived (OL-D29). On
+   completion of run 48704666803 at `6ad175a7`, check the blocking jobs and
+   all 533 required Windows leaves, including `A6-T40/no-persistence`.
+   If green, archive the evidence, close #34 unmerged and confirm the
+   landing plan with the operator. CHANGELOG, release pins and A6-T48's
+   release-pin clause belong in the final gated commit.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
    returned NEEDS REVISION (OL-D20); rev-3 integrated as PROPOSED
    (OL-D22); focused re-review APPROVED WITH NOTES, R3-1 applied

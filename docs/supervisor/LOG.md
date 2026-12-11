@@ -23,6 +23,37 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL A6 candidate CI passed; review fixes pushed to draft #34 — 2026-12-11T03:17Z
+
+**OL-D29.** [Run 48690429505](https://github.com/tesseracode/tesserapatch/actions/runs/48690429505)
+passed at `635bd239`: all five test and observer jobs succeeded; `release`
+was skipped on the PR. This satisfies the CI condition on OL-D28's review.
+The complete job logs, run metadata, exact-head manifest, leaf results and
+timings are archived in supervisor storage (`a6-ci/635bd239`; verified
+`SHA256SUMS` digest `cde8900854f8c45d9e1ba974aa5e28404ea150c1008609073eefecdb5092f3c0`).
+
+| D65 measurement | Ubuntu | macOS | Windows |
+|---|---:|---:|---:|
+| Shard 1 elapsed (step preamble end to last package result, approximate) | 478 s | 2,053 s | — |
+| Shard 1 `internal/workflow` test process (Go-reported) | 443.865 s | 1,945.269 s | — |
+| Full `Test` step, all shards | 3,275 s | 6,078 s | — |
+| Blocking A3 native-leaf step | — | — | 1,061 s |
+
+The Windows output matched the manifest exactly: all 532 required leaves
+(68 A6) passed once; of 30 optional leaves, 28 passed and two skipped.
+The separate, non-blocking #17 inventory exited 1. Compared with the
+v0.23.0 Windows job `149418353734`, its only additional failing top-level
+test was `TestACL2CLI_A6OptionRunSchema15`: real `land` hit the same
+land-journal directory-sync denial as the released ACL2 test, before
+either `verify` call. This is not a Windows pass for that CLI test; it
+does not invalidate the blocking evidence. No skip or gate change.
+
+Pushed the two test-only review fixes (`6ad175a7`) to `ol/a6-candidate`.
+[Run 48704666803](https://github.com/tesseracode/tesserapatch/actions/runs/48704666803)
+is the separate exact-head check for those fixes. Verify its 533 required
+Windows leaves, including `A6-T40/no-persistence`, and archive it before
+closing #34 unmerged. No product landing, Mac gate or tag at this step.
+
 ## Review — OL A6 independent code review — 2026-12-11T02:12Z
 
 **OL-D28 (review verdict and dispositions).** The independent code review
