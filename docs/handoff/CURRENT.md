@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-11T20:13Z, OL-D47: seal 5 is ready for independent review.**
+The supervisor verified the seven handback hashes. Only the private
+runner changed; the tested source is still `8122c472`. P1-1 is not
+closed until the independent reviewer says so and supplies approved
+pins. No old-Mac action or release has taken place for this seal.
+
 **2026-12-11T19:50Z, OL-D46: seal 4 rejected; seal 5 authorized.**
 The independent review found that seal 4 accepts a parentless commit
 with a late `parent` header as a descendant of GATED, so a bad `main`
@@ -393,6 +399,9 @@ synthetic repositories and published issue facts only.
 
 ## Test Results
 
+- OL-D47: seal 5 passed its five local fixture entries on one pass
+  (121/29/10/42/121); dry install exited zero without host contact.
+  Neither result is the old-Mac serial gate.
 - OL-D46: the independent seal-4 review passed all five fixture entries
   once (318/318) but reproduced P1-1 with a real, fsck-clean late-header
   commit. Seal 4 is rejected.
@@ -496,7 +505,7 @@ synthetic repositories and published issue facts only.
 
 ## Blockers
 
-Seal 4 was rejected (OL-D46); seal 5 is being prepared. Seals 3 and 4
+Seal 5 needs independent P1-1 closure (OL-D47). Seals 3 and 4
 have no approved pins and are permanently excluded from this deployment.
 Do not install, quit Docker/OneDrive or start preflight until seal 5
 has an independent approval with P1 closed. Push nothing to `main` from

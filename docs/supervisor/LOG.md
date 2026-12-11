@@ -23,6 +23,28 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Dispatch — rev15 seal 5 ready for independent review — 2026-12-11T20:13Z
+
+**OL-D47.** The supervisor rehashed all seven seal-5 handback artifacts;
+all match. The handoff SHA-256 is
+`98c938e8bb331a0c7c95cd8d8efc0474d14c049beaeb68a8e1485c8dfaf9811d`.
+Seal 5 is under `runner-work/seal5/` only. Builder 5 ran once. Its five
+local fixture entries passed once (121/29/10/42/121). Two quiet samples
+were refused for pageouts before testing; the third qualified. Suite-01
+subsequently recorded swap-outs on the preparation machine, not the old
+Mac. Dry install reported `execute=false`, with no host contact.
+
+The OL-D46 exception applies only to case (b): native Git refused ordinary
+storage, so the preparer checked storage, parser and in-memory proof
+refusal without counting that case as a strict-fsck pass. The six stored
+controls passed strict fsck. The preparer reports no changes across
+76,502 predecessor entries.
+
+Request a fresh independent review of the seal and of P1-1 closure. The
+passing fixture receipt is not approval. Seals 3 and 4 remain excluded.
+No install, app quit, gate or release action until its respective gate
+is satisfied. The OL-D46 no-push interval and OL-D41 cutoffs still apply.
+
 ## Review — rev15 seal 4 NEEDS REVISION; seal 5 authorized — 2026-12-11T19:50Z
 
 **OL-D46.** The independent seal-4 review returned **NEEDS REVISION:
