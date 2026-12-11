@@ -23,6 +23,38 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL ADR-024 rev-2 integrated as PROPOSED — 2026-12-11
+
+**OL-D18 (supervisor integration).** The rev-2 drafter returned
+`700ff20d`; cherry-picked unchanged as `dbc76a2a`. Only ADR-024's
+proposed-amendment section changed (186 added, 118 removed lines). The
+supervisor independently verified the full file SHA-256
+`3a625afc3f297dfd7419756bd345620e301da54d49378a9cbe1e409d66657942`,
+byte-identical protected prefix/suffix and Markdown headings, unchanged
+production/source pins since `24151da9`, and clean whitespace. The
+delegate reports the required five-pattern guard run passed (135 s).
+An additional supervisor Go run is deferred while the A6 CLI test process
+uses this shared host; no second test process is started for this intake.
+The integrated tracking bytes still need their guard run before acceptance.
+
+Q5 now separates correction identity from reverse-edge inventory, retaining
+P's own outgoing parent bindings and prepublication impact checks. A10
+records the operator's eight decisions. No amendment acceptance, receipt
+implementation or platform qualification follows from this integration.
+
+Two interpretations require explicit second-review disposition: the
+drafter treats Q4's doctor/capture-preview examples as non-exhaustive
+diagnostic surfaces, and extends Q5's correction-dependents exemption to
+adoption duplicate-byte inventory. The latter is not a new operator
+decision: review must check it against Q3's no-override refusal and the
+previous read-time admission check, including duplicates arising after
+publication. Do not infer approval from unchanged receipt identity.
+
+Next: one fresh independent contract review of the full amended section,
+including closure of first-review R1-1 through R1-10, OL-D16 fidelity,
+the new C13 anchor and the two interpretations above. The legacy PRD
+remains untouched while the A6 implementer owns it.
+
 ## Dispatch — OL ADR-024 rev-2 — 2026-12-11T00:35Z
 
 **OL-D17 (supervisor dispatch).** OL-D16 (`0202c51e`) is pushed. The
