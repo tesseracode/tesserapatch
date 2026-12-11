@@ -23,6 +23,25 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Dispatch — GATED candidate on main; exact-head CI; rev15 phase 2 — 2026-12-11T07:40Z
+
+**OL-D38.** `8122c47229a168a6eb79e136c88edc48e3ab7503` is on `main`:
+the reviewed split cherry-picked as `8aee298f` (diff byte-identical to
+`43945285`) plus the R2 guard commit. The R2 mutations
+`a5-split-later-in-lane-a` and `a5-split-at-lane-a-end` failed before
+the adjacency check and passed after it. The nine focused CLI guard
+tests passed (288 subtests, 201.6 s), with gofmt and vet clean. This is
+the v0.23.1 GATED candidate; exact-head CI is run `48737115629`.
+
+The supervisor computed rev15's pins from committed bytes at the
+candidate: 40 commands, 37 tests, workload SHA-256
+`52161cf7387e6710eed5f31faae8c4a57de09ace233c5de3a17cbecb9fc9c8ca`.
+The rev15 preparer received them for phase 2 and must verify them
+itself. Its single fixture validation runs at parent niceness +9 only in
+a quiet window; the supervisor starts no other Go workload meanwhile.
+No bounds change. This entry is pushed after that CI run finishes, so
+the push does not cancel it.
+
 ## Decision — land the reviewed split with the R2 guard fix; accept R1 margin — 2026-12-11T07:30Z
 
 **OL-D37.** The OL-D35 review returned **APPROVED WITH NOTES** (0 HIGH,
