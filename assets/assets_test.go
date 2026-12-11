@@ -99,6 +99,7 @@ var requiredAnchors = []struct {
 	// or paraphrased.
 	{"verify-freshness/bullet", "Verify before composing."},
 	{"verify-freshness/all-mode", "tpatch verify --all"},
+	{"verify-freshness/closure-options", "Historical-closure options (`--closure-*`)"},
 	{"prepare-check/read-only", "`tpatch prepare <slug> --check` is read-only"},
 	{"prepare-check/exit-2", "`tpatch prepare <slug> --check` exits 2 when the intent bundle is incomplete. That is a report result, not a workflow or system failure: the command wrote nothing, changed nothing, and the per-artifact rows say exactly what is missing. Author the missing files and re-run, or continue without it — this check is optional."},
 	{"prepare/preservation-default", "Default `tpatch prepare <slug>` preserves existing intent artifact bytes and creates only a dependency-coherent missing suffix."},
