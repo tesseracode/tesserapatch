@@ -35,7 +35,8 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 - **Status:** Research and proposed contracts integrated. ADR-024 review
   returned APPROVED WITH NOTES; the operator answered A10 (OL-D16) and
   rev-2 is integrated as PROPOSED (OL-D18); the second review returned
-  NEEDS REVISION (OL-D20) and a bounded rev-3 follows.
+  NEEDS REVISION (OL-D20); rev-3 is integrated as PROPOSED (OL-D22) and
+  a focused re-review follows.
   The Amendment 6 review also returned
   APPROVED WITH NOTES (OL-D13); with the operator's Q1-Q3 answers,
   Amendment 6 is ACCEPTED (OL-D14). Implementation dispatched (OL-D15,
@@ -141,6 +142,12 @@ synthetic repositories and published issue facts only.
   operator decision is needed.
 - OL-D21: rev-3 dispatched (isolated worktree, `ol/adr024-rev3` from
   `454fd387`, task suffix `dab97b6c`, no pushes; proposed section only).
+- OL-D22: rev-3 returned as `48523fa9`, integrated unchanged as
+  `aa7253e9` (file SHA-256 `6b08ea8e…cf28`); protected text, headings,
+  source pin and new C13 anchors independently checked. Duplicate bytes
+  are a fresh Q3 admission check again (four-part reader result);
+  writer refusals limited to three; prepared resume separated from
+  post-final cleanup. Still PROPOSED.
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -177,7 +184,7 @@ synthetic repositories and published issue facts only.
   | Independent ADR-024 amendment review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D11); operator answered A10 Q1-Q8 (OL-D16) |
   | ADR-024 rev-2 (apply OL-D16 answers) | `ol/adr024-rev2` | integrated as PROPOSED (`700ff20d` → `dbc76a2a`, OL-D18) |
   | Independent ADR-024 rev-2 review | read-only, detached at `6e9c7a10` | NEEDS REVISION, 1 HIGH / 2 MED / 1 LOW (OL-D20) |
-  | ADR-024 rev-3 (fix R2-1 to R2-4) | `ol/adr024-rev3` | running (OL-D21) |
+  | ADR-024 rev-3 (fix R2-1 to R2-4) | `ol/adr024-rev3` | integrated as PROPOSED (`48523fa9` → `aa7253e9`, OL-D22) |
   | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D13); ACCEPTED with operator Q1-Q3 (OL-D14) |
   | Amendment 6 implementation | `ol/a6-impl` | running (OL-D15) |
 
@@ -199,10 +206,11 @@ synthetic repositories and published issue facts only.
   private scratch vs repository-write scope, and crash/encoding details.
   Q5 removes dependents from correction identity; Q8 keeps D2 drift/exit 1;
   Q1 preserves #19-first implementation. The operator decisions are recorded,
-  but the amendment remains unaccepted. The second review (OL-D20)
-  requires duplicate inventory to remain a current adoption admission
-  check (Q3), narrower writer-refusal scope, and separate post-final
-  cleanup rules.
+  but the amendment remains unaccepted. Rev-3 (OL-D22) resolves the
+  second review (OL-D20): duplicate inventory is a current adoption
+  admission check (Q3), writer refusals are limited to three, and
+  post-final cleanup is separated from prepared resume. A focused
+  re-review is next.
 - Accepted Amendment 6 specifies six `--closure-*` flags on `tpatch verify`
   only (no config key or environment variable), strict parsers, option runs
   that require `--no-write` and report schema 1.5 / aggregate 1.1, default
@@ -246,6 +254,8 @@ synthetic repositories and published issue facts only.
 - ADR-024 rev-2 review dispatch (OL-D19): LOG and this file.
 - ADR-024 rev-2 review verdict (OL-D20): LOG, this file and ROADMAP.
 - ADR-024 rev-3 dispatch (OL-D21): LOG and this file.
+- ADR-024 rev-3 integration (OL-D22): ADR-024 (`aa7253e9`, delegate bytes
+  unchanged); LOG, this file and ROADMAP.
 
 ## Test Results
 
@@ -278,8 +288,11 @@ synthetic repositories and published issue facts only.
 - ADR-024 rev-2 (OL-D18): delegate reports the full five-pattern set passed
   (135 s); supervisor independently verified scope, protected text, headings,
   full file hash, unchanged source pin and whitespace.
-  Supervisor rerun on integrated tracking is deferred while A6 CLI tests
-  are active on this host; run it before amendment acceptance.
+  The deferred supervisor rerun is cleared by OL-D22 below.
+- ADR-024 rev-3 (OL-D22): delegate reports the five-pattern set passed
+  (127 s). Supervisor rerun on the integrated tracking tree passed the full
+  five-pattern set (127.461 s, `GOMAXPROCS=1`, `-p=1`, +10 niceness; no new
+  swap-outs while A6 tests ran); whitespace clean.
 - v0.23.0 evidence is archived.
 
 ## Next Steps
@@ -291,9 +304,8 @@ synthetic repositories and published issue facts only.
    release pins in the final gated commit, a reviewed runner, and operator
    authorization of the gate.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
-   returned NEEDS REVISION (OL-D20). Bounded rev-3 running (OL-D21,
-   R2-1 to R2-4, ADR-024 proposed section only); then a focused
-   independent re-review, the supervisor guard rerun, then operator
+   returned NEEDS REVISION (OL-D20); rev-3 integrated as PROPOSED
+   (OL-D22). Next: a focused independent re-review, then operator
    acceptance. The legacy PRD status
    waits for A6 integration because the implementer owns that file.
    A later ADR-013 amendment for #19 recipe
@@ -306,7 +318,7 @@ synthetic repositories and published issue facts only.
 
 ## Blockers
 
-ADR-024 needs rev-3 for R2-1 to R2-4 (OL-D20) and a re-review.
+ADR-024 rev-3 needs a focused re-review before acceptance.
 The integrated tracking guard rerun is deferred during A6's CLI test run.
 The Mac gate and the release each need later operator authorization.
 

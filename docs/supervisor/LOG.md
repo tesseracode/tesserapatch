@@ -23,6 +23,33 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL ADR-024 rev-3 integrated as PROPOSED — 2026-12-11T01:10Z
+
+**OL-D22 (supervisor integration).** The rev-3 drafter (OL-D21) returned
+`48523fa9`; cherry-picked unchanged as `aa7253e9`. Only ADR-024's
+proposed-amendment section changed (132 added, 53 removed lines). The
+supervisor independently verified:
+- the full file SHA-256
+  `6b08ea8e3a69082f2d317aefd14a76a573cfaa01c40dfcf2c3b9b28db093cf28`;
+- byte-identical protected prefix, suffix and heading list;
+- an empty source diff from `24151da9` (the A11 pin holds);
+- clean whitespace, no local paths/tokens, no new numeric
+  anchored-verifier cites;
+- the three new C13 `internal/store/store.go` anchors, which land exactly
+  at `24151da9` (`SaveFeatureStatus` refreshes `FEATURES.md`).
+The drafter reports the five-pattern guard set passed (127 s).
+
+| Finding | Rev-3 resolution |
+|---|---|
+| R2-1 HIGH | A5 separates four result parts: receipt status, accepted-at-base audit, current A10 Q3 admission (`admissible`/`blocked`/`unavailable`/`unstable`) and correction dependents impact. Overall adoption `valid`, identical rerun, publication, prepared resume and authority decisions need full recheck plus `admissible`. Receipt bytes/ID never change; removing or re-recording the competing feature restores eligibility. Q5 exemption limited to correction dependents. Five new A9 rows. |
+| R2-2 MED | Exactly three writer refusals: the pending barrier, receipt-slot protection and authority consumers. Native proof/append paths, including ADR-051 candidate append, gain no prerequisite; broader refusals deferred to companion contracts. A9 authority-vs-native control. |
+| R2-3 MED | A6 splits absent-final `prepared` resume (a publication: exact plan, complete inventory, admission, intent reconfirmation) from post-final cleanup (dependents, admission blocker and unrelated context are diagnostic only; P-owned refusals kept; no abandon/renewal). Two A9 rows. |
+| R2-4 LOW | C13 says the child's status is updated, the parent's status/manifest untouched, and `FEATURES.md` refreshed; store anchors added. |
+
+No operator decision changed and none was added. Still PROPOSED. Next:
+a focused fresh independent re-review of the rev-3 delta and its
+consistency with the whole section, then operator acceptance.
+
 ## Dispatch — OL ADR-024 rev-3 — 2026-12-11T01:00Z
 
 **OL-D21 (supervisor dispatch).** One drafter is running in an isolated
