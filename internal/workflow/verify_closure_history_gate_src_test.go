@@ -1035,6 +1035,7 @@ func a5WindowsTable() []a5Leaf {
 		ls = append(ls, a5Leaf{path: path, optional: true, requiredOn: requiredOn, run: run})
 	}
 	a5ComparatorLeaves(add)
+	a6WindowsLeaves(add)
 	for _, arm := range []string{"sibling", "self", "clean-consumer"} {
 		add("A5-T143/report/"+arm, a5Bind1(a5T143, arm))
 	}
