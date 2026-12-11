@@ -1,0 +1,300 @@
+$ verify client --no-write --json --quiet
+exit 2
+stdout 4113
+{
+  "schema_version": "1.4",
+  "slug": "client",
+  "verified_at": "2026-12-11T00:17:38Z",
+  "verdict": "failed",
+  "exit_code": 2,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "2363e97a30517418d52c0271972adf18c9fb3282",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "2171f2dc2565e12fa69be435f14dc0285541800c",
+      "replay_anchor_commit": "2363e97a30517418d52c0271972adf18c9fb3282",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "unavailable",
+    "attestation_commit": "2363e97a30517418d52c0271972adf18c9fb3282",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "absent",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true,
+    "reason": "the historical post-apply.patch check could not run (git apply --check exited 128): a5-comparator-injected"
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no apply-recipe.json (legacy / pre-autogen-era feature)"
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no apply-recipe.json (precondition not met)"
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": false,
+      "remediation": "landing evidence for client could not be read: the historical post-apply.patch check could not run (git apply --check exited 128): a5-comparator-injected; verify requires git \u003e= 2.36 (trailer enumeration \u003e= 2.22/2.25, object-format probe \u003e= 2.29, and GIT_NO_LAZY_FETCH \u003e= 2.36 for offline object access) and refuses to guess — upgrade git to 2.36 or newer, or report this environment",
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": false,
+      "remediation": "landing evidence for client is unavailable: the historical half of this check could not run; see recipe_replay_clean",
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "materialized-clean",
+        "historical": "failed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": false,
+      "remediation": "landing evidence for client is unavailable: preimage freshness cannot be evaluated without a landing baseline; see recipe_replay_clean",
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "patch_hash_at_verify": "29dabd6ef2900c38fc4056581a36d526bebfdb64a5d2ce15453ac59e1fec745b",
+  "parent_snapshot": {
+    "provider": "applied"
+  },
+  "failed_at": "landing-evidence"
+}
+
+stderr 47
+error: verify failed (3 check(s) did not pass)
+
+$ verify client --no-write
+exit 2
+stdout 1605
+verify client — failed
+  baseline: historical-anchor @ 2171f2d (replay anchor 2363e97) · current @ 2363e97 (isolated index)
+  landing evidence: unavailable @ 2363e97 (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ⊘ [block] recipe_parses — no apply-recipe.json (legacy / pre-autogen-era feature)
+  ⊘ [block] recipe_op_targets_resolve — no apply-recipe.json (precondition not met)
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✗ [block] recipe_replay_clean — landing evidence for client could not be read: the historical post-apply.patch check could not run (git apply --check exited 128): a5-comparator-injected; verify requires git >= 2.36 (trailer enumeration >= 2.22/2.25, object-format probe >= 2.29, and GIT_NO_LAZY_FETCH >= 2.36 for offline object access) and refuses to guess — upgrade git to 2.36 or newer, or report this environment
+  ✗ [block] post_apply_patch_replay_clean — landing evidence for client is unavailable: the historical half of this check could not run; see recipe_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✗ [block] write_file_preimage_fresh — landing evidence for client is unavailable: preimage freshness cannot be evaluated without a landing baseline; see recipe_replay_clean
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
+
+stderr 47
+error: verify failed (3 check(s) did not pass)
+
+$ verify client --no-write --quiet
+exit 2
+stdout 25
+verify client — failed
+
+stderr 47
+error: verify failed (3 check(s) did not pass)
+
+$ verify client --json --quiet
+exit 2
+stdout 4113
+{
+  "schema_version": "1.4",
+  "slug": "client",
+  "verified_at": "2026-12-11T00:17:39Z",
+  "verdict": "failed",
+  "exit_code": 2,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "2363e97a30517418d52c0271972adf18c9fb3282",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "2171f2dc2565e12fa69be435f14dc0285541800c",
+      "replay_anchor_commit": "2363e97a30517418d52c0271972adf18c9fb3282",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "unavailable",
+    "attestation_commit": "2363e97a30517418d52c0271972adf18c9fb3282",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "absent",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true,
+    "reason": "the historical post-apply.patch check could not run (git apply --check exited 128): a5-comparator-injected"
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no apply-recipe.json (legacy / pre-autogen-era feature)"
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no apply-recipe.json (precondition not met)"
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": false,
+      "remediation": "landing evidence for client could not be read: the historical post-apply.patch check could not run (git apply --check exited 128): a5-comparator-injected; verify requires git \u003e= 2.36 (trailer enumeration \u003e= 2.22/2.25, object-format probe \u003e= 2.29, and GIT_NO_LAZY_FETCH \u003e= 2.36 for offline object access) and refuses to guess — upgrade git to 2.36 or newer, or report this environment",
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": false,
+      "remediation": "landing evidence for client is unavailable: the historical half of this check could not run; see recipe_replay_clean",
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "materialized-clean",
+        "historical": "failed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": false,
+      "remediation": "landing evidence for client is unavailable: preimage freshness cannot be evaluated without a landing baseline; see recipe_replay_clean",
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "patch_hash_at_verify": "29dabd6ef2900c38fc4056581a36d526bebfdb64a5d2ce15453ac59e1fec745b",
+  "parent_snapshot": {
+    "provider": "applied"
+  },
+  "failed_at": "landing-evidence"
+}
+
+stderr 47
+error: verify failed (3 check(s) did not pass)
+

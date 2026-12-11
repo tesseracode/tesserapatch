@@ -1,0 +1,280 @@
+$ verify unicode --no-write --json --quiet
+exit 0
+stdout 3192
+{
+  "schema_version": "1.4",
+  "slug": "unicode",
+  "verified_at": "2026-12-11T00:17:47Z",
+  "verdict": "passed",
+  "exit_code": 0,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "8f0bec5e0d4d973235876ddcf414953bea19d83c",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "515e6f3c1ba339f69b6e1089fadb277acf75925c",
+      "replay_anchor_commit": "8f0bec5e0d4d973235876ddcf414953bea19d83c",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "exact",
+    "attestation_commit": "8f0bec5e0d4d973235876ddcf414953bea19d83c",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "present-nonempty-with-ops",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "materialized-clean",
+        "historical": "passed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor",
+      "member_baselines": {
+        "unicode": "515e6f3c1ba339f69b6e1089fadb277acf75925c"
+      }
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/unicode/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "recipe_hash_at_verify": "95c444965359f795e8d59d3524eac42dcb67dad44d56af5e5bda9543bd5cae76",
+  "patch_hash_at_verify": "22584bc666da6d331062ecce4cb6d0dac9b51d7e3edd27764fb72e8eec96baea"
+}
+
+stderr 0
+
+$ verify unicode --no-write
+exit 0
+stdout 843
+verify unicode — passed
+  baseline: historical-anchor @ 515e6f3 (replay anchor 8f0bec5) · current @ 8f0bec5 (isolated index)
+  landing evidence: exact @ 8f0bec5 (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✓ [block] post_apply_patch_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/unicode/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
+
+stderr 0
+
+$ verify unicode --no-write --quiet
+exit 0
+stdout 26
+verify unicode — passed
+
+stderr 0
+
+$ verify unicode --json --quiet
+exit 0
+stdout 3192
+{
+  "schema_version": "1.4",
+  "slug": "unicode",
+  "verified_at": "2026-12-11T00:17:48Z",
+  "verdict": "passed",
+  "exit_code": 0,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "8f0bec5e0d4d973235876ddcf414953bea19d83c",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "515e6f3c1ba339f69b6e1089fadb277acf75925c",
+      "replay_anchor_commit": "8f0bec5e0d4d973235876ddcf414953bea19d83c",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "exact",
+    "attestation_commit": "8f0bec5e0d4d973235876ddcf414953bea19d83c",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "present-nonempty-with-ops",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "materialized-clean",
+        "historical": "passed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor",
+      "member_baselines": {
+        "unicode": "515e6f3c1ba339f69b6e1089fadb277acf75925c"
+      }
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/unicode/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "recipe_hash_at_verify": "95c444965359f795e8d59d3524eac42dcb67dad44d56af5e5bda9543bd5cae76",
+  "patch_hash_at_verify": "22584bc666da6d331062ecce4cb6d0dac9b51d7e3edd27764fb72e8eec96baea"
+}
+
+stderr 0
+

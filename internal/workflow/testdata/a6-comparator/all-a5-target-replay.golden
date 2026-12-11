@@ -1,0 +1,323 @@
+$ verify --all --no-write --json --quiet
+exit 2
+stdout 8792
+{
+  "schema_version": "1.0",
+  "features": [
+    {
+      "slug": "provider",
+      "status": "passed",
+      "lifecycle_state": "applied",
+      "report": {
+        "schema_version": "1.4",
+        "slug": "provider",
+        "verified_at": "2026-12-11T00:19:08Z",
+        "verdict": "passed",
+        "exit_code": 0,
+        "repository": {
+          "object_format": "sha1",
+          "commit_id_hex_len": 40,
+          "shallow": false,
+          "partial_clone": false,
+          "git_version": "git version 2.55.0",
+          "git_floor_satisfied": true
+        },
+        "baseline": {
+          "mode": "dual-anchor",
+          "current_commit": "eb61f272266d95786aead267e5f5c441122ad8e6",
+          "current_probe": "isolated-index",
+          "historical_anchor": {
+            "state": "available",
+            "commit": "a9ba170d4e85136c47ff1b09b9a891e08e50304b",
+            "replay_anchor_commit": "b3cc4988c3a88787a9dda50f8682ef8ee32768e7",
+            "candidates_collected": 1,
+            "candidates_qualified": 1
+          }
+        },
+        "landing_evidence": {
+          "state": "exact",
+          "attestation_commit": "b3cc4988c3a88787a9dda50f8682ef8ee32768e7",
+          "candidates": 1,
+          "parent_count": 1,
+          "patch_presence": "present-nonempty",
+          "recipe_presence": "present-nonempty-with-ops",
+          "patch_sha_match": true,
+          "recipe_sha_match": true,
+          "base_commit_match": true,
+          "base_commit_reachable": true
+        },
+        "target_mode": "landed",
+        "checks": [
+          {
+            "id": "status_loaded",
+            "severity": "block-abort",
+            "passed": true
+          },
+          {
+            "id": "intent_files_present",
+            "severity": "block",
+            "passed": true
+          },
+          {
+            "id": "recipe_parses",
+            "severity": "block",
+            "passed": true
+          },
+          {
+            "id": "recipe_op_targets_resolve",
+            "severity": "block",
+            "passed": true
+          },
+          {
+            "id": "dep_metadata_valid",
+            "severity": "block",
+            "passed": true
+          },
+          {
+            "id": "satisfied_by_reachable",
+            "severity": "block",
+            "passed": true,
+            "skipped": true,
+            "reason": "no satisfied_by deps to check"
+          },
+          {
+            "id": "dependency_gate_satisfied",
+            "severity": "warn",
+            "passed": true
+          },
+          {
+            "id": "recipe_replay_clean",
+            "severity": "block",
+            "passed": true,
+            "mode": "historical-anchor"
+          },
+          {
+            "id": "post_apply_patch_replay_clean",
+            "severity": "block",
+            "passed": true,
+            "mode": "dual-anchor",
+            "anchor_results": {
+              "current": "materialized-clean",
+              "historical": "passed"
+            }
+          },
+          {
+            "id": "reconcile_outcome_consistent",
+            "severity": "warn",
+            "passed": true,
+            "skipped": true,
+            "reason": "no Reconcile.Outcome set"
+          },
+          {
+            "id": "write_file_preimage_fresh",
+            "severity": "block",
+            "passed": true,
+            "mode": "historical-anchor",
+            "member_baselines": {
+              "provider": "a9ba170d4e85136c47ff1b09b9a891e08e50304b"
+            }
+          },
+          {
+            "id": "recipe_generation_coverage",
+            "severity": "warn",
+            "passed": false,
+            "remediation": "recipe-coverage-missing: .tpatch/features/provider/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+          }
+        ],
+        "lifecycle_state": "applied",
+        "recipe_hash_at_verify": "2dc27f2769e4c3eb69665d84adc4166946e1b40b620b74869945e660c638a808",
+        "patch_hash_at_verify": "94d12980dbdfbfe5874ae01aed066f478c4b7b813b805599520847ff4ff3f6d7"
+      }
+    },
+    {
+      "slug": "client",
+      "status": "failed",
+      "lifecycle_state": "applied",
+      "report": {
+        "schema_version": "1.4",
+        "slug": "client",
+        "verified_at": "2026-12-11T00:19:09Z",
+        "verdict": "failed",
+        "exit_code": 2,
+        "repository": {
+          "object_format": "sha1",
+          "commit_id_hex_len": 40,
+          "shallow": false,
+          "partial_clone": false,
+          "git_version": "git version 2.55.0",
+          "git_floor_satisfied": true
+        },
+        "baseline": {
+          "mode": "dual-anchor",
+          "current_commit": "eb61f272266d95786aead267e5f5c441122ad8e6",
+          "current_probe": "isolated-index",
+          "historical_anchor": {
+            "state": "available",
+            "commit": "b3cc4988c3a88787a9dda50f8682ef8ee32768e7",
+            "replay_anchor_commit": "eb61f272266d95786aead267e5f5c441122ad8e6",
+            "candidates_collected": 1,
+            "candidates_qualified": 1
+          }
+        },
+        "landing_evidence": {
+          "state": "exact",
+          "attestation_commit": "eb61f272266d95786aead267e5f5c441122ad8e6",
+          "candidates": 1,
+          "parent_count": 1,
+          "patch_presence": "present-nonempty",
+          "recipe_presence": "present-nonempty-with-ops",
+          "patch_sha_match": true,
+          "recipe_sha_match": true,
+          "base_commit_match": true,
+          "base_commit_reachable": true
+        },
+        "target_mode": "landed",
+        "checks": [
+          {
+            "id": "status_loaded",
+            "severity": "block-abort",
+            "passed": true
+          },
+          {
+            "id": "intent_files_present",
+            "severity": "block",
+            "passed": true
+          },
+          {
+            "id": "recipe_parses",
+            "severity": "block",
+            "passed": true
+          },
+          {
+            "id": "recipe_op_targets_resolve",
+            "severity": "block",
+            "passed": true
+          },
+          {
+            "id": "dep_metadata_valid",
+            "severity": "block",
+            "passed": true
+          },
+          {
+            "id": "satisfied_by_reachable",
+            "severity": "block",
+            "passed": true,
+            "skipped": true,
+            "reason": "no satisfied_by deps to check"
+          },
+          {
+            "id": "dependency_gate_satisfied",
+            "severity": "warn",
+            "passed": true
+          },
+          {
+            "id": "recipe_replay_clean",
+            "severity": "block",
+            "passed": false,
+            "remediation": "landed feature: recipe op #2 failed to replay at the landing baseline b3cc4988c3a88787a9dda50f8682ef8ee32768e7: [replace-in-file product/client.txt] search text not found; the recipe no longer describes the tree it was authored against — re-run tpatch record client --regenerate-recipe and re-land",
+            "mode": "historical-anchor"
+          },
+          {
+            "id": "post_apply_patch_replay_clean",
+            "severity": "block",
+            "passed": true,
+            "skipped": true,
+            "reason": "V7 (recipe_replay_clean) failed",
+            "mode": "dual-anchor",
+            "anchor_results": {
+              "current": "materialized-clean",
+              "historical": "skipped"
+            }
+          },
+          {
+            "id": "reconcile_outcome_consistent",
+            "severity": "warn",
+            "passed": true,
+            "skipped": true,
+            "reason": "no Reconcile.Outcome set"
+          },
+          {
+            "id": "write_file_preimage_fresh",
+            "severity": "block",
+            "passed": true,
+            "mode": "historical-anchor",
+            "member_baselines": {
+              "client": "b3cc4988c3a88787a9dda50f8682ef8ee32768e7",
+              "provider": "a9ba170d4e85136c47ff1b09b9a891e08e50304b"
+            }
+          },
+          {
+            "id": "recipe_generation_coverage",
+            "severity": "warn",
+            "passed": false,
+            "remediation": "recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+          }
+        ],
+        "lifecycle_state": "applied",
+        "recipe_hash_at_verify": "9b79de5fb5bca2e03df2049b69fc902be2a4d2cd00581dc761342e1014996ee6",
+        "patch_hash_at_verify": "29dabd6ef2900c38fc4056581a36d526bebfdb64a5d2ce15453ac59e1fec745b",
+        "parent_snapshot": {
+          "provider": "applied"
+        },
+        "failed_at": "landed-baseline-incoherent"
+      }
+    }
+  ],
+  "summary": {
+    "passed": 1,
+    "failed": 1,
+    "skipped": 0,
+    "error": 0
+  }
+}
+
+stderr 39
+error: verify --all: 1 failed, 0 error
+
+$ verify --all --no-write
+exit 2
+stdout 2114
+verify --all (2 feature(s))
+[1/2] verify provider — passed
+  baseline: historical-anchor @ a9ba170 (replay anchor b3cc498) · current @ eb61f27 (isolated index)
+  landing evidence: exact @ b3cc498 (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✓ [block] post_apply_patch_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/provider/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
+[2/2] verify client — failed
+  baseline: historical-anchor @ b3cc498 (replay anchor eb61f27) · current @ eb61f27 (isolated index)
+  landing evidence: exact @ eb61f27 (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✗ [block] recipe_replay_clean — landed feature: recipe op #2 failed to replay at the landing baseline b3cc4988c3a88787a9dda50f8682ef8ee32768e7: [replace-in-file product/client.txt] search text not found; the recipe no longer describes the tree it was authored against — re-run tpatch record client --regenerate-recipe and re-land
+  ⊘ [block] post_apply_patch_replay_clean — V7 (recipe_replay_clean) failed
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
+Summary: 1 passed, 1 failed, 0 skipped, 0 error
+
+stderr 39
+error: verify --all: 1 failed, 0 error
+
+$ verify --all --no-write --quiet
+exit 2
+stdout 53
+verify --all: 1 passed, 1 failed, 0 skipped, 0 error
+
+stderr 39
+error: verify --all: 1 failed, 0 error
+

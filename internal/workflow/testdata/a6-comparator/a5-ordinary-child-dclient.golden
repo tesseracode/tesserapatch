@@ -1,0 +1,290 @@
+$ verify dclient --no-write --json --quiet
+exit 0
+stdout 3370
+{
+  "schema_version": "1.4",
+  "slug": "dclient",
+  "verified_at": "2026-12-11T00:16:58Z",
+  "verdict": "passed",
+  "exit_code": 0,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "4e650ea48628c69a3c8cc5558bd3bb8f30fc3506",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "2b12bc3e23bfa4a21b8164cb6777aba1e8ffd621",
+      "replay_anchor_commit": "4e650ea48628c69a3c8cc5558bd3bb8f30fc3506",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "exact",
+    "attestation_commit": "4e650ea48628c69a3c8cc5558bd3bb8f30fc3506",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "present-nonempty-with-ops",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "materialized-clean",
+        "historical": "passed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor",
+      "member_baselines": {
+        "client": "b3cf63a689e10c17d9098d2a79cb32950946662a",
+        "dclient": "2b12bc3e23bfa4a21b8164cb6777aba1e8ffd621",
+        "provider": "ef2b901390055e0b9a434007cb232635b7add4de"
+      }
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/dclient/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "recipe_hash_at_verify": "0973a144d0b690ce31c309e5258506ca3a87adba850bd8b5ea5913406d6012df",
+  "patch_hash_at_verify": "80f696e0d4addee1b284e82febbffa56b0785edc2f0aa8f05927b1977bc256e2",
+  "parent_snapshot": {
+    "client": "applied"
+  }
+}
+
+stderr 0
+
+$ verify dclient --no-write
+exit 0
+stdout 843
+verify dclient — passed
+  baseline: historical-anchor @ 2b12bc3 (replay anchor 4e650ea) · current @ 4e650ea (isolated index)
+  landing evidence: exact @ 4e650ea (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✓ [block] post_apply_patch_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/dclient/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
+
+stderr 0
+
+$ verify dclient --no-write --quiet
+exit 0
+stdout 26
+verify dclient — passed
+
+stderr 0
+
+$ verify dclient --json --quiet
+exit 0
+stdout 3370
+{
+  "schema_version": "1.4",
+  "slug": "dclient",
+  "verified_at": "2026-12-11T00:17:00Z",
+  "verdict": "passed",
+  "exit_code": 0,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "4e650ea48628c69a3c8cc5558bd3bb8f30fc3506",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "2b12bc3e23bfa4a21b8164cb6777aba1e8ffd621",
+      "replay_anchor_commit": "4e650ea48628c69a3c8cc5558bd3bb8f30fc3506",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "exact",
+    "attestation_commit": "4e650ea48628c69a3c8cc5558bd3bb8f30fc3506",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "present-nonempty-with-ops",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "materialized-clean",
+        "historical": "passed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor",
+      "member_baselines": {
+        "client": "b3cf63a689e10c17d9098d2a79cb32950946662a",
+        "dclient": "2b12bc3e23bfa4a21b8164cb6777aba1e8ffd621",
+        "provider": "ef2b901390055e0b9a434007cb232635b7add4de"
+      }
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/dclient/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "recipe_hash_at_verify": "0973a144d0b690ce31c309e5258506ca3a87adba850bd8b5ea5913406d6012df",
+  "patch_hash_at_verify": "80f696e0d4addee1b284e82febbffa56b0785edc2f0aa8f05927b1977bc256e2",
+  "parent_snapshot": {
+    "client": "applied"
+  }
+}
+
+stderr 0
+

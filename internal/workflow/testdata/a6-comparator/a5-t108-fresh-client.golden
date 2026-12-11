@@ -1,0 +1,331 @@
+$ verify client --no-write --json --quiet
+exit 0
+stdout 4381
+{
+  "schema_version": "1.4",
+  "slug": "client",
+  "verified_at": "2026-12-11T00:16:45Z",
+  "verdict": "passed",
+  "exit_code": 0,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "228b6ddf06778d53b9b73c64517c675e0bd36894",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "e3601a471c0d1998b07fca6a1fdfeee918d9f8de",
+      "replay_anchor_commit": "228b6ddf06778d53b9b73c64517c675e0bd36894",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "exact",
+    "attestation_commit": "228b6ddf06778d53b9b73c64517c675e0bd36894",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "present-nonempty-with-ops",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "materialized-clean",
+        "historical": "passed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor",
+      "member_baselines": {
+        "client": "e3601a471c0d1998b07fca6a1fdfeee918d9f8de",
+        "provider": "a9ba170d4e85136c47ff1b09b9a891e08e50304b"
+      }
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "recipe_hash_at_verify": "de6438b3e1499b2bb2a0166c1893a4d215d945b15c44e350fe49bc0858491f95",
+  "patch_hash_at_verify": "a0e6bb721a61553bfc942ad7331b9f159ad22648cfd381fe0f15e7acc254bc44",
+  "parent_snapshot": {
+    "provider": "applied"
+  },
+  "advisories": [
+    {
+      "code": "explained-by-recorded-landings",
+      "severity": "warn",
+      "slug": "provider",
+      "message": "hard parent provider's canonical patch is not present at the verification baseline e3601a471c0d1998b07fca6a1fdfeee918d9f8de, but every commit since its landing b3cc4988c3a88787a9dda50f8682ef8ee32768e7 that changed its paths is the exact landing of a recorded feature whose recorded patch reproduces that commit's bytes and modes, in order: upgrade@e3601a471c0d1998b07fca6a1fdfeee918d9f8de (exact in the local history reachable from the captured HEAD); provider was not replayed — this explains the drift, including any recorded change that undid it, and is not a verify of provider or of those features"
+    }
+  ],
+  "closure_explanations": [
+    {
+      "member": "provider",
+      "member_landing_commit": "b3cc4988c3a88787a9dda50f8682ef8ee32768e7",
+      "commits_walked": 1,
+      "landings": [
+        {
+          "slug": "upgrade",
+          "commit": "e3601a471c0d1998b07fca6a1fdfeee918d9f8de"
+        }
+      ]
+    }
+  ]
+}
+
+stderr 0
+
+$ verify client --no-write
+exit 0
+stdout 1492
+verify client — passed
+  baseline: historical-anchor @ e3601a4 (replay anchor 228b6dd) · current @ 228b6dd (isolated index)
+  landing evidence: exact @ 228b6dd (patch ✓ recipe ✓ base ✓)
+  ✓ [block-abort] status_loaded
+  ✓ [block] intent_files_present
+  ✓ [block] recipe_parses
+  ✓ [block] recipe_op_targets_resolve
+  ✓ [block] dep_metadata_valid
+  ⊘ [block] satisfied_by_reachable — no satisfied_by deps to check
+  ✓ [warn] dependency_gate_satisfied
+  ✓ [block] recipe_replay_clean
+  ✓ [block] post_apply_patch_replay_clean
+  ⊘ [warn] reconcile_outcome_consistent — no Reconcile.Outcome set
+  ✓ [block] write_file_preimage_fresh
+  ✗ [warn] recipe_generation_coverage — recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority
+  ! [warn] explained-by-recorded-landings — hard parent provider's canonical patch is not present at the verification baseline e3601a471c0d1998b07fca6a1fdfeee918d9f8de, but every commit since its landing b3cc4988c3a88787a9dda50f8682ef8ee32768e7 that changed its paths is the exact landing of a recorded feature whose recorded patch reproduces that commit's bytes and modes, in order: upgrade@e3601a471c0d1998b07fca6a1fdfeee918d9f8de (exact in the local history reachable from the captured HEAD); provider was not replayed — this explains the drift, including any recorded change that undid it, and is not a verify of provider or of those features
+
+stderr 0
+
+$ verify client --no-write --quiet
+exit 0
+stdout 25
+verify client — passed
+
+stderr 0
+
+$ verify client --json --quiet
+exit 0
+stdout 4381
+{
+  "schema_version": "1.4",
+  "slug": "client",
+  "verified_at": "2026-12-11T00:16:48Z",
+  "verdict": "passed",
+  "exit_code": 0,
+  "repository": {
+    "object_format": "sha1",
+    "commit_id_hex_len": 40,
+    "shallow": false,
+    "partial_clone": false,
+    "git_version": "git version 2.55.0",
+    "git_floor_satisfied": true
+  },
+  "baseline": {
+    "mode": "dual-anchor",
+    "current_commit": "228b6ddf06778d53b9b73c64517c675e0bd36894",
+    "current_probe": "isolated-index",
+    "historical_anchor": {
+      "state": "available",
+      "commit": "e3601a471c0d1998b07fca6a1fdfeee918d9f8de",
+      "replay_anchor_commit": "228b6ddf06778d53b9b73c64517c675e0bd36894",
+      "candidates_collected": 1,
+      "candidates_qualified": 1
+    }
+  },
+  "landing_evidence": {
+    "state": "exact",
+    "attestation_commit": "228b6ddf06778d53b9b73c64517c675e0bd36894",
+    "candidates": 1,
+    "parent_count": 1,
+    "patch_presence": "present-nonempty",
+    "recipe_presence": "present-nonempty-with-ops",
+    "patch_sha_match": true,
+    "recipe_sha_match": true,
+    "base_commit_match": true,
+    "base_commit_reachable": true
+  },
+  "target_mode": "landed",
+  "checks": [
+    {
+      "id": "status_loaded",
+      "severity": "block-abort",
+      "passed": true
+    },
+    {
+      "id": "intent_files_present",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_parses",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "recipe_op_targets_resolve",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "dep_metadata_valid",
+      "severity": "block",
+      "passed": true
+    },
+    {
+      "id": "satisfied_by_reachable",
+      "severity": "block",
+      "passed": true,
+      "skipped": true,
+      "reason": "no satisfied_by deps to check"
+    },
+    {
+      "id": "dependency_gate_satisfied",
+      "severity": "warn",
+      "passed": true
+    },
+    {
+      "id": "recipe_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor"
+    },
+    {
+      "id": "post_apply_patch_replay_clean",
+      "severity": "block",
+      "passed": true,
+      "mode": "dual-anchor",
+      "anchor_results": {
+        "current": "materialized-clean",
+        "historical": "passed"
+      }
+    },
+    {
+      "id": "reconcile_outcome_consistent",
+      "severity": "warn",
+      "passed": true,
+      "skipped": true,
+      "reason": "no Reconcile.Outcome set"
+    },
+    {
+      "id": "write_file_preimage_fresh",
+      "severity": "block",
+      "passed": true,
+      "mode": "historical-anchor",
+      "member_baselines": {
+        "client": "e3601a471c0d1998b07fca6a1fdfeee918d9f8de",
+        "provider": "a9ba170d4e85136c47ff1b09b9a891e08e50304b"
+      }
+    },
+    {
+      "id": "recipe_generation_coverage",
+      "severity": "warn",
+      "passed": false,
+      "remediation": "recipe-coverage-missing: .tpatch/features/client/artifacts/recipe-coverage.json: coverage is absent; absence is not replay authority"
+    }
+  ],
+  "lifecycle_state": "applied",
+  "recipe_hash_at_verify": "de6438b3e1499b2bb2a0166c1893a4d215d945b15c44e350fe49bc0858491f95",
+  "patch_hash_at_verify": "a0e6bb721a61553bfc942ad7331b9f159ad22648cfd381fe0f15e7acc254bc44",
+  "parent_snapshot": {
+    "provider": "applied"
+  },
+  "advisories": [
+    {
+      "code": "explained-by-recorded-landings",
+      "severity": "warn",
+      "slug": "provider",
+      "message": "hard parent provider's canonical patch is not present at the verification baseline e3601a471c0d1998b07fca6a1fdfeee918d9f8de, but every commit since its landing b3cc4988c3a88787a9dda50f8682ef8ee32768e7 that changed its paths is the exact landing of a recorded feature whose recorded patch reproduces that commit's bytes and modes, in order: upgrade@e3601a471c0d1998b07fca6a1fdfeee918d9f8de (exact in the local history reachable from the captured HEAD); provider was not replayed — this explains the drift, including any recorded change that undid it, and is not a verify of provider or of those features"
+    }
+  ],
+  "closure_explanations": [
+    {
+      "member": "provider",
+      "member_landing_commit": "b3cc4988c3a88787a9dda50f8682ef8ee32768e7",
+      "commits_walked": 1,
+      "landings": [
+        {
+          "slug": "upgrade",
+          "commit": "e3601a471c0d1998b07fca6a1fdfeee918d9f8de"
+        }
+      ]
+    }
+  ]
+}
+
+stderr 0
+

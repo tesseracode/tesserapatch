@@ -77,5 +77,13 @@ func a6Mutations() []a5Mutation {
 			xs := r.OverlapAssessment.Descendants[0].ClosureExplanations
 			return len(xs) == 1 && xs[0].DefaultStartCommit == f.pLanding
 		}},
+		// A6-T1: "emit 1.5 unconditionally" (released E1 default bytes).
+		{"A6-T1", "a6-default-schema-1.5", func(t *testing.T) bool {
+			return a6ComparatorDefaultHolds(t, "a6-e1")
+		}},
+		// A6-T1: "add a suffix to default details" (released E3 R29 bytes).
+		{"A6-T1", "a6-default-suffix", func(t *testing.T) bool {
+			return a6ComparatorDefaultHolds(t, "a6-e3")
+		}},
 	}
 }
