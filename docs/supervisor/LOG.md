@@ -23,6 +23,55 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — Mac gate authorized; shard 1 timeout projected; split first — 2026-12-11T06:15Z
+
+**OL-D32.** At 2026-12-11T06:04Z the operator authorized the guarded
+serial old-Mac gate (ADR-052) for v0.23.1. A read-only host probe at
+06:04Z was clean (same boot, about 76% free memory, no Go processes,
+31 GiB disk free). The v0.23.0 gate also finished cleanly: passed, gate
+exit 0, no retries.
+
+Before the rev15 runner was sealed, the supervisor checked shard 1 against
+its budgets, and the gate as specified would very likely fail:
+
+| Measurement | `internal/workflow` | `internal/cli` |
+|---|---|---|
+| Go's per-binary budget (`-timeout 40m`) | 2,400 s | 2,400 s |
+| v0.23.0 old-Mac gate | 2,325.2 s | 1,742.4 s |
+| Hosted macOS CI, v0.23.0 | 1,546.8 s | 1,014.9 s |
+| Hosted macOS CI, A6 candidates | 1,765.8 / 1,945.3 s | 1,075.0 / 1,161.3 s |
+| Projected old Mac, A6 | ≈2,650–2,920 s | ≈1,850–2,000 s |
+
+In v0.23.0, shard 1 took 4,308 s, against the runner's 4,500 s command
+limit. The projection comes from the old-Mac/hosted ratio (about 1.50×
+for workflow).
+
+The operator chose to split the slow workflow tests into their own
+gate shard with the **same 40-minute timeout**, land that as a reviewed
+change with new CI, and then run the old-Mac gate.
+
+The partition change goes to an implementer on `ol/gate-split` from
+`7b6cf602`. Its requirements:
+- coverage stays exactly the same, proven by name-level union checks;
+- serial, lanes, CI, profiler and guards move together;
+- an append-only ADR-013 note records it, superseding D65's "no
+  partition change" sentence for the partition only.
+
+There is no production or CHANGELOG change. The split commit becomes
+the v0.23.1 GATED commit.
+
+The rev15 runner is then rebound to that commit and its workload. rev14
+is recorded as a spent, passed run in the census, and the runner gets
+new paths and window bounds. It needs independent review before deploy.
+The NetBird session expires at 17:48:01Z. If the reviewed gate cannot
+be admitted with its full runtime tail before then, the supervisor asks
+the operator for a session renewal or a new window instead of
+shortening any bound.
+
+Run `48719986703` (the OL-D31 main head) is still running, so this entry
+is pushed only after it finishes. No release-check, tag or publication
+is authorized.
+
 ## Decision — OL A6 source approved for main; exact-head CI only — 2026-12-11T05:15Z
 
 **OL-D31.** The operator chose “Land A6 on main and run CI only.”

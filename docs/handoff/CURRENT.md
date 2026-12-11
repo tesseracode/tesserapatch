@@ -4,6 +4,22 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-11T06:15Z, OL-D32: Mac gate authorized; partition split
+first.** The operator authorized the guarded serial old-Mac gate at
+06:04Z. Shard 1 is projected to exceed Go's 40-minute limit in
+`internal/workflow` on that host (≈2,650–2,920 s against 2,400 s).
+
+The operator chose to move the slow workflow tests into a new shard
+with the same timeout. Coverage stays the same, and the split commit
+becomes the v0.23.1 GATED commit. The sequence:
+1. implement the split (`ol/gate-split` from `7b6cf602`);
+2. independent review;
+3. land the split, with main CI;
+4. rev15 runner with its review;
+5. gate, once.
+
+Release-check, tag and publication are not yet authorized.
+
 **2026-12-11, OL-D31: A6 source approved for `main` and exact-head CI
 only.** The operator authorized landing the reviewed changes and v0.23.1
 release pins. This commit is the source to validate. No Mac gate,
