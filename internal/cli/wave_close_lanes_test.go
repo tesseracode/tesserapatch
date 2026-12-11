@@ -251,6 +251,12 @@ func TestS7WaveCloseLaneParity(t *testing.T) {
 		{name: "a5-split-dropped", mutate: func(body string) string {
 			return move(body, "lane_a='1 14 2 ", "lane_a='1 2 ")
 		}},
+		{name: "a5-split-later-in-lane-a", mutate: func(body string) string {
+			return move(body, "lane_a='1 14 2 10 ", "lane_a='1 2 14 10 ")
+		}},
+		{name: "a5-split-at-lane-a-end", mutate: func(body string) string {
+			return move(body, "lane_a='1 14 2 10 19 20 24'", "lane_a='1 2 10 19 20 24 14'")
+		}},
 		{name: "a5-split-narrowed-in-serial", shards: func(body string) string {
 			return move(body, "-run '^TestA5.*$'", "-run '^TestA5Windows$'")
 		}},
@@ -882,13 +888,16 @@ func validateS7WaveCloseLaneScript(lanes, shards string, switches []string) erro
 		return errors.New("shard 1 must start lane A")
 	}
 	// The A5 split (OL-D32) was measured inside shard 1, at the head of
-	// lane A; it stays in lane A so the measured lane balance holds.
+	// lane A; it runs right after shard 1 so the measured lane balance holds.
 	split := slices.Index(commands, s7WaveCloseA5SplitCommand) + 1
 	if split == 0 {
 		return errors.New("serial script lost the A5 split shard")
 	}
 	if laneOf[split] != 0 {
 		return fmt.Errorf("A5 split shard %d must run in lane A", split)
+	}
+	if len(order[0]) < 2 || order[0][1] != split {
+		return fmt.Errorf("A5 split shard %d must run right after shard 1 in lane A", split)
 	}
 	broad := false
 	for _, shard := range order[1] {
