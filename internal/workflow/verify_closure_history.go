@@ -788,13 +788,9 @@ func a3WalkStart(ctx *verifyRunContext, anchor, member string, attestations []st
 
 // ── Footprint (D48) ──────────────────────────────────────────────────────
 
+// a3Footprint admits the member patch and returns its sorted footprint;
+// a3FootprintLimited applies the run's footprint limit to it.
 func a3Footprint(patch []byte) ([]string, *a3Refusal) {
-	return a3FootprintLimited(patch, a3DefaultOptions)
-}
-
-// a3FootprintLimited is a3Footprint under the run's effective footprint
-// limit (D59).
-func a3FootprintLimited(patch []byte, opts a3Options) ([]string, *a3Refusal) {
 	effects, err := gitutil.NormalizePatchEffects(string(patch))
 	if err != nil {
 		return nil, a3Refuse(a3TokUnsupportedMemberPatch, "the member patch cannot be parsed")
@@ -816,6 +812,16 @@ func a3FootprintLimited(patch []byte, opts a3Options) ([]string, *a3Refusal) {
 		return nil, a3Refuse(a3TokUnsupportedMemberPatch, "the member patch names no path")
 	}
 	sort.Strings(f)
+	return f, nil
+}
+
+// a3FootprintLimited is a3Footprint under the run's effective footprint
+// limit (D59).
+func a3FootprintLimited(patch []byte, opts a3Options) ([]string, *a3Refusal) {
+	f, ref := a3Footprint(patch)
+	if ref != nil {
+		return nil, ref
+	}
 	if len(f) > opts.footprint {
 		return nil, a3Refuse(a3TokFootprintBound, "%d paths exceed the limit %d%s", len(f), opts.footprint, a3LimitSuffix(opts.footprintGiven, ClosureFootprintLimitFlag))
 	}
