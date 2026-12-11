@@ -34,8 +34,8 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 - **Assigned:** 2026-12-10. WAVE_BASE `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 - **Status:** Research and proposed contracts integrated. ADR-024 review
   returned APPROVED WITH NOTES; the operator answered A10 (OL-D16) and
-  rev-2 is integrated as PROPOSED (OL-D18), with second review running
-  (OL-D19).
+  rev-2 is integrated as PROPOSED (OL-D18); the second review returned
+  NEEDS REVISION (OL-D20) and a bounded rev-3 follows.
   The Amendment 6 review also returned
   APPROVED WITH NOTES (OL-D13); with the operator's Q1-Q3 answers,
   Amendment 6 is ACCEPTED (OL-D14). Implementation dispatched (OL-D15,
@@ -129,6 +129,16 @@ synthetic repositories and published issue facts only.
   task suffix `766fda69-d355-4667-94f4-84d37fdc47b0`; read-only, no Go
   jobs or tracked edits. It covers first-review closure and both OL-D18
   interpretations before any acceptance decision.
+- OL-D20: the second review returned NEEDS REVISION (1 HIGH, 2 MED,
+  1 LOW; report SHA-256 `e392a4d6…7513`, preserved in supervisor storage).
+  HIGH: after publication, a duplicate or unreadable duplicate inventory
+  could still yield a successful adoption, bypassing Q3. Duplicate
+  inventory stays out of identity but must remain a current admission
+  check. MED: scope the writer-refusal wording to receipt-authority
+  consumers; separate pre-publication resume from post-final cleanup.
+  LOW: C13 wording. Extending Q5 to adoption duplicates is rejected.
+  Reading Q4's surfaces as examples is accepted for display only. No new
+  operator decision is needed.
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -164,7 +174,7 @@ synthetic repositories and published issue facts only.
   | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | integrated as PROPOSED (`58aee5cb` → `bb62f156`, OL-D9) |
   | Independent ADR-024 amendment review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D11); operator answered A10 Q1-Q8 (OL-D16) |
   | ADR-024 rev-2 (apply OL-D16 answers) | `ol/adr024-rev2` | integrated as PROPOSED (`700ff20d` → `dbc76a2a`, OL-D18) |
-  | Independent ADR-024 rev-2 review | read-only, detached at `6e9c7a10` | running (OL-D19) |
+  | Independent ADR-024 rev-2 review | read-only, detached at `6e9c7a10` | NEEDS REVISION, 1 HIGH / 2 MED / 1 LOW (OL-D20) |
   | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D13); ACCEPTED with operator Q1-Q3 (OL-D14) |
   | Amendment 6 implementation | `ol/a6-impl` | running (OL-D15) |
 
@@ -186,8 +196,10 @@ synthetic repositories and published issue facts only.
   private scratch vs repository-write scope, and crash/encoding details.
   Q5 removes dependents from correction identity; Q8 keeps D2 drift/exit 1;
   Q1 preserves #19-first implementation. The operator decisions are recorded,
-  but the amendment remains unaccepted pending review, including the
-  duplicate-byte and diagnostic-surface interpretations in OL-D18.
+  but the amendment remains unaccepted. The second review (OL-D20)
+  requires duplicate inventory to remain a current adoption admission
+  check (Q3), narrower writer-refusal scope, and separate post-final
+  cleanup rules.
 - Accepted Amendment 6 specifies six `--closure-*` flags on `tpatch verify`
   only (no config key or environment variable), strict parsers, option runs
   that require `--no-write` and report schema 1.5 / aggregate 1.1, default
@@ -229,6 +241,7 @@ synthetic repositories and published issue facts only.
 - ADR-024 rev-2 integration (OL-D18): ADR-024 (`dbc76a2a`, delegate bytes
   unchanged); LOG, this file and ROADMAP.
 - ADR-024 rev-2 review dispatch (OL-D19): LOG and this file.
+- ADR-024 rev-2 review verdict (OL-D20): LOG, this file and ROADMAP.
 
 ## Test Results
 
@@ -273,9 +286,10 @@ synthetic repositories and published issue facts only.
    evidence, then independent code review, exact-head CI, CHANGELOG and
    release pins in the final gated commit, a reviewed runner, and operator
    authorization of the gate.
-4. ADR-024 rev-2 integrated as PROPOSED (OL-D18). Fresh independent review
-   running (OL-D19), including the two interpretations in OL-D18; then any
-   required clarifications and operator acceptance. The legacy PRD status
+4. ADR-024 rev-2 integrated as PROPOSED (OL-D18); the second review
+   returned NEEDS REVISION (OL-D20). Next: bounded rev-3 (R2-1 to R2-4,
+   ADR-024 proposed section only), a focused independent re-review, the
+   supervisor guard rerun, then operator acceptance. The legacy PRD status
    waits for A6 integration because the implementer owns that file.
    A later ADR-013 amendment for #19 recipe
    payloads follows A6; no #20/#29 implementation-order change is implied.
@@ -287,7 +301,7 @@ synthetic repositories and published issue facts only.
 
 ## Blockers
 
-ADR-024 second review must resolve the two interpretations in OL-D18.
+ADR-024 needs rev-3 for R2-1 to R2-4 (OL-D20) and a re-review.
 The integrated tracking guard rerun is deferred during A6's CLI test run.
 The Mac gate and the release each need later operator authorization.
 

@@ -23,6 +23,41 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Review — OL ADR-024 rev-2 contract — 2026-12-11T00:55Z
+
+**OL-D20. Reviewer:** fresh independent ADR-024 contract reviewer
+(OL-D19), detached at `6e9c7a10`, proposal bytes `dbc76a2a`.
+**Verdict: NEEDS REVISION** for readiness for operator acceptance.
+Counts: 1 HIGH, 2 MED, 1 LOW. Report: `bin/ol/adr024-review-r2/report.md`,
+SHA-256 `e392a4d6ba70be5bccd49da8b15dbce97cb56d796ad87ee33118e629cf0a7513`,
+preserved in supervisor storage with a matching hash. No tracked files
+changed and no Go jobs ran in the review.
+
+| Finding | Summary | Required fix |
+|---|---|---|
+| R2-1 HIGH | A5 makes adoption duplicate-byte inventory a never-staling diagnostic, so a duplicate or unreadable inventory arising after publication still allows a `valid` assessment, successful identical rerun or recovery. That bypasses Q3's no-override refusal. | Keep inventory outside receipt identity, but restore it as a fresh adoption admission check across A3/A5/A6/A9/A10. Separate immutable audit evidence from current eligibility; recheck Q3 before any publication; keep receipt bytes/ID; no new uniqueness gate on native operations without adoption authority. Add lifetime fixtures. |
+| R2-2 MED | The reader table's "blocks new acceptance"/writer-refusal wording can be read as a new eligibility gate on independently proven native candidates. | Scope refusals to receipt-authority consumers, the publication/pending barrier and receipt-slot edit protection; unrelated native proof/append paths diagnose only; broader refusal deferred to companion contracts. Add a native-append control. |
+| R2-3 MED | Recovery after the final is installed rechecks the old plan's inputs, so dependent growth or an unreadable inventory can strand owned cleanup. | Distinguish absent-final `prepared` resume (exact plan, complete inventory, intent reconfirmation) from post-final cleanup (dependent inventory and unrelated context diagnostic only). Keep every other refusal; no general abandon/renewal. Add journal-tail fixtures. |
+| R2-4 LOW | C13 says `deps add` "saves only the child's status", but the save also refreshes `.tpatch/FEATURES.md`. | Reword and add the store anchor. |
+
+OL-D16 fidelity: Q1, Q2 and Q6-Q8 pass; Q3 fails after publication;
+Q4 and Q5 are partial. R1-1 and R1-3 to R1-10 are closed;
+R1-2's identity defect is fixed, with R2-3 as its remaining lifetime case.
+C13's four anchors land exactly. All 28 R20 and 24 R29 fixtures remain
+mapped.
+
+**OL-D18 interpretations.** (1) Treating Q4's surfaces as examples is
+acceptable for display only, subject to R2-2. (2) Extending Q5 to
+adoption duplicates is rejected: OL-D16 does not support it, and it
+conflicts with Q3.
+
+**Supervisor disposition:** every remedy restores or narrows an existing
+operator decision (Q3, Q4, Q5); none needs a new operator choice. A
+grandfathering policy that allowed current adoption despite duplicates
+would need one and is not adopted. Next: a bounded rev-3 limited to
+ADR-024's proposed section, then a focused independent re-review. The
+integrated guard rerun is still due before acceptance.
+
 ## Dispatch — OL ADR-024 rev-2 independent review — 2026-12-11
 
 **OL-D19 (supervisor dispatch).** One fresh independent reviewer is
