@@ -4,6 +4,13 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-11T19:07Z, OL-D44: rev15 seal 3 rejected; no deployment.**
+The candidate remains `8122c472`; the runner review found that a later
+`main` tip with non-tracking changes could spend the gate attempt. One
+private revision is authorized to check the live tip at deploy and host
+admission. It needs a new seal, quiet validation and independent P1
+closure. No old-Mac gate has started.
+
 **2026-12-11T18:15Z, OL-D41: new window until 2026-12-12T16:07Z.**
 Exact-head CI `48737115629` on `8122c472` passed and is archived. rev15
 seal 3 is in progress: the deploy-fixture fix plus new bounds (admission
@@ -456,17 +463,16 @@ synthetic repositories and published issue facts only.
    A later ADR-013 amendment for #19 recipe
    payloads follows A6; no #20/#29 implementation-order change is implied.
    #18 remains later.
-5. For a v0.23.1 release: a reviewed runner and operator authorization for a
-   Mac window, the guarded serial gate (ADR-052), then operator approval for
-   release-check and tag. CHANGELOG and the release pin are included in
-   the OL-D31 source.
+5. Close the runner review finding (OL-D44), then run the guarded serial
+   gate under OL-D41/42. Only a gate PASS permits release-check; only its
+   PASS permits the annotated tag and publication.
 
 ## Blockers
 
-The OL-D41 window needs rev15 seal 3 (fixture fix and new bounds), a
-complete quiet validation and an independent runner review before gate
-admission. Release-check and tagging still need operator approval after
-a gate pass.
+Seal 3 has no approved pins. Do not install, quit Docker/OneDrive or
+start preflight until the revised private runner has an independent
+approval with P1 closed. The capture cutoff is 11:02Z Dec 12; admission
+is strictly before 11:15Z. No automatic retry.
 
 ## Context for Next Agent
 

@@ -23,6 +23,38 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Review and decision — rev15 seal 3: NEEDS REVISION — 2026-12-11T19:07Z
+
+**OL-D44.** The independent reviewer found one P1 and no P2. All five
+fixture entries passed once. The seal pins the right source and workload,
+but the builder alone checks which paths differ between GATED and the
+tip of `main`. After sealing, a descendant with a changed `Makefile`
+would pass the host ancestry check. No such change was found at the
+reviewed tip `943725a0`. The problem is spending the one gate attempt
+on the wrong release-line conditions, not running the wrong source.
+Verified report: `runner-review-rev15/report.md`, SHA-256
+`02b99dfc2e9229dfdefc0b0e0e260ca8fc16510a0d8084be76a71e544ff351a1`.
+No approved pins were issued. Do not deploy seal 3 or quit either app.
+
+Keep the HK-D2/NW-D24 ancestry rule for the public wave-close check.
+For **this release window**, enforce the tracking-only condition at
+admission as well as at seal time. This is an additional private release
+control, not a change to the candidate or a requirement that `main`
+equal the tip seen by the builder. Authorize one new private seal:
+verify a live, immutable `refs/heads/main` commit before executing deploy
+steps; bind the host's preflight and gate to a verified observation before
+claim; check the actual clone tip before ambient capture. Accept GATED
+or a descendant whose net diff contains only CURRENT, HISTORY, LOG and
+ROADMAP at their four exact allowed paths. Unknown refs, Git failures,
+non-descendants and other paths stop the sequence. Record which commits
+were checked; never check out or run code from the tip instead of GATED.
+
+Preserve seal 3, its review, and all prior evidence. Require negative and
+positive fixtures on the actual entry paths, a fresh quiet validation,
+dry install and independent P1 closure on the new pins. Bounds and stop
+rules are unchanged. This review is not a failed gate or authorization
+to retry one. OL-D42 remains conditional; no host or release action now.
+
 ## Dispatch — rev15 seal 3 validated; independent review — 2026-12-11T18:55Z
 
 **OL-D43.** rev15 seal 3 is sealed and fixture-validated, not yet
