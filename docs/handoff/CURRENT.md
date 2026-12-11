@@ -34,7 +34,8 @@ is authorized. WAVE_BASE is `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 - **Assigned:** 2026-12-10. WAVE_BASE `57068039e4619d270f273f3e6dcdfa77f19cc2aa`.
 - **Status:** Research and proposed contracts integrated. ADR-024 review
   returned APPROVED WITH NOTES; the operator answered A10 (OL-D16) and
-  rev-2 is integrated as PROPOSED pending second review (OL-D18).
+  rev-2 is integrated as PROPOSED (OL-D18), with second review running
+  (OL-D19).
   The Amendment 6 review also returned
   APPROVED WITH NOTES (OL-D13); with the operator's Q1-Q3 answers,
   Amendment 6 is ACCEPTED (OL-D14). Implementation dispatched (OL-D15,
@@ -124,6 +125,10 @@ synthetic repositories and published issue facts only.
   A fresh review must resolve the Q4 diagnostic-surface interpretation
   and the unapproved extension of Q5 to adoption duplicate-byte inventory.
   Still PROPOSED, not accepted.
+- OL-D19: fresh independent contract review running at `6e9c7a10`,
+  task suffix `766fda69-d355-4667-94f4-84d37fdc47b0`; read-only, no Go
+  jobs or tracked edits. It covers first-review closure and both OL-D18
+  interpretations before any acceptance decision.
 - Amendment 6 review returned APPROVED WITH NOTES (OL-D13): 0 HIGH,
   2 MED, 8 LOW; report SHA-256
   `424de10d057f8dc52b27831f7226368080e642522ee9a1fbbc25ff78436a3c9c`,
@@ -158,7 +163,8 @@ synthetic repositories and published issue facts only.
   | R29 same-byte binding correction | `ol/r29-research` | integrated (`5b48ef60`, OL-D6) |
   | Joint ADR-024 amendment synthesis | `ol/adr024-synthesis` | integrated as PROPOSED (`58aee5cb` → `bb62f156`, OL-D9) |
   | Independent ADR-024 amendment review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D11); operator answered A10 Q1-Q8 (OL-D16) |
-  | ADR-024 rev-2 (apply OL-D16 answers) | `ol/adr024-rev2` | integrated as PROPOSED (`700ff20d` → `dbc76a2a`, OL-D18); second review pending |
+  | ADR-024 rev-2 (apply OL-D16 answers) | `ol/adr024-rev2` | integrated as PROPOSED (`700ff20d` → `dbc76a2a`, OL-D18) |
+  | Independent ADR-024 rev-2 review | read-only, detached at `6e9c7a10` | running (OL-D19) |
   | Independent Amendment 6 contract review | read-only, detached | APPROVED WITH NOTES; clarified (OL-D13); ACCEPTED with operator Q1-Q3 (OL-D14) |
   | Amendment 6 implementation | `ol/a6-impl` | running (OL-D15) |
 
@@ -222,6 +228,7 @@ synthetic repositories and published issue facts only.
 - ADR-024 rev-2 dispatch (OL-D17): LOG, this file and ROADMAP.
 - ADR-024 rev-2 integration (OL-D18): ADR-024 (`dbc76a2a`, delegate bytes
   unchanged); LOG, this file and ROADMAP.
+- ADR-024 rev-2 review dispatch (OL-D19): LOG and this file.
 
 ## Test Results
 
@@ -267,7 +274,7 @@ synthetic repositories and published issue facts only.
    release pins in the final gated commit, a reviewed runner, and operator
    authorization of the gate.
 4. ADR-024 rev-2 integrated as PROPOSED (OL-D18). Fresh independent review
-   next, including the two interpretations recorded in OL-D18; then any
+   running (OL-D19), including the two interpretations in OL-D18; then any
    required clarifications and operator acceptance. The legacy PRD status
    waits for A6 integration because the implementer owns that file.
    A later ADR-013 amendment for #19 recipe

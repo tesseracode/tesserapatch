@@ -23,6 +23,18 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Dispatch — OL ADR-024 rev-2 independent review — 2026-12-11
+
+**OL-D19 (supervisor dispatch).** One fresh independent reviewer is
+running in an isolated worktree at `6e9c7a10` (ADR bytes at `dbc76a2a`),
+task suffix `766fda69-d355-4667-94f4-84d37fdc47b0`. Read-only; report
+under `bin/ol/adr024-review-r2/`; no tracked edits, pushes or Go jobs.
+The review covers full-contract readiness for operator acceptance,
+OL-D16 fidelity, closure of R1-1 through R1-10, C13, fixture changes and
+both OL-D18 interpretations. It distinguishes stable receipt identity
+from current admission/authority. Acceptance remains withheld. A6 product
+implementation continues independently.
+
 ## Decision — OL ADR-024 rev-2 integrated as PROPOSED — 2026-12-11
 
 **OL-D18 (supervisor integration).** The rev-2 drafter returned
