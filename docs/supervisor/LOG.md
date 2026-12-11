@@ -23,6 +23,45 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — new operator window; exact-head CI passed; rev15 seal 3 — 2026-12-11T18:15Z
+
+**OL-D41.** At 18:07Z the operator opened a new 22-hour window, ending
+**2026-12-12T16:07Z**, under the OL-D36 procedure (supervisor decides
+and records), and asked to finish as early as possible. NetBird was
+renewed; the session now expires 2026-12-12T17:46:13Z.
+
+Exact-head CI run `48737115629` on `8122c472` **passed** (all five
+test/observer jobs). GitHub now returns one combined log per job, so
+`ol-supervisor/verify-ci-joblog.py` splits steps on the `##[group]Run`
+markers; otherwise the checks are those of `verify-ci.py`. Windows A3:
+563 leaves equal the manifest; all 533 required passed once, including
+69 A6; optional 28 PASS / 2 SKIP. #17: 300 failures, none new or absent
+against `7b6cf602`. Hosted macOS processes: workflow remainder 879.4 s,
+the new A5 shard 1,097.4 s, cli 1,010.5 s (804.1 s at `7b6cf602`).
+Evidence: `ol-supervisor/evidence/a6-ci/8122c472/`, `verification.txt`
+SHA-256 `4dc63d3aa027bc1c299ed91a4e5432b2d8d97cba62992796f2c922a5c1db9ad3`.
+
+The OL-D40 stop ended with the old window. Two defects block the
+runner: the deploy-fixture docstring (OL-D40) and the sealed
+2026-12-11 bounds, which have expired. Decision: one rev15 "seal 3",
+keeping the rev15 names and remote paths (never deployed), with:
+1. the fixture-only fix in `test-deploy-rev15.py` (skip only a leading
+   module docstring; every ordering assertion kept);
+2. new bounds, shifted together and keeping their offsets:
+   WINDOW_START 2026-12-11T18:07:00Z, CAPTURE_CUTOFF
+   2026-12-12T11:02:00Z, START_CUTOFF 2026-12-12T11:15:00Z,
+   TAIL_CUTOFF 2026-12-12T15:30:00Z, HARD_STOP 2026-12-12T15:45:00Z.
+   The latest admission plus the slowest model run (3h31m) ends before
+   TAIL_CUTOFF; HARD_STOP precedes both the window end and NetBird
+   expiry;
+3. builder run 3, then one quiet-window validation of all five entries
+   and the dry install.
+Then a fresh independent review of the whole rev15 delivery, deploy,
+and one serial old-Mac gate. Same stop rules as OL-D36: a validation
+that fails again under quiet conditions, or any failed gate, is not
+retried in this window. CI's higher cli time keeps R1 (OL-D37) open
+as the main gate risk.
+
 ## Decision — rev15 validation stopped; no Mac gate in this window — 2026-12-11T08:01Z
 
 **OL-D40.** The final quiet-window attempt (OL-D39) stopped at entry 4

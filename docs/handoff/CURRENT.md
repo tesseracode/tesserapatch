@@ -4,10 +4,15 @@
 
 **Cluster state**: APPROVED
 
-**2026-12-11T08:01Z, OL-D40: no old-Mac gate in this window.** Source
-approval stands; the runner is not approved. Candidate `8122c472` is on
-`main`. Its CI run `48737115629` is separate and still in progress.
-Archive that result before pushing tracking. No release-check or tag.
+**2026-12-11T18:15Z, OL-D41: new window until 2026-12-12T16:07Z.**
+Exact-head CI `48737115629` on `8122c472` passed and is archived. rev15
+seal 3 is in progress: the deploy-fixture fix plus new bounds (admission
+by 2026-12-12T11:15Z), one quiet validation, then independent review,
+deployment and one serial old-Mac gate. No release-check or tag yet.
+
+**2026-12-11T08:01Z, OL-D40: no old-Mac gate in that window.** The final
+validation failed in deploy-fixture setup; the stop held until the
+window ended.
 
 **2026-12-11T07:30Z, OL-D37: split approved with notes; landing.** The
 review reproduced the partition (3,009 tests once each, 59 moved). The
@@ -458,11 +463,10 @@ synthetic repositories and published issue facts only.
 
 ## Blockers
 
-OL-D39's stop condition has been reached. No retries or gate in this
-window, even if hosted CI passes. A new operator-authorized window with
-valid bounds, a fixture-only correction, a complete validation and an
-independently reviewed runner are needed before gate admission.
-Release-check and tagging still need separate approval after a gate pass.
+The OL-D41 window needs rev15 seal 3 (fixture fix and new bounds), a
+complete quiet validation and an independent runner review before gate
+admission. Release-check and tagging still need operator approval after
+a gate pass.
 
 ## Context for Next Agent
 
