@@ -23,6 +23,57 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — OL-D31 main CI passed; rev15 phase 1 prepared, not validated — 2026-12-11T07:00Z
+
+**OL-D34.** [Run 48719986703](https://github.com/tesseracode/tesserapatch/actions/runs/48719986703)
+on `7b6cf60285b937ca4d3615d47cc2930698687361` passed `test` (Ubuntu,
+macOS, Windows) and `s7-observers` (Ubuntu, macOS); `release` was
+skipped. Windows A3 matches all 563 manifest entries: all 533 required
+leaves passed exactly once, including all 69 A6 leaves and
+`A6-T40/no-persistence`; of 30 optional leaves, 28 passed and 2 skipped.
+The non-blocking #17 suite exited 1 with the same 300 top-level failures
+as at `6ad175a7`, with none new or missing.
+
+| D65 measurement | Ubuntu | macOS | Windows A3 step |
+|---|---|---|---|
+| `internal/workflow` | 326.964 s | 1,527.452 s | — |
+| `internal/cli` | 246.923 s | 804.120 s | — |
+| Test step | 2,097 s | 5,401 s | 965 s |
+
+Hosted macOS workflow time varied 1,527–1,945 s across the three A6
+runs. Even the fastest projects to about 2,290 s on the old Mac, inside
+2,400 s by under 5%, so OL-D32's split stands.
+
+The local evidence archive holds `logs.zip`, `run.json`, the manifest,
+per-leaf results and `verification.txt`
+(`fcb61fa9…f7e5`). Its checksum list carries each file's SHA-256.
+
+The rev15 preparer returned phase 1, prepared but **not validated**. It
+derives every rev15 file from rev14 seal 2 by a scripted reproduction,
+with 70 hunks, each categorized:
+- new paths and the 2026-12-11 bounds;
+- an exact expected status per finished run (rev11 failed, rev13
+  failed, rev14 passed), with 152 refusal subcases;
+- the rev14 root `(81077, "Wed Dec 9 23:44:29 2026")`, corroborated by
+  5,379 sampler rows with a single identity;
+- builder constants that refuse until filled.
+
+Existing evidence is unchanged. Neither local fixture pass completed:
+- the first is the failed run recorded in OL-D33;
+- the second, at parent niceness +9, failed one E2E subtest
+  (`grace_started_utc` None, critical-pressure case). That test passed in
+  all seven earlier validations. The concurrent split workflow tests
+  plausibly tripped the fixture's real-host resource monitor before grace
+  started. This is not proven.
+
+The new status, census and builder fixtures have therefore not run yet.
+
+Phase 2 seals rev15 at the landed split commit, then runs the full
+validation once, in a quiet window: no Go process on the laptop, normal
+memory pressure, and parent niceness +9. If that subtest fails again
+under those conditions, it is a rev15 defect to diagnose, not to retry.
+The independent runner review follows only a clean validation.
+
 ## Decision — rev15 local fixture validation only — 2026-12-11T06:42Z
 
 **OL-D33.** The preparer reported 15 end-to-end fixture errors on the

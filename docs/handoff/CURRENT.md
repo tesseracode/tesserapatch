@@ -333,9 +333,14 @@ synthetic repositories and published issue facts only.
 
 ## Test Results
 
-- OL-D33: rev15 local runner fixtures, first pass **failed** (15 errors).
-  One new local pass at parent niceness +9 is authorized to check the
-  nested-priority diagnosis. Result pending; no old-Mac gate started.
+- OL-D34: main CI run `48719986703` on `7b6cf602` **passed**. Windows A3
+  ran 533/533 required leaves once each, including 69 A6. #17 has the
+  same 300 failures. On macOS, workflow took 1,527.5 s and cli 804.1 s.
+- OL-D33/34: the rev15 local runner fixtures failed both passes. The
+  first had 15 errors from nested niceness +20. The second, at +9, had
+  one E2E subtest fail while the split's workflow tests ran concurrently.
+  Phase 2 reruns everything once, in a quiet window. No old-Mac gate has
+  started.
 - Baseline at WAVE_BASE: `go test ./internal/workflow -run
   'TestACL135|TestVerifyAnchoredCiteLedger|TestAcceptanceLedger|TestRGAS0'
   -count=1` passed.
