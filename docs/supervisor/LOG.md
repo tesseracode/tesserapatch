@@ -23,6 +23,37 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — unattended window until 16:23Z; supervisor decides and records — 2026-12-11T07:24Z
+
+**OL-D36.** At 07:23Z the operator went offline for a nine-hour
+unattended window, ending **2026-12-11T16:23Z**, under the established
+procedure: the supervisor makes the decisions the work needs, records
+each one here as it is made, and does not wait for the operator.
+
+Within the window, in order:
+1. Act on the OL-D35 review. Land the split on `main` only on APPROVED
+   or APPROVED WITH NOTES with no open HIGH or MED finding. Small
+   findings are fixed by the supervisor and re-verified; a revision
+   needs a fresh review.
+2. Exact-head main CI on the landed commit, archived like `7b6cf602`.
+3. rev15 phase 2: seal at the landed commit, then one full fixture
+   validation in a quiet window (no Go process on the laptop, normal
+   memory pressure, parent niceness +9).
+4. A fresh independent rev15 review.
+5. If CI is green and rev15 is approved, deploy and run the OL-D32
+   serial old-Mac gate once, admitted by 12:30Z, inside the existing
+   bounds.
+6. Archive the gate evidence and push the tracking.
+
+Not authorized in this window: release-check, tag, tag push or GitHub
+Release publication (U16-144 precedent: the operator approves these
+after a gate PASS); lane mode; changing gate bounds; renewing NetBird;
+retrying a failed gate or a validation that fails again under quiet
+conditions. If admission by 12:30Z becomes impossible, no gate starts;
+the window ends with the reviewed state recorded and the bound choice
+left to the operator. Children never push; only the supervisor pushes
+tracking and the landing commit.
+
 ## Dispatch — independent review of the OL-D32 partition — 2026-12-11T07:11Z
 
 **OL-D35.** Review local `4394528583e959e3af3734d42840c74249ad53b8`

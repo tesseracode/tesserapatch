@@ -4,6 +4,12 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-11T07:24Z, OL-D36: unattended window until 16:23Z.** The
+supervisor proceeds without the operator and records each decision in
+LOG: review, landing and main CI of the split; rev15 phase 2 and its
+review; one serial old-Mac gate if admitted by 12:30Z; evidence archive.
+Release-check, tag and publication wait for the operator.
+
 **2026-12-11T07:11Z, OL-D32: split implemented; independent review
 in progress.** `43945285` is local, not the landed GATED commit. The
 implementer reports the same 3,009 top-level tests selected once before
