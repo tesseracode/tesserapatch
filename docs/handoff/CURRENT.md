@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D71: slice 1a integrated; slice 1b is active.** The
+independent review approved `c0583761` with two LOW reason-code notes;
+N1–N5 and F1 are closed. The reviewed chain landed at `3eb96b74`, and
+`4bf8ccfb` corrects both notes with regression tests. No released code
+path calls the library. Slice 1b adds the immutable plan and read-only
+assessments, not a writer.
+
 **2026-12-12, OL-D70: slice 1a rev-3 in closure review.** Rev-3
 `c0583761` on `gh19-slice1a-rev3` (worktree
 `~/.t3-fork-preview/worktrees/tpatch/t3-023dcd9f`) fixes N1-N5:
@@ -154,7 +161,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1a rev-3 in closure review (OL-D70)
+- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1a integrated, slice 1b read-only assessment next (OL-D71)
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -183,7 +190,8 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
-`main` carries v0.23.1 plus the accepted contract and tracking. The #19
+`main` carries v0.23.1 plus the accepted contract, host snapshot reader,
+recipe/receipt codec and literal proof library. The #19
 implementation is active; no receipt writer or typed verifier is shipped.
 Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
@@ -195,8 +203,14 @@ hygiene; restarting them is the operator's call.
 `docs/handoff/CURRENT.md`, `docs/supervisor/LOG.md` and `docs/ROADMAP.md`.
 The host prerequisite adds `internal/recipeinventory` (snapshot,
 native-open adapters and tests).
+Slice 1a adds `internal/recipereceipt` and the simulator/executor parity
+test in `internal/workflow`; no existing CLI or writer is wired to it.
 
 ## Test Results
+
+Slice 1a: integrated package tests, simulator/executor parity, package vet
+(macOS plus Linux/Windows cross-vet), CLI build and formatting pass. Neither
+the short-name enumeration nor cross-vet substitutes for native NTFS tests.
 
 Host snapshot prerequisite: `go test -p=1 -count=1
 ./internal/recipeinventory`, package vet, and `go build ./cmd/tpatch` pass
@@ -227,9 +241,10 @@ v0.23.1 evidence.
 2. Implement A7.6 slice 1: strict recipe/receipt codec, immutable
    reader and plan, literal-plus-ordered proof, and read-only
    `recipe assess --manual` / `recipe adopt` assessment, with no writer.
-   Split (OL-D60): 1a library returned at `bac24f67`; review needs
-   revision (OL-D67, seven P1/five P2); closure review of `ec707242` needs revision (OL-D69: one P1, one P2, three LOW); rev-3 `c0583761` in closure review (OL-D70); 1b inventory, plan and assessment commands after 1a's
-   review. The separate host snapshot
+   Split (OL-D60): 1a is integrated through `4bf8ccfb` (OL-D71).
+   1b must implement the immutable inventory and deterministic plan,
+   committed/live classification and full terminal recheck, and both
+   read-only assessment commands. The separate host snapshot
    prerequisite is reviewed at `2cfb33c5` (OL-D65), with Windows reader
    qualification still outstanding. Use its native descriptor opens; do
    not reintroduce the rejected `os.Root.OpenFile/OpenRoot` wrappers.

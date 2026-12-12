@@ -24059,3 +24059,15 @@ claim for this window is spent; there is no retry.
 - Old Mac: ADR-052 serial admission; the working route is recorded in
   LOG U16-143.
 - Hosted macOS runners can be cancelled for capacity; rerun only that job.
+
+## 2026-12-12 — #19 slice 1a: library integrated (OL-D71)
+
+The OL-D60 codec/literal-proof library went through two revisions after
+the initial review requested changes. OL-D68 retained refusal for Git
+repository/history redirects while stripping injected configuration. The
+final independent review of `c0583761` approved with notes; all original
+findings and N1–N5 closed. The byte-identical integrated tip is `3eb96b74`
+and `4bf8ccfb` addresses the two remaining diagnostic notes. The host
+snapshot layer (`2cfb33c5`) and this library are inputs to slice 1b,
+not shipped assessment, typed verification or publication. Native
+Linux/Windows coverage, including real NTFS names, remains outstanding.

@@ -1,3 +1,28 @@
+## Review and integration — GH #19 slice 1a approved with notes — 2026-12-12
+
+**OL-D71.** Independent closure review of `ec707242..c0583761`:
+**APPROVED WITH NOTES**. N1–N5 and the remaining F1 are closed; no P1
+or P2. The reviewer enumerated 1,365,840 short-name forms (not a native
+NTFS run), measured 504 B allocated on the formerly amplifying 8 MiB
+unknown-array recipe, and found no acceptance differences in 200,000
+documents compared with the reference parser. OL-D68 still holds. Local
+report `bin/gh19-slice1a-closure-review-rev3/report.md`, SHA-256
+`ec4c6d5158192bdc99dd160d901539e5dff41b46c02d69a947f69ed15fbbbee8`;
+manifest verified.
+
+Integrated the five reviewed commits onto `6ad27f9b`; the package and
+executor parity test at `3eb96b74` are byte-identical to `c0583761`.
+Supervisor follow-up `4bf8ccfb` addresses both LOW reason-code notes
+without changing which inputs succeed. L1 scans a byte-bounded slot for
+a unique top-level ID without building the value tree; L2 corroborates
+the format error against the named `.git`, without discovering a parent.
+Tests pin same-ID padding, malformed controls, an empty child `.git`
+and a genuine linked worktree. The integrated package and executor
+parity pass on macOS, as do vet, Linux/Windows cross-vet and the CLI build.
+No native Linux/Windows qualification, activation, wave-close gate, tag
+or release. Proceed to OL-D60's slice 1b: immutable inventory, plan and
+the two read-only assessments. No publication or default manual cutover.
+
 ## Decision — GH #19 slice 1a rev-3 returned; closure review dispatched — 2026-12-12
 
 **OL-D70.** Rev-3 returned as `c0583761` on `gh19-slice1a-rev3`,

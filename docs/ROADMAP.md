@@ -20,8 +20,9 @@ The legacy PRD records ADR-024 acceptance. Draft and review the separate
 ADR-013 recipe amendment first; implement only after acceptance. Proposed
 Amendment 7 was ACCEPTED at rev-4 (OL-D59); implementation proceeds in
 its slice order, read-only assessment first. The host snapshot prerequisite
-is reviewed (`2cfb33c5`, OL-D65); the codec/proof library is still in
-progress. No assessment command, typed verify or receipt writer is shipped.
+is reviewed (`2cfb33c5`, OL-D65); the codec/proof library is integrated
+through `4bf8ccfb` (OL-D71). Next: the immutable assessment plan and
+read-only CLI. No assessment command, typed verify or receipt writer is shipped.
 #20/#29
 and #18 retain their order.
 
