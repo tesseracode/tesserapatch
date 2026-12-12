@@ -902,6 +902,80 @@ func TestPrepareS5NonInvalidationSourceRows(t *testing.T) {
 				t.Errorf("pure store helper %s calls %v, want exactly %v", name, calls, callees)
 			}
 		}
+		// GH #19 slice 1b review L2: the pins hold transitively. Every
+		// package-level store function a pure helper reaches, at any depth,
+		// has an exact callee set, so a writer cannot hide calls below one.
+		reached := map[string][]string{
+			"ValidatePatchGenerations": {
+				"fmt.Errorf", "len", "patchGenerationPayloadEqual", "strings.TrimSpace",
+				"validatePatchGeneration",
+			},
+			"extractYAMLValue": {
+				"strings.HasPrefix", "strings.Index", "strings.Split", "strings.Trim",
+				"strings.TrimPrefix", "strings.TrimSpace",
+			},
+			"parseYAMLConfig":             {"extractYAMLValue", "fmt.Sscanf"},
+			"patchGenerationPayloadEqual": {"bytes.Equal", "json.Marshal"},
+			"singleLineCell":              {"r.Replace", "strings.NewReplacer", "strings.TrimSpace"},
+			"validatePatchGeneration":     {"fmt.Errorf"},
+		}
+		pins := map[string][]string{}
+		roots := make([]string, 0, len(pureHelpers))
+		for name, callees := range pureHelpers {
+			pins[name] = callees
+			roots = append(roots, name)
+		}
+		for name, callees := range reached {
+			pins[name] = callees
+		}
+		sort.Strings(roots)
+		if err := prepareS5PureClosure(current, pins, roots); err != nil {
+			t.Error(err)
+		}
+		for _, anchor := range []string{
+			"func parseYAMLConfig(content string) Config {",
+			"func extractYAMLValue(content, key string) string {",
+			"func singleLineCell(v string) string {",
+			"func ValidatePatchGenerations(slug string, m PatchGenerationsManifest) error {",
+			"func validatePatchGeneration(g PatchGeneration) error {",
+			"func patchGenerationPayloadEqual(a, b PatchGeneration) bool {",
+		} {
+			planted := clonePrepareS5Sources(current)
+			var owners []string
+			for rel, source := range planted {
+				if bytes.Contains(source, []byte(anchor)) {
+					owners = append(owners, rel)
+				}
+			}
+			if len(owners) != 1 || bytes.Count(planted[owners[0]], []byte(anchor)) != 1 {
+				t.Fatalf("transitive mutation anchor is not unique: %s", anchor)
+			}
+			planted[owners[0]] = bytes.Replace(planted[owners[0]], []byte(anchor),
+				[]byte(anchor+"\n\t_ = os.WriteFile(\"x\", nil, 0o600)"), 1)
+			if prepareS5PureClosure(planted, pins, roots) == nil {
+				t.Errorf("a write below a pure store helper went undetected: %s", anchor)
+			}
+		}
+		// A newly reached store function needs its own pin, and a pin the
+		// walk no longer reaches is stale.
+		const cellAnchor = "func singleLineCell(v string) string {"
+		extended := clonePrepareS5Sources(current)
+		extended["internal/store/planted_helper.go"] = []byte("package store\n\nfunc plantedHelper() {}\n")
+		extended["internal/store/store.go"] = bytes.Replace(extended["internal/store/store.go"],
+			[]byte(cellAnchor), []byte(cellAnchor+"\n\tplantedHelper()"), 1)
+		extendedPins := map[string][]string{}
+		for name, callees := range pins {
+			extendedPins[name] = callees
+		}
+		extendedPins["singleLineCell"] = []string{"plantedHelper", "r.Replace", "strings.NewReplacer", "strings.TrimSpace"}
+		if err := prepareS5PureClosure(extended, extendedPins, roots); err == nil || !strings.Contains(err.Error(), "unpinned") {
+			t.Errorf("a newly reached store function escaped its pin: %v", err)
+		}
+		extendedPins["singleLineCell"] = pins["singleLineCell"]
+		extendedPins["unreachedHelper"] = nil
+		if err := prepareS5PureClosure(current, extendedPins, roots); err == nil || !strings.Contains(err.Error(), "no longer reached") {
+			t.Errorf("a stale pure-helper pin went undetected: %v", err)
+		}
 		impure := clonePrepareS5Sources(current)
 		const renderPath, renderAnchor = "internal/store/store.go", "\treturn b.String()\n}"
 		if bytes.Count(impure[renderPath], []byte(renderAnchor)) != 1 {
@@ -1075,6 +1149,63 @@ func prepareS5StoreFunctionCalls(sources map[string][]byte, name string) ([]stri
 	}
 	sort.Strings(calls)
 	return calls, nil
+}
+
+// prepareS5PureClosure walks every package-level store function reachable
+// from roots through bare-identifier calls and requires each reached
+// function's callee set to equal its pin exactly. A reached function with
+// no pin, or a pin the walk never reaches, is an error. Method callees are
+// pinned by spelling and are not followed.
+func prepareS5PureClosure(sources map[string][]byte, pins map[string][]string, roots []string) error {
+	local := map[string]bool{}
+	for rel, source := range sources {
+		file, err := parser.ParseFile(token.NewFileSet(), rel, source, 0)
+		if err != nil {
+			return fmt.Errorf("parse %s: %w", rel, err)
+		}
+		for _, declaration := range file.Decls {
+			if function, ok := declaration.(*ast.FuncDecl); ok && function.Recv == nil {
+				local[function.Name.Name] = true
+			}
+		}
+	}
+	reached := map[string]bool{}
+	queue := append([]string(nil), roots...)
+	for len(queue) > 0 {
+		name := queue[0]
+		queue = queue[1:]
+		if reached[name] {
+			continue
+		}
+		reached[name] = true
+		want, pinned := pins[name]
+		if !pinned {
+			return fmt.Errorf("pure store helper reaches unpinned store function %s", name)
+		}
+		calls, err := prepareS5StoreFunctionCalls(sources, name)
+		if err != nil {
+			return err
+		}
+		if !reflect.DeepEqual(calls, want) {
+			return fmt.Errorf("pure store helper %s calls %v, want exactly %v", name, calls, want)
+		}
+		for _, call := range calls {
+			if local[call] {
+				queue = append(queue, call)
+			}
+		}
+	}
+	names := make([]string, 0, len(pins))
+	for name := range pins {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		if !reached[name] {
+			return fmt.Errorf("pinned pure store helper %s is no longer reached", name)
+		}
+	}
+	return nil
 }
 
 func prepareS5ReceiverName(expression ast.Expr) string {
