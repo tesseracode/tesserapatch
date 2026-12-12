@@ -23,6 +23,33 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
+## Decision — v0.23.1 published; OL cluster SHIPPED and archived — 2026-12-12T01:54Z
+
+**OL-D50.** Tag CI run `48904308150` passed `test` (Ubuntu, macOS,
+Windows) and `s7-observers` (Ubuntu, macOS); its `release` job published
+the [v0.23.1 GitHub
+Release](https://github.com/tesseracode/tesserapatch/releases/tag/v0.23.1)
+at 2026-12-12T01:49:49Z. The Release body equals
+`scripts/release-notes.sh v0.23.1 < CHANGELOG.md` at the tag byte for
+byte (3,302 bytes, SHA-256 `cb93aeac…5f86`); it is neither a draft nor
+a prerelease. Release-check had passed 9/9 on tag commit `f15d1618`
+against GATED `8122c472` before the annotated tag (`9983cf84`) was
+created and pushed. Main CI run `48904291810` for tag commit `f15d1618` passed all five test jobs at 01:37:27Z (release skipped). Tracking-only commits on `main` rely on the
+tag CI evidence above. The cluster's mechanical wave-close check was the
+OL-D49 gate itself (`make wave-close-check
+WAVE_BASE=57068039e4619d270f273f3e6dcdfa77f19cc2aa`, PASS); this
+tracking-only close does not rerun it.
+
+The cluster state flips to SHIPPED. The terminal OL handoff is archived
+byte-for-byte in HISTORY under "2026-12-12T01:54Z - GH #25 A6 historical-closure options — SHIPPED v0.23.1" (block 33,769 bytes,
+SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e`; the 1,560,501-byte prefix is unchanged).
+ROADMAP marks v0.23.1 shipped and the legacy research done, and CURRENT
+is reset to IDLE. #25 stays open. Under OL-D42 the supervisor posts one
+comment on #25 with the release link and asks the reporter to rerun the
+provider case on v0.23.1. No other issue changes state. Docker Desktop
+and OneDrive stay quit on the old Mac after the OL-D42 hygiene;
+restarting them is the operator's call.
+
 ## Decision — old-Mac gate PASS on `8122c472`; release-check and tag v0.23.1 — 2026-12-12T00:20Z
 
 **OL-D49.** The single rev15 seal-5 gate attempt **PASSED** on GATED
