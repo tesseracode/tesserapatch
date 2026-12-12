@@ -1,3 +1,22 @@
+## Decision — slice 2a apply help kept inside AVP-010 — 2026-12-12
+
+**OL-D79.** Candidate run `49007358473` on `64d0bf16` passed the first
+test shard, confirming the OL-D78 repairs, then failed the AVP shard in
+`TestAVPRoutingGoldens/AVP-010-bounded-delta`. Slice 2a had added an
+owner paragraph to `apply --help`. AVP-010 allows that help to differ from
+its hash-pinned WAVE_BASE golden only by the `prepare --check` pointer.
+A7 defers CLI help to cutover, where pinned doc-delta guards get reviewed
+before/after projections instead of re-recorded oracles. The repair drops
+the paragraph, so `apply --help` is byte-identical to `main`; SPEC.md
+keeps the owner-check contract and `implement --help` keeps its new text,
+which no golden pins. The guard is unchanged. Cutover must restore apply
+help through a reviewed AVP-010 projection.
+
+AVP (assets, cli, intent), A5 (gitutil, workflow), RGAS0, owner and
+golden tests, gofmt, CLI vet and the build passed under the shared mutex.
+The S6, S7 and S7AR shards have not yet run on any candidate head; hosted
+CI must cover them. The closure review must include this commit.
+
 ## Decision — slice 2a candidate CI regressions repaired — 2026-12-12
 
 **OL-D78.** Draft PR #36 run `49004558547` failed `test (ubuntu-latest)`

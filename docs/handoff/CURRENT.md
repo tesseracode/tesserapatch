@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D79: slice 2a apply help kept inside AVP-010.** The
+repaired candidate passed CI's first shard, then failed AVP-010 because
+slice 2a added an owner paragraph to `apply --help`. The paragraph is
+removed (SPEC keeps the contract); cutover must restore it through a
+reviewed AVP-010 projection. Later CI shards and closure review remain
+pending. `origin/main` remains `e66df3e0`.
+
 **2026-12-12, OL-D78: slice 2a candidate CI regressions repaired.**
 Candidate run `49004558547` exposed five failures from slice 2a in
 unchanged guards and fixtures. In `3d6d98d7`, the execution body returns
