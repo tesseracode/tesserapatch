@@ -2,11 +2,9 @@ package recipeassess
 
 import (
 	"bytes"
-	"encoding/json"
 	"path/filepath"
 
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
-	"github.com/tesseracode/tesserapatch/internal/workflow"
 )
 
 // LifetimeRequest binds a proposed forward use to the consumer's captured
@@ -79,21 +77,6 @@ func SelectLifetime(req LifetimeRequest) *LifetimeSelection {
 		s.refuse(err)
 	}
 	return s
-}
-
-// Match the executor, including encoding/json's reuse of slice elements
-// across duplicate or case-variant operations keys. Input is byte-capped.
-func lifetimeHasGate(raw []byte) (bool, error) {
-	var recipe workflow.ApplyRecipe
-	if err := json.Unmarshal(raw, &recipe); err != nil {
-		return false, err
-	}
-	for _, op := range recipe.Operations {
-		if op.Type == "write-file" && op.PreimageHash != nil {
-			return true, nil
-		}
-	}
-	return false, nil
 }
 
 func (s *LifetimeSelection) selectForward(req LifetimeRequest) error {
