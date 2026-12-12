@@ -865,8 +865,14 @@ func TestLadderOrderHistoryIsRowSix(t *testing.T) {
 	gitT(t, src, "clone", "-q", "--no-local", "--depth", "1", src, shallow)
 	future := filepath.Join(t.TempDir(), "future")
 	gitT(t, src, "clone", "-q", "--no-local", src, future)
+	linked := filepath.Join(t.TempDir(), "linked")
+	gitT(t, future, "worktree", "add", "-q", "--detach", linked, head)
 	gitT(t, future, "config", "core.repositoryformatversion", "9")
 	if err := os.Mkdir(filepath.Join(future, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	empty := filepath.Join(future, "empty")
+	if err := os.MkdirAll(filepath.Join(empty, ".git"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 
@@ -888,6 +894,7 @@ func TestLadderOrderHistoryIsRowSix(t *testing.T) {
 		"selector, path-unsafe recipe": {src, unsafe, head, append(env[:len(env):len(env)], "GIT_DIR="+filepath.Join(src, ".git")), CodeWorkspaceUnsafe, ExitPolicy},
 		"selector, shallow":            {shallow, good, head, append(env[:len(env):len(env)], "GIT_SHALLOW_FILE=/dev/null"), CodeWorkspaceUnsafe, ExitPolicy},
 		"future format, not top level": {filepath.Join(future, "sub"), unsafe, head, env, CodeWorkspaceUnsafe, ExitPolicy},
+		"future parent, empty .git":    {empty, unsafe, head, env, CodeWorkspaceUnsafe, ExitPolicy},
 		// Within row 6, spelling precedes history-unavailable.
 		"shallow, no base":           {shallow, good, "", env, CodeBaseMissing, ExitPolicy},
 		"shallow, abbreviated base":  {shallow, good, head[:12], env, CodeBaseAmbiguous, ExitPolicy},
@@ -904,6 +911,7 @@ func TestLadderOrderHistoryIsRowSix(t *testing.T) {
 		"shallow, absent base":          {shallow, good, missing, env, CodeHistoryUnavailable, ExitPolicy},
 		"shallow, tree as base":         {shallow, good, gitT(t, shallow, "rev-parse", "HEAD^{tree}"), env, CodeHistoryUnavailable, ExitPolicy},
 		"future format, valid base":     {future, good, head, env, CodeHistoryUnavailable, ExitPolicy},
+		"future format, linked root":    {linked, good, head, env, CodeHistoryUnavailable, ExitPolicy},
 		"future format, sha256 spelled": {future, good, strings.Repeat("a", 64), env, CodeHistoryUnavailable, ExitPolicy},
 	} {
 		t.Run(name, func(t *testing.T) {

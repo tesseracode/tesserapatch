@@ -297,6 +297,28 @@ func TestCompareSlot(t *testing.T) {
 	wantCode(t, CompareSlot(tampered, golden), CodeBindingMalformed)
 }
 
+func TestCompareSlotSameIDBeyondTreeCap(t *testing.T) {
+	id, proposal, err := goldenReceipt().Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	padding := `"padding":[` + strings.Repeat("0,", MaxStrictJSONValues) + `0]`
+	for _, tc := range []struct {
+		rest string
+		want Code
+	}{
+		{`"receipt_id":"` + id + `"`, CodeBindingConflict},
+		{`"receipt\u005fid":"` + id + `"`, CodeBindingConflict},
+		{`"nested":{"receipt_id":"` + id + `"}`, CodeBindingMalformed},
+		{`"receipt_id":"` + id + `","receipt\u005fid":false`, CodeBindingMalformed},
+		{`"receipt_id":"` + id + `","nested":{"a":1,"\u0061":2}`, CodeBindingMalformed},
+		{`"receipt_id":"` + id + `"} {`, CodeBindingMalformed},
+	} {
+		image := []byte(`{` + padding + `,` + tc.rest + `}`)
+		wantExit(t, CompareSlot(image, proposal), tc.want, ExitPolicy)
+	}
+}
+
 func TestCanonicalStringEscapingMatchesEncodingJSON(t *testing.T) {
 	var samples []string
 	for r := rune(0); r < 0x80; r++ {

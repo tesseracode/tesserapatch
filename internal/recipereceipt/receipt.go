@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"slices"
+	"unicode/utf8"
 
 	"github.com/tesseracode/tesserapatch/internal/intent"
 )
@@ -381,8 +382,8 @@ func CompareSlot(existing, proposed []byte) error {
 	if bytes.Equal(existing, proposed) {
 		return nil
 	}
-	if claimed, ok := claimedReceiptID(existing); ok && claimed == proposedID {
-		return refuse(CodeBindingConflict, "same receipt ID %s with different bytes", claimed)
+	if claimsReceiptID(existing, proposedID) {
+		return refuse(CodeBindingConflict, "same receipt ID %s with different bytes", proposedID)
 	}
 	_, id, err := DecodeReceipt(existing)
 	if err != nil {
@@ -391,16 +392,22 @@ func CompareSlot(existing, proposed []byte) error {
 	return refuse(CodeBindingConflict, "slot holds receipt %s, proposed %s", id, proposedID)
 }
 
-func claimedReceiptID(file []byte) (string, bool) {
-	root, err := ParseStrict(bytes.TrimSuffix(file, []byte("\n")))
-	if err != nil {
-		return "", false
+// The byte cap still applies, but a readable conflicting image need not
+// fit the node cap for a valid receipt. Inspect it without building it.
+func claimsReceiptID(file []byte, id string) bool {
+	if len(file) > MaxReceiptFileBytes || !utf8.Valid(file) {
+		return false
 	}
-	v, ok := root.Get("receipt_id")
-	if !ok || v.Kind != KindString {
-		return "", false
-	}
-	return v.String, true
+	matches := false
+	p := parser{data: file, member: func(depth int, key string, raw []byte) {
+		if depth == 0 && key == "receipt_id" && raw[0] == '"' {
+			r := parser{data: raw}
+			token, err := r.scanString()
+			matches = err == nil && token.equal(id)
+		}
+	}}
+	p.skipWS()
+	return p.skip(0) == nil && p.end() == nil && matches
 }
 
 type receiptDecoder struct{ err error }

@@ -356,19 +356,25 @@ func openRepo(root string, parent []string) (*Repo, error) {
 }
 
 // rejectedFormat handles Git refusing the repository format before it
-// reports the top level. Git's discovery tries root/.git before any
-// parent directory, so an existing root/.git binds the rejected
-// repository to root (row 2 passes) and the rejection itself is row 6.
-// Without root/.git the rejected repository is not rooted at root, which
-// is row 2. (A root/.git that Git skips as invalid, under a parent with
-// an unknown format, still reports row 6; either way it refuses and no
-// Git read can succeed.)
+// reports the top level. An empty .git directory may have been skipped
+// during discovery. Require the same rejection from this exact .git
+// entry (including a linked worktree's gitfile), without parent discovery.
 func (r *Repo) rejectedFormat(stderr string) (*Repo, error) {
 	dotGit := filepath.Join(r.root, ".git")
 	if _, err := os.Lstat(dotGit); errors.Is(err, os.ErrNotExist) {
 		return nil, refuse(CodeWorkspaceUnsafe, "%q is not a Git worktree top level: %s", r.root, stderr)
 	} else if err != nil {
 		return nil, ioFailure(CodeWorkspaceUnsafe, err, "inspect %s", dotGit)
+	}
+	res, err := r.run(CodeWorkspaceUnsafe, nil, 1<<16, "--git-dir="+dotGit, "rev-parse", "--show-object-format")
+	if err != nil {
+		return nil, err
+	}
+	if res.exit == 0 || (!res.stderrOverflow && strings.HasPrefix(res.stderr, "fatal: not a git repository:")) {
+		return nil, refuse(CodeWorkspaceUnsafe, "format rejection did not bind to %q", dotGit)
+	}
+	if res.stderrOverflow || res.stderr != stderr {
+		return nil, ioFailure(CodeWorkspaceUnsafe, res.err, "cannot confirm repository format rejection at %s", dotGit)
 	}
 	r.historyErr = refuse(CodeHistoryUnavailable, "unsupported repository format: %s", stderr)
 	return r, nil

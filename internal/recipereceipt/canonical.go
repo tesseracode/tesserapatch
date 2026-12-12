@@ -135,6 +135,10 @@ type parser struct {
 	record    bool
 	sizes     []int32
 	cursor    int
+
+	// When visiting members, skip also checks decoded key uniqueness at
+	// every depth, without building a Value tree.
+	member func(depth int, key string, raw []byte)
 }
 
 // reserve starts a container's size record in the first pass; -1 when
@@ -274,9 +278,8 @@ func (p *parser) value(depth int) (Value, error) {
 }
 
 // skip validates one value exactly as value would (depth, syntax,
-// strings, numbers; duplicate keys are not looked for) without
-// materializing anything. It allocates nothing unless recording
-// container sizes for ParseStrict.
+// strings, numbers) without building a tree. It allocates only when
+// recording container sizes or checking keys for a member visitor.
 func (p *parser) skip(depth int) error {
 	if err := p.enter(depth); err != nil {
 		return err
@@ -290,12 +293,29 @@ func (p *parser) skip(depth int) error {
 		if p.open('}') {
 			return nil
 		}
+		var seen map[string]struct{}
+		if p.member != nil {
+			seen = make(map[string]struct{})
+		}
 		for n := 1; ; n++ {
-			if err := p.key(); err != nil {
+			token, err := p.key()
+			if err != nil {
 				return err
 			}
+			var key string
+			if seen != nil {
+				key = token.String()
+				if _, exists := seen[key]; exists {
+					return p.fail("duplicate object key")
+				}
+				seen[key] = struct{}{}
+			}
+			start := p.pos
 			if err := p.skip(depth + 1); err != nil {
 				return err
+			}
+			if p.member != nil {
+				p.member(depth, key, p.data[start:p.pos])
 			}
 			if more, err := p.next('}', "unterminated object", "expected , or }"); err != nil || !more {
 				p.setSize(slot, n)
@@ -335,19 +355,20 @@ func (p *parser) skip(depth int) error {
 }
 
 // key scans an object key and its colon, leaving p.pos at the value.
-func (p *parser) key() error {
+func (p *parser) key() (strToken, error) {
 	p.skipWS()
 	if p.pos >= len(p.data) || p.data[p.pos] != '"' {
-		return p.fail("expected object key")
+		return strToken{}, p.fail("expected object key")
 	}
-	if _, err := p.scanString(); err != nil {
-		return err
+	key, err := p.scanString()
+	if err != nil {
+		return strToken{}, err
 	}
 	if err := p.expect(':', "expected :"); err != nil {
-		return err
+		return strToken{}, err
 	}
 	p.skipWS()
-	return nil
+	return key, nil
 }
 
 func (p *parser) literal(word string) error {
