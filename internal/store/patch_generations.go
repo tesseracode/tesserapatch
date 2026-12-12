@@ -96,6 +96,13 @@ func LoadPatchGenerations(s *Store, slug string) (PatchGenerationsManifest, erro
 		}
 		return PatchGenerationsManifest{}, err
 	}
+	return DecodePatchGenerations(slug, data)
+}
+
+// DecodePatchGenerations is LoadPatchGenerations' pure decoder for
+// captured manifest bytes: strict fields, then ValidatePatchGenerations,
+// both wrapped as ErrMalformedManifest.
+func DecodePatchGenerations(slug string, data []byte) (PatchGenerationsManifest, error) {
 	var m PatchGenerationsManifest
 	dec := json.NewDecoder(bytes.NewReader(data))
 	dec.DisallowUnknownFields()

@@ -865,6 +865,26 @@ func TestPrepareS5NonInvalidationSourceRows(t *testing.T) {
 		}
 		want = append(want, "*Store.AdvanceStateManuallyWithCheckpoint", "*Store.WriteArtifactAtomic")
 		want = append(want, candidateHelpers...)
+		// GH #19 slice 1b adds four pure helpers that read-only recipe
+		// assessment shares with the released readers and writers:
+		// ListFeatures' order, RefreshFeaturesIndex's renderer, LoadConfig's
+		// parser and LoadPatchGenerations' decoder. Each may call only the
+		// pure callees pinned here, so none of them can become a writer.
+		pureHelpers := map[string][]string{
+			"DecodePatchGenerations": {
+				"ValidatePatchGenerations", "bytes.NewReader", "dec.Decode",
+				"dec.DisallowUnknownFields", "fmt.Errorf", "json.NewDecoder",
+			},
+			"ParseConfig": {"parseYAMLConfig"},
+			"RenderFeaturesIndex": {
+				"append", "b.String", "b.WriteString", "fmt.Sprintf", "len", "make",
+				"singleLineCell", "strings.Join",
+			},
+			"SortFeatureStatuses": {"sort.Slice"},
+		}
+		for name := range pureHelpers {
+			want = append(want, name)
+		}
 		sort.Strings(want)
 		got, err := prepareS5StoreFunctionSet(current)
 		if err != nil {
@@ -872,6 +892,27 @@ func TestPrepareS5NonInvalidationSourceRows(t *testing.T) {
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("internal/store function surface changed\nwant: %v\n got: %v", want, got)
+		}
+		for name, callees := range pureHelpers {
+			calls, err := prepareS5StoreFunctionCalls(current, name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(calls, callees) {
+				t.Errorf("pure store helper %s calls %v, want exactly %v", name, calls, callees)
+			}
+		}
+		impure := clonePrepareS5Sources(current)
+		const renderPath, renderAnchor = "internal/store/store.go", "\treturn b.String()\n}"
+		if bytes.Count(impure[renderPath], []byte(renderAnchor)) != 1 {
+			t.Fatal("pure renderer mutation anchor is not unique")
+		}
+		impure[renderPath] = bytes.Replace(impure[renderPath], []byte(renderAnchor),
+			[]byte("\t_ = writeFile(\"FEATURES.md\", b.String())\n"+renderAnchor), 1)
+		if calls, err := prepareS5StoreFunctionCalls(impure, "RenderFeaturesIndex"); err != nil {
+			t.Fatal(err)
+		} else if reflect.DeepEqual(calls, pureHelpers["RenderFeaturesIndex"]) {
+			t.Fatal("a write added to the pure renderer did not change its callee set")
 		}
 		sensitivity := clonePrepareS5Sources(current)
 		sensitivity["internal/store/new_writer.go"] = []byte(
@@ -985,6 +1026,55 @@ func prepareS5StoreFunctionSet(sources map[string][]byte) ([]string, error) {
 	}
 	sort.Strings(names)
 	return names, nil
+}
+
+// prepareS5StoreFunctionCalls returns the sorted, de-duplicated callee
+// spellings inside the one package-level store function named name.
+func prepareS5StoreFunctionCalls(sources map[string][]byte, name string) ([]string, error) {
+	var body *ast.BlockStmt
+	for rel, source := range sources {
+		file, err := parser.ParseFile(token.NewFileSet(), rel, source, 0)
+		if err != nil {
+			return nil, fmt.Errorf("parse %s: %w", rel, err)
+		}
+		for _, declaration := range file.Decls {
+			if function, ok := declaration.(*ast.FuncDecl); ok && function.Recv == nil && function.Name.Name == name {
+				if body != nil {
+					return nil, fmt.Errorf("store function %s declared twice", name)
+				}
+				body = function.Body
+			}
+		}
+	}
+	if body == nil {
+		return nil, fmt.Errorf("store function %s not found", name)
+	}
+	set := map[string]bool{}
+	ast.Inspect(body, func(node ast.Node) bool {
+		call, ok := node.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		switch fun := call.Fun.(type) {
+		case *ast.Ident:
+			set[fun.Name] = true
+		case *ast.SelectorExpr:
+			if x, ok := fun.X.(*ast.Ident); ok {
+				set[x.Name+"."+fun.Sel.Name] = true
+			} else {
+				set[fmt.Sprintf("%T.%s", fun.X, fun.Sel.Name)] = true
+			}
+		default:
+			set[fmt.Sprintf("%T", fun)] = true
+		}
+		return true
+	})
+	calls := make([]string, 0, len(set))
+	for call := range set {
+		calls = append(calls, call)
+	}
+	sort.Strings(calls)
+	return calls, nil
 }
 
 func prepareS5ReceiverName(expression ast.Expr) string {

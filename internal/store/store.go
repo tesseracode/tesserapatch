@@ -228,9 +228,7 @@ func (s *Store) ListFeatures() ([]FeatureStatus, error) {
 		features = append(features, status)
 	}
 
-	sort.Slice(features, func(i, j int) bool {
-		return features[i].Slug < features[j].Slug
-	})
+	SortFeatureStatuses(features)
 
 	return features, nil
 }
@@ -708,7 +706,21 @@ func (s *Store) RefreshFeaturesIndex() error {
 	if err != nil {
 		return err
 	}
+	return writeFile(s.featuresIndexPath(), RenderFeaturesIndex(features))
+}
 
+// SortFeatureStatuses applies ListFeatures' slug order in place. Callers
+// that assemble the list themselves must pass entries in directory-name
+// order so the result matches ListFeatures exactly.
+func SortFeatureStatuses(features []FeatureStatus) {
+	sort.Slice(features, func(i, j int) bool {
+		return features[i].Slug < features[j].Slug
+	})
+}
+
+// RenderFeaturesIndex is the pure FEATURES.md renderer RefreshFeaturesIndex
+// writes, over a list already ordered by SortFeatureStatuses.
+func RenderFeaturesIndex(features []FeatureStatus) string {
 	active := make([]FeatureStatus, 0, len(features))
 	unapplied := make([]FeatureStatus, 0)
 	rejected := make([]FeatureStatus, 0)
@@ -767,7 +779,7 @@ func (s *Store) RefreshFeaturesIndex() error {
 		}
 	}
 
-	return writeFile(s.featuresIndexPath(), b.String())
+	return b.String()
 }
 
 // singleLineCell collapses newlines and escapes pipe characters so a
@@ -933,6 +945,11 @@ func fileExists(path string) bool {
 func nowStamp() string {
 	return time.Now().UTC().Format(time.RFC3339)
 }
+
+// ParseConfig is LoadConfig's pure decoder for an existing config.yaml
+// image, for readers that capture the file themselves (an absent file
+// is LoadConfig's zero Config, not ParseConfig("")).
+func ParseConfig(content string) Config { return parseYAMLConfig(content) }
 
 // parseYAMLConfig does minimal YAML parsing for our known config structure.
 // This avoids adding a yaml dependency — our config format is flat and simple.
