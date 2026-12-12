@@ -791,7 +791,7 @@ func rgaS4PublicationSource(rel, src string) error {
 			if id, ok := n.(*ast.Ident); ok {
 				coverageSymbol := strings.Contains(id.Name, "Coverage") || strings.Contains(id.Name, "CaptureEvent") || id.Name == "coverageFinalizer"
 				if rel == "internal/cli/cobra.go" &&
-					(owner == "runApplyExecuteCaptured" || owner == "runApplyAuto") &&
+					(owner == "runApplyExecuteChecked" || owner == "runApplyAuto") &&
 					(id.Name == "SnapshotRecipeCoverage" || id.Name == "RecipeCoverageSnapshot") {
 					return true
 				}
@@ -1265,7 +1265,7 @@ func TestRecipeOwnerCoverageRegistrationSensitivity(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, mutant := range []string{
-		strings.ReplaceAll(src, "runApplyExecuteCaptured", "unregisteredExecute"),
+		strings.ReplaceAll(src, "runApplyExecuteChecked", "unregisteredExecute"),
 		src + "\nfunc unregisteredSnapshot() { workflow.SnapshotRecipeCoverage(\"\", \"\") }\n",
 		src + "\nfunc unregisteredSnapshotType() { var x workflow.RecipeCoverageSnapshot; _ = x }\n",
 		strings.Replace(src, "coverageSnapshot = *captured", "coverageSnapshot = *captured; workflow.DecodeRecipeCoverage(nil)", 1),

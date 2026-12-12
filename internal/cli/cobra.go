@@ -900,14 +900,10 @@ func runApplyStarted(cmd *cobra.Command, s *store.Store, slug string) error {
 // operations, and returns the execution result. The result is returned
 // so auto-mode can roll it into a final summary without re-running.
 func runApplyExecute(cmd *cobra.Command, s *store.Store, slug string) (workflow.RecipeExecResult, error) {
-	return runApplyExecuteChecked(cmd, s, slug, true)
+	return runApplyExecuteChecked(cmd, s, slug, true, nil)
 }
 
-func runApplyExecuteChecked(cmd *cobra.Command, s *store.Store, slug string, checkParentGenerationStale bool) (workflow.RecipeExecResult, error) {
-	return runApplyExecuteCaptured(cmd, s, slug, checkParentGenerationStale, nil)
-}
-
-func runApplyExecuteCaptured(cmd *cobra.Command, s *store.Store, slug string, checkParentGenerationStale bool, captured *workflow.RecipeCoverageSnapshot) (workflow.RecipeExecResult, error) {
+func runApplyExecuteChecked(cmd *cobra.Command, s *store.Store, slug string, checkParentGenerationStale bool, captured *workflow.RecipeCoverageSnapshot) (workflow.RecipeExecResult, error) {
 	out := cmd.OutOrStdout()
 	// ADR-011 D4: when features_dependencies is on, hard-dependency parents
 	// must be applied or upstream_merged before the child can execute. The
@@ -1313,7 +1309,7 @@ func runApplyAuto(cmd *cobra.Command, s *store.Store, slug string) error {
 	if err := runApplyPrepare(cmd, s, slug); err != nil {
 		return err
 	}
-	execResult, err := runApplyExecuteCaptured(cmd, s, slug, false, captured)
+	execResult, err := runApplyExecuteChecked(cmd, s, slug, false, captured)
 	if err != nil {
 		return err
 	}

@@ -356,8 +356,11 @@ func TestRunVerify_V2_RejectsUnknownFields(t *testing.T) {
 	slug := "unknown-field"
 	s := setupVerifyFeature(t, slug)
 	writeIntentFiles(t, s, slug)
+	// The owner is valid so V2's strict op decoder, not the A7 owner
+	// boundary, is what refuses this recipe.
 	bad := `{
   "version": 1,
+  "feature": "unknown-field",
   "operations": [
     { "type": "write-file", "path": "x", "content": "", "tag": "oops" }
   ]

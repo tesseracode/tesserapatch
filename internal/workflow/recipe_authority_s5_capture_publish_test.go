@@ -427,20 +427,33 @@ func TestRGAS5ImplementPrimaryErrorsSuppressPairStatus(t *testing.T) {
 		for _, failure := range []string{"", "state", "provenance", "state+event", "state+coverage"} {
 			t.Run(fmt.Sprintf("raw=%v/%s", raw, failure), func(t *testing.T) {
 				s, _, slug := s1ImplementFixture(t)
-				if raw {
+				feature := filepath.Join(s.TpatchDir(), "features", slug)
+				// The owner preflight reads status.json before any write, so
+				// the primary state failure is planted after it, ahead of the
+				// first observation, where the producer first meets it.
+				plantState := strings.Contains(failure, "state")
+				if raw || plantState {
 					previous := implementRecipeContentHook
-					implementRecipeContentHook = func(string) string { return "undecodable provider response\n" }
+					implementRecipeContentHook = func(content string) string {
+						if plantState {
+							path := filepath.Join(feature, "status.json")
+							if err := os.Remove(path); err != nil {
+								t.Fatal(err)
+							}
+							if err := os.Mkdir(path, 0o755); err != nil {
+								t.Fatal(err)
+							}
+						}
+						if raw {
+							return "undecodable provider response\n"
+						}
+						return content
+					}
 					t.Cleanup(func() { implementRecipeContentHook = previous })
 				}
-				feature := filepath.Join(s.TpatchDir(), "features", slug)
 				for _, part := range strings.Split(failure, "+") {
 					var path string
 					switch part {
-					case "state":
-						path = filepath.Join(feature, "status.json")
-						if err := os.Remove(path); err != nil {
-							t.Fatal(err)
-						}
 					case "provenance":
 						path = filepath.Join(feature, "artifacts", "recipe-provenance.json")
 					case "event":
@@ -507,6 +520,43 @@ func TestRGAS5ImplementPrimaryErrorsSuppressPairStatus(t *testing.T) {
 					}
 				}
 			})
+		}
+	}
+}
+
+// Control for the relocated fault: status.json that is unreadable before
+// RunImplement starts is an owner-preflight refusal, not a late primary
+// failure. Nothing is generated, observed or published.
+func TestRGAS5ImplementUnreadableStatusRefusesBeforeProducer(t *testing.T) {
+	s, _, slug := s1ImplementFixture(t)
+	feature := filepath.Join(s.TpatchDir(), "features", slug)
+	statusPath := filepath.Join(feature, "status.json")
+	if err := os.Remove(statusPath); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Mkdir(statusPath, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	reached := false
+	previous := implementRecipeContentHook
+	implementRecipeContentHook = func(content string) string {
+		reached = true
+		return content
+	}
+	t.Cleanup(func() { implementRecipeContentHook = previous })
+	output, err := rgaS4CaptureCoverageStderr(t, func() error {
+		return RunImplement(context.Background(), s, slug, nil, provider.Config{})
+	})
+	var cause *os.PathError
+	if !errors.As(err, &cause) || !strings.Contains(cause.Path, "status.json") {
+		t.Fatalf("unreadable status must refuse at the owner preflight: %v", err)
+	}
+	if reached || errors.Is(err, ErrCoveragePublication) || strings.Contains(output, "recipe coverage:") {
+		t.Fatalf("preflight refusal reached the producer or publication: reached=%v err=%v output=%q", reached, err, output)
+	}
+	for _, name := range []string{"apply-recipe.json", "recipe-provenance.json", "recipe-capture-event.json", "recipe-coverage.json"} {
+		if _, statErr := os.Lstat(filepath.Join(feature, "artifacts", name)); !os.IsNotExist(statErr) {
+			t.Fatalf("preflight refusal left %s: %v", name, statErr)
 		}
 	}
 }

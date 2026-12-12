@@ -230,7 +230,7 @@ func TestRecipeOwnerApplyCapturedBytes(t *testing.T) {
 	cmd := &cobra.Command{}
 	cmd.SetOut(new(strings.Builder))
 	cmd.SetErr(new(strings.Builder))
-	result, err := runApplyExecuteCaptured(cmd, s, "demo", false, &snap)
+	result, err := runApplyExecuteChecked(cmd, s, "demo", false, &snap)
 	if err != nil || !result.Success {
 		t.Fatalf("captured execute: %+v %v", result, err)
 	}

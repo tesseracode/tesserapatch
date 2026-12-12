@@ -76,7 +76,7 @@ func TestS1ApplyExecuteReapplyFailsClosed(t *testing.T) {
 	cmd := &cobra.Command{}
 	cmd.SetOut(io.Discard)
 	cmd.SetErr(io.Discard)
-	result, err := runApplyExecuteChecked(cmd, fx.store, fx.slug, false)
+	result, err := runApplyExecuteChecked(cmd, fx.store, fx.slug, false, nil)
 	if err == nil {
 		t.Fatalf("the reapply path must refuse an unreadable canonical patch, got %+v", result)
 	}
