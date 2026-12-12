@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D76: slice 2a in independent review.** Product commit
+`b55ec97a` on `gh19-slice2a-owner-lifetime` (worktree
+`~/.t3-fork-preview/worktrees/tpatch/t3-8cd83c35`) checks the requested
+recipe owner before side effects on every identified consumption path and
+adds an internal read-only lifetime selector with no public caller. Its
+handoff commit `003fec2b` is excluded. A fresh review is dispatched;
+nothing is integrated.
+
 **2026-12-12, OL-D75: slice 1b accepted at `0d103b56`; slice 2a is next.**
 Both recipe assessment commands are on `main`, read-only and unreleased.
 All four review notes are addressed. The old CI failure is closed:
@@ -183,7 +191,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — slice 1b accepted (OL-D75); slice 2a implementation
+- **Status**: In Progress — slice 2a in independent review (OL-D76)
 - **Assigned**: 2026-12-12
 
 ## Session Summary

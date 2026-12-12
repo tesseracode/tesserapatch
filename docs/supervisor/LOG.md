@@ -1,3 +1,24 @@
+## Decision — GH #19 slice 2a returned; independent review dispatched — 2026-12-12
+
+**OL-D76.** Slice 2a returned as product commit `b55ec97a` on
+`gh19-slice2a-owner-lifetime` (worktree
+`~/.t3-fork-preview/worktrees/tpatch/t3-8cd83c35`), based on `e66df3e0`.
+Its handoff-only commit `003fec2b` is excluded from integration. The
+commit checks the requested recipe owner before side effects on the
+manual, generated, cycle, apply and verify consumption paths, and adds
+an internal read-only lifetime selector with no public caller. The
+implementer reports 15/15 runtime mutants killed and targeted tests,
+native/Linux/Windows vet, build and gofmt passing; no full suite ran.
+Two guard registrations in the S4 publication guard changed and need
+sensitivity review. The `internal/intent` four-importer rule still holds.
+
+A fresh independent review of `e66df3e0..b55ec97a` is dispatched. It
+must audit every recipe consumption path, the R12 selector controls,
+refusal side-effect freedom and the guard edits. 2b must wire the
+selector through an injected adapter or a reviewed dependency-neutral
+extraction (`recipeassess` already imports `workflow`). Nothing is
+integrated.
+
 ## Decision — GH #19 slice 1b accepted; start slice 2 — 2026-12-12
 
 **OL-D75.** The read-only `recipe assess <slug> --manual` and `recipe
