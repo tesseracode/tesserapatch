@@ -1,3 +1,12 @@
+## Decision — post-release legacy PRD status and GH #19 dispatch — 2026-12-12
+
+**OL-D51.** The operator requested both follow-ups to OL-D50. The legacy
+PRD now records ADR-024 acceptance (OL-D25) without treating its reserved
+#19 names as usable recipe anchors. WAVE_BASE is `17f26324`. Draft ADR-013
+Amendment 7 on the released sources, independently review it and obtain
+acceptance before changing `implement --manual`, adoption or V10. #20/#29
+and #18 are not dispatched. No downstream writes, tag or release.
+
 ## Decision — v0.23.0 published; A3 cluster SHIPPED and archived — 2026-12-10T20:26Z
 
 **U16-146.** Tag CI run `48620839008` passed `test` (Ubuntu, macOS,

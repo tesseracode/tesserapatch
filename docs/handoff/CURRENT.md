@@ -2,7 +2,13 @@
 
 ## Status
 
-**Cluster state**: IDLE
+**Cluster state**: AWAITING REVIEW
+
+**2026-12-12, OL-D51: post-release #19 dispatch.** The operator requested
+the legacy PRD status correction and #19. The PRD now records OL-D25.
+Draft and independently review the ADR-013 amendment for #19 before
+production changes. Neither v0.23.1 nor ADR-024 accepted the recipe
+payloads, new manual checkpoint, or V10 reader policy.
 
 **2026-12-12T01:54Z, v0.23.1 SHIPPED; OL archived (OL-D50).** The GitHub Release
 [v0.23.1](https://github.com/tesseracode/tesserapatch/releases/tag/v0.23.1)
@@ -16,13 +22,20 @@ OL-D25); its implementation needs a new dispatch.
 
 ## Active Task
 
-- **Task ID**: None — next cluster dispatch pending
+- **Task ID**: GH #19 — manual recipe acceptance and historical adoption
 - **Milestone**: Post-v0.23.1
-- **Description**: OL shipped; awaiting the next dispatch
-- **Status**: IDLE
+- **Description**: Define and review the recipe contract, obtain acceptance,
+  then implement and test the manual producer, adoption and verify paths.
+  WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
+- **Status**: Review — Amendment 7 proposed, no production changes yet
 - **Assigned**: 2026-12-12
 
 ## Session Summary
+
+The legacy PRD status correction is complete. Proposed ADR-013 Amendment 7
+defines the two recipe receipts, immutable-base proof, read-only assessment,
+five-output manual transaction and receipt-aware V10 behavior. Its policy
+choices are proposed, not accepted. The review starts from v0.23.1.
 
 v0.23.1 shipped (OL-D50). Archive receipt: HISTORY prefix 1,560,501
 bytes, SHA-256 `31a5ef44d568011208fc81181e31bee2b572da1ab337f7422d1caf9061ba4432`, unchanged; appended block 33,769
@@ -31,32 +44,40 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
-`main` carries v0.23.1 plus tracking. No product change is in flight.
+`main` carries v0.23.1 plus tracking. The #19 contract is the active task.
 Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
-`docs/handoff/CURRENT.md`, `docs/handoff/HISTORY.md`,
-`docs/supervisor/LOG.md`, `docs/ROADMAP.md` (tracking only).
+`docs/prds/PRD-legacy-migration-adoption.md`,
+`docs/adrs/ADR-013-verify-freshness-overlay.md`,
+`docs/handoff/CURRENT.md`, `docs/supervisor/LOG.md` and `docs/ROADMAP.md`.
 
 ## Test Results
 
-None for this tracking-only close. The OL-D49 gate (`make
+For the PRD and proposed amendment, A6-T48 public parity, the
+anchored-citation ledger, contract anchors and the ACL135 documentation
+guards pass under the shared Go lock. The initial ACL135 G6 hit caught
+wording that put an absent recipe and an owner mismatch in one row;
+the draft now separates the two stages. No test or guard was weakened.
+
+For the previous tracking-only close, the OL-D49 gate (`make
 wave-close-check`, 40/40) on `8122c472` and tag CI `48904308150` are the
 v0.23.1 evidence.
 
 ## Next Steps
 
-1. Update the legacy-migration PRD status for the accepted ADR-024
-   amendment (deferred past the release boundary).
-2. Dispatch #19 implementation first (A10 Q1), with the later ADR-013
-   amendment for #19 recipe payloads; then #20 and #29; #18 after them.
+1. Legacy-migration PRD status updated after the release boundary.
+2. Draft ADR-013 Amendment 7 and review it against #19, R19, ADR-024
+   A2/A3 and the released paths. Acceptance precedes production changes.
+   #20 and #29 follow #19; #18 follows them.
 3. Backlog: #30 and #28 (see ROADMAP).
 
 ## Blockers
 
-None.
+Production implementation requires acceptance of the #19 recipe contract.
+No downstream changes, old-Mac gate, tag or release are in this dispatch.
 
 ## Context for Next Agent
 

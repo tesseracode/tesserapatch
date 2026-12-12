@@ -15,6 +15,11 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
+The legacy PRD records ADR-024 acceptance. Draft and review the separate
+ADR-013 recipe amendment first; implement only after acceptance. #20/#29
+and #18 retain their order.
+
 **✅ v0.23.1 SHIPPED (2026-12-12, OL-D50):** #25 A6 historical-closure
 options for a human-requested investigation (ADR-013 Amendment 6):
 adjustable closure bounds, a chosen recorded walk start and opt-in

@@ -1,6 +1,6 @@
 # PRD - Truthful Legacy Feature Migration and Adoption
 
-**Status**: Draft — OL research integrated; joint ADR-024 proposal reviewed APPROVED WITH NOTES (OL-D11), supervisor clarifications awaiting operator decisions; no writer, reader change or migration authorized
+**Status**: Planning PRD; research complete. The [ADR-024 amendment for #20/#29](../adrs/ADR-024-patch-generation-manifest-boundary.md#proposed-amendment-legacy-adoption-and-same-byte-binding-correction-20--29) was accepted at rev-3 plus R3-1 (OL-D25). It reserves two #19 receipt names, not their payloads or authority. #19 goes first and requires its own accepted ADR-013 amendment. No migration or product behavior has shipped under this PRD.
 **Date**: 2026-11-15
 **Issues**: #18 (cumulative stacks), #19 (manual recipe provenance), #20 (legacy patch generations)
 **Related**: `SPEC.md`; `CHANGELOG.md`; `docs/ROADMAP.md`;
@@ -25,7 +25,8 @@
 This is one planning proposal, not authorization to migrate data, relax a
 check, amend an ADR, or implement a command. All new artifact names, command
 spellings, classifications and exits below are proposed, not shipped APIs.
-The operator questions in section 10 must be answered before implementation.
+Section 10 records the operator's planning decisions. For #20/#29 the
+accepted ADR-024 amendment governs wherever it differs from this proposal.
 Accepted contracts cited here remain binding until explicitly amended.
 
 Recommendation: assess all three populations together, but separate three
@@ -719,6 +720,16 @@ an immutable correction and asks whether adoption should change D2's drift
 and exit status (recommendation: keep them). The shared-envelope decision
 does not authorize #20/#29 implementation ahead of #19. See A10 Q1-Q8 for
 the remaining operator choices; no production reader or writer changed.
+
+**Disposition after v0.23.1 (2026-12-12):** The operator answered A10 Q1–Q8
+in OL-D16. The second review requested changes; rev-3 received a focused
+re-review, the R3-1 fixture rows were added, and the operator accepted
+the amendment in OL-D25. The OL-D11 review above is historical. A10 Q1
+keeps implementation in the order **#19, then #20/#29, then #18**.
+ADR-024 does not authorize a recipe baseline: ADR-013 must first define
+manual acceptance, historical adoption, their effect on V10, and recovery
+from partial publication. No downstream write or historical backfill
+follows from accepting the patch-receipt design.
 
 ## Appendix A. Claims audit of current behavior
 
