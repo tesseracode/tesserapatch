@@ -92,6 +92,10 @@ func TestRecipeReceiptSimulatorMatchesExecutor(t *testing.T) {
 				t.Fatal(err)
 			}
 
+			// This test pins simulator/executor parity, not the refusal
+			// ladder: it validates the recipe first so that path-unsafe
+			// cases need no repository. Production callers follow the
+			// documented order, OpenRepo (row 2) before ValidateRecipe.
 			validated, err := recipereceipt.ValidateRecipe(raw, "demo", recipereceipt.Prerequisites{}, nil)
 			if c.unsafe {
 				if recipereceipt.CodeOf(err) != recipereceipt.CodePathUnsafe {

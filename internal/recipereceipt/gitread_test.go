@@ -229,6 +229,58 @@ func TestProveRejectsMalformedObjectMetadata(t *testing.T) {
 	}
 }
 
+// TestGitAncestryStderrOverflow pins GH #19 N3: stderr is kept up to
+// 4096 bytes, and a diagnostic that overflowed is never classified from
+// its retained prefix. Recognized missing-object lines padded past the
+// cap hide whatever followed, so the answer is host I/O (exit 1), not
+// confirmed missing history (exit 2).
+func TestGitAncestryStderrOverflow(t *testing.T) {
+	repo := fakeGitRepo(t)
+	base, baseReply := batchReply("commit", "tree "+strings.Repeat("1", 40)+"\n\nbase\n")
+	head, _ := batchReply("commit", "tree "+strings.Repeat("2", 40)+"\n\nhead\n")
+	missing := strings.Repeat("3", 40)
+	pad := strings.Repeat("error: Could not read "+missing+"\n", 21) + strings.Repeat("fatal: bad object "+missing+"\n", 47)
+	if len(pad) != 4096 {
+		t.Fatalf("pad is %d bytes", len(pad))
+	}
+	for _, command := range []string{"merge-base", "rev-list"} {
+		for name, c := range map[string]struct {
+			stderr string
+			exit   int
+		}{
+			"mixed, short":                 {"error: Could not read " + missing + "\nfatal: input/output error\n", ExitIO},
+			"mixed, after 4096 B":          {pad + "fatal: input/output error\n", ExitIO},
+			"unrecognized, padded":         {pad + "fatal: unable to read config: Permission denied\n", ExitIO},
+			"recognized missing":           {"error: Could not read " + missing + "\nfatal: bad object " + missing + "\n", ExitPolicy},
+			"recognized, exactly 4096 B":   {pad, ExitPolicy},
+			"recognized, one byte over":    {pad + "e", ExitIO},
+			"recognized, padded past 4096": {pad + "fatal: bad object " + missing + "\n", ExitIO},
+		} {
+			t.Run(command+"/"+name, func(t *testing.T) {
+				replies := map[string]gitReply{
+					gitReplyKey(base+"\n", "cat-file", "--batch"):              baseReply,
+					gitReplyKey(head+"\n", "cat-file", "--batch-check"):        {Out: head + " commit 1\n"},
+					gitReplyKey(missing+"\n", "cat-file", "--batch-check"):     {Out: missing + " missing\n"},
+					gitReplyKey("", "merge-base", "--is-ancestor", base, head): {Exit: 128, Err: c.stderr},
+				}
+				if command == "rev-list" {
+					replies[gitReplyKey("", "merge-base", "--is-ancestor", base, head)] = gitReply{Exit: 1}
+					replies[gitReplyKey("", "rev-list", "--count", head)] = gitReply{Exit: 128, Err: c.stderr}
+				}
+				setGitReplies(t, repo, replies)
+				err := baseErr(repo, validT(t, w("file", "new")), base, head)
+				r := wantExit(t, err, CodeHistoryUnavailable, c.exit)
+				if c.exit == ExitIO {
+					wantChildExit(t, err, 128)
+				}
+				if truncated := strings.Contains(r.Detail, "stderr truncated"); truncated != (len(c.stderr) > 4096) {
+					t.Fatalf("truncation not reported exactly when stderr overflowed: %v", err)
+				}
+			})
+		}
+	}
+}
+
 func TestGitAncestryFailureClasses(t *testing.T) {
 	repo := fakeGitRepo(t)
 	base, baseReply := batchReply("commit", "tree "+strings.Repeat("1", 40)+"\n\nbase\n")

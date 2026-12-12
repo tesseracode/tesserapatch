@@ -31,10 +31,24 @@ type Repo struct {
 	env          []string
 	objectFormat string
 	oidLen       int
+	// historyErr is the deferred ladder row 6 refusal found when the
+	// repository was opened; see CheckHistory.
+	historyErr error
 }
 
-// ObjectFormat returns "sha1" or "sha256".
+// ObjectFormat returns "sha1" or "sha256", or "" when Git rejected the
+// repository format or reported one this proof does not support
+// (CheckHistory then refuses, and base spelling accepts either length).
 func (r *Repo) ObjectFormat() string { return r.objectFormat }
+
+// CheckHistory returns the history-trust refusal (ladder row 6,
+// history-unavailable, or the I/O or limit-exceeded failure of that
+// inspection) that OpenRepo found and deferred, or nil. ValidateBase
+// returns it at its row 6 position. A slice 1b read that fails before
+// row 6 (for example a committed-slot read at row 5, which A7.5 says
+// refuses at that read with its row 6/7 code) may consult it to report
+// the underlying cause.
+func (r *Repo) CheckHistory() error { return r.historyErr }
 
 // Budget is A7.4's single 64 MiB proof/capture allowance. One Budget
 // accounts for the captured recipe bytes (ValidateRecipe charges them),
@@ -156,18 +170,23 @@ func childGitEnv(parent []string) ([]string, error) {
 }
 
 type capBuffer struct {
-	buf   bytes.Buffer
-	limit int
+	buf      bytes.Buffer
+	limit    int
+	overflow bool // bytes beyond limit were discarded
 }
 
-// Write discards beyond limit so a chatty child never blocks on stderr.
+// Write discards beyond limit so a chatty child never blocks on stderr,
+// and records that it did: a truncated diagnostic may hide lines, so it
+// must never be classified as if it were complete (GH #19 N3).
 func (c *capBuffer) Write(p []byte) (int, error) {
-	if room := c.limit - c.buf.Len(); room > 0 {
-		if len(p) < room {
-			room = len(p)
-		}
-		c.buf.Write(p[:room])
+	room := c.limit - c.buf.Len()
+	if room < 0 {
+		room = 0
 	}
+	if len(p) > room {
+		c.overflow = true
+	}
+	c.buf.Write(p[:min(room, len(p))])
 	return len(p), nil
 }
 
@@ -177,7 +196,10 @@ type gitOutput struct {
 	out    []byte
 	exit   int
 	stderr string
-	err    error
+	// stderrOverflow reports that stderr exceeded its cap and holds only
+	// a prefix of the child's diagnostics.
+	stderrOverflow bool
+	err            error
 }
 
 func (r *Repo) command(args ...string) *exec.Cmd {
@@ -226,7 +248,7 @@ func (r *Repo) run(code Code, stdin []byte, limit int64, args ...string) (gitOut
 		return gitOutput{}, refuse(CodeLimitExceeded, "git %s output exceeds %d bytes", args[0], limit)
 	}
 	werr := cmd.Wait()
-	res := gitOutput{out: out, stderr: stderr.String(), err: werr}
+	res := gitOutput{out: out, stderr: stderr.String(), stderrOverflow: stderr.overflow, err: werr}
 	var exitErr *exec.ExitError
 	if errors.As(werr, &exitErr) && exitErr.ExitCode() > 0 {
 		res.exit = exitErr.ExitCode()
@@ -247,10 +269,35 @@ var allowedExtensions = map[string]bool{
 
 const maxPackDirEntries = 1 << 16
 
-// OpenRepo pins root as the worktree top level and refuses a Git
-// environment or history this proof cannot trust: repository
-// selectors in the parent environment, shallow, partial/promisor,
-// alternates, grafted or replaced history, and unknown extensions.
+// OpenRepo is A7.5 ladder row 2 for Git. It refuses repository
+// selectors in the parent environment (injected configuration is
+// stripped, not refused) and binds root to the worktree top level. It
+// returns only row 2 refusals: workspace-unsafe, as policy (exit 2) or
+// as host I/O (exit 1).
+//
+// It also inspects, eagerly, whether the history can be trusted:
+// shallow, partial/promisor, alternate-backed, grafted or replaced
+// history, an unsupported object format and unknown extensions. Those
+// are row 6 (history-unavailable), so OpenRepo does not return them. It
+// records the first one, and ValidateBase returns it at its row 6
+// position (see CheckHistory).
+//
+// Callers must follow the ladder order, first refusal wins (row 1, the
+// argv slug, is the caller's and comes before OpenRepo):
+//
+//	OpenRepo (row 2) → ValidateRecipe (rows 3a–4) →
+//	[slice 1b: binding, row 5] → ValidateBase (row 6) → Prove (row 7)
+//
+// A Git read that slice 1b performs through this Repo before
+// ValidateBase may rely on the hardened child environment: replacement
+// objects (refs/replace) and lazy fetch are disabled, network protocols
+// are refused, and an object read in full is content-address verified
+// against its OID. It must not rely on the history being complete or
+// trusted, because shallow, grafted, alternate-backed and promisor
+// repositories open successfully. It must not rely on ObjectFormat
+// being known either: when Git rejects the repository format,
+// ObjectFormat is "" and every Git read fails. A failed or missing read
+// is never absence.
 func OpenRepo(root string) (*Repo, error) { return openRepo(root, os.Environ()) }
 
 func openRepo(root string, parent []string) (*Repo, error) {
@@ -288,7 +335,7 @@ func openRepo(root string, parent []string) (*Repo, error) {
 		}
 		for _, s := range []string{"unknown repository extension", "repo version"} {
 			if strings.Contains(res.stderr, s) {
-				return nil, refuse(CodeHistoryUnavailable, "unsupported repository format: %s", res.stderr)
+				return r.rejectedFormat(res.stderr)
 			}
 		}
 		return nil, ioFailure(CodeWorkspaceUnsafe, res.err, "git rev-parse exited %d: %s", res.exit, res.stderr)
@@ -304,58 +351,81 @@ func openRepo(root string, parent []string) (*Repo, error) {
 	if top != abs {
 		return nil, refuse(CodeWorkspaceUnsafe, "Git worktree root %q is not %q", lines[0], abs)
 	}
+	r.historyErr = r.inspectHistory(lines)
+	return r, nil
+}
+
+// rejectedFormat handles Git refusing the repository format before it
+// reports the top level. Git's discovery tries root/.git before any
+// parent directory, so an existing root/.git binds the rejected
+// repository to root (row 2 passes) and the rejection itself is row 6.
+// Without root/.git the rejected repository is not rooted at root, which
+// is row 2. (A root/.git that Git skips as invalid, under a parent with
+// an unknown format, still reports row 6; either way it refuses and no
+// Git read can succeed.)
+func (r *Repo) rejectedFormat(stderr string) (*Repo, error) {
+	dotGit := filepath.Join(r.root, ".git")
+	if _, err := os.Lstat(dotGit); errors.Is(err, os.ErrNotExist) {
+		return nil, refuse(CodeWorkspaceUnsafe, "%q is not a Git worktree top level: %s", r.root, stderr)
+	} else if err != nil {
+		return nil, ioFailure(CodeWorkspaceUnsafe, err, "inspect %s", dotGit)
+	}
+	r.historyErr = refuse(CodeHistoryUnavailable, "unsupported repository format: %s", stderr)
+	return r, nil
+}
+
+// inspectHistory returns the first reason (ladder row 6) the history
+// cannot be trusted, given rev-parse's answers in OpenRepo, or nil.
+func (r *Repo) inspectHistory(lines []string) error {
+	n, ok := oidHexLen(lines[2])
+	if !ok {
+		return refuse(CodeHistoryUnavailable, "unsupported object format %q", lines[2])
+	}
+	r.objectFormat, r.oidLen = lines[2], n
 	switch lines[1] {
 	case "false":
 	case "true":
-		return nil, refuse(CodeHistoryUnavailable, "shallow repository")
+		return refuse(CodeHistoryUnavailable, "shallow repository")
 	default:
-		return nil, ioFailure(CodeHistoryUnavailable, nil, "unexpected shallow answer %q", lines[1])
+		return ioFailure(CodeHistoryUnavailable, nil, "unexpected shallow answer %q", lines[1])
 	}
-	n, ok := oidHexLen(lines[2])
-	if !ok {
-		return nil, refuse(CodeHistoryUnavailable, "unsupported object format %q", lines[2])
-	}
-	r.objectFormat, r.oidLen = lines[2], n
 	for _, p := range []struct{ path, what string }{{lines[3], "grafted history"}, {lines[4], "shallow history"}, {lines[5], "alternate object store"}} {
 		if !filepath.IsAbs(p.path) {
-			return nil, ioFailure(CodeHistoryUnavailable, nil, "relative Git path %q", p.path)
+			return ioFailure(CodeHistoryUnavailable, nil, "relative Git path %q", p.path)
 		}
 		if _, err := os.Lstat(p.path); err == nil {
-			return nil, refuse(CodeHistoryUnavailable, "%s (%s)", p.what, p.path)
+			return refuse(CodeHistoryUnavailable, "%s (%s)", p.what, p.path)
 		} else if !errors.Is(err, os.ErrNotExist) {
-			return nil, ioFailure(CodeHistoryUnavailable, err, "inspect %s", p.path)
+			return ioFailure(CodeHistoryUnavailable, err, "inspect %s", p.path)
 		}
 	}
-	res, err = r.run(CodeHistoryUnavailable, nil, 1<<12, "for-each-ref", "--count=1", "--format=%(refname)", "refs/replace/")
+	res, err := r.run(CodeHistoryUnavailable, nil, 1<<12, "for-each-ref", "--count=1", "--format=%(refname)", "refs/replace/")
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if res.exit != 0 {
-		return nil, ioFailure(CodeHistoryUnavailable, res.err, "list replace refs exited %d: %s", res.exit, res.stderr)
+		return ioFailure(CodeHistoryUnavailable, res.err, "list replace refs exited %d: %s", res.exit, res.stderr)
 	}
 	if len(bytes.TrimSpace(res.out)) != 0 {
-		return nil, refuse(CodeHistoryUnavailable, "replaced history (refs/replace)")
+		return refuse(CodeHistoryUnavailable, "replaced history (refs/replace)")
 	}
 	res, err = r.run(CodeHistoryUnavailable, nil, 1<<16, "config", "-z", "--get-regexp", `^(extensions\..*|remote\..*\.(promisor|partialclonefilter))$`)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	switch res.exit {
 	case 0:
 		for _, rec := range strings.Split(strings.TrimSuffix(string(res.out), "\x00"), "\x00") {
 			key, _, _ := strings.Cut(rec, "\n")
 			if !allowedExtensions[strings.ToLower(key)] {
-				return nil, refuse(CodeHistoryUnavailable, "unsupported repository setting %s", key)
+				return refuse(CodeHistoryUnavailable, "unsupported repository setting %s", key)
 			}
 		}
 	case 1: // no matching key
 	default:
-		return nil, ioFailure(CodeHistoryUnavailable, res.err, "read repository config exited %d: %s", res.exit, res.stderr)
+		return ioFailure(CodeHistoryUnavailable, res.err, "read repository config exited %d: %s", res.exit, res.stderr)
 	}
-	if err := checkPromisorPacks(lines[6]); err != nil {
-		return nil, err
-	}
-	return r, nil
+	return checkPromisorPacks(lines[6])
 }
 
 // checkPromisorPacks refuses a promisor pack marker even when no
@@ -617,6 +687,9 @@ func (r *Repo) parseTree(oid string, data []byte) ([]treeEntry, error) {
 
 // ValidatedBase is a base commit B that passed A7.2's base rules for
 // one ValidatedRecipe in one Repo. Prove runs the literal proof at B.
+// It does not establish that a target path fits the host: slice 1b must
+// check len(root)+1+len(path) against the host's path limit before it
+// reports any target compatible (see MaxRelativePathBytes).
 type ValidatedBase struct {
 	repo   *Repo
 	recipe *ValidatedRecipe
@@ -629,21 +702,28 @@ func (v *ValidatedBase) Base() string { return v.base }
 
 // ValidateBase applies A7.2's base rules (ladder row 6) to the candidate
 // B against the captured HEAD H for an already validated recipe. Rows
-// 1–4 must precede it, so it requires a ValidatedRecipe. Spelling is
-// checked before any Git read. B's commit is read in full by OID,
-// content-address verified and charged to the recipe's budget.
+// 1–4 must precede it, so it requires a ValidatedRecipe; slice 1b's
+// binding checks (row 5) go between ValidateRecipe and ValidateBase.
+// Row 6 is tested in order: base-missing, base-ambiguous and
+// base-invalid from the spelling alone, then (base-source-conflict is
+// slice 1b's) the history-unavailable refusal OpenRepo deferred, then
+// base-not-commit and base-unreachable. B's commit is read in full by
+// OID, content-address verified and charged to the recipe's budget.
+//
+// A ValidatedBase does not make a target path usable on the host:
+// MaxRelativePathBytes bounds the repository-relative path only.
+// Slice 1b must check len(root)+1+len(path) against the host's limit
+// (macOS PATH_MAX is 1024 bytes including the NUL; Windows MAX_PATH)
+// before it reports any target compatible.
 func (r *Repo) ValidateBase(v *ValidatedRecipe, assertion, head string) (*ValidatedBase, error) {
 	if v == nil {
 		return nil, &Refusal{Code: CodeUsage, Exit: ExitIO, Detail: "ValidateBase needs a ValidatedRecipe"}
 	}
-	switch {
-	case assertion == "":
-		return nil, refuse(CodeBaseMissing, "no base assertion")
-	case isLowerHex(assertion, r.oidLen):
-	case len(assertion) < r.oidLen && isLowerHex(assertion, len(assertion)):
-		return nil, refuse(CodeBaseAmbiguous, "%q is an abbreviated OID", assertion)
-	default:
-		return nil, refuse(CodeBaseInvalid, "%q is not a full lowercase %s OID", assertion, r.objectFormat)
+	if err := r.checkBaseSpelling(assertion); err != nil {
+		return nil, err
+	}
+	if r.historyErr != nil {
+		return nil, r.historyErr
 	}
 	if !isLowerHex(head, r.oidLen) {
 		return nil, ioFailure(CodeHistoryUnavailable, nil, "captured HEAD %q is not a full OID", head)
@@ -705,12 +785,41 @@ func (r *Repo) ValidateBase(v *ValidatedRecipe, assertion, head string) (*Valida
 	}
 }
 
+// checkBaseSpelling is row 6's first three conditions, decided from the
+// assertion alone. When Git rejected the repository format the OID
+// length is unknown, so either supported length passes here and the
+// deferred history-unavailable refusal follows.
+func (r *Repo) checkBaseSpelling(assertion string) error {
+	lens, format := []int{r.oidLen}, r.objectFormat
+	if r.oidLen == 0 {
+		lens, format = []int{40, 64}, "sha1 or sha256"
+	}
+	if assertion == "" {
+		return refuse(CodeBaseMissing, "no base assertion")
+	}
+	for _, n := range lens {
+		if isLowerHex(assertion, n) {
+			return nil
+		}
+	}
+	if len(assertion) < lens[len(lens)-1] && isLowerHex(assertion, len(assertion)) {
+		return refuse(CodeBaseAmbiguous, "%q is an abbreviated OID", assertion)
+	}
+	return refuse(CodeBaseInvalid, "%q is not a full lowercase %s OID", assertion, format)
+}
+
 // A7.2 step 4 / A7.5 distinguish missing ancestry from host failures.
 // Diagnostics alone are not proof of missing objects: only recognize
 // Git's full-OID traversal diagnostics, then require a structured missing
-// answer from cat-file. Unknown or mixed diagnostics remain I/O failures.
+// answer from cat-file. Unknown or mixed diagnostics remain I/O failures,
+// and so does stderr that overflowed its cap: the discarded tail may hold
+// an unrecognized line (GH #19 N3).
 func (r *Repo) historyFailure(command string, res gitOutput) error {
 	failure := ioFailure(CodeHistoryUnavailable, res.err, "git %s exited %d: %s", command, res.exit, res.stderr)
+	if res.stderrOverflow {
+		failure.Detail += " (stderr truncated)"
+		return failure
+	}
 	var oids []string
 	for _, line := range strings.Split(res.stderr, "\n") {
 		oid := ""

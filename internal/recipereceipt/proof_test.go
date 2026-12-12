@@ -521,8 +521,17 @@ func TestProveAliasDomainAtB(t *testing.T) {
 		"short name with ext":      {[]rawEnt{f("LONGNA~1.TXT")}, []string{w("longname.txt", "x", emptyGate)}},
 		"short name without ext":   {[]rawEnt{f("ABCDEF~1")}, []string{w("abcdef", "x")}},
 		"hashed short name":        {[]rawEnt{f("AB12F3~1.TXT")}, []string{w("abzzzz.txt", "x", emptyGate)}},
-		"nested sharp s":           {[]rawEnt{d("dir", f("Stra\u00dfe"))}, []string{w("dir/strasse", "x", emptyGate)}},
-		"ambiguous dir, later op":  {[]rawEnt{f("keep.txt"), d("dir", f("caf\u00e9"))}, []string{w("keep.txt", "x"), op(OpAppendFile, "dir/new", "x", "", "")}},
+		// N1: generated short names keep '~' in BASE and EXT.
+		"tilde-led short name":    {[]rawEnt{f("~ABCDE~1")}, []string{w("~abcdefgh", "x", emptyGate)}},
+		"inner tilde short name":  {[]rawEnt{f("AB~CDE~1")}, []string{w("ab~cdefgh", "x", emptyGate)}},
+		"tilde digit short name":  {[]rawEnt{f("A~1BCD~1")}, []string{w("a~1bcdefg", "x", emptyGate)}},
+		"tilde ext short name":    {[]rawEnt{f("ABCDEF~1.T~T")}, []string{w("abcdefgh.t~t", "x", emptyGate)}},
+		"Office lock short name":  {[]rawEnt{f("~$DOCU~1.DOC")}, []string{w("~$document.docx", "x", emptyGate)}},
+		"hashed tilde short name": {[]rawEnt{f("~A12F3~1")}, []string{w("~azzzzzzz", "x", emptyGate)}},
+		"empty-BASE short name":   {[]rawEnt{f("~1.ABC")}, []string{w("..abc", "x", emptyGate)}},
+		"empty-BASE hashed name":  {[]rawEnt{f("1A2B~1.ABC")}, []string{w(" .abcdef", "x", emptyGate)}},
+		"nested sharp s":          {[]rawEnt{d("dir", f("Stra\u00dfe"))}, []string{w("dir/strasse", "x", emptyGate)}},
+		"ambiguous dir, later op": {[]rawEnt{f("keep.txt"), d("dir", f("caf\u00e9"))}, []string{w("keep.txt", "x"), op(OpAppendFile, "dir/new", "x", "", "")}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := proveT(t, dir, literalBase(t, dir, c.root...), c.ops...)
@@ -542,6 +551,10 @@ func TestProveAliasDomainAtB(t *testing.T) {
 		"non-ASCII in unrelated dir":  {[]rawEnt{f("keep.txt"), d("other", f("Stra\u00dfe"))}, []string{w("keep.txt", "y", gateOf("s")), w("new/x", "x", emptyGate)}},
 		"exact existing name":         {[]rawEnt{f("keep.txt"), d("dir", f("a"))}, []string{w("keep.txt", "y", gateOf("s")), w("dir/a", "b", gateOf("s"))}},
 		"absent below created parent": {[]rawEnt{f("keep.txt")}, []string{op(OpEnsureDirectory, "n", "", "", ""), w("n/x", "x", emptyGate)}},
+		// N1 positive controls.
+		"tilde long names at B":    {[]rawEnt{f("~abcdefgh"), f("~$document.docx"), f("a~1bcdefg")}, []string{w("~abcdefgz", "x", emptyGate)}},
+		"tilde short, other stem":  {[]rawEnt{f("~ABCDE~1"), f("~$DOCU~1.DOC")}, []string{w("~xbcdefgh", "x", emptyGate), w("~$dozzz.docx", "x", emptyGate)}},
+		"hex short, nonempty stem": {[]rawEnt{f("CAFE~1.TXT")}, []string{w("x.txt", "x", emptyGate)}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			if _, err := proveT(t, dir, literalBase(t, dir, c.root...), c.ops...); err != nil {
@@ -549,6 +562,34 @@ func TestProveAliasDomainAtB(t *testing.T) {
 			}
 		})
 	}
+	// N1: writing the generated short name of a long name tracked at B
+	// is refused at row 4, before B is consulted, so its absence is never
+	// certified; the same name in op 2 after op 1's long name likewise.
+	for _, p := range [][2]string{
+		{"~abcdefgh", "~abcde~1"}, {"ab~cdefgh", "ab~cde~1"}, {"a~1bcdefg", "a~1bcd~1"},
+		{"abcdefgh.t~t", "abcdef~1.t~t"}, {"~$document.docx", "~$docu~1.doc"}, {"..abc", "~1.abc"},
+	} {
+		if keys, alias := shortNameKeys(p[1]), aliasKeys(p[0]); len(keys) == 0 || !containsAny(alias, keys) {
+			t.Fatalf("%q is not a compatible short name of %q: keys %q", p[1], p[0], keys)
+		}
+		_, err := ValidateRecipe([]byte(recipeJSON("demo", w(p[1], "x", emptyGate))), "demo", Prerequisites{}, nil)
+		wantExit(t, err, CodePathUnsafe, ExitPolicy)
+		_, err = ValidateRecipe([]byte(recipeJSON("demo", w(p[0], "first"), w(p[1], "second", emptyGate))), "demo", Prerequisites{}, nil)
+		if r := wantExit(t, err, CodePathUnsafe, ExitPolicy); r.Op != 2 {
+			t.Fatalf("%q after %q: op %d, want 2", p[1], p[0], r.Op)
+		}
+	}
+}
+
+func containsAny(set, want []string) bool {
+	for _, s := range set {
+		for _, w := range want {
+			if s == w {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // F2/F3: every relied-on object is read or typed literally, by OID, and
@@ -735,17 +776,29 @@ func TestValidateBase(t *testing.T) {
 	wantExit(t, baseErr(repo, v, c1, c2), CodeHistoryUnavailable, ExitPolicy)
 }
 
+// Untrusted history is ladder row 6: OpenRepo (row 2) opens the
+// repository and defers the refusal, and ValidateBase returns it for a
+// well-spelled base (N4).
 func TestOpenRepoRefusesUntrustedHistory(t *testing.T) {
 	src := newRepo(t, "sha1")
 	writeT(t, src, "f", "1", 0o644)
 	c1 := commitT(t, src, "c1")
 	writeT(t, src, "f", "2", 0o644)
 	c2 := commitT(t, src, "c2")
+	v := validT(t, w("f", "x"))
+	deferred := func(t *testing.T, dir string) {
+		t.Helper()
+		repo, err := OpenRepo(dir)
+		if err != nil {
+			t.Fatalf("untrusted history is not a row 2 refusal: %v", err)
+		}
+		wantExit(t, repo.CheckHistory(), CodeHistoryUnavailable, ExitPolicy)
+		wantExit(t, baseErr(repo, v, c2, c2), CodeHistoryUnavailable, ExitPolicy)
+	}
 
 	shallow := filepath.Join(t.TempDir(), "shallow")
 	gitT(t, src, "clone", "-q", "--no-local", "--depth", "1", src, shallow)
-	_, err := OpenRepo(shallow)
-	wantExit(t, err, CodeHistoryUnavailable, ExitPolicy)
+	deferred(t, shallow)
 
 	for name, setup := range map[string]func(dir string){
 		"grafts":       func(dir string) { writeT(t, dir, ".git/info/grafts", c2+"\n", 0o644) },
@@ -770,13 +823,111 @@ func TestOpenRepoRefusesUntrustedHistory(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "clone")
 			gitT(t, src, "clone", "-q", "--no-local", src, dir)
-			if _, err := OpenRepo(dir); err != nil {
-				t.Fatalf("full clone must open: %v", err)
+			if err := openT(t, dir).CheckHistory(); err != nil {
+				t.Fatalf("full clone must be trusted: %v", err)
 			}
 			setup(dir)
-			_, err := OpenRepo(dir)
-			wantExit(t, err, CodeHistoryUnavailable, ExitPolicy)
+			deferred(t, dir)
 		})
+	}
+}
+
+// ladderT runs the documented entry-point order and returns the first
+// refusal: OpenRepo (row 2) → ValidateRecipe (rows 3a–4) → ValidateBase
+// (row 6) → Prove (row 7). Slice 1a has no row 5.
+func ladderT(dir string, parent []string, raw, base string) error {
+	repo, err := openRepo(dir, parent)
+	if err != nil {
+		return err
+	}
+	v, err := ValidateRecipe([]byte(raw), "demo", Prerequisites{}, nil)
+	if err != nil {
+		return err
+	}
+	vb, err := repo.ValidateBase(v, base, base)
+	if err != nil {
+		return err
+	}
+	_, err = vb.Prove()
+	return err
+}
+
+// N4: OpenRepo returns only row 2 refusals, and the untrusted-history
+// refusal surfaces from ValidateBase at its row 6 position: after the
+// spelling codes, before any Git read of B.
+func TestLadderOrderHistoryIsRowSix(t *testing.T) {
+	src := newRepo(t, "sha1")
+	writeT(t, src, "f", "1", 0o644)
+	commitT(t, src, "c1")
+	writeT(t, src, "f", "2", 0o644)
+	head := commitT(t, src, "c2")
+	shallow := filepath.Join(t.TempDir(), "shallow")
+	gitT(t, src, "clone", "-q", "--no-local", "--depth", "1", src, shallow)
+	future := filepath.Join(t.TempDir(), "future")
+	gitT(t, src, "clone", "-q", "--no-local", src, future)
+	gitT(t, future, "config", "core.repositoryformatversion", "9")
+	if err := os.Mkdir(filepath.Join(future, "sub"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+
+	env := os.Environ()
+	good := recipeJSON("demo", w("f", "x", gateOf("2")))
+	unsafe := recipeJSON("demo", w("f", "x"), w("../escape", "x"))
+	missing := strings.Repeat("0", 39) + "1"
+
+	for name, c := range map[string]struct {
+		dir, raw, base string
+		parent         []string
+		code           Code
+		exit           int
+	}{
+		// Row 4 before row 6: the shallow repository opens.
+		"shallow, path-unsafe recipe": {shallow, unsafe, head, env, CodePathUnsafe, ExitPolicy},
+		"future format, path-unsafe":  {future, unsafe, head, env, CodePathUnsafe, ExitPolicy},
+		// Row 2 before row 4.
+		"selector, path-unsafe recipe": {src, unsafe, head, append(env[:len(env):len(env)], "GIT_DIR="+filepath.Join(src, ".git")), CodeWorkspaceUnsafe, ExitPolicy},
+		"selector, shallow":            {shallow, good, head, append(env[:len(env):len(env)], "GIT_SHALLOW_FILE=/dev/null"), CodeWorkspaceUnsafe, ExitPolicy},
+		"future format, not top level": {filepath.Join(future, "sub"), unsafe, head, env, CodeWorkspaceUnsafe, ExitPolicy},
+		// Within row 6, spelling precedes history-unavailable.
+		"shallow, no base":           {shallow, good, "", env, CodeBaseMissing, ExitPolicy},
+		"shallow, abbreviated base":  {shallow, good, head[:12], env, CodeBaseAmbiguous, ExitPolicy},
+		"shallow, invalid base":      {shallow, good, strings.ToUpper(head), env, CodeBaseInvalid, ExitPolicy},
+		"shallow, ref name":          {shallow, good, "HEAD", env, CodeBaseInvalid, ExitPolicy},
+		"shallow, sha256 spelled":    {shallow, good, strings.Repeat("a", 64), env, CodeBaseInvalid, ExitPolicy},
+		"future format, no base":     {future, good, "", env, CodeBaseMissing, ExitPolicy},
+		"future format, abbreviated": {future, good, head[:12], env, CodeBaseAmbiguous, ExitPolicy},
+		"future format, 41 hex":      {future, good, head + "0", env, CodeBaseAmbiguous, ExitPolicy},
+		"future format, invalid":     {future, good, strings.Repeat("0", 65), env, CodeBaseInvalid, ExitPolicy},
+		// ...and history-unavailable precedes base-not-commit and
+		// base-unreachable, which need Git reads.
+		"shallow, valid base":           {shallow, good, head, env, CodeHistoryUnavailable, ExitPolicy},
+		"shallow, absent base":          {shallow, good, missing, env, CodeHistoryUnavailable, ExitPolicy},
+		"shallow, tree as base":         {shallow, good, gitT(t, shallow, "rev-parse", "HEAD^{tree}"), env, CodeHistoryUnavailable, ExitPolicy},
+		"future format, valid base":     {future, good, head, env, CodeHistoryUnavailable, ExitPolicy},
+		"future format, sha256 spelled": {future, good, strings.Repeat("a", 64), env, CodeHistoryUnavailable, ExitPolicy},
+	} {
+		t.Run(name, func(t *testing.T) {
+			wantExit(t, ladderT(c.dir, c.parent, c.raw, c.base), c.code, c.exit)
+		})
+	}
+	// Controls: the same recipes and base on the trusted source.
+	if err := ladderT(src, env, good, head); err != nil {
+		t.Fatalf("trusted control: %v", err)
+	}
+	if err := ladderT(src, env, unsafe, head); CodeOf(err) != CodePathUnsafe {
+		t.Fatalf("trusted control, unsafe recipe: %v", err)
+	}
+	repo, err := OpenRepo(future)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if repo.ObjectFormat() != "" {
+		t.Fatalf("rejected format reported as %q", repo.ObjectFormat())
+	}
+	// A shallow repository still reports its object format, so base
+	// spelling is checked against it before history-unavailable.
+	if f := openT(t, shallow).ObjectFormat(); f != "sha1" {
+		t.Fatalf("shallow repository format %q", f)
 	}
 }
 

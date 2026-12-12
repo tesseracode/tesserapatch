@@ -4,11 +4,15 @@ import "strings"
 
 // Representable-target bounds (F7). Every supported filesystem limits a
 // component to 255 bytes; this ASCII-only domain makes bytes equal
-// characters, so 255 is exact, not an estimate. The repo-relative bound
-// is a conservative product limit, not a host one. A bound that depends
-// on the host's absolute checkout root (PATH_MAX, MAX_PATH) needs the
-// captured root and belongs to slice 1b's host capture: it must check
-// len(root)+1+len(path) before compatible.
+// characters, so 255 is exact, not an estimate. MaxRelativePathBytes is
+// a conservative product limit on the repository-relative path, not a
+// host limit, and on its own it does not make a path representable: on
+// macOS PATH_MAX is 1024 bytes including the NUL, so a 1024-byte
+// relative path fits under no root. A bound that depends on the host's
+// absolute checkout root (PATH_MAX, Windows MAX_PATH) needs the captured
+// root and belongs to slice 1b's host capture. Slice 1b MUST check
+// len(root)+1+len(path) against the host limit for every target before
+// it reports any target compatible; ValidatedBase and Prove do not.
 const (
 	MaxPathComponentBytes = 255
 	MaxRelativePathBytes  = 1024
@@ -50,6 +54,27 @@ func componentProblem(seg string) string {
 
 func quoteByte(c byte) string { return "'" + string(rune(c)) + "'" }
 
+// asciiEqualFold reports whether a and b are equal under ASCII case
+// folding, without allocating.
+func asciiEqualFold(a, b string) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := 0; i < len(a); i++ {
+		x, y := a[i], b[i]
+		if x >= 'A' && x <= 'Z' {
+			x += 'a' - 'A'
+		}
+		if y >= 'A' && y <= 'Z' {
+			y += 'a' - 'A'
+		}
+		if x != y {
+			return false
+		}
+	}
+	return true
+}
+
 func asciiLower(s string) string {
 	for i := 0; i < len(s); i++ {
 		if c := s[i]; c >= 'A' && c <= 'Z' {
@@ -65,51 +90,63 @@ func asciiLower(s string) string {
 	return s
 }
 
-// shortChar reports an 8.3-legal character other than '.', ' ' and '~'.
+// shortChar reports a character Windows keeps in a generated 8.3 BASE
+// or EXT: ASCII letters, digits and !#$%&'()-@^_`{}~. Windows' generator
+// (RtlGenerate8dot3Name) also keeps '~' (N1); it drops '.' and ' ' and
+// maps "*+,/:;<=>?[\]| to '_'.
 func shortChar(c byte) bool {
 	switch {
 	case c >= 'A' && c <= 'Z', c >= 'a' && c <= 'z', c >= '0' && c <= '9':
 		return true
 	}
-	return strings.IndexByte("!#$%&'()-@^_`{}", c) >= 0
+	return strings.IndexByte("!#$%&'()-@^_`{}~", c) >= 0
 }
 
 // shortNameParts recognizes a plausible NTFS 8.3 short name, case
-// insensitively: BASE "~" DIGITS ["." EXT] with BASE 1–6 short
-// characters, DIGITS 1–6 decimal digits, BASE~DIGITS at most 8
-// characters and EXT 1–3 short characters, nothing else. So
-// "PROGRA~1", "GIT~1" and "ABCDEF~1.TXT" are short names, while
-// "release~1-notes.txt", "abc~1-notes.txt" and "a~b" are not.
+// insensitively: BASE "~" DIGITS ["." EXT] with nothing else. The
+// generated "~DIGITS" tail is the LAST '~' of the part before the dot,
+// followed by 1–6 decimal digits that run to the dot or the end; BASE
+// is the 0–6 short characters before it (which may themselves contain
+// '~'), BASE~DIGITS is at most 8 characters and EXT is 1–3 short
+// characters. So "PROGRA~1", "~ABCDE~1", "A~1BCD~1", "ABCDEF~1.T~T"
+// and "~$DOCU~1.DOC" are short names, while "release~1-notes.txt",
+// "abc~1-notes.txt", "a~b" and "a~1.txt.bak" are not.
+//
+// BASE may be empty (N1): Windows drops '.' and ' ' from the part
+// before the last dot, so "..abc" or " .abc" generates "~1.ABC" (or the
+// hashed "1A2B~1.ABC"). Conservatively "~1", "~1.ABC" and "~12.C" are
+// therefore short names too.
 func shortNameParts(name string) (base, ext string, ok bool) {
-	tilde := strings.IndexByte(name, '~')
-	if tilde < 1 || tilde > 6 {
-		return "", "", false
-	}
-	for i := 0; i < tilde; i++ {
-		if !shortChar(name[i]) {
+	pre := name
+	if dot := strings.IndexByte(name, '.'); dot >= 0 {
+		pre, ext = name[:dot], name[dot+1:]
+		if len(ext) < 1 || len(ext) > 3 {
 			return "", "", false
 		}
-	}
-	i := tilde + 1
-	for i < len(name) && name[i] >= '0' && name[i] <= '9' {
-		i++
-	}
-	if digits := i - tilde - 1; digits < 1 || digits > 6 || i > 8 {
-		return "", "", false
-	}
-	if i < len(name) {
-		ext = name[i:]
-		if ext[0] != '.' || len(ext) < 2 || len(ext) > 4 {
-			return "", "", false
-		}
-		ext = ext[1:]
 		for j := 0; j < len(ext); j++ {
 			if !shortChar(ext[j]) {
 				return "", "", false
 			}
 		}
 	}
-	return strings.ToUpper(name[:tilde]), strings.ToUpper(ext), true
+	tilde := strings.LastIndexByte(pre, '~')
+	if tilde < 0 || len(pre) > 8 || tilde > 6 {
+		return "", "", false
+	}
+	if digits := len(pre) - tilde - 1; digits < 1 || digits > 6 {
+		return "", "", false
+	}
+	for i := tilde + 1; i < len(pre); i++ {
+		if pre[i] < '0' || pre[i] > '9' {
+			return "", "", false
+		}
+	}
+	for i := 0; i < tilde; i++ {
+		if !shortChar(pre[i]) {
+			return "", "", false
+		}
+	}
+	return strings.ToUpper(pre[:tilde]), strings.ToUpper(ext), true
 }
 
 func isUpperHex(s string) bool {
@@ -123,21 +160,23 @@ func isUpperHex(s string) bool {
 
 // shortNameKeys returns the compatibility keys of a plausible short
 // name: its normal (base) key and, when BASE ends in four hex digits
-// after one or two characters, its hashed key (NTFS's collision form,
-// for example "TE021F~1.TXT").
+// after zero to two characters, its hashed key (NTFS's collision form,
+// for example "TE021F~1.TXT", or "021F~1.TXT" for an empty BASE).
 func shortNameKeys(name string) []string {
 	base, ext, ok := shortNameParts(name)
 	if !ok {
 		return nil
 	}
 	keys := []string{"N" + base + "\x00" + ext}
-	if n := len(base); n >= 5 && isUpperHex(base[n-4:]) {
+	if n := len(base); n >= 4 && isUpperHex(base[n-4:]) {
 		keys = append(keys, "H"+base[:n-4]+"\x00"+ext)
 	}
 	return keys
 }
 
-// map83 maps one long-name character to its 8.3 spelling.
+// map83 maps one long-name character to its 8.3 spelling: letters are
+// upcased, short characters (including '~') are kept, anything else is
+// '_'. Callers drop '.' and ' ' first.
 func map83(c byte) byte {
 	if c >= 'a' && c <= 'z' {
 		return c - ('a' - 'A')
@@ -153,8 +192,10 @@ func map83(c byte) byte {
 // 1–6 character prefix (or, in hashed form, its 1–2 character prefix)
 // of long's characters with dots and spaces removed, mapped to 8.3, and
 // its EXT is empty or a 1–3 character prefix of any dot-separated
-// segment of long. A superset of the names Windows generates is safe:
-// it only refuses more.
+// segment of long. When everything before long's last dot is dots and
+// spaces (so Windows generates an empty BASE, as for "..abc"), the
+// empty prefix is compatible too, in both forms. A superset of the
+// names Windows generates is safe: it only refuses more.
 func aliasKeys(long string) []string {
 	var stem []byte
 	for i := 0; i < len(long); i++ {
@@ -177,8 +218,12 @@ func aliasKeys(long string) []string {
 			exts = append(exts, string(seg[:k]))
 		}
 	}
+	first := 1
+	if dot := strings.LastIndexByte(long, '.'); dot > 0 && strings.Trim(long[:dot], ". ") == "" {
+		first = 0
+	}
 	var keys []string
-	for k := 1; k <= 6 && k <= len(stem); k++ {
+	for k := first; k <= 6 && k <= len(stem); k++ {
 		for _, e := range exts {
 			keys = append(keys, "N"+string(stem[:k])+"\x00"+e)
 			if k <= 2 {

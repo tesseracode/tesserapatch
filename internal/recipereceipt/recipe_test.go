@@ -262,6 +262,10 @@ func TestPathDomain(t *testing.T) {
 		".git", ".git/config", ".GIT/x", "x/.Git", ".tpatch/x", "x/.TPATCH",
 		"con", "CON.txt", "x/aux.c", "nul", "Com1", "lpt9.log", "conin$", "CONOUT$.x", "GIT~1/x", "PROGRA~1",
 		"ABCDEF~1.TXT", "abc~12.c", "x/LONGNA~1.TXT", "a~123456", "AB12F3~1.T_T",
+		// N1: Windows keeps '~' in a generated BASE and EXT, and BASE may
+		// be empty (the short name of "..abc" is "~1.ABC").
+		"~abcde~1", "ab~cde~1", "a~1bcd~1", "abcdef~1.t~t", "~$docu~1.doc", "x/~ABCDE~1",
+		"abc~~1", "~~~~~~~1", "~1", "~123456", "~1.abc", "~12.c", "1a2b~1.abc", "~1.~", "a~1.~~~",
 		strings.Repeat("a", MaxPathComponentBytes+1), "d/" + strings.Repeat("a", MaxPathComponentBytes+1),
 		strings.Repeat(strings.Repeat("a", 255)+"/", 4) + "b", // MaxRelativePathBytes+1
 	}
@@ -272,7 +276,11 @@ func TestPathDomain(t *testing.T) {
 	}
 	good := []string{"a", "a/b.txt", ".github/workflows/x.yml", ".gitignore", "x.git", "console.txt", "com10", "a~b", "dir-1/file_2.go",
 		// Tildes that cannot be an 8.3 short name are admitted (F1).
-		"release~1-notes.txt", "abc~1-notes.txt", "abcdefg~1", "abcdef~12", "ab~1234567", "a~1.txt.bak", "a~1.long", "~1", "a~", "a~x.txt",
+		"release~1-notes.txt", "abc~1-notes.txt", "abcdefg~1", "abcdef~12", "ab~1234567", "a~1.txt.bak", "a~1.long", "a~", "a~x.txt",
+		// N1 positive controls: long names whose short names contain '~',
+		// and tildes that still cannot be a generated tail.
+		"~abcdefgh", "ab~cdefgh", "a~1bcdefg", "abcdefgh.t~t", "~$document.docx", "~", "~~", "~a", "a~1~b",
+		"~1234567", "~1.abcd", ".~1", "~1.a.b", "~a~1b", "a~1.t~t.x",
 		strings.Repeat("a", MaxPathComponentBytes),
 		strings.Repeat(strings.Repeat("a", 255)+"/", 3) + strings.Repeat("a", 254) + "/b", // MaxRelativePathBytes
 	}
@@ -291,6 +299,9 @@ func TestPathDomain(t *testing.T) {
 		{op(OpWriteFile, "x", "", "", ""), op(OpWriteFile, "x/y", "", "", "")},
 		{op(OpWriteFile, "x/y", "", "", ""), op(OpAppendFile, "x", "z", "", "")},
 		{op(OpEnsureDirectory, "d", "", "", ""), op(OpWriteFile, "d", "", "", "")},
+		// N1 cross-op: op 2's name is op 1's generated short name.
+		{op(OpWriteFile, "~abcdefgh", "first", "", ""), op(OpWriteFile, "~abcde~1", "second", "", "", `"preimage_hash":""`)},
+		{op(OpWriteFile, "d/~$document.docx", "", "", ""), op(OpWriteFile, "d/~$DOCU~1.DOC", "", "", "")},
 	}
 	for i, ops := range conflicts {
 		r := decodeOK(t, recipeJSON("demo", ops...))

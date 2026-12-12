@@ -4,8 +4,10 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"sort"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/tesseracode/tesserapatch/internal/intent"
 )
@@ -50,11 +52,6 @@ type Recipe struct {
 	Operations []Operation
 	SHA256     string // lowercase hex of the exact raw bytes
 	Length     int
-}
-
-var recipeOpKeys = map[string]bool{
-	"type": true, "path": true, "content": true, "search": true,
-	"replace": true, "created_by": true, "preimage_hash": true,
 }
 
 // ValidatedRecipe is a recipe that passed A7.2 steps 1–2 (ladder rows
@@ -102,6 +99,13 @@ func (v *ValidatedRecipe) Budget() *Budget { return v.budget }
 // charges len(raw) to it, so the caller must not charge the recipe
 // again. Host capture of raw (row 2, the exact file and its absence)
 // is slice 1b's.
+//
+// Ladder order: OpenRepo (row 2) → ValidateRecipe (rows 3a–4) →
+// [slice 1b: binding, row 5] → ValidateBase (row 6) → Prove (row 7).
+// Row 1 precedes all of them: slice 1b must reject a non-canonical slug
+// (intent.CanonicalSlug) before OpenRepo or any store read. The slug
+// check here repeats it so that no recipe is ever validated under an
+// unsafe slug.
 func ValidateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) (*ValidatedRecipe, error) {
 	if _, err := intent.CanonicalSlug(slug); err != nil {
 		return nil, refuse(CodeSlugInvalid, "%q is not a canonical slug", slug)
@@ -133,6 +137,28 @@ func ValidateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) 
 // (ladder row 3a). It is a step of ValidateRecipe, exported for tests
 // and diagnostics: it neither checks the slug or owner nor charges an
 // allowance, and its result is not accepted by ValidateBase.
+//
+// Decoding is schema-directed (GH #19 N2): the recipe is tokenized once,
+// in place, against the closed recipe schema. Only the known fields are
+// materialized, each string allocated at its exact decoded length; an
+// unknown key, a wrong-typed value or a non-object operation is
+// validated as JSON (syntax, depth, strings, numbers) without building
+// anything and recorded as the pending shape failure. So parse-time
+// allocation is at most the input's own bytes plus one Operation per
+// array item (at most MaxOperations), whatever the input's shape.
+//
+// Precedence follows ladder row 3a (limit-exceeded before
+// recipe-invalid) and the released decoder: an input that is not JSON
+// (invalid UTF-8, a syntax error, nesting deeper than 32, trailing
+// data) or that repeats a known key fails at that byte; the
+// MaxOperations+1st operations item is limit-exceeded at once, so a
+// syntax error after it is not reported; otherwise the first shape
+// failure in this order is reported: root not an object, the first
+// unknown top-level key, feature missing, not a string or empty,
+// operations missing, not an array or empty, then the first operation
+// failure in stream order (not an object, unknown key, non-string
+// value). Duplicate keys inside a skipped value or among unknown keys
+// are not looked for; such a recipe is refused for its shape anyway.
 func DecodeRecipe(raw []byte) (*Recipe, error) {
 	if len(raw) > MaxRecipeBytes {
 		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), MaxRecipeBytes)
@@ -140,78 +166,317 @@ func DecodeRecipe(raw []byte) (*Recipe, error) {
 	if len(raw) == 0 {
 		return nil, refuse(CodeRecipeInvalid, "recipe is empty")
 	}
-	root, err := parseRecipe(raw)
-	if errors.Is(err, errTooManyOperations) {
-		return nil, refuse(CodeLimitExceeded, "more than %d operations", MaxOperations)
+	if !utf8.Valid(raw) {
+		return nil, &Refusal{Code: CodeRecipeInvalid, Exit: ExitPolicy, Err: fmt.Errorf("%w: invalid UTF-8", errJSON)}
 	}
-	if err != nil {
+	d := &recipeDecoder{p: parser{data: raw}, r: &Recipe{}}
+	if err := d.root(); err != nil {
+		var refusal *Refusal
+		if errors.As(err, &refusal) {
+			return nil, refusal
+		}
 		return nil, &Refusal{Code: CodeRecipeInvalid, Exit: ExitPolicy, Err: err}
 	}
-	if root.Kind != KindObject {
-		return nil, refuse(CodeRecipeInvalid, "recipe is not a JSON object")
+	if d.pending != nil {
+		return nil, d.pending
 	}
-	var feature, ops *Value
-	for i := range root.Members {
-		m := &root.Members[i]
-		switch m.Key {
-		case "feature":
-			feature = &m.Value
-		case "operations":
-			ops = &m.Value
-		default:
-			return nil, refuse(CodeRecipeInvalid, "unknown top-level key %q", m.Key)
+	sum := sha256.Sum256(raw)
+	d.r.SHA256, d.r.Length = hex.EncodeToString(sum[:]), len(raw)
+	return d.r, nil
+}
+
+// Shape failure ranks: a lower rank replaces a pending failure of a
+// higher one; within a rank the first in stream order stays.
+const (
+	rankRoot = iota + 1
+	rankTopKey
+	rankFeature
+	rankOperations
+	rankOperation
+)
+
+// recipeKeys are the closed recipe schema: top-level keys, then
+// operation keys. A key's bit marks it seen in its object.
+var (
+	recipeTopKeys = []string{"feature", "operations"}
+	recipeOpKeys  = []string{"type", "path", "content", "search", "replace", "created_by", "preimage_hash"}
+)
+
+// maxQuotedKey bounds the bytes of a key quoted in a refusal.
+const maxQuotedKey = 256
+
+type recipeDecoder struct {
+	p       parser
+	r       *Recipe
+	items   int // operations array items, objects or not
+	pending *Refusal
+	rank    int
+}
+
+// shape records a shape failure unless one of lower or equal rank is
+// already pending. build runs only when the failure is recorded, so at
+// most one message per rank is ever formatted.
+func (d *recipeDecoder) shape(rank int, build func() *Refusal) {
+	if d.pending == nil || rank < d.rank {
+		d.pending, d.rank = build(), rank
+	}
+}
+
+// lookup returns the index of the decoded key in keys, or -1.
+func lookup(t strToken, keys []string) int {
+	for i, k := range keys {
+		if t.equal(k) {
+			return i
 		}
 	}
-	if feature == nil || feature.Kind != KindString {
-		return nil, refuse(CodeRecipeInvalid, "feature must be a string")
+	return -1
+}
+
+// quoteKey returns the decoded key for a refusal, truncated to
+// maxQuotedKey bytes at a rune boundary.
+func quoteKey(t strToken) string {
+	k := t.String()
+	if len(k) <= maxQuotedKey {
+		return k
+	}
+	cut := maxQuotedKey
+	for cut > 0 && !utf8.RuneStart(k[cut]) {
+		cut--
+	}
+	return k[:cut] + "..."
+}
+
+// member scans one object key and its colon. It returns the key token,
+// leaving p.pos at the value.
+func (d *recipeDecoder) member() (strToken, error) {
+	p := &d.p
+	p.skipWS()
+	if p.pos >= len(p.data) || p.data[p.pos] != '"' {
+		return strToken{}, p.fail("expected object key")
+	}
+	t, err := p.scanString()
+	if err != nil {
+		return strToken{}, err
+	}
+	return t, nil
+}
+
+// known applies the duplicate check to a known key's bit.
+func (d *recipeDecoder) known(t strToken, i int, seen *uint) error {
+	if i < 0 {
+		return nil
+	}
+	if *seen&(1<<i) != 0 {
+		return d.p.fail(fmt.Sprintf("duplicate key %q", t.String()))
+	}
+	*seen |= 1 << i
+	return nil
+}
+
+// colon consumes the colon after a key and the whitespace before the
+// value.
+func (d *recipeDecoder) colon() error {
+	if err := d.p.expect(':', "expected :"); err != nil {
+		return err
+	}
+	d.p.skipWS()
+	return nil
+}
+
+func (d *recipeDecoder) root() error {
+	p := &d.p
+	p.skipWS()
+	if err := p.enter(0); err != nil {
+		return err
+	}
+	if p.data[p.pos] != '{' {
+		d.shape(rankRoot, func() *Refusal { return refuse(CodeRecipeInvalid, "recipe is not a JSON object") })
+		if err := p.skip(0); err != nil {
+			return err
+		}
+		return p.end()
+	}
+	var seen uint
+	if !p.open('}') {
+		for {
+			t, err := d.member()
+			if err != nil {
+				return err
+			}
+			i := lookup(t, recipeTopKeys)
+			if err := d.known(t, i, &seen); err != nil {
+				return err
+			}
+			if err := d.colon(); err != nil {
+				return err
+			}
+			switch i {
+			case 0:
+				err = d.feature()
+			case 1:
+				err = d.operations()
+			default:
+				d.shape(rankTopKey, func() *Refusal { return refuse(CodeRecipeInvalid, "unknown top-level key %q", quoteKey(t)) })
+				err = p.skip(1)
+			}
+			if err != nil {
+				return err
+			}
+			if more, err := p.next('}', "unterminated object", "expected , or }"); err != nil || !more {
+				if err != nil {
+					return err
+				}
+				break
+			}
+		}
+	}
+	if err := p.end(); err != nil {
+		return err
+	}
+	if seen&1 == 0 {
+		d.shape(rankFeature, func() *Refusal { return refuse(CodeRecipeInvalid, "feature must be a string") })
+	}
+	if seen&2 == 0 {
+		d.shape(rankOperations, func() *Refusal { return refuse(CodeRecipeInvalid, "operations must be an array") })
+	} else if d.items == 0 {
+		d.shape(rankOperations, func() *Refusal { return refuse(CodeRecipeInvalid, "operations is empty") })
+	}
+	return nil
+}
+
+func (d *recipeDecoder) feature() error {
+	p := &d.p
+	if err := p.enter(1); err != nil {
+		return err
+	}
+	if p.data[p.pos] != '"' {
+		d.shape(rankFeature, func() *Refusal { return refuse(CodeRecipeInvalid, "feature must be a string") })
+		return p.skip(1)
+	}
+	t, err := p.scanString()
+	if err != nil {
+		return err
 	}
 	// Conservative: the released strict decoder also refuses an empty
 	// feature, so it stays a decode failure rather than an owner mismatch.
-	if feature.String == "" {
-		return nil, refuse(CodeRecipeInvalid, "feature is empty")
+	if t.decoded == 0 {
+		d.shape(rankFeature, func() *Refusal { return refuse(CodeRecipeInvalid, "feature is empty") })
+		return nil
 	}
-	if ops == nil || ops.Kind != KindArray {
-		return nil, refuse(CodeRecipeInvalid, "operations must be an array")
+	d.r.Feature = t.String()
+	return nil
+}
+
+func (d *recipeDecoder) operations() error {
+	p := &d.p
+	if err := p.enter(1); err != nil {
+		return err
 	}
-	if len(ops.Array) == 0 {
-		return nil, refuse(CodeRecipeInvalid, "operations is empty")
+	if p.data[p.pos] != '[' {
+		d.shape(rankOperations, func() *Refusal { return refuse(CodeRecipeInvalid, "operations must be an array") })
+		return p.skip(1)
 	}
-	sum := sha256.Sum256(raw)
-	r := &Recipe{Feature: feature.String, SHA256: hex.EncodeToString(sum[:]), Length: len(raw)}
-	for i, ov := range ops.Array {
-		if ov.Kind != KindObject {
-			return nil, refuseOp(CodeRecipeInvalid, i+1, "", "operation is not an object")
+	if p.open(']') {
+		return nil
+	}
+	for {
+		p.skipWS()
+		if d.items == MaxOperations {
+			return refuse(CodeLimitExceeded, "more than %d operations", MaxOperations)
 		}
-		var op Operation
-		for _, m := range ov.Members {
-			if !recipeOpKeys[m.Key] {
-				return nil, refuseOp(CodeRecipeInvalid, i+1, m.Key, "unknown operation key")
+		d.items++
+		if err := d.operation(d.items); err != nil {
+			return err
+		}
+		if more, err := p.next(']', "unterminated array", "expected , or ]"); err != nil || !more {
+			return err
+		}
+	}
+}
+
+func (d *recipeDecoder) operation(n int) error {
+	p := &d.p
+	if err := p.enter(2); err != nil {
+		return err
+	}
+	if p.data[p.pos] != '{' {
+		d.shape(rankOperation, func() *Refusal { return refuseOp(CodeRecipeInvalid, n, "", "operation is not an object") })
+		return p.skip(2)
+	}
+	var op Operation
+	var seen uint
+	if !p.open('}') {
+		for {
+			t, err := d.member()
+			if err != nil {
+				return err
 			}
-			if m.Value.Kind != KindString {
-				return nil, refuseOp(CodeRecipeInvalid, i+1, m.Key, "value must be a string (null is not omission)")
+			i := lookup(t, recipeOpKeys)
+			if err := d.known(t, i, &seen); err != nil {
+				return err
 			}
-			s := m.Value.String
-			switch m.Key {
-			case "type":
-				op.Type, op.HasType = s, true
-			case "path":
-				op.Path, op.HasPath = s, true
-			case "content":
-				op.Content, op.HasContent = s, true
-			case "search":
-				op.Search, op.HasSearch = s, true
-			case "replace":
-				op.Replace, op.HasReplace = s, true
-			case "created_by":
-				op.CreatedBy, op.HasCreatedBy = s, true
-			case "preimage_hash":
-				gate := s
-				op.PreimageHash = &gate
+			if err := d.colon(); err != nil {
+				return err
+			}
+			if err := d.opField(n, &op, t, i); err != nil {
+				return err
+			}
+			if more, err := p.next('}', "unterminated object", "expected , or }"); err != nil || !more {
+				if err != nil {
+					return err
+				}
+				break
 			}
 		}
-		r.Operations = append(r.Operations, op)
 	}
-	return r, nil
+	if d.pending == nil {
+		d.r.Operations = append(d.r.Operations, op)
+	}
+	return nil
+}
+
+// opField decodes one operation member's value at depth 3. Once any
+// shape failure is pending the recipe is refused, so values are only
+// validated, not decoded.
+func (d *recipeDecoder) opField(n int, op *Operation, key strToken, i int) error {
+	p := &d.p
+	if i < 0 {
+		d.shape(rankOperation, func() *Refusal {
+			return refuseOp(CodeRecipeInvalid, n, quoteKey(key), "unknown operation key")
+		})
+		return p.skip(3)
+	}
+	if err := p.enter(3); err != nil {
+		return err
+	}
+	if p.data[p.pos] != '"' {
+		d.shape(rankOperation, func() *Refusal {
+			return refuseOp(CodeRecipeInvalid, n, recipeOpKeys[i], "value must be a string (null is not omission)")
+		})
+		return p.skip(3)
+	}
+	t, err := p.scanString()
+	if err != nil || d.pending != nil {
+		return err
+	}
+	s := t.String()
+	switch recipeOpKeys[i] {
+	case "type":
+		op.Type, op.HasType = s, true
+	case "path":
+		op.Path, op.HasPath = s, true
+	case "content":
+		op.Content, op.HasContent = s, true
+	case "search":
+		op.Search, op.HasSearch = s, true
+	case "replace":
+		op.Replace, op.HasReplace = s, true
+	case "created_by":
+		op.CreatedBy, op.HasCreatedBy = s, true
+	case "preimage_hash":
+		op.PreimageHash = &s
+	}
+	return nil
 }
 
 // CheckOwner validates the argv slug (row 1) and then compares it with
@@ -394,46 +659,100 @@ func projectPrerequisites(r *Recipe, pre Prerequisites) (PrerequisiteProjection,
 // operation is reported: op i's domain is checked, then its relation to
 // ops 1..i-1 (case-fold aliases of any prefix and file/directory role
 // conflicts), before op i+1 is examined. The same literal path used by
-// two ops is not an alias. Prefixes live in a component trie, so work
-// and retained memory are linear in the total path bytes.
+// two ops is not an alias.
+//
+// Prefixes live in a component-granular compressed trie keyed by
+// ASCII-lowered components (GH #19 N2). Each edge is a run of whole
+// components spelled by the first operation that reached it, so every
+// prefix on it has that operation as its first recorder: its literal is
+// that operation's bytes at the same offsets, and its role is directory
+// except at an edge end, which keeps its own role. An operation adds at
+// most one split node and one leaf, so retained memory is O(operations)
+// beyond the operations themselves, whatever the path depth; work is
+// linear in the total path bytes. The checks and the reported prefix
+// match a per-component trie walk exactly.
 func checkRecipePaths(ops []Operation) error {
-	type node struct {
-		literal string
-		role    string // "file" | "dir"
-		kids    map[string]*node
+	type edge struct {
+		op         int32 // operation whose path spells this edge
+		start, end int32 // the edge is Path[start:end] of that operation
+		dir        bool  // role of the prefix ending at end
 	}
-	root := &node{kids: map[string]*node{}}
+	edges := []edge{{}} // edges[0] is the root, the empty prefix
+	// kids maps a child key — the parent's index (4 bytes) and the
+	// ASCII-lowered first component of the child's edge — to the child.
+	// Keys are built in one scratch buffer, so lookups do not allocate.
+	kids := map[string]int32{}
+	var scratch []byte
+	keyOf := func(parent int32, comp string) []byte {
+		scratch = append(scratch[:0], byte(parent>>24), byte(parent>>16), byte(parent>>8), byte(parent))
+		for i := 0; i < len(comp); i++ {
+			c := comp[i]
+			if c >= 'A' && c <= 'Z' {
+				c += 'a' - 'A'
+			}
+			scratch = append(scratch, c)
+		}
+		return scratch
+	}
+	leaf := func(i, a int, p string, dir bool) int32 {
+		edges = append(edges, edge{op: int32(i), start: int32(a), end: int32(len(p)), dir: dir})
+		return int32(len(edges) - 1)
+	}
 	for i, op := range ops {
 		if err := checkPathDomain(op.Path); err != nil {
 			return refuseOp(CodePathUnsafe, i+1, "path", "%s", err.Detail)
 		}
-		cur, start := root, 0
-		for end := 0; end <= len(op.Path); end++ {
-			if end < len(op.Path) && op.Path[end] != '/' {
-				continue
-			}
-			seg := op.Path[start:end]
-			last := end == len(op.Path)
-			want := "dir"
-			if last && op.Type != OpEnsureDirectory {
-				want = "file"
-			}
-			key := asciiLower(seg)
-			next, ok := cur.kids[key]
+		p, leafDir := op.Path, op.Type == OpEnsureDirectory
+		cur, a := int32(0), 0
+	walk:
+		for {
+			b := componentEnd(p, a)
+			c, ok := kids[string(keyOf(cur, p[a:b]))]
 			if !ok {
-				next = &node{literal: seg, role: want, kids: map[string]*node{}}
-				cur.kids[key] = next
+				kids[string(keyOf(cur, p[a:b]))] = leaf(i, a, p, leafDir)
+				break
 			}
-			if next.literal != seg {
-				return refuseOp(CodePathUnsafe, i+1, "path", "%q and %q are case-fold aliases", op.Path[:start]+next.literal, op.Path[:end])
+			e := edges[c]
+			kp := ops[e.op].Path
+			for {
+				// p's component [a,b) against the recorder's at a.
+				if kb := componentEnd(kp, a); kb != b || !asciiEqualFold(kp[a:b], p[a:b]) {
+					// Diverges below the edge's first component (the key
+					// matched it): split the edge before a.
+					edges = append(edges, edge{op: e.op, start: e.start, end: int32(a - 1), dir: true})
+					mid := int32(len(edges) - 1)
+					kids[string(keyOf(cur, kp[e.start:componentEnd(kp, int(e.start))]))] = mid
+					edges[c].start = int32(a)
+					kids[string(keyOf(mid, kp[a:kb]))] = c
+					kids[string(keyOf(mid, p[a:b]))] = leaf(i, a, p, leafDir)
+					break walk
+				}
+				if kp[a:b] != p[a:b] {
+					return refuseOp(CodePathUnsafe, i+1, "path", "%q and %q are case-fold aliases", p[:a]+kp[a:b], p[:b])
+				}
+				recorderDir := b < int(e.end) || e.dir
+				if recorderDir != (b < len(p) || leafDir) {
+					return refuseOp(CodePathUnsafe, i+1, "path", "%q is used as both file and directory", p[:b])
+				}
+				if b == len(p) {
+					break walk
+				}
+				if b == int(e.end) {
+					cur, a = c, b+1
+					continue walk
+				}
+				a, b = b+1, componentEnd(p, b+1)
 			}
-			if next.role != want {
-				return refuseOp(CodePathUnsafe, i+1, "path", "%q is used as both file and directory", op.Path[:end])
-			}
-			cur, start = next, end+1
 		}
 	}
 	return nil
+}
+
+func componentEnd(p string, a int) int {
+	if j := strings.IndexByte(p[a:], '/'); j >= 0 {
+		return a + j
+	}
+	return len(p)
 }
 
 // checkPathDomain admits a canonical slash-separated repo-relative path
@@ -455,14 +774,22 @@ func checkPathDomain(p string) *Refusal {
 			return refuse(CodePathUnsafe, "only printable ASCII is admitted")
 		}
 	}
-	for _, seg := range strings.Split(p, "/") {
+	for start := 0; start <= len(p); {
+		end := strings.IndexByte(p[start:], '/')
+		if end < 0 {
+			end = len(p)
+		} else {
+			end += start
+		}
+		seg := p[start:end]
+		start = end + 1
 		if why := componentProblem(seg); why != "" {
 			return refuse(CodePathUnsafe, "segment %q: %s", seg, why)
 		}
 		if len(seg) > MaxPathComponentBytes {
 			return refuse(CodePathUnsafe, "segment is %d bytes, cap %d", len(seg), MaxPathComponentBytes)
 		}
-		if lower := asciiLower(seg); lower == ".git" || lower == ".tpatch" {
+		if asciiEqualFold(seg, ".git") || asciiEqualFold(seg, ".tpatch") {
 			return refuse(CodePathUnsafe, "administrative component %q", seg)
 		}
 		if _, _, ok := shortNameParts(seg); ok {

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
+	"slices"
 
 	"github.com/tesseracode/tesserapatch/internal/intent"
 )
@@ -410,29 +411,48 @@ func (d *receiptDecoder) fail(format string, args ...any) {
 	}
 }
 
-// fields requires v to be an object with exactly the named keys.
-func (d *receiptDecoder) fields(v Value, where string, keys ...string) map[string]Value {
-	out := map[string]Value{}
+// fieldSet is an object's members by expected key. It points into the
+// parsed members, so a lookup allocates nothing.
+type fieldSet struct {
+	keys []string
+	vals [8]*Value
+}
+
+// at returns the member named k, or the zero Value when it is absent.
+func (f fieldSet) at(k string) Value {
+	if i := slices.Index(f.keys, k); i >= 0 && f.vals[i] != nil {
+		return *f.vals[i]
+	}
+	return Value{}
+}
+
+// fields requires v to be an object with exactly the named keys. After
+// the first failure it no longer inspects anything: the receipt is
+// refused with that failure.
+func (d *receiptDecoder) fields(v Value, where string, keys ...string) fieldSet {
+	f := fieldSet{keys: keys}
+	if d.err != nil {
+		return f
+	}
 	if v.Kind != KindObject {
 		d.fail("%s is not an object", where)
-		return out
+		return f
 	}
-	want := map[string]bool{}
-	for _, k := range keys {
-		want[k] = true
-	}
-	for _, m := range v.Members {
-		if !want[m.Key] {
+	for i := range v.Members {
+		m := &v.Members[i]
+		k := slices.Index(keys, m.Key)
+		if k < 0 {
 			d.fail("%s has unknown key %q", where, m.Key)
+			continue
 		}
-		out[m.Key] = m.Value
+		f.vals[k] = &m.Value
 	}
-	for _, k := range keys {
-		if _, ok := out[k]; !ok {
+	for i, k := range keys {
+		if f.vals[i] == nil {
 			d.fail("%s is missing %q", where, k)
 		}
 	}
-	return out
+	return f
 }
 
 func (d *receiptDecoder) str(v Value, where string) string {
@@ -451,15 +471,15 @@ func (d *receiptDecoder) uint(v Value, where string) uint64 {
 
 func (d *receiptDecoder) fact(v Value, where, state string) Value {
 	f := d.fields(v, where, "state", "value")
-	if got := d.str(f["state"], where+".state"); got != state {
+	if got := d.str(f.at("state"), where+".state"); got != state {
 		d.fail("%s.state is %q, want %q", where, got, state)
 	}
-	return f["value"]
+	return f.at("value")
 }
 
 func (d *receiptDecoder) unknownFact(v Value, where string) {
 	f := d.fields(v, where, "state")
-	if got := d.str(f["state"], where+".state"); got != "unknown" {
+	if got := d.str(f.at("state"), where+".state"); got != "unknown" {
 		d.fail("%s must be unknown", where)
 	}
 }
@@ -474,15 +494,15 @@ func (d *receiptDecoder) identity(v Value, where string) Identity {
 		return Identity{}
 	}
 	f := d.fields(v, where, "present", "sha256", "length", "mode")
-	if p := f["present"]; p.Kind != KindBool || !p.Bool {
+	if p := f.at("present"); p.Kind != KindBool || !p.Bool {
 		d.fail("%s.present is not a boolean", where)
 	}
-	mode := d.uint(f["mode"], where+".mode")
+	mode := d.uint(f.at("mode"), where+".mode")
 	if mode > 0o777 {
 		d.fail("%s.mode is not permission bits", where)
 	}
-	return Identity{Present: true, SHA256: d.str(f["sha256"], where+".sha256"),
-		Length: d.uint(f["length"], where+".length"), Mode: uint32(mode)}
+	return Identity{Present: true, SHA256: d.str(f.at("sha256"), where+".sha256"),
+		Length: d.uint(f.at("length"), where+".length"), Mode: uint32(mode)}
 }
 
 func (d *receiptDecoder) receipt(root Value) (Receipt, string) {
@@ -490,13 +510,13 @@ func (d *receiptDecoder) receipt(root Value) (Receipt, string) {
 	if d.err != nil {
 		return Receipt{}, ""
 	}
-	if d.uint(env["version"], "version") != 1 || d.uint(env["validation_version"], "validation_version") != 1 {
+	if d.uint(env.at("version"), "version") != 1 || d.uint(env.at("validation_version"), "validation_version") != 1 {
 		d.fail("unsupported version")
 	}
 	r := Receipt{
-		Kind:         ReceiptKind(d.str(env["kind"], "kind")),
-		Feature:      d.str(env["feature"], "feature"),
-		ObjectFormat: d.str(env["object_format"], "object_format"),
+		Kind:         ReceiptKind(d.str(env.at("kind"), "kind")),
+		Feature:      d.str(env.at("feature"), "feature"),
+		ObjectFormat: d.str(env.at("object_format"), "object_format"),
 	}
 	switch r.Kind {
 	case KindManualRecipeAcceptance, KindLegacyRecipeAdoption:
@@ -507,59 +527,62 @@ func (d *receiptDecoder) receipt(root Value) (Receipt, string) {
 		d.fail("kind %q is not a recipe receipt kind", r.Kind)
 		return r, ""
 	}
-	p := d.fields(env["payload"], "payload", "subject", "patch", "base", "bindings", "proof", "unknowns")
-	subject := d.fields(p["subject"], "subject", "recipe")
-	r.Recipe = d.identity(d.fact(subject["recipe"], "subject.recipe", "derived"), "subject.recipe")
-	d.unknownFact(d.fields(p["patch"], "patch", "at_authorship")["at_authorship"], "patch.at_authorship")
+	p := d.fields(env.at("payload"), "payload", "subject", "patch", "base", "bindings", "proof", "unknowns")
+	subject := d.fields(p.at("subject"), "subject", "recipe")
+	r.Recipe = d.identity(d.fact(subject.at("recipe"), "subject.recipe", "derived"), "subject.recipe")
+	d.unknownFact(d.fields(p.at("patch"), "patch", "at_authorship").at("at_authorship"), "patch.at_authorship")
 
-	base := d.fields(p["base"], "base", "source", "assertion", "source_sha256", "commit")
+	base := d.fields(p.at("base"), "base", "source", "assertion", "source_sha256", "commit")
 	wantSource, _ := r.Kind.BaseSource()
-	if got := d.str(d.fact(base["source"], "base.source", "derived"), "base.source"); got != wantSource {
+	if got := d.str(d.fact(base.at("source"), "base.source", "derived"), "base.source"); got != wantSource {
 		d.fail("base.source %q does not match kind %s", got, r.Kind)
 	}
-	r.Base = d.str(d.fact(base["assertion"], "base.assertion", "derived"), "base.assertion")
-	if commit := d.str(d.fact(base["commit"], "base.commit", "validated"), "base.commit"); commit != r.Base {
+	r.Base = d.str(d.fact(base.at("assertion"), "base.assertion", "derived"), "base.assertion")
+	if commit := d.str(d.fact(base.at("commit"), "base.commit", "validated"), "base.commit"); commit != r.Base {
 		d.fail("base.commit differs from base.assertion")
 	}
-	gotDigest := d.str(d.fact(base["source_sha256"], "base.source_sha256", "derived"), "base.source_sha256")
+	gotDigest := d.str(d.fact(base.at("source_sha256"), "base.source_sha256", "derived"), "base.source_sha256")
 	if want, err := BaseSourceDigest(wantSource, r.Feature, r.Base); err != nil || gotDigest != want {
 		d.fail("base.source_sha256 does not match [source,feature,assertion]")
 	}
 
-	b := d.fields(p["bindings"], "bindings", "prior_provenance", "prerequisites")
-	r.PriorProvenance = d.identity(d.fact(b["prior_provenance"], "bindings.prior_provenance", "validated"), "bindings.prior_provenance")
-	r.Prerequisites = d.str(d.fact(b["prerequisites"], "bindings.prerequisites", "validated"), "bindings.prerequisites")
+	b := d.fields(p.at("bindings"), "bindings", "prior_provenance", "prerequisites")
+	r.PriorProvenance = d.identity(d.fact(b.at("prior_provenance"), "bindings.prior_provenance", "validated"), "bindings.prior_provenance")
+	r.Prerequisites = d.str(d.fact(b.at("prerequisites"), "bindings.prerequisites", "validated"), "bindings.prerequisites")
 
-	proof := d.fields(p["proof"], "proof", "method", "operations")
-	if m := d.str(d.fact(proof["method"], "proof.method", "derived"), "proof.method"); m != ProofMethod {
+	proof := d.fields(p.at("proof"), "proof", "method", "operations")
+	if m := d.str(d.fact(proof.at("method"), "proof.method", "derived"), "proof.method"); m != ProofMethod {
 		d.fail("unknown proof method %q", m)
 	}
-	ops := proof["operations"]
+	ops := proof.at("operations")
 	if ops.Kind != KindArray {
 		d.fail("proof.operations is not an array")
 	}
 	for i, row := range ops.Array {
+		if d.err != nil {
+			break
+		}
 		where := fmt.Sprintf("proof.operations[%d]", i)
 		f := d.fields(row, where, "index", "gate", "execution")
-		if d.uint(d.fact(f["index"], where+".index", "derived"), where+".index") != uint64(i+1) {
+		if d.uint(d.fact(f.at("index"), where+".index", "derived"), where+".index") != uint64(i+1) {
 			d.fail("%s.index is not %d", where, i+1)
 		}
-		if d.str(d.fact(f["execution"], where+".execution", "validated"), where+".execution") != "compatible" {
+		if d.str(d.fact(f.at("execution"), where+".execution", "validated"), where+".execution") != "compatible" {
 			d.fail("%s.execution is not compatible", where)
 		}
-		gate := d.fact(f["gate"], where+".gate", "validated")
+		gate := d.fact(f.at("gate"), where+".gate", "validated")
 		var g GateResult
 		if k, ok := gate.Get("kind"); ok && k.Kind == KindString && k.String == GateSHA256Match {
 			gf := d.fields(gate, where+".gate", "kind", "sha256", "blob", "git_mode")
-			g = GateResult{Kind: GateSHA256Match, SHA256: d.str(gf["sha256"], "sha256"), Blob: d.str(gf["blob"], "blob"), GitMode: d.str(gf["git_mode"], "git_mode")}
+			g = GateResult{Kind: GateSHA256Match, SHA256: d.str(gf.at("sha256"), "sha256"), Blob: d.str(gf.at("blob"), "blob"), GitMode: d.str(gf.at("git_mode"), "git_mode")}
 		} else {
-			g.Kind = d.str(d.fields(gate, where+".gate", "kind")["kind"], where+".gate.kind")
+			g.Kind = d.str(d.fields(gate, where+".gate", "kind").at("kind"), where+".gate.kind")
 		}
 		r.Proof = append(r.Proof, g)
 	}
-	u := d.fields(p["unknowns"], "unknowns", "original_generation_time", "original_author", "original_generation_base", "capture_event")
+	u := d.fields(p.at("unknowns"), "unknowns", "original_generation_time", "original_author", "original_generation_base", "capture_event")
 	for _, k := range []string{"original_generation_time", "original_author", "original_generation_base", "capture_event"} {
-		d.unknownFact(u[k], "unknowns."+k)
+		d.unknownFact(u.at(k), "unknowns."+k)
 	}
-	return r, d.str(env["receipt_id"], "receipt_id")
+	return r, d.str(env.at("receipt_id"), "receipt_id")
 }

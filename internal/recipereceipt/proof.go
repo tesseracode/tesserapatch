@@ -59,11 +59,19 @@ type prover struct {
 	overlay map[string]*simNode // simulated changes
 }
 
-// Prove runs A7.2 steps 5–7 at the validated base: every gate is
-// compared against the initial B first; then the whole recipe is
-// simulated in order with the released executor's semantics (not
-// dry-run's missing-parent rejection). Object reads and produced
+// Prove runs A7.2 steps 5–7 at the validated base (ladder row 7, after
+// OpenRepo, ValidateRecipe, slice 1b's binding row and ValidateBase):
+// every gate is compared against the initial B first; then the whole
+// recipe is simulated in order with the released executor's semantics
+// (not dry-run's missing-parent rejection). Object reads and produced
 // images are charged to the recipe's shared Budget.
+//
+// A successful proof is about repository-relative paths only. It does
+// not show that a target is representable on the host: slice 1b must
+// check len(root)+1+len(path) for every target against the host's path
+// limit (macOS PATH_MAX is 1024 bytes including the NUL; Windows
+// MAX_PATH) before it reports any target compatible. See
+// MaxRelativePathBytes.
 func (v *ValidatedBase) Prove() (*ProofResult, error) {
 	recipe := v.recipe.recipe
 	if err := recipe.validateShape(); err != nil {
