@@ -8343,7 +8343,9 @@ five HIGH and three MEDIUM findings. Rev-1 at `5819d20b` was **NEEDS
 REVISION**. Rev-3 (OL-D54) addresses the review of rev-2 at `15f6e05d`,
 which closed those eight and found two HIGH and one MEDIUM gap: committed
 receipt slots, the final cleanup-sync boundary and the landed static
-short-circuit V10 row. No revision or A7.7 recommendation is accepted.
+short-circuit V10 row. Rev-4 (OL-D56) addresses two findings at `83e2296c`:
+agreement before typed verify selection, and unchanged transaction outputs.
+No revision or A7.7 recommendation is accepted.
 Baseline: v0.23.1 (`f15d1618`), planning tree `17f26324`. This would
 amend D15's **forward** anchor sources, R24, and the implement-only Path B
 checkpoint. It does not replace Amendments 1–6. See [#19](https://github.com/tesseracode/tesserapatch/issues/19),
@@ -8474,17 +8476,21 @@ must be designed separately if the operator rejects this loss of capability.
    read as `history-unavailable` or `proof-unsupported`, never absence; a
    committed regular blob of mode other than `100644` is `binding-malformed`.
    If a slot exists at H, its live counterpart must be a safe regular
-   non-executable leaf with identical bytes before any route treats that
-   slot as absent, takes the terminal branch from it or authorizes
-   publication. Local deletion, substitution or an executable bit is
+   non-executable leaf with identical bytes before assessment/publication
+   treats that slot as absent, takes the terminal branch or authorizes
+   a write. Local deletion, substitution or an executable bit is
    `binding-conflict` (2): not a no-slot subject and not a request to
    reissue. A slot present live but absent at H (published, not yet
    committed) is the ordinary uncommitted case; its live bytes take the
    terminal branch. A deletion already committed at H, and deletion of a
    never-committed live receipt, are not detected: A7 searches no older
-   commits (Q1). Verify's selector keeps reading live slots only and adds
-   no Git reads; a locally deleted receipt can only return that run to
-   released no-slot D15 behavior, never select a typed anchor.
+   commits (Q1). Verify inventories **live presence** first. Only when
+   evaluating a typed forward candidate must it compare **both** slots
+   against the verify run's captured H by the same rule, before selecting
+   either kind. This catches a substituted receipt even if its own proof
+   would pass. It adds no slot-history lookup to no-live-slot, landed,
+   ungated or skipped paths. Deletion leaving neither live slot returns
+   verify to released no-slot D15 behavior, never to a typed anchor.
 4. **Route classification precedes choosing B on both commands.** Read
    S's committed namespace at H with literal tree/blob reads, independently
    of live status: status owner/state and all `/apply` fields, manifest
@@ -8609,11 +8615,11 @@ editor or performing any write. Cover the `artifacts/` fallback, direct
 slot spelling, dot/path aliases and links/hard links to a slot; an unsafe
 resolution refuses rather than opens. A same-named independent decoy is
 not the slot. A7 does not turn receipt editing into a P7 event or allow
-generic artifact-save APIs to bypass protection. External tampering is
-detectable but cannot be prevented by CLI policy: once a slot is committed,
-local deletion or substitution is caught by A7.2 step 3's committed/live
-agreement; before its first commit a deleted live receipt is
-indistinguishable from one never published. Explicit whole-feature
+generic artifact-save APIs to bypass protection. Against a slot recorded
+at captured H, assessment/publication detects local deletion or substitution;
+verify checks agreement before **using** typed evidence, not when no live
+slot remains. Before its first commit there is no committed copy to compare
+against. This is not protection against external edits. Explicit whole-feature
 removal remains possible under its existing policy after checking the
 complete removal set and all pending work; it is not an in-place receipt
 repair/renewal command. Follow ADR-024's slot-protection distinction.
@@ -8645,7 +8651,8 @@ value describe that one fact, not additional untagged historical claims.
 | `unknowns` | `{original_generation_time:U,original_author:U,original_generation_base:U,capture_event:U}`. Even the new checkpoint knows its **validation** base, not when/who authored those external bytes. No `generated_at`, host, wall clock, Git first-add date, reverse-edge inventory or dependent identities. |
 
 **A valid receipt now** requires a safe stable read, no pending barrier,
-canonical self-binding, exact current subject/prior-sidecar identities,
+A7.2 step 3's two-slot agreement at captured H, canonical self-binding,
+exact current subject/prior-sidecar identities,
 correct source/kind, reachable B, fresh literal gates, ordered simulation
 and prerequisite projection at B. Rebuild the proposed payload from those
 inputs and compare its full canonical bytes, including every proof row;
@@ -8771,14 +8778,23 @@ temporary per final role in its actual parent, nonce/role-derived, and a
 single journal update temporary; no arbitrary commands/paths, recursive
 delete, wildcard cleanup or symlink-following restore. Validate all encoded
 bytes/schema, old/new hashes, expected slot and limits, detached staged
-output, mode, filesystem class/free-operation support before first final
-mutation. Bound directory enumeration/trees/reads by cap+1; no wall-time
+output for changed roles, mode and filesystem class/free-operation support
+before first final mutation. Bound directory enumeration/trees/reads by cap+1; no wall-time
 guarantee. Qualify held-parent `renameat2(RENAME_NOREPLACE)` on Linux /
 `renameatx_np(RENAME_EXCL)` on Darwin (or reviewed same-semantics
 equivalents); unsupported is a refusal, not check-then-rename. Use these
 no-replace installs for initially absent leaves, atomic
 replacement only for recognized prior regular files, sync files **and**
 affected directories (including parent of a newly created directory).
+
+**Classify every final role in `prepared`.** From the frozen old role and
+planned postimage record `create` (absent), `replace` (existing, changed)
+or `unchanged` (existing safe regular file with exactly the planned bytes
+and mode). Check the classification on decode. The receipt is always
+`create`. Bind every unchanged role to its original parent and native file
+identity as well as mode, length and digest. It stays in the complete
+output set, but has no staging file, rename, install acknowledgement or
+restore step. Never adopt a different inode just because its bytes match.
 
 **State machine.** Use a synchronized journal, not a claim that five
 renames are atomic. Under continuous holds:
@@ -8791,22 +8807,25 @@ renames are atomic. Under continuous holds:
    actual inode identities by durable journal update before relying on them.
    If killed between creation and ownership acknowledgement, preserve the
    ambiguous residue for manual inspection. Never assume a name proves ownership.
-2. Materialize/sync staged files from journal bytes. Durably record their
-   identities before moving them. Recheck every non-output input, H,
+2. Materialize/sync staged files for `create`/`replace` roles only. Durably
+   record their identities before moving them. Recheck every non-output input, H,
    original output preimages/expected absences and parent bindings before
    first install and at each boundary, treating already-installed roles as
    expected **new**, not stale original inputs. Install **receipt first
    no-replace**, then manual status, index, E, C (coverage last); absent
-   roles no-replace. A byte-identical existing nonreceipt role is a recognized
-   no-op. Each intermediate combination is pending, **not acceptance**.
+   roles no-replace. The installed prefix counts only roles to be written;
+   verify all `unchanged` originals before the first install and at every
+   boundary. Each intermediate combination is pending, **not acceptance**.
    Sync and reopen/revalidate every final and its containing directory.
 3. Run a **transaction-private post-state validator**, not A7.3's public
    “valid receipt now” entrypoint. Its capability is the exact held authority
    plus the validated `prepared` journal, nonce and complete plan token;
    it is not a boolean “ignore pending” switch exposed to ordinary callers.
    Confirm the sole lane and exact recognized installed set, compare all
-   five outputs (one for historical adoption) to staged bytes/modes/inodes,
-   and recheck all frozen non-output inputs/H/route and descriptor bindings.
+   five outputs (one for historical adoption) to their planned bytes/modes
+   and bound parents. For `create`/`replace` require the recorded staged
+   inode at the final name; for `unchanged` require the original inode there.
+   Recheck all frozen non-output inputs/H/route and descriptor bindings.
    Rebuild the receipt proof/payload at B using expected post-state inputs,
    validate status/index and derive P6 E/C from the original frozen observation
    including the stale marker. This validator can attest only “this
@@ -8844,6 +8863,14 @@ recovery; failure after durable commit is cleanup-only, never rollback.
 `tpatch recipe recover <slug> [--inspect | --resume <plan-id> |
 --rollback <plan-id>]` (default inspect). No auto-resume, no assertion a
 crash can always be repaired without operator intervention.
+
+In every recovery phase with a valid journal, check unchanged roles
+against their recorded originals, including on resume, at each rollback
+boundary, before marking either terminal phase and during terminal
+cleanup. A missing, changed or same-byte foreign file is a conflict:
+preserve it and the journal. Never stage, restore, remove or mark an
+unchanged role as transaction-owned. “All finals installed” below means
+all changed roles installed **and** all unchanged originals revalidated.
 
 | Observation under the same holds | Only permitted action |
 |---|---|
@@ -8917,8 +8944,8 @@ execution; auto cannot hide its intended consumption behind that phase.
 | Landed target/member, normal landed path | Use D15 anchor-H closure tree before target replay / that landed member's own replay-anchor parent, never receipt B. A receipt is not historical landing evidence, an A3/A6 closure input, or an E/C reference. No new V10 evaluation of an unlanded parent merely because it was replayed during arbitration. |
 | Landed target, static block failure upstream (recipe present, V2 passed) | Retain the released static short-circuit. `runDynamicPhase` calls `evaluateV10(in, nil, "", nil)` before any closure tree exists, so V10 resolves only the old sidecar through `resolveProvenance` (R24 when absent), the report-level `failed_at` follows that phase value, and `withMode` labels the row `historical-anchor`. A7 neither selects nor refuses a typed receipt here, emits no `recipe_anchor` and keeps the released R24 text verbatim, without adoption advice: once the static failure is fixed the normal landed row uses the closure tree, not B. This released inconsistency with the normal landed row is deliberately unchanged by #19; changing it needs separate review. An unlanded static short-circuit uses the forward rows below, like the normal forward path. |
 | No gated write, no new evidence needed | No anchor lookup for that op; don't convert historical absence of sidecar into failure. Invalid/pending receipt evidence is reportable as such, never usable to attest a pass. |
-| Forward gated subject, neither recipe slot present | D15's released `resolveProvenance`: full reachable base, raw hash if present; missing hash is explicitly weak (`provenance_hash_bound:false`). Do not reinterpret/retro-validate `generated_at`, require equal apply/generation bases, or regenerate eight historical backfills. Existing ordinary V10 byte comparisons, including equal-postimage, unchanged. |
-| Forward gated subject, one valid slot | Select that typed B after A7.3 **full recheck**, not attestation alone. Matching prior sidecar may coexist but is never a second vote. Distinguish `manual-acceptance-anchor` vs `legacy-adoption-anchor`; disclose member, B, full receipt ID and `provenance_hash_bound:true`. Ordinary later-touch remains a separate warning; legitimate same-owner supersession affects ordinary drift as before. |
+| Forward gated subject, neither live recipe slot present | D15's released `resolveProvenance`: full reachable base, raw hash if present; missing hash is explicitly weak (`provenance_hash_bound:false`). Do not reinterpret/retro-validate `generated_at`, require equal apply/generation bases, or regenerate eight historical backfills. Existing ordinary V10 byte comparisons, including equal-postimage, unchanged. |
+| Forward gated subject, one live recipe slot | Before selecting, compare both slots to captured H (A7.2 step 3); disagreement, malformed or unavailable committed evidence produces a blocking typed refusal with its reason, never a fallback to the sidecar. A live-only first receipt is eligible if neither slot exists at H. Select typed B only after the remaining A7.3 **full recheck**. Matching prior sidecar may coexist but is never a second vote. Distinguish `manual-acceptance-anchor` vs `legacy-adoption-anchor`; disclose member, B, full receipt ID and `provenance_hash_bound:true`. Ordinary later-touch remains a separate warning; legitimate same-owner supersession affects ordinary drift as before. |
 | Malformed/wrong-subject/stale/unreachable/unsupported receipt in a recipe slot; competing slots; contradiction with sidecar | Block typed selection, no fallback to a convenient passing anchor/working tree, and no supersession downgrade of a binding failure. Patch kinds in a recipe slot are wrong kinds, patch kinds in their own slots are not candidates. No changes to v1 generations, `satisfied_by`, dependency snapshots, #20/#29 readers/writers, `doctor` D2 drift/exit, or #18. |
 
 Implementation anchors in `internal/workflow/verify_anchored.go`:
@@ -8950,7 +8977,7 @@ slot is present there, refuse exit 2 with “typed recipe evidence requires
 `verify --no-write`”. No implicit no-write, no old-reader-visible green bit
 from an unrepresentable source. No claim that this clears a previous record.
 
-This is intentionally a **slot-presence rule, not a typed-selection rule**.
+This is intentionally a **live-slot presence rule, not a typed-selection rule**.
 The participation preflight inventories every target and closure member,
 including landed/ungated members and those whose V10 may later be skipped;
 `--all` inventories every selected feature and its closure before the first
@@ -9098,6 +9125,13 @@ evidence; also assert exit, reason, no provider and no product/Git writes.
 | R10: cleanup-sync boundary | Kill after the final journal unlink and **before** its parent directory sync; the writer must not have reported success. The next process under a fresh hold sees an empty lane: `clean`, admission with full A7.3 revalidation and no success claimed for the dead writer. Crash-consistency variant where the unlink did not persist (restore the pre-unlink directory image): the surviving `committed` journal blocks public readers and permits cleanup only, no rollback or reinstall. Inject a sync failure after a successful unlink: the writer exits 1 `durability-uncertain`. Same for a `rolled-back` journal. |
 | R11: landed static short-circuit | Exactly landed target with a valid gated recipe and missing `spec.md` (V1 fails, V2 passes): no sidecar and no receipt, a weak hashless sidecar, a hash-bound sidecar, and a valid receipt of each kind. Under `--no-write` assert the full serialized V10 row (`passed`, `skipped`, `severity`, `mode`, remediation), report `failed_at` and schema version equal to v0.23.1 golden comparators, with no `recipe_anchor` and no adoption advice. A write-capable run with a slot still refuses by A7.5's presence rule. An unlanded static short-circuit with a valid slot follows the forward rows. |
 
+**Required rev-4 regression controls (OL-D56).**
+
+| Finding | Required discriminating control |
+|---|---|
+| R12: verify agreement | At captured H record R1; leave a different, otherwise fully valid R2 and its matching recipe live for the same owner and B. On an evaluated forward gated target, `verify --no-write` must emit a blocking `recipe_anchor.result=refused`, reason `binding-conflict`, exit 2, no selected ID/B or sidecar fallback, zero persisted rows. Exercise each kind, and H's other slot missing live with a live-only candidate in the opposite slot. Controls: R1 unchanged, or valid first publication with neither slot at H, can select; removing the sole live slot without adding another follows no-slot D15 and emits no typed claim. A missing Git object on the typed path is not a missing entry. Preserve R7/R11 early exits, no-use paths and schema versions. |
+| R13: unchanged output identity | Plan a fresh checkpoint from `implementing` with an already-correct active `FEATURES.md` row. Assert all five postimages validate, the index is journaled `unchanged`, and its original parent, inode, bytes and mode survive commit, precommit resume and explicit rollback without staging or renaming that role. Repeat with a missing index (create) and a stale index (replace). In separate runs atomically replace an unchanged index with a foreign same-byte, same-mode file before commit, on resume, before rollback and before terminal cleanup: refuse with the applicable conflict, preserve the foreign file and pending journal, no false commit/rollback or cleanup success. |
+
 **Operator guidance is a tested deliverable.** Before cutover update
 `SPEC.md`, CLI help, `CHANGELOG.md` (including the release parity pin),
 `docs/agent-as-provider.md`, `docs/path-b-operator-guide.md`,
@@ -9130,10 +9164,12 @@ no host or downstream validation is implied by this proposal.
    alternate bases, invented `generated_at` and automatic replacement. Cost:
    uncommitted-only evidence and future competing/stale bindings need human
    review or a later version, not an override. Committed/live agreement
-   cannot authenticate a consistently forged history. A receipt committed
-   at H must match its live file before any route treats the slot as
-   absent; a deletion committed at H, or of a never-committed receipt, is
-   not detected and no older commits are searched.
+   cannot authenticate a consistently forged history. Assessment/publication
+   checks both slots at H even when neither exists live. Verify checks both
+   before selecting typed evidence, not when no live slot exists. A deletion
+   committed at H, or of a never-committed receipt, is not detected and no
+   older commits are searched. A live-only first receipt has no committed
+   copy to authenticate it; it must still pass full proof.
 2. **Approve the manual publication, repair and platform cutover boundary?**
    Recommend the five-role journal with explicit recovery, full workspace
    exclusion and stated bounds; ship read-only assessment first, qualify
@@ -9150,8 +9186,10 @@ no host or downstream validation is implied by this proposal.
    Older binaries cannot enforce the workspace barrier; operator exclusion
    is required. An empty lane admits readers under their own hold without
    attesting the previous writer's cleanup sync; only that writer's own
-   success report acknowledges durability. Qualification and native failure
-   tests remain unproved.
+   success report acknowledges durability. An already-correct output stays
+   on its original inode, bound and rechecked even during recovery; a
+   same-byte replacement can block recovery. Qualification and native
+   failure tests remain unproved.
 3. **Approve conservative slot-presence-based read-only verify and its
    report delta?** Recommend the explicit A7.5 matrix: **any slot** in the
    participation set forbids a write-capable run, even on an ungated/landed
@@ -9160,7 +9198,10 @@ no host or downstream validation is implied by this proposal.
    rerun explicitly `--no-write`. This is broader than “typed selection
    cannot persist”. The alternative is a new all-or-none staged persistence
    design based on actual typed dependence, not accepted by this draft.
-   No-slot behavior stays released; receipt selection/refusal is reported
-   as 1.6/1.2 in no-write runs. A landed target whose static checks fail
+   With no live slots, released behavior and persistence remain available,
+   even after local deletion of the only committed receipt; this produces
+   no typed claim. With a forward candidate, refusal on committed/live
+   disagreement is reported as 1.6/1.2 in no-write runs, like typed
+   selection. A landed target whose static checks fail
    keeps its released V10 row and never consumes a receipt. None of these
    answers authorizes #20/#29 migration, downstream writes or a release.

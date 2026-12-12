@@ -1,3 +1,33 @@
+## Decision — GH #19 Amendment 7 rev-4 ready for closure review — 2026-12-12
+
+**OL-D57.** Rev-4 proposes checking both committed slots at the verify
+run's captured H before selecting a typed receipt. If neither slot exists
+live, released D15 still applies and cannot report a typed anchor. The
+transaction now classifies all finals as `create`, `replace` or `unchanged`
+in `prepared`; an unchanged output has no staged inode and must retain its
+original identity through private validation and recovery. R12 and R13
+specify the corresponding acceptance controls; they are not test results.
+The accepted ADR prefix is unchanged. Request independent closure of these
+two findings before any operator vote. No code change or release.
+
+## Review and decision — GH #19 Amendment 7 rev-3 needs revision — 2026-12-12
+
+**OL-D56.** Independent static review of `83e2296c` closed OL-D54 findings
+9–11 and its R4 note; none of OL-D52's eight findings reopened. Verdict:
+**NEEDS REVISION**, not ready for the A7.7 vote. Two new contract defects:
+
+12. HIGH: forward verify could report a substituted live receipt and
+    matching recipe even though assessment rejects them against the slot
+    committed at H. Require committed/live agreement before typed use;
+    keep deletion-only no-slot behavior distinct.
+13. MEDIUM: an already-correct manual output keeps its original inode,
+    but the private commit check requires every output's staged inode.
+    Record unchanged roles and validate their original identities through
+    commit and recovery; never restore over a foreign same-byte file.
+
+Revise the proposal and obtain a focused independent closure review.
+No operator decision, implementation or runtime qualification.
+
 ## Decision — Amendment 7 rev-3 ready for independent review — 2026-12-12
 
 **OL-D55.** Rev-3 addresses OL-D54's findings 9-11 in the proposed A7

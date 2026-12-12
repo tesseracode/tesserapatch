@@ -18,7 +18,8 @@
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
 ADR-013 recipe amendment first; implement only after acceptance. Proposed
-Amendment 7 rev-3 awaits a fresh independent review (OL-D55). #20/#29
+Amendment 7 rev-4 awaits review of typed verify and unchanged transaction
+outputs (OL-D57). #20/#29
 and #18 retain their order.
 
 **✅ v0.23.1 SHIPPED (2026-12-12, OL-D50):** #25 A6 historical-closure
