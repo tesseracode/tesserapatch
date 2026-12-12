@@ -1,3 +1,27 @@
+## Decision — slice 2a candidate blocked by PIB-214 registration — 2026-12-12
+
+**OL-D77.** Before acceptance, the supervisor reproduced a failure of
+`TestPrepareS5NonInvalidationSourceRows/PIB-214` on committed slice 2a
+bytes. The two new store methods `CheckRecipeStatusOwner` and
+`loadRecipeStatusOwner` were missing from the closed function inventory.
+The implementer's reported passing command is not sufficient evidence
+for the committed tree. The inventory enumerated only tracked files,
+so an untracked new source could escape this check before commit.
+
+The candidate branch `gh19/slice2a-candidate` contains `b55ec97a` as
+`7b84d3eb`, plus the unpushed OL-D76 tracking. A narrow guard repair
+registers only the two reader methods, pins their callees and checks
+renamed helpers and planted writes; source enumeration also includes
+nonignored untracked Go files. A temporary-repository test pins tracked,
+untracked, ignored and test-file enumeration. The supervisor's targeted
+owner/lifetime/guard/parity run, CLI vet, build and formatting passed
+after the repair under the shared Go mutex. Product behavior
+is unchanged. The existing independent review continues against the
+original product commit; this repair also requires disposition before
+acceptance. A draft CI-only PR may validate the candidate concurrently
+with review; neither result alone authorizes integration. Nothing from
+slice 2a is on `main`.
+
 ## Decision — GH #19 slice 2a returned; independent review dispatched — 2026-12-12
 
 **OL-D76.** Slice 2a returned as product commit `b55ec97a` on

@@ -4,6 +4,15 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D77: slice 2a guard regression repaired, candidate only.**
+The committed product fails PIB-214's closed store-method inventory,
+despite the implementer's earlier passing report. The supervisor has
+added the exact two-method reader registration and sensitivity checks.
+The targeted validation now passes; independent review and hosted
+candidate CI remain pending. The candidate branch
+is `gh19/slice2a-candidate` in the tracking worktree. `origin/main`
+remains at `e66df3e0`; no acceptance, release or cutover is claimed.
+
 **2026-12-12, OL-D76: slice 2a in independent review.** Product commit
 `b55ec97a` on `gh19-slice2a-owner-lifetime` (worktree
 `~/.t3-fork-preview/worktrees/tpatch/t3-8cd83c35`) checks the requested
