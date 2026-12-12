@@ -1,3 +1,21 @@
+## Review — GH #19 slice 2a closure — 2026-12-12
+
+**OL-D85. Verdict: APPROVED WITH NOTES.** Independent re-review `ea856123`
+of `30e7e605..bc252b41` (test head `ea15c96a`) closes R1 and confirms the
+OL-D83 fixture correction. No P1/P2; two LOW and four informational
+notes. Evidence: `bin/gh19-slice2a-closure-rereview/report.md`.
+
+The supervisor added regression cases for an ambiguous added-parent
+status, a claimed member even without plan expansion, a case-variant
+directory, and a claimant after an unrelated alias. Each catches its
+corresponding review mutant (K05/K14/K13/K15) and passes on the reviewed
+code. SPEC now ties alias refusal to actual DAG planning, excluding
+`--cumulative-legacy`. No production behavior changed. The defensive
+error branches identified by the reviewer were retained; CURRENT's
+summary and evidence were refreshed. R2 remains a prerequisite before
+2b production wiring. PR #36 is draft; integration still requires green
+hosted CI on the follow-up head.
+
 ## Decision — DAG-expanded reconcile admission repaired — 2026-12-12
 
 **OL-D84.** Closure review `8dde7a7f` on `e66df3e0..30e7e605`:

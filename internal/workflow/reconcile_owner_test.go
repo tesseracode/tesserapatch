@@ -146,10 +146,13 @@ func TestRecipeOwnerReconcileExpandedClosure(t *testing.T) {
 	refusals := map[string]bool{
 		"explicit-hard": true, "default-inactive-parent": true, "default-superseded-parent": true,
 		"transitive-hard": true, "alias-claims-member": true, "alias-only-parent": true,
+		"ambiguous-parent-status": true, "alias-without-expansion": true,
+		"case-variant-parent": true, "alias-after-unrelated": true,
 	}
 	for _, scenario := range []string{
 		"explicit-hard", "default-inactive-parent", "default-superseded-parent", "transitive-hard",
 		"alias-claims-member", "alias-only-parent",
+		"ambiguous-parent-status", "alias-without-expansion", "case-variant-parent", "alias-after-unrelated",
 		"same-owner", "soft-excluded", "dag-disabled", "cumulative-excluded", "unrelated-alias",
 	} {
 		t.Run(scenario, func(t *testing.T) {
@@ -195,6 +198,32 @@ func TestRecipeOwnerReconcileExpandedClosure(t *testing.T) {
 				if err := os.RemoveAll(filepath.Join(s.TpatchDir(), "features", "parent")); err != nil {
 					t.Fatal(err)
 				}
+			case "ambiguous-parent-status":
+				// The planner decodes "parent" and the recipe matches; only
+				// checking the raw status owner can distinguish this case.
+				status := `{"slug":"parent","Slug":"parent","state":"implementing"}`
+				if err := s.WriteFeatureFile("parent", "status.json", status); err != nil {
+					t.Fatal(err)
+				}
+			case "alias-without-expansion":
+				ownerSetStatus(t, s, "demo", func(st *store.FeatureStatus) { st.DependsOn = nil })
+				ownerSetStatus(t, s, "grandparent", func(st *store.FeatureStatus) { st.Slug = "demo" })
+			case "case-variant-parent":
+				dirs := filepath.Join(s.TpatchDir(), "features")
+				// Use a distinct intermediate name even on case-insensitive volumes.
+				tmp := filepath.Join(dirs, "renamed-parent")
+				if err := os.Rename(filepath.Join(dirs, "parent"), tmp); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Rename(tmp, filepath.Join(dirs, "PARENT")); err != nil {
+					t.Fatal(err)
+				}
+			case "alias-after-unrelated":
+				if _, err := s.AddFeature(store.AddFeatureInput{Slug: "zzz", Title: "zzz", Request: "zzz"}); err != nil {
+					t.Fatal(err)
+				}
+				ownerSetStatus(t, s, "grandparent", func(st *store.FeatureStatus) { st.Slug = "elsewhere" })
+				ownerSetStatus(t, s, "zzz", func(st *store.FeatureStatus) { st.Slug = "parent" })
 			}
 			if foreign != "" {
 				if err := s.WriteArtifact(foreign, "apply-recipe.json",

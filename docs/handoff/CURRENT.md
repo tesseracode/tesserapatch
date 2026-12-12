@@ -2,7 +2,15 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**2026-12-12, OL-D85: slice 2a closure approved with notes; CI pending.**
+The independent re-review of `30e7e605..bc252b41` closed R1, confirmed
+the OL-D83 fixture correction and found no P1/P2 issues. Its two LOW
+notes are addressed in tests and SPEC only; the reviewed production
+code is unchanged. PR #36 remains a draft CI vehicle. Integration still
+requires green hosted CI on the follow-up head. R2 remains mandatory
+before the internal lifetime selector can be wired into slice 2b.
 
 **2026-12-12, OL-D84: DAG-expanded reconcile admission repaired.** Closure
 review `8dde7a7f` (`bin/gh19-slice2a-closure-review/report.md`) returned
@@ -278,16 +286,17 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Review — slice 2a repaired at `30e7e605`, fixture fixed (OL-D83), expanded admission repaired at `bc252b41` (OL-D84); closure re-review and hosted CI pending; R2 deferred to pre-2b
+- **Status**: Review approved with notes — both LOW notes addressed (OL-D85); slice 2a integration awaits hosted CI. R2 is a pre-2b prerequisite.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
 
-OL-D81 directly repairs the review findings rather than leaving them with
-another implementer:
+Slice 2a now has independent closure approval (`bc252b41`). The
+supervisor addressed the review findings as follows:
 
-- Reconcile checks every effective directory's status/recipe owner before
-  DAG planning or any batch member's writes. CLI admission precedes Git
+- Reconcile checks the input directories before planning, then checks the
+  full planned set, including added hard parents and directories that
+  claim a member's slug, before any batch member's writes. CLI admission precedes Git
   preflight and provider probing. Default expansion uses directory names,
   not `status.Slug`; no-work errors alone are deferred to preserve the
   existing dirty-tree diagnostic. Read-only `--preflight` and
@@ -343,6 +352,12 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+After OL-D81, the remaining changes were the owner field in the workflow
+reconcile evidence fixture (OL-D83), final-set admission in
+`internal/workflow/reconcile.go` and its workflow/CLI regressions (OL-D84),
+and four more cases in `internal/workflow/reconcile_owner_test.go` plus
+clarified DAG scope in `SPEC.md` (OL-D85).
+
 OL-D81: `SPEC.md`, `internal/workflow/{implement,recipe_owner,reconcile,retry}.go`,
 `internal/workflow/{recipe_owner,reconcile_owner}_test.go` (the latter new),
 `internal/cli/{cobra.go,recipe_owner_test.go,reconcile_evidence_cli_test.go}`,
@@ -361,6 +376,15 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+Closure evidence: `bin/gh19-slice2a-closure-rereview/report.md` in the
+primary checkout. The reviewer reproduced the four OL-D83 fixture failures
+and confirmed their fix. Of 16 mutations, nine were caught by existing
+tests and four more by review probes. The remaining three were judged
+equivalent or unreachable in normal operation. OL-D85 promotes those four
+probe cases to permanent tests: each passes normally and fails with its
+corresponding mutation (K05, K13, K14, K15). Targeted workflow/CLI tests,
+asset parity, formatting and CLI build passed (`bin/gh19-slice2a-review-notes/`).
 
 OL-D81 validation used the primary checkout's `bin/.go-test-lock` for
 every Go invocation, `GOFLAGS= GOENV=off GOMAXPROCS=1 GOTOOLCHAIN=local
@@ -444,16 +468,11 @@ v0.23.1 evidence.
    callers; preserve no-slot, absent-recipe and canonical-patch-only
    behavior. Build the read-only lifetime selector on captured H/live
    evidence, not manual checkpoint state. Keep typed outcomes off the
-   public verify path until 2b can enforce persistence. Independent
-   review before integration. The direct revision is implemented and
-   locally verified; closure must cover both P2 fixes, LOW-1/LOW-3,
-   `96e10388`'s store-reader guard registration, `3d6d98d7`'s source-guard
-   and fixture repairs, and `ee94f6dc`'s unchanged-help projection.
-   Closure review `8dde7a7f` closed all of these except P2-1 (R1); the
-   OL-D83 fixture repair and OL-D84 expanded-admission repair `bc252b41`
-   need a fresh closure check over `30e7e605..bc252b41`.
-   Keep PR #36 draft and do not integrate before closure approval and
-   green full hosted candidate CI.
+   public verify path until 2b can enforce persistence. Both independent
+   closure reviews are complete: the second approved the OL-D83 fixture
+   and OL-D84 final-set admission. The OL-D85 follow-up changes no
+   production code. Keep PR #36 draft and do not integrate until full
+   hosted candidate CI is green on the final head.
 2. **2b — admission, inspection and reporting.** First repair R2: bound
    the lifetime selector's gate detection so it cannot allocate an
    unbounded operations slice within the 8 MiB cap, without restoring
