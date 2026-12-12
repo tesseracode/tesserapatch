@@ -865,6 +865,16 @@ func TestPrepareS5NonInvalidationSourceRows(t *testing.T) {
 		}
 		want = append(want, "*Store.AdvanceStateManuallyWithCheckpoint", "*Store.WriteArtifactAtomic")
 		want = append(want, candidateHelpers...)
+		// Slice 2a adds only these status-owner readers, not new writers.
+		ownerReaders := map[string][]string{
+			"*Store.CheckRecipeStatusOwner": {"os.IsNotExist", "s.loadRecipeStatusOwner"},
+			"*Store.loadRecipeStatusOwner": {
+				"*ast.ArrayType", "json.Unmarshal", "recipereceipt.CheckJSONOwner", "s.ReadFeatureFile",
+			},
+		}
+		for name := range ownerReaders {
+			want = append(want, name)
+		}
 		// GH #19 slice 1b adds four pure helpers that read-only recipe
 		// assessment shares with the released readers and writers:
 		// ListFeatures' order, RefreshFeaturesIndex's renderer, LoadConfig's
@@ -892,6 +902,43 @@ func TestPrepareS5NonInvalidationSourceRows(t *testing.T) {
 		}
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("internal/store function surface changed\nwant: %v\n got: %v", want, got)
+		}
+		for name, callees := range ownerReaders {
+			calls, err := prepareS5StoreFunctionCalls(current, name)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !reflect.DeepEqual(calls, callees) {
+				t.Errorf("store owner reader %s calls %v, want exactly %v", name, calls, callees)
+			}
+			const path = "internal/store/recipe_owner.go"
+			anchor := "func (s *Store) " + strings.TrimPrefix(name, "*Store.") + "("
+			if bytes.Count(current[path], []byte(anchor)) != 1 {
+				t.Fatalf("owner reader mutation anchor is not unique: %s", name)
+			}
+			missing := clonePrepareS5Sources(current)
+			missing[path] = bytes.Replace(missing[path], []byte(anchor),
+				[]byte(strings.Replace(anchor, "func (s *Store) ", "func (s *Store) Unexpected", 1)), 1)
+			changed, err := prepareS5StoreFunctionSet(missing)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if reflect.DeepEqual(changed, want) {
+				t.Errorf("replacing required owner reader %s did not change the guarded surface", name)
+			}
+			impure := clonePrepareS5Sources(current)
+			start := bytes.Index(impure[path], []byte(anchor))
+			body := bytes.IndexByte(impure[path][start:], '{') + start
+			if body < start {
+				t.Fatalf("owner reader has no body: %s", name)
+			}
+			impure[path] = append(append(append([]byte(nil), impure[path][:body+1]...),
+				[]byte("\n\t_ = os.WriteFile(\"x\", nil, 0o600)\n")...), impure[path][body+1:]...)
+			if calls, err := prepareS5StoreFunctionCalls(impure, name); err != nil {
+				t.Fatal(err)
+			} else if reflect.DeepEqual(calls, callees) {
+				t.Errorf("a write in owner reader %s did not change its pinned calls", name)
+			}
 		}
 		for name, callees := range pureHelpers {
 			calls, err := prepareS5StoreFunctionCalls(current, name)
@@ -1054,8 +1101,12 @@ func prepareS5StoreSourcesAtRevision(t *testing.T, revision string) map[string][
 
 func prepareS5CurrentStoreSources(t *testing.T) map[string][]byte {
 	t.Helper()
-	root := avpRepoRoot(t)
-	command := exec.Command("git", "ls-files", "--cached", "--", "internal/store")
+	return prepareS5StoreSourcesIn(t, avpRepoRoot(t))
+}
+
+func prepareS5StoreSourcesIn(t *testing.T, root string) map[string][]byte {
+	t.Helper()
+	command := exec.Command("git", "ls-files", "--cached", "--others", "--exclude-standard", "--", "internal/store")
 	command.Dir = root
 	output, err := command.Output()
 	if err != nil {
@@ -1073,6 +1124,39 @@ func prepareS5CurrentStoreSources(t *testing.T) map[string][]byte {
 		sources[rel] = data
 	}
 	return sources
+}
+
+func TestPrepareS5StoreInventoryIncludesUntrackedSources(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, "internal", "store")
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"tracked.go", "untracked.go", "ignored.go", "helper_test.go"} {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte("package store\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("internal/store/ignored.go\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"init", "--quiet"}, {"add", "--", "internal/store/tracked.go"}} {
+		command := exec.Command("git", args...)
+		command.Dir = root
+		if output, err := command.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, output)
+		}
+	}
+	sources := prepareS5StoreSourcesIn(t, root)
+	var names []string
+	for name := range sources {
+		names = append(names, name)
+	}
+	sort.Strings(names)
+	want := []string{"internal/store/tracked.go", "internal/store/untracked.go"}
+	if !reflect.DeepEqual(names, want) {
+		t.Fatalf("store source inventory = %v, want %v", names, want)
+	}
 }
 
 func prepareS5StoreFunctionSet(sources map[string][]byte) ([]string, error) {
@@ -1103,7 +1187,7 @@ func prepareS5StoreFunctionSet(sources map[string][]byte) ([]string, error) {
 }
 
 // prepareS5StoreFunctionCalls returns the sorted, de-duplicated callee
-// spellings inside the one package-level store function named name.
+// spellings inside the store function or receiver-qualified method named name.
 func prepareS5StoreFunctionCalls(sources map[string][]byte, name string) ([]string, error) {
 	var body *ast.BlockStmt
 	for rel, source := range sources {
@@ -1112,7 +1196,15 @@ func prepareS5StoreFunctionCalls(sources map[string][]byte, name string) ([]stri
 			return nil, fmt.Errorf("parse %s: %w", rel, err)
 		}
 		for _, declaration := range file.Decls {
-			if function, ok := declaration.(*ast.FuncDecl); ok && function.Recv == nil && function.Name.Name == name {
+			function, ok := declaration.(*ast.FuncDecl)
+			if !ok {
+				continue
+			}
+			functionName := function.Name.Name
+			if function.Recv != nil && len(function.Recv.List) == 1 {
+				functionName = prepareS5ReceiverName(function.Recv.List[0].Type) + "." + functionName
+			}
+			if functionName == name {
 				if body != nil {
 					return nil, fmt.Errorf("store function %s declared twice", name)
 				}
