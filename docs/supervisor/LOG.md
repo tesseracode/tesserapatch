@@ -1,3 +1,16 @@
+## Dispatch — GH #19 slice 1a (library) — 2026-12-12
+
+**OL-D60.** A7.6 slice 1 is split in two. Slice 1a is a leaf library with
+no CLI, writer or behavior change: the strict recipe decoder with a
+separate owner step (rows 3a/3b/4), the ADR-024 A3 v1 receipt codec and
+`ir_` ID for both recipe payloads, `rp_` token helpers, base validation and
+the literal-plus-ordered proof at B over hardened, filter-free Git object
+reads, plus an executor parity test against released `recipe.go`. Slice 1b
+adds the immutable inventory, committed/live classification, plan contents
+and read-only `recipe assess --manual` / `recipe adopt`. Delegated to an
+isolated worktree on branch `gh19-slice1a` from `91b4fe9a`; no push,
+downstream contact or gate. Independent code review follows.
+
 ## Decision — GH #19 Amendment 7 ACCEPTED at rev-4 — 2026-12-12
 
 **OL-D59.** The operator approved ADR-013 Amendment 7 A7.7 Q1, Q2 and Q3

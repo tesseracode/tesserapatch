@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D60: #19 slice 1a dispatched.** Slice 1 is split: 1a is
+a leaf library (strict recipe decoder, v1 receipt codec, `rp_` token
+helpers, literal-plus-ordered proof at B, executor parity test) with no
+CLI or behavior change; 1b adds the inventory, committed/live
+classification, plan and read-only assessment commands. 1a is in an
+isolated worktree on `gh19-slice1a` from `91b4fe9a`; code review follows.
+
 **2026-12-12, OL-D59: Amendment 7 ACCEPTED at rev-4.** The operator
 approved Q1-Q3 as recommended, including removal of the recorded/applied
 manual repair route at cutover and deferring the default manual cutover
@@ -70,7 +77,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1 next
+- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1a in implementation (OL-D60)
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -128,6 +135,8 @@ v0.23.1 evidence.
 2. Implement A7.6 slice 1: strict recipe/receipt codec, immutable
    reader and plan, literal-plus-ordered proof, and read-only
    `recipe assess --manual` / `recipe adopt` assessment, with no writer.
+   Split (OL-D60): 1a library in implementation; 1b inventory, plan and
+   assessment commands after 1a's review.
    Independent code review before slice 2 (selector, owner guards,
    barriers, recovery inspection, 1.6/1.2 reports).
    Acceptance precedes production changes.
