@@ -1,3 +1,32 @@
+## Review — GH #19 slice 1a closure review needs revision — 2026-12-12
+
+**OL-D69.** A fresh independent closure review of `bac24f67..ec707242`
+returned **NEEDS REVISION**. F2-F12 and all three LOW items are CLOSED;
+F1 is PARTIAL. OL-D68 holds: no injected configuration reaches any Git
+child, including the batch `cat-file` reader. Stripping cannot change
+which repository, objects or history are read, and stripping legacy
+`GIT_CONFIG` is required because it hides repository extensions. Both
+mutations kill all four cases of `TestOpenRepoStripsInjectedConfig`,
+and the trace2 reasoning was confirmed on git 2.55.0. New findings:
+**N1 (P1, regression from `bac24f67`)**: the narrowed 8.3 rule excludes
+`~` from BASE/EXT, so `~abcde~1`, `ab~cde~1`, `a~1bcd~1`, `abcdef~1.t~t`
+and `~$docu~1.doc` are admitted, and an empty-gated write to
+`~abcde~1` proves `absent` while B tracks `~abcdefgh` (an NTFS alias).
+**N2 (P2)**: the strict tokenizer builds a full value tree before the
+shape check, so an 8 MiB recipe reaches about 854 MiB sampled peak heap
+(2245 MiB allocated) before refusal, against the A7.4 resource intent.
+LOW: (N3) stderr truncated at 4096 bytes can turn an I/O exit 1 into a
+policy exit 2; (N4) `OpenRepo` mixes ladder rows 2 and 6, so call order
+can misreport the first matching row; (N5) the root-dependent path
+bound (`len(root)+1+len(path)`; `MaxRelativePathBytes` 1024 alone does
+not fit macOS `PATH_MAX`) is recorded only in a code comment, and is
+now carried as a slice 1b obligation in CURRENT. All 308 package tests,
+executor parity, vet (native, Linux and Windows cross-vet), build and
+gofmt pass. Report: local
+`bin/gh19-slice1a-closure-review/report.md` (SHA256SUMS verified). A
+rev-3 implementer is dispatched on top of `ec707242`; nothing is
+integrated.
+
 ## Decision — GH #19 slice 1a revision ready; Git config injection stripped — 2026-12-12
 
 **OL-D68.** The slice 1a revision returned on `gh19-slice1a-rev2` above
