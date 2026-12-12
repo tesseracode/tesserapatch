@@ -2,7 +2,15 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**2026-12-12, OL-D82: repaired slice 2a submitted for closure.** Product
+repair `30e7e605747c5fac74dd96215c85353f21e3994d` is committed. The four
+original frozen-guard failures, raw-arm guard, ROC scope guard and owner
+regressions pass again on committed bytes
+(`bin/gh19-strong-repair-committed.log`). A fresh independent closure
+review is requested for `e66df3e0..30e7e605`, including all supervisor
+repairs. PR #36 remains a draft CI vehicle, not permission to merge.
 
 **2026-12-12, OL-D81: direct slice 2a repair ready for closure review.**
 The supervisor stopped the duplicate revision task before it made edits
@@ -230,7 +238,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — slice 2a direct revision ready for closure review (OL-D81)
+- **Status**: Review — slice 2a repaired at `30e7e605`; closure and hosted CI pending (OL-D82)
 - **Assigned**: 2026-12-12
 
 ## Session Summary

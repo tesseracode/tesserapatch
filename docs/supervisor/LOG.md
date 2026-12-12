@@ -1,3 +1,16 @@
+## Decision — repaired slice 2a closure review — 2026-12-12
+
+**OL-D82.** Submit committed repair `30e7e605747c5fac74dd96215c85353f21e3994d`
+for a fresh independent closure review over `e66df3e0..30e7e605`.
+The reviewer must close each original P1/P2/LOW finding, challenge the
+new no-write guarantees and retained legacy controls, and cover all
+supervisor repairs rather than only the original product commit.
+Committed-source guard/refusal recheck passed (primary
+`bin/gh19-strong-repair-committed.log`). Full hosted CI is still required
+on the repaired candidate; PR #36 stays draft/DO NOT MERGE until both
+conditions hold. The original implementation-only handoff `003fec2b`
+remains excluded. No next-slice dispatch or acceptance is authorized yet.
+
 ## Decision — direct slice 2a repair ready for closure — 2026-12-12
 
 **OL-D81.** The supervisor stopped the duplicate revision implementer
