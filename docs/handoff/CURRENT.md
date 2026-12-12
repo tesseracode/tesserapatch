@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D72: slice 1b in independent review.** Six commits
+through `52d195f7` on `gh19-slice1b` (worktree
+`~/.t3-fork-preview/worktrees/tpatch/t3-e1b38836`) add the read-only
+manual and historical-adoption assessments. Its handoff edit is excluded
+from integration; guard-test edits need sensitivity review. Nothing is
+integrated.
+
 **2026-12-12, OL-D71: slice 1a integrated; slice 1b is active.** The
 independent review approved `c0583761` with two LOW reason-code notes;
 N1–N5 and F1 are closed. The reviewed chain landed at `3eb96b74`, and
@@ -161,7 +168,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1a integrated, slice 1b read-only assessment next (OL-D71)
+- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1b candidate in independent review (OL-D72)
 - **Assigned**: 2026-12-12
 
 ## Session Summary

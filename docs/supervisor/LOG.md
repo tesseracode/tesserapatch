@@ -1,3 +1,21 @@
+## Decision — GH #19 slice 1b returned; independent review dispatched — 2026-12-12
+
+**OL-D72.** Slice 1b returned on `gh19-slice1b` as six commits above
+`3d4e5c11`: `ce17c9de`, `1bef8dca`, `ecceb749`, `cb6319f6`, `fe1aa625`
+and the discovery-binding repair `52d195f7`. The candidate adds read-only
+`tpatch recipe assess <slug> --manual` and `tpatch recipe adopt <slug>`
+assessment paths, with no publication or writer. It changes 31 files
+(+6131/-31), is clean, carries the trailer on every commit and merges
+cleanly onto `origin/main`. The implementer reports targeted package,
+CLI, store, workflow, gitutil and parity tests, vet, Linux/Windows
+cross-vet, build and formatting passing; disclosed limits are no Windows
+snapshots, no publication and refusal of manual P6 staging for patches
+with effects. Its edit to `docs/handoff/CURRENT.md` is not reviewed
+source and will not be integrated. Edits to guard tests (PI-12 inventory,
+S0 read functions and S4 publication staging) require independent
+sensitivity review. A fresh independent review is dispatched; nothing is
+integrated.
+
 ## Review and integration — GH #19 slice 1a approved with notes — 2026-12-12
 
 **OL-D71.** Independent closure review of `ec707242..c0583761`:
