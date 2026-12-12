@@ -1,31 +1,72 @@
 package recipereceipt
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"sort"
+	"strconv"
 	"strings"
 	"testing"
 )
 
+// TestMain makes the suite hermetic. Harnesses and test helpers export
+// Git variables (some inject GIT_CONFIG_COUNT/KEY/VALUE hardening),
+// which OpenRepo rightly refuses as an ambiguous Git environment; tests
+// that need one set it themselves.
+func TestMain(m *testing.M) {
+	for _, e := range os.Environ() {
+		if name, _, _ := strings.Cut(e, "="); strings.HasPrefix(strings.ToUpper(name), "GIT_") {
+			_ = os.Unsetenv(name)
+		}
+	}
+	os.Exit(m.Run())
+}
+
 func gitT(t *testing.T, dir string, args ...string) string {
 	t.Helper()
-	out, err := gitCmd(dir, args...).CombinedOutput()
+	return gitIn(t, dir, nil, args...)
+}
+
+func gitIn(t *testing.T, dir string, stdin []byte, args ...string) string {
+	t.Helper()
+	cmd := gitCmd(dir, args...)
+	if stdin != nil {
+		cmd.Stdin = bytes.NewReader(stdin)
+	}
+	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("git %v: %v\n%s", args, err, out)
 	}
 	return strings.TrimSpace(string(out))
 }
 
+// fixtureEnv is the parent environment without any GIT_* variable, so a
+// test's own selector or trace variables never redirect fixture writes.
+func fixtureEnv() []string {
+	var env []string
+	for _, e := range os.Environ() {
+		if !strings.HasPrefix(strings.ToUpper(e), "GIT_") {
+			env = append(env, e)
+		}
+	}
+	return env
+}
+
 func gitCmd(dir string, args ...string) *exec.Cmd {
 	cmd := exec.Command("git", args...)
 	cmd.Dir = dir
-	cmd.Env = append(os.Environ(),
+	cmd.Env = append(fixtureEnv(),
 		"GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1",
+		// No detached auto-maintenance racing t.TempDir teardown.
+		"GIT_CONFIG_COUNT=2", "GIT_CONFIG_KEY_0=gc.auto", "GIT_CONFIG_VALUE_0=0",
+		"GIT_CONFIG_KEY_1=maintenance.auto", "GIT_CONFIG_VALUE_1=false",
 		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com", "GIT_AUTHOR_DATE=2020-01-01T00:00:00Z",
 		"GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com", "GIT_COMMITTER_DATE=2020-01-01T00:00:00Z")
 	return cmd
@@ -83,17 +124,108 @@ func w(path, content string, extra ...string) string {
 	return op(OpWriteFile, path, content, "", "", extra...)
 }
 
-func proveT(t *testing.T, dir, base string, ops ...string) (*ProofResult, error) {
+func validT(t *testing.T, ops ...string) *ValidatedRecipe {
+	t.Helper()
+	v, err := ValidateRecipe([]byte(recipeJSON("demo", ops...)), "demo", Prerequisites{}, nil)
+	if err != nil {
+		t.Fatalf("ValidateRecipe: %v", err)
+	}
+	return v
+}
+
+func openT(t *testing.T, dir string) *Repo {
 	t.Helper()
 	repo, err := OpenRepo(dir)
 	if err != nil {
 		t.Fatalf("OpenRepo: %v", err)
 	}
-	r := decodeOK(t, recipeJSON("demo", ops...))
-	if _, err := r.ValidateOperations(Prerequisites{}); err != nil {
-		t.Fatalf("ValidateOperations: %v", err)
+	return repo
+}
+
+func baseErr(repo *Repo, v *ValidatedRecipe, base, head string) error {
+	_, err := repo.ValidateBase(v, base, head)
+	return err
+}
+
+// proveT runs the ordered entry points with B as the captured HEAD.
+func proveT(t *testing.T, dir, base string, ops ...string) (*ProofResult, error) {
+	t.Helper()
+	vb, err := openT(t, dir).ValidateBase(validT(t, ops...), base, base)
+	if err != nil {
+		t.Fatalf("ValidateBase: %v", err)
 	}
-	return repo.Prove(r, base)
+	return vb.Prove()
+}
+
+// wantExit is wantCode plus the exit class.
+func wantExit(t *testing.T, err error, code Code, exit int) *Refusal {
+	t.Helper()
+	r := wantCode(t, err, code)
+	if r.Exit != exit {
+		t.Fatalf("%s: exit %d, want %d (%v)", code, r.Exit, exit, err)
+	}
+	return r
+}
+
+// Literal object fixtures: trees are written as raw bytes with
+// hash-object --literally, so names and modes reach B exactly as given,
+// with no checkout, filesystem or symlink involved (portable to Windows).
+type rawEnt struct{ mode, name, oid string }
+
+func blobT(t *testing.T, dir, content string) string {
+	t.Helper()
+	return gitIn(t, dir, []byte(content), "hash-object", "-w", "--stdin")
+}
+
+func rawTreeBytes(t *testing.T, ents ...rawEnt) []byte {
+	t.Helper()
+	var b bytes.Buffer
+	for _, e := range ents {
+		bin, err := hex.DecodeString(e.oid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		b.WriteString(e.mode + " " + e.name + "\x00")
+		b.Write(bin)
+	}
+	return b.Bytes()
+}
+
+func writeRawTree(t *testing.T, dir string, raw []byte) string {
+	t.Helper()
+	return gitIn(t, dir, raw, "hash-object", "-t", "tree", "-w", "--literally", "--stdin")
+}
+
+// treeT writes a tree with its entries in Git's canonical order.
+func treeT(t *testing.T, dir string, ents ...rawEnt) string {
+	t.Helper()
+	key := func(e rawEnt) string {
+		if e.mode == "40000" {
+			return e.name + "/"
+		}
+		return e.name
+	}
+	sorted := append([]rawEnt{}, ents...)
+	sort.Slice(sorted, func(i, j int) bool { return key(sorted[i]) < key(sorted[j]) })
+	return writeRawTree(t, dir, rawTreeBytes(t, sorted...))
+}
+
+func commitTreeT(t *testing.T, dir, tree string) string {
+	t.Helper()
+	return gitT(t, dir, "commit-tree", tree, "-m", "b")
+}
+
+func fileEnt(t *testing.T, dir, name, content string) rawEnt {
+	return rawEnt{"100644", name, blobT(t, dir, content)}
+}
+
+func dirEnt(t *testing.T, dir, name string, ents ...rawEnt) rawEnt {
+	return rawEnt{"40000", name, treeT(t, dir, ents...)}
+}
+
+// looseObject is the loose-object path of oid.
+func looseObject(dir, oid string) string {
+	return filepath.Join(dir, ".git", "objects", oid[:2], oid[2:])
 }
 
 func finalMap(res *ProofResult) map[string]string {
@@ -124,24 +256,22 @@ func TestProveGatesModesAndCRLF(t *testing.T) {
 			writeT(t, dir, "crlf.txt", crlf, 0o644)
 			writeT(t, dir, "run.sh", "#!/bin/sh\n", 0o755)
 			head := commitT(t, dir, "base")
-			repo, err := OpenRepo(dir)
-			if err != nil {
-				t.Fatal(err)
-			}
+			repo := openT(t, dir)
 			if repo.ObjectFormat() != format || len(head) != map[string]int{"sha1": 40, "sha256": 64}[format] {
 				t.Fatalf("format %s head %s", repo.ObjectFormat(), head)
 			}
-			if err := repo.ValidateBase(head, head); err != nil {
+			v := validT(t, w("crlf.txt", "x"))
+			if err := baseErr(repo, v, head, head); err != nil {
 				t.Fatal(err)
 			}
-			wantCode(t, repo.ValidateBase(head[:12], head), CodeBaseAmbiguous)
+			wantExit(t, baseErr(repo, v, head[:12], head), CodeBaseAmbiguous, ExitPolicy)
 			// The other format's length: too long for sha1; for sha256 a
 			// 40-hex spelling is indistinguishable from an abbreviation.
 			other, code := strings.Repeat("a", 64), CodeBaseInvalid
 			if format == "sha256" {
 				other, code = strings.Repeat("a", 40), CodeBaseAmbiguous
 			}
-			wantCode(t, repo.ValidateBase(other, head), code)
+			wantExit(t, baseErr(repo, v, other, head), code, ExitPolicy)
 
 			res, err := proveT(t, dir, head,
 				w("crlf.txt", "x", gateOf(crlf)),
@@ -294,87 +424,257 @@ func TestProveExecuteSemantics(t *testing.T) {
 			wantFinal(t, res, c.want)
 		})
 	}
-	repo, _ := OpenRepo(dir)
-	bad := &Recipe{Feature: "demo", Operations: []Operation{{Type: OpWriteFile, Path: "../x", HasType: true, HasPath: true, HasContent: true}}}
-	_, err := repo.Prove(bad, head)
+	// Prove re-checks the shape even of a hand-built ValidatedRecipe.
+	bad := &ValidatedRecipe{budget: NewBudget(), recipe: &Recipe{Feature: "demo",
+		Operations: []Operation{{Type: OpWriteFile, Path: "../x", HasType: true, HasPath: true, HasContent: true}}}}
+	vb, err := openT(t, dir).ValidateBase(bad, head, head)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, err = vb.Prove()
 	wantCode(t, err, CodePathUnsafe)
-}
-
-func TestProveRefusesNonRegularAndAliasedEntries(t *testing.T) {
-	if runtime.GOOS == "windows" {
-		t.Skip("fixture needs unprivileged symlinks")
-	}
-	dir := newRepo(t, "sha1")
-	writeT(t, dir, "keep.txt", "k", 0o644)
-	writeT(t, dir, "LONGNA~1", "s", 0o644)
-	writeT(t, dir, "a\u200cb.txt", "h", 0o644)
-	if err := os.Symlink("keep.txt", filepath.Join(dir, "link")); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.Symlink("dir-target", filepath.Join(dir, "dlink")); err != nil {
-		t.Fatal(err)
-	}
-	first := commitT(t, dir, "first")
-	gitT(t, dir, "update-index", "--add", "--cacheinfo", "160000,"+first+",sub")
-	gitT(t, dir, "commit", "-q", "-m", "gitlink") // not commitT: add -A would drop the gitlink
-	head := gitT(t, dir, "rev-parse", "HEAD")
-	if mode := gitT(t, dir, "ls-tree", head, "sub"); !strings.HasPrefix(mode, "160000 commit ") {
-		t.Fatalf("fixture lacks a gitlink: %q", mode)
-	}
-	for name, ops := range map[string][]string{
-		"gate on symlink":       {w("link", "x", emptyGate)},
-		"write symlink":         {w("link", "x")},
-		"append symlink":        {op(OpAppendFile, "link", "x", "", "")},
-		"through symlink":       {w("dlink/x", "x")},
-		"write gitlink":         {w("sub", "x")},
-		"through gitlink":       {w("sub/x", "x", emptyGate)},
-		"case alias":            {w("Keep.txt", "x")},
-		"short-name alias":      {w("longname.txt", "x", emptyGate)},
-		"HFS ignorable alias":   {w("ab.txt", "x")},
-		"alias at intermediate": {op(OpEnsureDirectory, "KEEP.TXT/d", "", "", "")},
-	} {
-		t.Run(name, func(t *testing.T) {
-			_, err := proveT(t, dir, head, ops...)
-			wantCode(t, err, CodeProofUnsupported)
-		})
-	}
-	if _, err := proveT(t, dir, head, w("keep.txt", "x", gateOf("k")), w("other.txt", "o", emptyGate)); err != nil {
-		t.Fatalf("exact names are not aliases: %v", err)
-	}
 }
 
 func removeObject(t *testing.T, dir, oid string) {
 	t.Helper()
-	if err := os.Remove(filepath.Join(dir, ".git", "objects", oid[:2], oid[2:])); err != nil {
+	p := looseObject(dir, oid)
+	_ = os.Chmod(p, 0o644) // loose objects are read-only; Windows refuses to remove those
+	if err := os.Remove(p); err != nil {
 		t.Fatal(err)
 	}
 }
 
-func TestProveMissingObjectIsNotAbsence(t *testing.T) {
+// misfileObject stores src's loose object bytes under dst's OID path,
+// so the store serves well-formed but mis-addressed content for dst.
+func misfileObject(t *testing.T, dir, src, dst string) {
+	t.Helper()
+	data, err := os.ReadFile(looseObject(dir, src))
+	if err != nil {
+		t.Fatal(err)
+	}
+	removeObject(t, dir, dst)
+	if err := os.WriteFile(looseObject(dir, dst), data, 0o444); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// literalBase writes root as B's tree (canonical order) and returns B.
+func literalBase(t *testing.T, dir string, root ...rawEnt) string {
+	t.Helper()
+	return commitTreeT(t, dir, treeT(t, dir, root...))
+}
+
+func TestProveRefusesNonRegularEntries(t *testing.T) {
 	dir := newRepo(t, "sha1")
-	writeT(t, dir, "top.txt", "t", 0o644)
-	writeT(t, dir, "dir/a.txt", "a", 0o644)
-	head := commitT(t, dir, "base")
-	removeObject(t, dir, gitT(t, dir, "rev-parse", "HEAD:top.txt"))
-	removeObject(t, dir, gitT(t, dir, "rev-parse", "HEAD:dir"))
+	keep := fileEnt(t, dir, "keep.txt", "k")
+	sub := literalBase(t, dir, keep)
+	head := literalBase(t, dir, keep,
+		rawEnt{"120000", "link", blobT(t, dir, "keep.txt")},
+		rawEnt{"120000", "dlink", blobT(t, dir, "dir-target")},
+		rawEnt{"160000", "sub", sub})
 	for name, ops := range map[string][]string{
-		"gate reads missing blob":       {w("top.txt", "x", gateOf("t"))},
-		"replace reads missing blob":    {op(OpReplaceInFile, "top.txt", "", "t", "u")},
-		"empty gate under missing tree": {w("dir/new.txt", "x", emptyGate)},
-		"write under missing tree":      {w("dir/new.txt", "x")},
+		"gate on symlink": {w("link", "x", emptyGate)},
+		"write symlink":   {w("link", "x")},
+		"append symlink":  {op(OpAppendFile, "link", "x", "", "")},
+		"through symlink": {w("dlink/x", "x")},
+		"write gitlink":   {w("sub", "x")},
+		"through gitlink": {w("sub/x", "x", emptyGate)},
+		"ensure gitlink":  {op(OpEnsureDirectory, "sub", "", "", "")},
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := proveT(t, dir, head, ops...)
-			wantCode(t, err, CodeProofUnsupported)
+			wantExit(t, err, CodeProofUnsupported, ExitPolicy)
 		})
 	}
-	res, err := proveT(t, dir, head, w("other.txt", "o", emptyGate), w("top.txt", "x"))
-	if err != nil {
-		t.Fatalf("a complete root listing still proves absence: %v", err)
+	if _, err := proveT(t, dir, head, w("keep.txt", "x", gateOf("k")), w("other.txt", "o", emptyGate)); err != nil {
+		t.Fatalf("regular entries next to symlinks and gitlinks still prove: %v", err)
 	}
-	if res.Gates[0].Kind != GateAbsent {
-		t.Fatal(res.Gates)
+}
+
+// F1/F10/F12: B-side names come from literal tree entries (no checkout),
+// so every alias class is exercised on every host, including Windows.
+func TestProveAliasDomainAtB(t *testing.T) {
+	dir := newRepo(t, "sha1")
+	f := func(name string) rawEnt { return fileEnt(t, dir, name, "s") }
+	d := func(name string, ents ...rawEnt) rawEnt { return dirEnt(t, dir, name, ents...) }
+	for name, c := range map[string]struct {
+		root []rawEnt
+		ops  []string
+	}{
+		"sharp s vs STRASSE":       {[]rawEnt{f("Stra\u00dfe")}, []string{w("STRASSE", "x", emptyGate)}},
+		"sharp s vs strasse":       {[]rawEnt{f("stra\u00dfe")}, []string{w("strasse", "x")}},
+		"long s vs s":              {[]rawEnt{f("\u017fecret.txt")}, []string{w("secret.txt", "x", emptyGate)}},
+		"NFC sibling":              {[]rawEnt{f("caf\u00e9")}, []string{w("cafe", "x", emptyGate)}},
+		"NFD sibling":              {[]rawEnt{f("cafe\u0301")}, []string{w("cafe", "x", emptyGate)}},
+		"NFC and NFD siblings":     {[]rawEnt{f("caf\u00e9"), f("cafe\u0301")}, []string{w("other.txt", "x", emptyGate)}},
+		"HFS ignorable code point": {[]rawEnt{f("a\u200cb.txt")}, []string{w("ab.txt", "x")}},
+		"trailing dot sibling":     {[]rawEnt{f("foo.")}, []string{w("foo", "x", emptyGate)}},
+		"trailing space sibling":   {[]rawEnt{f("foo ")}, []string{w("foo", "x", emptyGate)}},
+		"backslash sibling":        {[]rawEnt{f(`d\x`)}, []string{op(OpEnsureDirectory, "d", "", "", "")}},
+		"reserved sibling":         {[]rawEnt{f("aux.c")}, []string{w("auxiliary.c", "x", emptyGate)}},
+		"ASCII case":               {[]rawEnt{f("Keep.txt")}, []string{w("keep.txt", "x")}},
+		"case at intermediate":     {[]rawEnt{f("keep.txt")}, []string{op(OpEnsureDirectory, "KEEP.TXT/d", "", "", "")}},
+		"case of directory":        {[]rawEnt{d("Dir", f("a"))}, []string{w("dir/a", "x")}},
+		"short name with ext":      {[]rawEnt{f("LONGNA~1.TXT")}, []string{w("longname.txt", "x", emptyGate)}},
+		"short name without ext":   {[]rawEnt{f("ABCDEF~1")}, []string{w("abcdef", "x")}},
+		"hashed short name":        {[]rawEnt{f("AB12F3~1.TXT")}, []string{w("abzzzz.txt", "x", emptyGate)}},
+		"nested sharp s":           {[]rawEnt{d("dir", f("Stra\u00dfe"))}, []string{w("dir/strasse", "x", emptyGate)}},
+		"ambiguous dir, later op":  {[]rawEnt{f("keep.txt"), d("dir", f("caf\u00e9"))}, []string{w("keep.txt", "x"), op(OpAppendFile, "dir/new", "x", "", "")}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := proveT(t, dir, literalBase(t, dir, c.root...), c.ops...)
+			if r := wantExit(t, err, CodeProofUnsupported, ExitPolicy); r.Op != len(c.ops) {
+				t.Fatalf("op %d, want %d: %v", r.Op, len(c.ops), err)
+			}
+		})
 	}
+	for name, c := range map[string]struct {
+		root []rawEnt
+		ops  []string
+	}{
+		"tilde long name target":      {[]rawEnt{f("keep.txt")}, []string{w("release~1-notes.txt", "n", emptyGate)}},
+		"tilde long name sibling":     {[]rawEnt{f("abc~1-notes.txt")}, []string{w("abcdef", "x", emptyGate)}},
+		"incompatible short name":     {[]rawEnt{f("XYZ~1.TXT"), f("ABCDEG~1")}, []string{w("abcdef", "x", emptyGate)}},
+		"unrelated ASCII siblings":    {[]rawEnt{f("Keep2.txt"), f("OTHER.TXT"), f("keep.txt.bak")}, []string{w("keep.txt", "x", emptyGate)}},
+		"non-ASCII in unrelated dir":  {[]rawEnt{f("keep.txt"), d("other", f("Stra\u00dfe"))}, []string{w("keep.txt", "y", gateOf("s")), w("new/x", "x", emptyGate)}},
+		"exact existing name":         {[]rawEnt{f("keep.txt"), d("dir", f("a"))}, []string{w("keep.txt", "y", gateOf("s")), w("dir/a", "b", gateOf("s"))}},
+		"absent below created parent": {[]rawEnt{f("keep.txt")}, []string{op(OpEnsureDirectory, "n", "", "", ""), w("n/x", "x", emptyGate)}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			if _, err := proveT(t, dir, literalBase(t, dir, c.root...), c.ops...); err != nil {
+				t.Fatalf("provably distinct names must prove: %v", err)
+			}
+		})
+	}
+}
+
+// F2/F3: every relied-on object is read or typed literally, by OID, and
+// verified; incomplete or inconsistent evidence is never absence.
+func TestProveVerifiesLiteralObjects(t *testing.T) {
+	type fixture struct {
+		head string
+		ops  []string
+	}
+	raw := func(t *testing.T, dir string, ents ...rawEnt) string {
+		return commitTreeT(t, dir, writeRawTree(t, dir, rawTreeBytes(t, ents...)))
+	}
+	for name, build := range map[string]func(t *testing.T, dir string) fixture{
+		"missing blob under ungated write": func(t *testing.T, dir string) fixture {
+			top := fileEnt(t, dir, "top.txt", "t")
+			head := literalBase(t, dir, top)
+			removeObject(t, dir, top.oid)
+			return fixture{head, []string{w("top.txt", "x")}}
+		},
+		"missing blob read by gate": func(t *testing.T, dir string) fixture {
+			top := fileEnt(t, dir, "top.txt", "t")
+			head := literalBase(t, dir, top)
+			removeObject(t, dir, top.oid)
+			return fixture{head, []string{w("top.txt", "x", gateOf("t"))}}
+		},
+		"missing tree under ensure-directory": func(t *testing.T, dir string) fixture {
+			sub := dirEnt(t, dir, "d", fileEnt(t, dir, "f", "f"))
+			head := literalBase(t, dir, sub)
+			removeObject(t, dir, sub.oid)
+			return fixture{head, []string{op(OpEnsureDirectory, "d", "", "", "")}}
+		},
+		"missing tree under empty gate": func(t *testing.T, dir string) fixture {
+			sub := dirEnt(t, dir, "d", fileEnt(t, dir, "f", "f"))
+			head := literalBase(t, dir, sub)
+			removeObject(t, dir, sub.oid)
+			return fixture{head, []string{w("d/new.txt", "x", emptyGate)}}
+		},
+		"missing root tree": func(t *testing.T, dir string) fixture {
+			root := treeT(t, dir, fileEnt(t, dir, "f", "f"))
+			head := commitTreeT(t, dir, root)
+			removeObject(t, dir, root)
+			return fixture{head, []string{w("new.txt", "x", emptyGate)}}
+		},
+		"tree entry names a commit": func(t *testing.T, dir string) fixture {
+			c := literalBase(t, dir, fileEnt(t, dir, "f", "f"))
+			return fixture{literalBase(t, dir, rawEnt{"40000", "d", c}), []string{w("d/x", "x")}}
+		},
+		"tree entry names a commit, ensured": func(t *testing.T, dir string) fixture {
+			c := literalBase(t, dir, fileEnt(t, dir, "f", "f"))
+			return fixture{literalBase(t, dir, rawEnt{"40000", "d", c}), []string{op(OpEnsureDirectory, "d", "", "", "")}}
+		},
+		"file entry names a tree": func(t *testing.T, dir string) fixture {
+			tr := treeT(t, dir, fileEnt(t, dir, "f", "f"))
+			return fixture{literalBase(t, dir, rawEnt{"100644", "f", tr}), []string{w("f", "x")}}
+		},
+		"gated file entry names a tree": func(t *testing.T, dir string) fixture {
+			tr := treeT(t, dir, fileEnt(t, dir, "f", "f"))
+			return fixture{literalBase(t, dir, rawEnt{"100644", "f", tr}), []string{w("f", "x", gateOf("f"))}}
+		},
+		"executable entry names a commit": func(t *testing.T, dir string) fixture {
+			c := literalBase(t, dir, fileEnt(t, dir, "f", "f"))
+			return fixture{literalBase(t, dir, rawEnt{"100755", "f", c}), []string{op(OpAppendFile, "f", "x", "", "")}}
+		},
+		"duplicate names": func(t *testing.T, dir string) fixture {
+			a, b := blobT(t, dir, "1"), blobT(t, dir, "2")
+			return fixture{raw(t, dir, rawEnt{"100644", "a", a}, rawEnt{"100644", "a", b}), []string{w("other", "x")}}
+		},
+		"duplicate file and tree name": func(t *testing.T, dir string) fixture {
+			a := blobT(t, dir, "1")
+			tr := treeT(t, dir, fileEnt(t, dir, "f", "f"))
+			return fixture{raw(t, dir, rawEnt{"100644", "a", a}, rawEnt{"40000", "a", tr}), []string{w("a", "x", gateOf("1"))}}
+		},
+		"zero-padded tree mode": func(t *testing.T, dir string) fixture {
+			tr := treeT(t, dir, fileEnt(t, dir, "f", "f"))
+			return fixture{raw(t, dir, rawEnt{"040000", "d", tr}), []string{w("x", "x")}}
+		},
+		"unknown mode": func(t *testing.T, dir string) fixture {
+			return fixture{raw(t, dir, rawEnt{"100664", "f", blobT(t, dir, "f")}), []string{w("x", "x")}}
+		},
+		"unsorted entries": func(t *testing.T, dir string) fixture {
+			return fixture{raw(t, dir, fileEnt(t, dir, "b", "b"), fileEnt(t, dir, "a", "a")), []string{w("c", "x")}}
+		},
+		"truncated entry": func(t *testing.T, dir string) fixture {
+			data := append(rawTreeBytes(t, fileEnt(t, dir, "a", "a")), []byte("100644 b\x00abc")...)
+			return fixture{commitTreeT(t, dir, writeRawTree(t, dir, data)), []string{w("c", "x")}}
+		},
+		"misfiled blob read by gate": func(t *testing.T, dir string) fixture {
+			a, b := fileEnt(t, dir, "a.txt", "aaa"), fileEnt(t, dir, "b.txt", "bbb")
+			head := literalBase(t, dir, a, b)
+			misfileObject(t, dir, a.oid, b.oid)
+			return fixture{head, []string{w("b.txt", "x", gateOf("bbb"))}}
+		},
+		"misfiled blob read by replace": func(t *testing.T, dir string) fixture {
+			a, b := fileEnt(t, dir, "a.txt", "aaa"), fileEnt(t, dir, "b.txt", "bbb")
+			head := literalBase(t, dir, a, b)
+			misfileObject(t, dir, a.oid, b.oid)
+			return fixture{head, []string{op(OpReplaceInFile, "b.txt", "", "a", "c")}}
+		},
+		"misfiled root tree": func(t *testing.T, dir string) fixture {
+			t1 := treeT(t, dir, fileEnt(t, dir, "a", "1"))
+			t2 := treeT(t, dir, fileEnt(t, dir, "b", "2"))
+			head := commitTreeT(t, dir, t1)
+			misfileObject(t, dir, t2, t1)
+			return fixture{head, []string{w("b", "x", emptyGate)}}
+		},
+		"corrupt loose blob": func(t *testing.T, dir string) fixture {
+			a := fileEnt(t, dir, "a.txt", "aaa")
+			head := literalBase(t, dir, a)
+			removeObject(t, dir, a.oid)
+			if err := os.WriteFile(looseObject(dir, a.oid), []byte("not zlib"), 0o444); err != nil {
+				t.Fatal(err)
+			}
+			return fixture{head, []string{w("a.txt", "x", gateOf("aaa"))}}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			dir := newRepo(t, "sha1")
+			fx := build(t, dir)
+			_, err := proveT(t, dir, fx.head, fx.ops...)
+			wantExit(t, err, CodeProofUnsupported, ExitPolicy)
+		})
+	}
+
+	// B's own commit is verified by content address too.
+	dir := newRepo(t, "sha1")
+	c1 := literalBase(t, dir, fileEnt(t, dir, "a", "1"))
+	c2 := literalBase(t, dir, fileEnt(t, dir, "b", "2"))
+	misfileObject(t, dir, c2, c1)
+	wantExit(t, baseErr(openT(t, dir), validT(t, w("x", "x")), c1, c1), CodeHistoryUnavailable, ExitPolicy)
 }
 
 func TestValidateBase(t *testing.T) {
@@ -389,13 +689,15 @@ func TestValidateBase(t *testing.T) {
 	gitT(t, dir, "checkout", "-q", "-")
 	gitT(t, dir, "tag", "-a", "v1", "-m", "v1", c1)
 	tag := gitT(t, dir, "rev-parse", "v1")
-	repo, err := OpenRepo(dir)
-	if err != nil {
-		t.Fatal(err)
-	}
+	repo := openT(t, dir)
+	v := validT(t, w("f", "x"))
 	for _, ok := range [][2]string{{c1, c2}, {c2, c2}, {c1, c3}} {
-		if err := repo.ValidateBase(ok[0], ok[1]); err != nil {
+		vb, err := repo.ValidateBase(v, ok[0], ok[1])
+		if err != nil {
 			t.Fatalf("%v: %v", ok, err)
+		}
+		if vb.Base() != ok[0] {
+			t.Fatalf("base %s", vb.Base())
 		}
 	}
 	for name, c := range map[string]struct {
@@ -411,22 +713,23 @@ func TestValidateBase(t *testing.T) {
 		"peelable":    {c1 + "^{commit}", CodeBaseInvalid},
 		"tag object":  {tag, CodeBaseNotCommit},
 		"tree object": {gitT(t, dir, "rev-parse", c1+"^{tree}"), CodeBaseNotCommit},
+		"blob object": {gitT(t, dir, "rev-parse", c1+":f"), CodeBaseNotCommit},
 		"side branch": {c3, CodeBaseUnreachable},
 		"missing":     {strings.Repeat("0", 39) + "1", CodeHistoryUnavailable},
 	} {
 		t.Run(name, func(t *testing.T) {
-			wantCode(t, repo.ValidateBase(c.base, c2), c.code)
+			wantExit(t, baseErr(repo, v, c.base, c2), c.code, ExitPolicy)
 		})
 	}
-	wantCode(t, repo.ValidateBase(c2, c1), CodeBaseUnreachable)
-	if r := wantCode(t, repo.ValidateBase(c1, "nope"), CodeHistoryUnavailable); r.Exit != ExitIO {
-		t.Fatal("a malformed captured HEAD is a caller error, not a policy refusal")
-	}
+	wantExit(t, baseErr(repo, v, c2, c1), CodeBaseUnreachable, ExitPolicy)
+	wantExit(t, baseErr(repo, v, c1, "nope"), CodeHistoryUnavailable, ExitIO) // caller error, not policy
+	wantExit(t, baseErr(repo, v, c1, gitT(t, dir, "rev-parse", c1+"^{tree}")), CodeHistoryUnavailable, ExitPolicy)
+	wantExit(t, baseErr(repo, nil, c1, c2), CodeUsage, ExitIO)
 
-	// Missing ancestry is never a negative answer.
+	// Missing ancestry is never a negative answer, and is policy, not I/O.
 	removeObject(t, dir, c1)
-	wantCode(t, repo.ValidateBase(c3, c2), CodeHistoryUnavailable)
-	wantCode(t, repo.ValidateBase(c1, c2), CodeHistoryUnavailable)
+	wantExit(t, baseErr(repo, v, c3, c2), CodeHistoryUnavailable, ExitPolicy)
+	wantExit(t, baseErr(repo, v, c1, c2), CodeHistoryUnavailable, ExitPolicy)
 }
 
 func TestOpenRepoRefusesUntrustedHistory(t *testing.T) {
@@ -437,19 +740,29 @@ func TestOpenRepoRefusesUntrustedHistory(t *testing.T) {
 	c2 := commitT(t, src, "c2")
 
 	shallow := filepath.Join(t.TempDir(), "shallow")
-	gitT(t, src, "clone", "-q", "--depth", "1", "file://"+src, shallow)
+	gitT(t, src, "clone", "-q", "--no-local", "--depth", "1", src, shallow)
 	_, err := OpenRepo(shallow)
-	wantCode(t, err, CodeHistoryUnavailable)
+	wantExit(t, err, CodeHistoryUnavailable, ExitPolicy)
 
 	for name, setup := range map[string]func(dir string){
-		"grafts": func(dir string) {
-			writeT(t, dir, ".git/info/grafts", c2+"\n", 0o644)
+		"grafts":       func(dir string) { writeT(t, dir, ".git/info/grafts", c2+"\n", 0o644) },
+		"empty grafts": func(dir string) { writeT(t, dir, ".git/info/grafts", "", 0o644) },
+		"shallow file": func(dir string) { writeT(t, dir, ".git/shallow", c1+"\n", 0o644) },
+		"alternates": func(dir string) {
+			writeT(t, dir, ".git/objects/info/alternates", filepath.Join(src, ".git", "objects")+"\n", 0o644)
 		},
-		"replace refs": func(dir string) { gitT(t, dir, "replace", c2, c1) },
-		"promisor":     func(dir string) { gitT(t, dir, "config", "remote.origin.promisor", "true") },
-		"partial filter": func(dir string) {
-			gitT(t, dir, "config", "remote.origin.partialclonefilter", "blob:none")
+		"replace refs":   func(dir string) { gitT(t, dir, "replace", c2, c1) },
+		"promisor":       func(dir string) { gitT(t, dir, "config", "remote.origin.promisor", "true") },
+		"partial filter": func(dir string) { gitT(t, dir, "config", "remote.origin.partialclonefilter", "blob:none") },
+		"promisor marker without config": func(dir string) {
+			writeT(t, dir, ".git/objects/pack/pack-0000000000000000000000000000000000000000.promisor", "", 0o644)
 		},
+		"unknown extension, v0": func(dir string) { gitT(t, dir, "config", "extensions.frobnicate", "true") },
+		"unknown extension, v1": func(dir string) {
+			gitT(t, dir, "config", "core.repositoryformatversion", "1")
+			gitT(t, dir, "config", "extensions.frobnicate", "true")
+		},
+		"future format version": func(dir string) { gitT(t, dir, "config", "core.repositoryformatversion", "9") },
 	} {
 		t.Run(name, func(t *testing.T) {
 			dir := filepath.Join(t.TempDir(), "clone")
@@ -459,17 +772,127 @@ func TestOpenRepoRefusesUntrustedHistory(t *testing.T) {
 			}
 			setup(dir)
 			_, err := OpenRepo(dir)
-			wantCode(t, err, CodeHistoryUnavailable)
+			wantExit(t, err, CodeHistoryUnavailable, ExitPolicy)
 		})
 	}
+}
 
-	_, err = OpenRepo(t.TempDir())
-	wantCode(t, err, CodeWorkspaceUnsafe)
-	if err := os.Mkdir(filepath.Join(src, "sub"), 0o755); err != nil {
+// F11: classification by cause. Known non-worktree answers are policy;
+// an unreadable configuration or an unstartable Git is host I/O.
+func TestGitFailureClasses(t *testing.T) {
+	_, err := OpenRepo(t.TempDir())
+	wantExit(t, err, CodeWorkspaceUnsafe, ExitPolicy)
+
+	dir := newRepo(t, "sha1")
+	writeT(t, dir, "big.txt", strings.Repeat("x", 100), 0o644)
+	head := commitT(t, dir, "base")
+	if err := os.Mkdir(filepath.Join(dir, "sub"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	_, err = OpenRepo(filepath.Join(src, "sub"))
-	wantCode(t, err, CodeWorkspaceUnsafe)
+	_, err = OpenRepo(filepath.Join(dir, "sub"))
+	wantExit(t, err, CodeWorkspaceUnsafe, ExitPolicy)
+	_, err = OpenRepo(filepath.Join(dir, "missing"))
+	wantExit(t, err, CodeWorkspaceUnsafe, ExitIO)
+
+	repo := openT(t, dir)
+	// A bounded read stops at cap+1 and refuses as a limit (policy).
+	_, err = repo.run(CodeProofUnsupported, nil, 10, "cat-file", "blob", gitT(t, dir, "rev-parse", "HEAD:big.txt"))
+	wantExit(t, err, CodeLimitExceeded, ExitPolicy)
+
+	broken := newRepo(t, "sha1")
+	if err := os.WriteFile(filepath.Join(broken, ".git", "config"), []byte("[core\nbad"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	_, err = OpenRepo(broken)
+	wantExit(t, err, CodeWorkspaceUnsafe, ExitIO)
+
+	v := validT(t, w("big.txt", "y", gateOf(strings.Repeat("x", 100))))
+	t.Setenv("PATH", "")
+	_, err = OpenRepo(dir)
+	wantExit(t, err, CodeWorkspaceUnsafe, ExitIO)
+	wantExit(t, baseErr(repo, v, head, head), CodeHistoryUnavailable, ExitIO)
+}
+
+// LOW: a relative root is made absolute before Git's top level is compared.
+func TestOpenRepoRelativeRoot(t *testing.T) {
+	dir := newRepo(t, "sha1")
+	t.Chdir(filepath.Dir(dir))
+	if _, err := OpenRepo(filepath.Base(dir)); err != nil {
+		t.Fatalf("relative root: %v", err)
+	}
+	if _, err := OpenRepo(filepath.Join(filepath.Base(dir), ".")); err != nil {
+		t.Fatalf("relative root with dot: %v", err)
+	}
+}
+
+// F6: the parent environment never reaches Git; selectors refuse.
+func TestOpenRepoRefusesGitSelectors(t *testing.T) {
+	dir := newRepo(t, "sha1")
+	for _, name := range []string{
+		"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
+		"GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_REPLACE_REF_BASE",
+		"GIT_NAMESPACE", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0",
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(name, filepath.Join(dir, "x"))
+			_, err := OpenRepo(dir)
+			wantExit(t, err, CodeWorkspaceUnsafe, ExitPolicy)
+		})
+	}
+	err := checkGitEnv([]string{"git_dir=/x"})
+	if runtime.GOOS == "windows" {
+		wantExit(t, err, CodeWorkspaceUnsafe, ExitPolicy) // names are case-insensitive there
+	} else if err != nil {
+		t.Fatalf("git_dir is not GIT_DIR here: %v", err)
+	}
+}
+
+func TestGitChildEnvironmentIsAllowlisted(t *testing.T) {
+	env, err := childGitEnv([]string{"PATH=/bin", "TMPDIR=/tmp", "HOME=/h", "GIT_TRACE=/t", "GIT_EXEC_PATH=/e",
+		"GIT_CEILING_DIRECTORIES=/c", "XDG_CONFIG_HOME=/x", "LC_ALL=fr_FR.UTF-8", "GIT_CONFIG_NOSYSTEM=0", "GIT_NO_REPLACE_OBJECTS=0"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	seen := map[string]string{}
+	for _, e := range env {
+		name, value, _ := strings.Cut(e, "=")
+		if _, dup := seen[name]; dup {
+			t.Fatalf("%s listed twice", name)
+		}
+		seen[name] = value
+	}
+	want := map[string]string{
+		"PATH": "/bin", "TMPDIR": "/tmp", "GIT_CONFIG_GLOBAL": os.DevNull, "GIT_CONFIG_SYSTEM": os.DevNull,
+		"GIT_CONFIG_NOSYSTEM": "1", "GIT_TERMINAL_PROMPT": "0", "GIT_NO_REPLACE_OBJECTS": "1",
+		"GIT_NO_LAZY_FETCH": "1", "LC_ALL": "C", "LANG": "C", "GIT_OPTIONAL_LOCKS": "0",
+	}
+	if fmt.Sprint(seen) != fmt.Sprint(want) {
+		t.Fatalf("child env\n got %v\nwant %v", seen, want)
+	}
+}
+
+func TestGitTraceDoesNotReachChildren(t *testing.T) {
+	dir := newRepo(t, "sha1")
+	writeT(t, dir, "a.txt", "a", 0o644)
+	writeT(t, dir, "d/b.txt", "b", 0o644)
+	head := commitT(t, dir, "base")
+	traces := map[string]string{}
+	for _, name := range []string{"GIT_TRACE", "GIT_TRACE2", "GIT_TRACE2_EVENT", "GIT_TRACE2_PERF", "GIT_TRACE_PACKET", "GIT_TRACE_SETUP", "GIT_TRACE_PERFORMANCE"} {
+		traces[name] = filepath.Join(dir, strings.ToLower(name)+".log")
+		t.Setenv(name, traces[name])
+	}
+	vb, err := openT(t, dir).ValidateBase(validT(t, w("a.txt", "x", gateOf("a")), op(OpAppendFile, "d/b.txt", "c", "", "")), head, head)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := vb.Prove(); err != nil {
+		t.Fatal(err)
+	}
+	for name, p := range traces {
+		if _, err := os.Lstat(p); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("%s reached a Git child (wrote %s): %v", name, p, err)
+		}
+	}
 }
 
 func TestProveByteCaps(t *testing.T) {
@@ -485,15 +908,66 @@ func TestProveByteCaps(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := proveT(t, dir, head, ops...)
-			wantCode(t, err, CodeLimitExceeded)
+			wantExit(t, err, CodeLimitExceeded, ExitPolicy)
 		})
 	}
 	if _, err := proveT(t, dir, head, w("big.bin", "x"), op(OpReplaceInFile, "edge.bin", "", "ee", "e")); err != nil {
-		t.Fatalf("an ungated overwrite does not read B, and a cap-sized image is allowed: %v", err)
+		t.Fatalf("an ungated overwrite only types B's blob, and a cap-sized image is allowed: %v", err)
 	}
-	var b budget
-	if err := b.add(MaxTotalProofBytes); err != nil {
+
+	b := NewBudget()
+	if err := b.Charge(MaxTotalProofBytes); err != nil {
 		t.Fatal(err)
 	}
-	wantCode(t, b.add(1), CodeLimitExceeded)
+	wantExit(t, b.Charge(1), CodeLimitExceeded, ExitPolicy)
+	wantExit(t, NewBudget().Charge(-1), CodeLimitExceeded, ExitPolicy)
+	if b.Used() != MaxTotalProofBytes {
+		t.Fatal("a refused charge must not consume the allowance")
+	}
+}
+
+// F8: one shared allowance covers the captured recipe bytes, B's commit,
+// every tree and blob read and every produced image; cap+1 refuses
+// inside Prove.
+func TestProveSharedBudgetBoundary(t *testing.T) {
+	dir := newRepo(t, "sha1")
+	writeT(t, dir, "a.txt", "aaaa", 0o644)
+	head := commitT(t, dir, "base")
+	size := func(rev string) int64 {
+		n, err := strconv.ParseInt(gitT(t, dir, "cat-file", "-s", rev), 10, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	raw := []byte(recipeJSON("demo", w("a.txt", "xyz", gateOf("aaaa")), op(OpAppendFile, "a.txt", "!", "", "")))
+	// recipe + commit + root tree + gated blob + "xyz" + "xyz!".
+	need := int64(len(raw)) + size(head) + size(head+"^{tree}") + 4 + 3 + 4
+	for _, over := range []int64{0, 1} {
+		b := NewBudget()
+		if err := b.Charge(MaxTotalProofBytes - need + over); err != nil {
+			t.Fatal(err)
+		}
+		v, err := ValidateRecipe(raw, "demo", Prerequisites{}, b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		vb, err := openT(t, dir).ValidateBase(v, head, head)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = vb.Prove()
+		if over == 0 {
+			if err != nil || b.Used() != MaxTotalProofBytes {
+				t.Fatalf("exact allowance: used %d of %d: %v", b.Used(), MaxTotalProofBytes, err)
+			}
+			continue
+		}
+		if r := wantExit(t, err, CodeLimitExceeded, ExitPolicy); r.Op != 2 {
+			t.Fatalf("cap+1 at op %d, want 2", r.Op)
+		}
+		if b.Used() != MaxTotalProofBytes-3 {
+			t.Fatalf("used %d after refusal", b.Used())
+		}
+	}
 }

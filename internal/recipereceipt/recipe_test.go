@@ -154,6 +154,12 @@ func TestDecodeRecipeCaps(t *testing.T) {
 	}
 	_, err := DecodeRecipe([]byte(many(MaxOperations + 1)))
 	wantCode(t, err, CodeLimitExceeded)
+	// F8: the cap is enforced while tokenizing, at item MaxOperations+1,
+	// before that item (here not even JSON) is parsed.
+	_, err = DecodeRecipe([]byte(strings.TrimSuffix(many(MaxOperations), "]}") + ",garbage]}"))
+	wantCode(t, err, CodeLimitExceeded)
+	_, err = DecodeRecipe([]byte(strings.Replace(many(MaxOperations+10), "[", "[garbage,", 1)))
+	wantCode(t, err, CodeRecipeInvalid)
 
 	prefix := `{"feature":"demo","operations":[{"type":"write-file","path":"a","content":"`
 	suffix := `"}]}`
@@ -233,6 +239,9 @@ func TestValidateOperationsRow4(t *testing.T) {
 		// Condition-major: a later path-unsafe op outranks an earlier bad gate.
 		{"path before gate", []string{op(OpAppendFile, "a", "x", "", "", `"preimage_hash":""`), op(OpWriteFile, "../b", "", "", "")}, CodePathUnsafe, 2},
 		{"form before path", []string{op(OpWriteFile, "/abs", "", "", ""), op(OpWriteFile, "b", "x", "s", "")}, CodeOperationInvalid, 2},
+		// Within the path condition the lowest failing op wins (F9).
+		{"alias before later unsafe path", []string{op(OpWriteFile, "A", "", "", ""), op(OpWriteFile, "a", "", "", ""), op(OpWriteFile, "../b", "", "", "")}, CodePathUnsafe, 2},
+		{"role conflict before later short name", []string{op(OpWriteFile, "x", "", "", ""), op(OpWriteFile, "x/y", "", "", ""), op(OpWriteFile, "PROGRA~1", "", "", "")}, CodePathUnsafe, 2},
 		{"gate before prerequisite", []string{op(OpAppendFile, "a", "x", "", "", `"created_by":"stranger"`), op(OpWriteFile, "b", "", "", "", `"preimage_hash":"x"`)}, CodeGateMalformed, 2},
 	}
 	for _, c := range cases {
@@ -252,13 +261,24 @@ func TestPathDomain(t *testing.T) {
 		"a<b", "a>b", `a"b`, "a|b", "a?b", "a*b", "a\tb", "a\x7f", "caf\u00e9", "a /b", "a./b", "a.",
 		".git", ".git/config", ".GIT/x", "x/.Git", ".tpatch/x", "x/.TPATCH",
 		"con", "CON.txt", "x/aux.c", "nul", "Com1", "lpt9.log", "conin$", "CONOUT$.x", "GIT~1/x", "PROGRA~1",
+		"ABCDEF~1.TXT", "abc~12.c", "x/LONGNA~1.TXT", "a~123456", "AB12F3~1.T_T",
+		strings.Repeat("a", MaxPathComponentBytes+1), "d/" + strings.Repeat("a", MaxPathComponentBytes+1),
+		strings.Repeat(strings.Repeat("a", 255)+"/", 4) + "b", // MaxRelativePathBytes+1
 	}
 	for _, p := range bad {
 		r := decodeOK(t, recipeJSON("demo", op(OpWriteFile, p, "", "", "")))
 		_, err := r.ValidateOperations(Prerequisites{})
 		wantCode(t, err, CodePathUnsafe)
 	}
-	good := []string{"a", "a/b.txt", ".github/workflows/x.yml", ".gitignore", "x.git", "console.txt", "com10", "a~b", "dir-1/file_2.go"}
+	good := []string{"a", "a/b.txt", ".github/workflows/x.yml", ".gitignore", "x.git", "console.txt", "com10", "a~b", "dir-1/file_2.go",
+		// Tildes that cannot be an 8.3 short name are admitted (F1).
+		"release~1-notes.txt", "abc~1-notes.txt", "abcdefg~1", "abcdef~12", "ab~1234567", "a~1.txt.bak", "a~1.long", "~1", "a~", "a~x.txt",
+		strings.Repeat("a", MaxPathComponentBytes),
+		strings.Repeat(strings.Repeat("a", 255)+"/", 3) + strings.Repeat("a", 254) + "/b", // MaxRelativePathBytes
+	}
+	if n := len(good[len(good)-1]); n != MaxRelativePathBytes {
+		t.Fatalf("fixture is %d bytes", n)
+	}
 	for _, p := range good {
 		r := decodeOK(t, recipeJSON("demo", op(OpWriteFile, p, "", "", "")))
 		if _, err := r.ValidateOperations(Prerequisites{}); err != nil {
@@ -335,5 +355,43 @@ func TestRefusalError(t *testing.T) {
 	}
 	if !bytes.Contains([]byte(ioFailure(CodeProofUnsupported, inner, "x").Error()), []byte("boom")) || ioFailure(CodeProofUnsupported, inner, "x").Exit != ExitIO {
 		t.Fatal("io failure exit class")
+	}
+}
+
+// LOW: ValidateRecipe is the single ordered entry point for rows 1, 3a,
+// 3b and 4, and it charges the captured bytes to the shared allowance.
+func TestValidateRecipe(t *testing.T) {
+	raw := []byte(recipeJSON("demo", op(OpWriteFile, "a", "x", "", "")))
+	_, err := ValidateRecipe(bytes.Repeat([]byte("x"), MaxRecipeBytes+1), "Bad Slug", Prerequisites{}, nil)
+	wantCode(t, err, CodeSlugInvalid) // row 1 before row 3a
+	_, err = ValidateRecipe(bytes.Repeat([]byte("x"), MaxRecipeBytes+1), "demo", Prerequisites{}, nil)
+	wantCode(t, err, CodeLimitExceeded)
+	_, err = ValidateRecipe([]byte(`{"feature":"other","operations":[{"type":"bogus"}]}`), "demo", Prerequisites{}, nil)
+	wantCode(t, err, CodeOwnerMismatch) // row 3b before row 4
+	_, err = ValidateRecipe([]byte(recipeJSON("demo", op(OpWriteFile, "../a", "", "", ""))), "demo", Prerequisites{}, nil)
+	wantCode(t, err, CodePathUnsafe)
+
+	b := NewBudget()
+	v, err := ValidateRecipe(raw, "demo", Prerequisites{}, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Used() != int64(len(raw)) || v.Budget() != b {
+		t.Fatalf("recipe bytes charged %d, want %d", b.Used(), len(raw))
+	}
+	full := NewBudget()
+	if err := full.Charge(MaxTotalProofBytes - int64(len(raw)) + 1); err != nil {
+		t.Fatal(err)
+	}
+	_, err = ValidateRecipe(raw, "demo", Prerequisites{}, full)
+	wantCode(t, err, CodeLimitExceeded)
+
+	got := v.Recipe()
+	got.Operations[0].Path = "changed"
+	if v.Recipe().Operations[0].Path != "a" {
+		t.Fatal("Recipe must return a copy")
+	}
+	if _, err := ValidateRecipe(raw, "demo", Prerequisites{}, nil); err != nil {
+		t.Fatalf("nil budget allocates one: %v", err)
 	}
 }

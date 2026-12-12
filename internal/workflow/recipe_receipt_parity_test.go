@@ -20,8 +20,10 @@ import (
 // exactly B plus the simulator's overlay, and an execute failure must be
 // the simulator's proof-failed. Gates here are omitted or consistent
 // with B; the simulator's stricter literal-gate policy is tested in its
-// own package.
+// own package. A path the simulator's domain refuses as unsafe must
+// also be one the executor cannot complete.
 func TestRecipeReceiptSimulatorMatchesExecutor(t *testing.T) {
+	scrubParityGitEnv(t)
 	type file struct {
 		body string
 		mode os.FileMode
@@ -48,9 +50,10 @@ func TestRecipeReceiptSimulatorMatchesExecutor(t *testing.T) {
 	dir := func(path string) RecipeOperation { return RecipeOperation{Type: "ensure-directory", Path: path} }
 
 	cases := []struct {
-		name string
-		ops  []RecipeOperation
-		fail bool
+		name   string
+		ops    []RecipeOperation
+		fail   bool
+		unsafe bool
 	}{
 		{name: "write creates parents", ops: []RecipeOperation{wf("x/y/z.txt", "z")}},
 		{name: "replace first occurrence", ops: []RecipeOperation{rep("a.txt", "one", "two")}},
@@ -72,6 +75,9 @@ func TestRecipeReceiptSimulatorMatchesExecutor(t *testing.T) {
 		{name: "ensure over file", ops: []RecipeOperation{dir("a.txt")}, fail: true},
 		{name: "R8 without the write", ops: []RecipeOperation{rep("nested/new.txt", "one", "two")}, fail: true},
 		{name: "later op fails", ops: []RecipeOperation{wf("ok.txt", "1"), rep("ok.txt", "2", "3")}, fail: true},
+		// F7: the component bound matches what the executor can create.
+		{name: "255-byte basename", ops: []RecipeOperation{wf("x/"+strings.Repeat("a", recipereceipt.MaxPathComponentBytes), "z")}},
+		{name: "256-byte basename", ops: []RecipeOperation{wf("x/"+strings.Repeat("a", recipereceipt.MaxPathComponentBytes+1), "z")}, unsafe: true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -86,21 +92,32 @@ func TestRecipeReceiptSimulatorMatchesExecutor(t *testing.T) {
 				t.Fatal(err)
 			}
 
-			decoded, err := recipereceipt.DecodeRecipe(raw)
-			if err != nil {
-				t.Fatalf("released serializer output must decode: %v", err)
+			validated, err := recipereceipt.ValidateRecipe(raw, "demo", recipereceipt.Prerequisites{}, nil)
+			if c.unsafe {
+				if recipereceipt.CodeOf(err) != recipereceipt.CodePathUnsafe {
+					t.Fatalf("want path-unsafe, got %v", err)
+				}
+				s, err := store.Init(root)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if result := ExecuteRecipe(s, recipe); result.Success {
+					t.Fatalf("executor completed a path the simulator refuses: %+v", result)
+				}
+				return
 			}
-			if _, err := decoded.ValidateOperations(recipereceipt.Prerequisites{}); err != nil {
-				t.Fatal(err)
+			if err != nil {
+				t.Fatalf("released serializer output must validate: %v", err)
 			}
 			repo, err := recipereceipt.OpenRepo(root)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := repo.ValidateBase(head, head); err != nil {
+			vb, err := repo.ValidateBase(validated, head, head)
+			if err != nil {
 				t.Fatal(err)
 			}
-			proof, proofErr := repo.Prove(decoded, head)
+			proof, proofErr := vb.Prove()
 
 			s, err := store.Init(root)
 			if err != nil {
@@ -175,13 +192,44 @@ func parityGitMode(execBit bool) string {
 	return "100644"
 }
 
+// scrubParityGitEnv unsets every GIT_* variable for the test's duration
+// (restored at cleanup). This package's TestMain and some harnesses
+// export GIT_CONFIG_COUNT/KEY/VALUE, which recipereceipt.OpenRepo
+// refuses as an ambiguous Git environment (A7.2 step 5).
+func scrubParityGitEnv(t *testing.T) {
+	t.Helper()
+	for _, e := range os.Environ() {
+		name, value, _ := strings.Cut(e, "=")
+		if strings.HasPrefix(strings.ToUpper(name), "GIT_") {
+			t.Setenv(name, value)
+			if err := os.Unsetenv(name); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+}
+
+// parityGitEnv is the fixture writer's environment: no inherited GIT_*
+// selector, plus TestMain's auto-maintenance pins.
+func parityGitEnv() []string {
+	var env []string
+	for _, e := range os.Environ() {
+		if !strings.HasPrefix(strings.ToUpper(e), "GIT_") {
+			env = append(env, e)
+		}
+	}
+	return append(env, "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1",
+		"GIT_CONFIG_COUNT=2", "GIT_CONFIG_KEY_0=gc.auto", "GIT_CONFIG_VALUE_0=0",
+		"GIT_CONFIG_KEY_1=maintenance.auto", "GIT_CONFIG_VALUE_1=false",
+		"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com")
+}
+
 func parityGitCommit(t *testing.T, root string) string {
 	t.Helper()
 	run := func(args ...string) string {
 		cmd := exec.Command("git", args...)
 		cmd.Dir = root
-		cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1",
-			"GIT_AUTHOR_NAME=t", "GIT_AUTHOR_EMAIL=t@example.com", "GIT_COMMITTER_NAME=t", "GIT_COMMITTER_EMAIL=t@example.com")
+		cmd.Env = parityGitEnv()
 		out, err := cmd.CombinedOutput()
 		if err != nil {
 			t.Fatalf("git %v: %v\n%s", args, err, out)

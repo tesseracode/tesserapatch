@@ -112,6 +112,27 @@ func TestReceiptKindsSlotsAndFormats(t *testing.T) {
 		t.Fatal("empty-present prior provenance is not absence")
 	}
 
+	// F5 (A7.1): a historical receipt needs a literal absent or
+	// sha256-match gate; a manual acceptance may be all-ungated.
+	manual := goldenReceipt()
+	manual.Proof = []GateResult{{Kind: GateUngated}, {Kind: GateNotWriteFile}}
+	if _, _, err := manual.Encode(); err != nil {
+		t.Fatalf("all-ungated manual acceptance: %v", err)
+	}
+	for _, rows := range [][]GateResult{{{Kind: GateUngated}}, {{Kind: GateUngated}, {Kind: GateNotWriteFile}}, {{Kind: GateNotWriteFile}}} {
+		r := goldenReceipt()
+		r.Kind, r.Proof = KindLegacyRecipeAdoption, rows
+		_, _, err := r.Encode()
+		wantCode(t, err, CodeBindingMalformed)
+	}
+	for _, rows := range [][]GateResult{{{Kind: GateUngated}, {Kind: GateAbsent}}, {goldenReceipt().Proof[0]}} {
+		r := goldenReceipt()
+		r.Kind, r.Proof = KindLegacyRecipeAdoption, rows
+		if _, _, err := r.Encode(); err != nil {
+			t.Fatalf("legacy with a literal gate: %v", err)
+		}
+	}
+
 	for name, mutate := range map[string]func(*Receipt){
 		"patch kind":         func(r *Receipt) { r.Kind = "legacy-patch-adoption" },
 		"unknown kind":       func(r *Receipt) { r.Kind = "manual" },
@@ -196,6 +217,53 @@ func TestDecodeReceiptRejects(t *testing.T) {
 	wantCode(t, err, CodeLimitExceeded)
 }
 
+// asLegacyFile re-spells an encoded manual receipt as a legacy adoption
+// textually, recomputing the source digest and the receipt ID, so the
+// decoder (not Encode) is what must enforce A7.1's kind invariant.
+func asLegacyFile(t *testing.T, r Receipt) []byte {
+	t.Helper()
+	id, file, err := r.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	manualDigest, err := BaseSourceDigest(BaseSourceCheckpointHead, r.Feature, r.Base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	legacyDigest, err := BaseSourceDigest(BaseSourceStatusApplyBase, r.Feature, r.Base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := strings.TrimSuffix(string(file), "\n")
+	for _, sub := range [][2]string{
+		{`"kind":"manual-recipe-acceptance"`, `"kind":"legacy-recipe-adoption"`},
+		{`"value":"checkpoint-head"`, `"value":"status-apply-base"`},
+		{manualDigest, legacyDigest},
+		{`"receipt_id":"` + id + `",`, ""},
+	} {
+		if strings.Count(s, sub[0]) != 1 {
+			t.Fatalf("fixture has %d of %q", strings.Count(s, sub[0]), sub[0])
+		}
+		s = strings.Replace(s, sub[0], sub[1], 1)
+	}
+	newID := ReceiptID([]byte(s))
+	s = strings.Replace(s, `,"validation_version":`, `,"receipt_id":"`+newID+`","validation_version":`, 1)
+	return []byte(s + "\n")
+}
+
+func TestDecodeReceiptLegacyNeedsLiteralGate(t *testing.T) {
+	gated := goldenReceipt()
+	gated.Proof = []GateResult{{Kind: GateUngated}, {Kind: GateAbsent}}
+	got, _, err := DecodeReceipt(asLegacyFile(t, gated))
+	if err != nil || got.Kind != KindLegacyRecipeAdoption {
+		t.Fatalf("control: the textual re-spelling must decode: %v", err)
+	}
+	ungated := goldenReceipt()
+	ungated.Proof = []GateResult{{Kind: GateUngated}, {Kind: GateNotWriteFile}}
+	_, _, err = DecodeReceipt(asLegacyFile(t, ungated))
+	wantCode(t, err, CodeBindingMalformed)
+}
+
 func TestCompareSlot(t *testing.T) {
 	_, golden, err := goldenReceipt().Encode()
 	if err != nil {
@@ -214,6 +282,19 @@ func TestCompareSlot(t *testing.T) {
 	wantCode(t, CompareSlot(sameID, golden), CodeBindingConflict)
 	wantCode(t, CompareSlot([]byte("not json\n"), golden), CodeBindingMalformed)
 	wantCode(t, CompareSlot(golden, []byte("not json\n")), CodeBindingMalformed)
+
+	// F4: identical invalid images never compare equal.
+	tampered := bytes.Replace(golden, []byte(goldenReceiptID), []byte(goldenReceiptID[:len(goldenReceiptID)-1]+"0"), 1)
+	for name, img := range map[string][]byte{"empty object": []byte("{}\n"), "empty": {}, "nil": nil, "wrong ID": tampered, "no LF": bytes.TrimSuffix(golden, []byte("\n"))} {
+		t.Run(name, func(t *testing.T) {
+			wantCode(t, CompareSlot(img, img), CodeBindingMalformed)
+		})
+	}
+	big := append(bytes.Repeat([]byte(" "), MaxReceiptFileBytes), '\n')
+	wantCode(t, CompareSlot(big, big), CodeLimitExceeded)
+	wantCode(t, CompareSlot(big, golden), CodeLimitExceeded)
+	wantCode(t, CompareSlot(golden, big), CodeLimitExceeded)
+	wantCode(t, CompareSlot(tampered, golden), CodeBindingMalformed)
 }
 
 func TestCanonicalStringEscapingMatchesEncodingJSON(t *testing.T) {

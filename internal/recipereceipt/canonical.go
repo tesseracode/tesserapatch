@@ -71,6 +71,10 @@ const maxJSONDepth = 32
 
 var errJSON = errors.New("invalid JSON")
 
+// errTooManyOperations reports the recipe operations array reaching
+// MaxOperations+1 items while tokenizing (parseRecipe).
+var errTooManyOperations = errors.New("too many operations")
+
 // ParseStrict tokenizes exactly one JSON value through EOF. It rejects
 // invalid UTF-8, unpaired surrogate escapes, raw control characters in
 // strings, duplicate decoded object keys at any depth (escape-spelled
@@ -81,7 +85,22 @@ func ParseStrict(data []byte) (Value, error) {
 	if !utf8.Valid(data) {
 		return Value{}, fmt.Errorf("%w: invalid UTF-8", errJSON)
 	}
-	p := &parser{data: data}
+	return (&parser{data: data}).parse()
+}
+
+// parseRecipe is ParseStrict with the A7.4 operation cap enforced while
+// tokenizing: the top-level "operations" array is refused with
+// errTooManyOperations on its MaxOperations+1st item, before that item
+// is parsed. Because tokenizing stops there, a syntax error after that
+// item is not reported; one before it is.
+func parseRecipe(data []byte) (Value, error) {
+	if !utf8.Valid(data) {
+		return Value{}, fmt.Errorf("%w: invalid UTF-8", errJSON)
+	}
+	return (&parser{data: data, capOps: true}).parse()
+}
+
+func (p *parser) parse() (Value, error) {
 	p.skipWS()
 	v, err := p.value(0)
 	if err != nil {
@@ -95,8 +114,10 @@ func ParseStrict(data []byte) (Value, error) {
 }
 
 type parser struct {
-	data []byte
-	pos  int
+	data    []byte
+	pos     int
+	capOps  bool // cap the top-level "operations" array (parseRecipe)
+	nextCap int  // item cap for the array value parsed next; 0: none
 }
 
 func (p *parser) fail(msg string) error {
@@ -115,6 +136,8 @@ func (p *parser) skipWS() {
 }
 
 func (p *parser) value(depth int) (Value, error) {
+	limit := p.nextCap
+	p.nextCap = 0
 	if depth > maxJSONDepth {
 		return Value{}, p.fail("nesting too deep")
 	}
@@ -125,7 +148,7 @@ func (p *parser) value(depth int) (Value, error) {
 	case c == '{':
 		return p.object(depth)
 	case c == '[':
-		return p.array(depth)
+		return p.array(depth, limit)
 	case c == '"':
 		s, err := p.str()
 		return Str(s), err
@@ -281,7 +304,7 @@ func (p *parser) hex4() (rune, error) {
 	return rune(n), nil
 }
 
-func (p *parser) array(depth int) (Value, error) {
+func (p *parser) array(depth, limit int) (Value, error) {
 	p.pos++
 	v := Value{Kind: KindArray, Array: []Value{}}
 	p.skipWS()
@@ -291,6 +314,9 @@ func (p *parser) array(depth int) (Value, error) {
 	}
 	for {
 		p.skipWS()
+		if limit > 0 && len(v.Array) == limit {
+			return Value{}, errTooManyOperations
+		}
 		item, err := p.value(depth + 1)
 		if err != nil {
 			return Value{}, err
@@ -340,6 +366,9 @@ func (p *parser) object(depth int) (Value, error) {
 		}
 		p.pos++
 		p.skipWS()
+		if p.capOps && depth == 0 && key == "operations" {
+			p.nextCap = MaxOperations
+		}
 		item, err := p.value(depth + 1)
 		if err != nil {
 			return Value{}, err

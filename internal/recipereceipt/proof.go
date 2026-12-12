@@ -1,19 +1,16 @@
 package recipereceipt
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"sort"
 	"strings"
-	"unicode"
-
-	"github.com/tesseracode/tesserapatch/internal/gitutil"
 )
 
 const (
 	modeRegular    = "100644"
 	modeExecutable = "100755"
-	modeTree       = "040000"
 )
 
 type nodeKind uint8
@@ -54,27 +51,29 @@ type ProofResult struct {
 type prover struct {
 	repo    *Repo
 	root    string // B's root tree
-	budget  budget
-	lists   map[string][]gitutil.TreeEntry
+	budget  *Budget
+	trees   map[string]*treeIndex
 	blobs   map[string][]byte
-	overlay map[string]*simNode
+	typed   map[string]bool     // blob OIDs whose type and presence were checked
+	atB     map[string]simNode  // memoized literal lookups at B
+	overlay map[string]*simNode // simulated changes
 }
 
-// Prove runs A7.2 steps 5–7 for a recipe whose operations already
-// passed ValidateOperations, at base, which must already have passed
-// ValidateBase. Every gate is compared against the initial B first;
-// then the whole recipe is simulated in order with the released
-// executor's semantics (not dry-run's missing-parent rejection).
-func (r *Repo) Prove(recipe *Recipe, base string) (*ProofResult, error) {
+// Prove runs A7.2 steps 5–7 at the validated base: every gate is
+// compared against the initial B first; then the whole recipe is
+// simulated in order with the released executor's semantics (not
+// dry-run's missing-parent rejection). Object reads and produced
+// images are charged to the recipe's shared Budget.
+func (v *ValidatedBase) Prove() (*ProofResult, error) {
+	recipe := v.recipe.recipe
 	if err := recipe.validateShape(); err != nil {
 		return nil, err
 	}
-	p := &prover{repo: r, lists: map[string][]gitutil.TreeEntry{}, blobs: map[string][]byte{}, overlay: map[string]*simNode{}}
-	root, err := r.rootTree(base, &p.budget)
-	if err != nil {
-		return nil, err
+	p := &prover{
+		repo: v.repo, root: v.tree, budget: v.recipe.budget,
+		trees: map[string]*treeIndex{}, blobs: map[string][]byte{}, typed: map[string]bool{},
+		atB: map[string]simNode{}, overlay: map[string]*simNode{},
 	}
-	p.root = root
 	gates := make([]GateResult, len(recipe.Operations))
 	for i, op := range recipe.Operations {
 		g, err := p.gate(i+1, op)
@@ -88,7 +87,7 @@ func (r *Repo) Prove(recipe *Recipe, base string) (*ProofResult, error) {
 			return nil, err
 		}
 	}
-	return &ProofResult{Base: base, Gates: gates, Final: p.final()}, nil
+	return &ProofResult{Base: v.base, Gates: gates, Final: p.final()}, nil
 }
 
 func (r *Recipe) validateShape() error {
@@ -108,72 +107,163 @@ func (r *Recipe) validateShape() error {
 	return nil
 }
 
-func (p *prover) list(tree string) ([]gitutil.TreeEntry, error) {
-	if entries, ok := p.lists[tree]; ok {
-		return entries, nil
+// treeIndex is one verified, strictly parsed directory at B with the
+// facts the distinctness rule needs.
+type treeIndex struct {
+	byName    map[string]treeEntry
+	folds     map[string][]string // ASCII-lowered name -> names
+	ambiguous string              // first entry outside the provable domain
+	shortKeys map[string]string   // sibling short-name keys -> name
+}
+
+func (p *prover) tree(oid string) (*treeIndex, error) {
+	if t, ok := p.trees[oid]; ok {
+		return t, nil
 	}
-	entries, err := p.repo.listTree(tree, &p.budget)
+	data, err := p.repo.readObject(CodeProofUnsupported, oid, "tree", p.budget)
 	if err != nil {
 		return nil, err
 	}
-	p.lists[tree] = entries
-	return entries, nil
+	entries, err := p.repo.parseTree(oid, data)
+	if err != nil {
+		return nil, err
+	}
+	t := &treeIndex{byName: map[string]treeEntry{}, folds: map[string][]string{}, shortKeys: map[string]string{}}
+	for _, e := range entries {
+		t.byName[e.name] = e
+		if t.ambiguous == "" && componentProblem(e.name) != "" {
+			t.ambiguous = e.name
+		}
+		lower := asciiLower(e.name)
+		t.folds[lower] = append(t.folds[lower], e.name)
+		for _, k := range shortNameKeys(e.name) {
+			t.shortKeys[k] = e.name
+		}
+	}
+	p.trees[oid] = t
+	return t, nil
+}
+
+// distinct reports the first sibling that is not provably a different
+// host name from want, the component being looked up.
+//
+// A7.2 "Path domain for new proofs" admits printable ASCII segments only
+// and requires rejecting case-fold/short-name collisions and any
+// ambiguous resolution in affected directories. Supported checkouts
+// include APFS/HFS+ (case-insensitive with Unicode case folding,
+// normalization and ignorable code points), case-sensitive Linux and
+// NTFS (case-insensitive, trailing dot/space stripping, 8.3 short
+// names). Rather than ship Unicode tables (zero-dependency policy), a
+// sibling counts as distinct only when that is provable on all of them:
+// it is itself in the admitted ASCII component domain (so no folding,
+// normalization or stripping applies), its ASCII case fold differs from
+// want's, and neither name is a plausible 8.3 short name compatible
+// with the other. Any other sibling makes the lookup unsupported, even
+// when want itself is absent: absence cannot then be proved.
+func (t *treeIndex) distinct(want string) string {
+	if t.ambiguous != "" {
+		return t.ambiguous
+	}
+	for _, name := range t.folds[asciiLower(want)] {
+		if name != want {
+			return name
+		}
+	}
+	for _, k := range aliasKeys(want) {
+		if name, ok := t.shortKeys[k]; ok && name != want {
+			return name
+		}
+	}
+	if len(shortNameKeys(want)) > 0 { // unreachable after the recipe domain check
+		for name := range t.byName {
+			if name == want {
+				continue
+			}
+			for _, k := range aliasKeys(name) {
+				for _, s := range shortNameKeys(want) {
+					if k == s {
+						return name
+					}
+				}
+			}
+		}
+	}
+	return ""
 }
 
 func (p *prover) blob(oid string) ([]byte, error) {
 	if data, ok := p.blobs[oid]; ok {
 		return data, nil
 	}
-	data, err := p.repo.readBlob(oid, &p.budget)
+	data, err := p.repo.readObject(CodeProofUnsupported, oid, "blob", p.budget)
 	if err != nil {
 		return nil, err
 	}
 	p.blobs[oid] = data
+	p.typed[oid] = true
 	return data, nil
 }
 
-// lookupB resolves a literal path in B's trees. Only a name missing from
-// a complete listing of a real tree is absence.
+// lookupB resolves a literal path in B's trees. Every directory it
+// consults is read in full and verified, every component must resolve
+// unambiguously, and every entry it returns has its object type and
+// local availability verified. Only a name missing from a complete,
+// unambiguous listing of a real tree is absence.
 func (p *prover) lookupB(op int, path string) (simNode, error) {
-	tree := p.root
-	segs := strings.Split(path, "/")
-	for i, seg := range segs {
-		entries, err := p.list(tree)
+	if n, ok := p.atB[path]; ok {
+		return n, nil
+	}
+	parentTree, name := p.root, path
+	if i := strings.LastIndexByte(path, '/'); i >= 0 {
+		parent, err := p.lookupB(op, path[:i])
 		if err != nil {
-			return simNode{}, withOp(err, op)
+			return simNode{}, err
 		}
-		var found *gitutil.TreeEntry
-		for j := range entries {
-			e := &entries[j]
-			if e.Name == seg {
-				found = e
-				continue
-			}
-			if aliases(e.Name, seg) {
-				return simNode{}, refuseOp(CodeProofUnsupported, op, "path", "%q aliases %q at B", e.Name, strings.Join(append(segs[:i:i], seg), "/"))
-			}
-		}
-		if found == nil {
-			return simNode{kind: nodeAbsent}, nil
-		}
-		last := i == len(segs)-1
-		switch {
-		case found.Type == "tree" && found.Mode == modeTree:
-			if last {
-				return simNode{kind: nodeDir, tree: found.OID}, nil
-			}
-			tree = found.OID
-		case found.Type == "blob" && (found.Mode == modeRegular || found.Mode == modeExecutable):
-			if last {
-				return simNode{kind: nodeFile, gitMode: found.Mode, blob: found.OID}, nil
-			}
-			return simNode{kind: nodeBlocked}, nil
+		switch parent.kind {
+		case nodeDir:
+			parentTree, name = parent.tree, path[i+1:]
+		case nodeAbsent:
+			p.atB[path] = parent
+			return parent, nil
 		default:
-			return simNode{}, refuseOp(CodeProofUnsupported, op, "path", "%s is mode %s %s at B (no symlink, gitlink or special traversal)",
-				strings.Join(segs[:i+1], "/"), found.Mode, found.Type)
+			p.atB[path] = simNode{kind: nodeBlocked}
+			return simNode{kind: nodeBlocked}, nil
 		}
 	}
-	return simNode{}, refuseOp(CodeProofUnsupported, op, "path", "empty path")
+	t, err := p.tree(parentTree)
+	if err != nil {
+		return simNode{}, withOp(err, op)
+	}
+	if other := t.distinct(name); other != "" {
+		return simNode{}, refuseOp(CodeProofUnsupported, op, "path", "%q is not provably distinct from %q at B", other, path)
+	}
+	e, ok := t.byName[name]
+	var n simNode
+	switch {
+	case !ok:
+		n = simNode{kind: nodeAbsent}
+	case e.mode == rawModeTree:
+		if _, err := p.tree(e.oid); err != nil {
+			return simNode{}, withOp(err, op)
+		}
+		n = simNode{kind: nodeDir, tree: e.oid}
+	case e.mode == modeRegular || e.mode == modeExecutable:
+		if !p.typed[e.oid] {
+			typ, err := p.repo.objectType(CodeProofUnsupported, e.oid)
+			if err != nil {
+				return simNode{}, withOp(err, op)
+			}
+			if typ != "blob" {
+				return simNode{}, refuseOp(CodeProofUnsupported, op, "path", "%s points at a %s, not a blob", path, typ)
+			}
+			p.typed[e.oid] = true
+		}
+		n = simNode{kind: nodeFile, gitMode: e.mode, blob: e.oid}
+	default:
+		return simNode{}, refuseOp(CodeProofUnsupported, op, "path", "%s is mode %s at B (no symlink or gitlink)", path, e.mode)
+	}
+	p.atB[path] = n
+	return n, nil
 }
 
 // gate compares one operation's gate against the initial B.
@@ -224,9 +314,11 @@ func (p *prover) state(op int, path string) (simNode, error) {
 // parents walks path's ancestors root-first. With create, a missing
 // directory is created (os.MkdirAll); otherwise it fails like open(2).
 func (p *prover) parents(op int, path string, create bool) error {
-	segs := strings.Split(path, "/")
-	for n := 1; n < len(segs); n++ {
-		dir := strings.Join(segs[:n], "/")
+	for i := 0; i < len(path); i++ {
+		if path[i] != '/' {
+			continue
+		}
+		dir := path[:i]
 		st, err := p.state(op, dir)
 		if err != nil {
 			return err
@@ -253,14 +345,16 @@ func (p *prover) content(op int, n simNode) ([]byte, error) {
 	return data, withOp(err, op)
 }
 
-func (p *prover) produce(op int, path string, mode string, data []byte) error {
-	if len(data) > MaxFileBytes {
-		return refuseOp(CodeLimitExceeded, op, "path", "produced file is %d bytes, cap %d", len(data), MaxFileBytes)
+// produce reserves a file image's size against the per-file cap and the
+// shared budget before build constructs it.
+func (p *prover) produce(op int, path, mode string, size int64, build func() []byte) error {
+	if size > MaxFileBytes {
+		return refuseOp(CodeLimitExceeded, op, "path", "produced file is %d bytes, cap %d", size, MaxFileBytes)
 	}
-	if err := p.budget.add(len(data)); err != nil {
+	if err := p.budget.Charge(size); err != nil {
 		return withOp(err, op)
 	}
-	p.overlay[path] = &simNode{kind: nodeFile, gitMode: mode, data: data}
+	p.overlay[path] = &simNode{kind: nodeFile, gitMode: mode, data: build()}
 	return nil
 }
 
@@ -297,7 +391,7 @@ func (p *prover) execute(op int, o Operation) error {
 		default:
 			return refuseOp(CodeProofFailed, op, "path", "%s is a directory", o.Path)
 		}
-		return p.produce(op, o.Path, mode, []byte(o.Content))
+		return p.produce(op, o.Path, mode, int64(len(o.Content)), func() []byte { return []byte(o.Content) })
 	}
 	// append-file and replace-in-file need an existing regular file.
 	if n.kind != nodeFile {
@@ -307,16 +401,24 @@ func (p *prover) execute(op int, o Operation) error {
 	if err != nil {
 		return err
 	}
-	var next string
 	if o.Type == OpAppendFile {
-		next = string(old) + o.Content
-	} else {
-		if !strings.Contains(string(old), o.Search) {
-			return refuseOp(CodeProofFailed, op, "search", "search text not found in %s", o.Path)
-		}
-		next = strings.Replace(string(old), o.Search, o.Replace, 1)
+		return p.produce(op, o.Path, n.gitMode, int64(len(old))+int64(len(o.Content)), func() []byte {
+			next := make([]byte, 0, len(old)+len(o.Content))
+			return append(append(next, old...), o.Content...)
+		})
 	}
-	return p.produce(op, o.Path, n.gitMode, []byte(next))
+	at := bytes.Index(old, []byte(o.Search))
+	if at < 0 {
+		return refuseOp(CodeProofFailed, op, "search", "search text not found in %s", o.Path)
+	}
+	// Exactly strings.Replace(old, search, replace, 1) (replaceRecipeText).
+	size := int64(len(old)) - int64(len(o.Search)) + int64(len(o.Replace))
+	return p.produce(op, o.Path, n.gitMode, size, func() []byte {
+		next := make([]byte, 0, size)
+		next = append(next, old[:at]...)
+		next = append(next, o.Replace...)
+		return append(next, old[at+len(o.Search):]...)
+	})
 }
 
 func withOp(err error, op int) error {
@@ -333,47 +435,4 @@ func (p *prover) final() []SimEntry {
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Path < out[j].Path })
 	return out
-}
-
-// aliases reports whether entry could resolve to the same host name as
-// want on a case-insensitive, normalizing or short-name filesystem.
-func aliases(entry, want string) bool {
-	if aliasKey(entry) == aliasKey(want) {
-		return true
-	}
-	// Conservative 8.3 check: "PREFIX~N" may alias any name with that prefix.
-	if i := strings.Index(entry, "~"); i > 0 && i+1 < len(entry) && entry[i+1] >= '0' && entry[i+1] <= '9' {
-		return strings.HasPrefix(aliasKey(want), aliasKey(entry[:i]))
-	}
-	return false
-}
-
-func aliasKey(name string) string {
-	var b strings.Builder
-	for _, r := range name {
-		switch {
-		case hfsIgnorable(r):
-			continue
-		case r == '\u037e':
-			r = ';'
-		case r == '\u1fef':
-			r = '`'
-		}
-		b.WriteRune(unicode.ToLower(r))
-	}
-	s := b.String()
-	if i := strings.IndexByte(s, ':'); i >= 0 {
-		s = s[:i]
-	}
-	return strings.TrimRight(s, ". ")
-}
-
-// hfsIgnorable lists the code points HFS+ ignores (as Git's is_hfs_dotgit).
-func hfsIgnorable(r rune) bool {
-	switch r {
-	case 0x200c, 0x200d, 0x200e, 0x200f, 0x202a, 0x202b, 0x202c, 0x202d, 0x202e,
-		0x206a, 0x206b, 0x206c, 0x206d, 0x206e, 0x206f, 0xfeff:
-		return true
-	}
-	return false
 }

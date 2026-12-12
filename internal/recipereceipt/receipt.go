@@ -175,6 +175,19 @@ func (r Receipt) validate() error {
 			return bad("proof op %d: unknown gate result %q", i+1, g.Kind)
 		}
 	}
+	// A7.1: a historical adoption with no literal gate is
+	// anchor-not-needed, never a legacy-recipe-adoption receipt.
+	if r.Kind == KindLegacyRecipeAdoption {
+		gated := false
+		for _, g := range r.Proof {
+			if g.Kind == GateAbsent || g.Kind == GateSHA256Match {
+				gated = true
+			}
+		}
+		if !gated {
+			return bad("legacy-recipe-adoption needs at least one absent or sha256-match gate")
+		}
+	}
 	return nil
 }
 
@@ -346,16 +359,26 @@ func DecodeReceiptAt(kind ReceiptKind, slug string, file []byte) (Receipt, strin
 }
 
 // CompareSlot compares existing slot bytes with a proposed receipt's
-// file bytes. Equal bytes are the same receipt. A readable receipt that
-// claims the proposed ID with other bytes, or any other valid receipt,
-// is a conflict; an undecodable one is malformed evidence.
+// file bytes (A7.3). Both are bounded at MaxReceiptFileBytes before any
+// parse, and the proposal must strictly decode before equality can
+// succeed, so two identical invalid images never compare equal. Then
+// equal bytes are the same receipt; a readable existing image claiming
+// the proposed ID with other bytes (for example a non-canonical
+// spelling of it), or any other valid receipt, is binding-conflict; an
+// existing image that does not decode and does not claim the proposed
+// ID is binding-malformed, as it would be standalone.
 func CompareSlot(existing, proposed []byte) error {
-	if bytes.Equal(existing, proposed) {
-		return nil
+	for _, b := range [][]byte{existing, proposed} {
+		if len(b) > MaxReceiptFileBytes {
+			return refuse(CodeLimitExceeded, "receipt image is %d bytes, cap %d", len(b), MaxReceiptFileBytes)
+		}
 	}
 	_, proposedID, err := DecodeReceipt(proposed)
 	if err != nil {
 		return err
+	}
+	if bytes.Equal(existing, proposed) {
+		return nil
 	}
 	if claimed, ok := claimedReceiptID(existing); ok && claimed == proposedID {
 		return refuse(CodeBindingConflict, "same receipt ID %s with different bytes", claimed)

@@ -3,6 +3,7 @@ package recipereceipt
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"sort"
 	"strings"
 
@@ -56,8 +57,82 @@ var recipeOpKeys = map[string]bool{
 	"replace": true, "created_by": true, "preimage_hash": true,
 }
 
+// ValidatedRecipe is a recipe that passed A7.2 steps 1–2 (ladder rows
+// 1, 3a, 3b and 4) in order, with its prerequisite projection and the
+// one shared proof/capture allowance its raw bytes were charged to. It
+// can only be built by ValidateRecipe, and it is the only input
+// ValidateBase accepts, so a consumer cannot skip or reorder rows.
+type ValidatedRecipe struct {
+	recipe     *Recipe
+	projection PrerequisiteProjection
+	budget     *Budget
+}
+
+// Recipe returns a copy of the decoded recipe.
+func (v *ValidatedRecipe) Recipe() *Recipe {
+	r := *v.recipe
+	r.Operations = make([]Operation, len(v.recipe.Operations))
+	for i, op := range v.recipe.Operations {
+		if op.PreimageHash != nil {
+			g := *op.PreimageHash
+			op.PreimageHash = &g
+		}
+		r.Operations[i] = op
+	}
+	return &r
+}
+
+// Projection returns the canonical prerequisites projection (row 4).
+func (v *ValidatedRecipe) Projection() PrerequisiteProjection {
+	out := v.projection
+	out.Rows = append([]Dependency{}, v.projection.Rows...)
+	return out
+}
+
+// Budget returns the shared A7.4 total allowance, already charged with
+// the captured recipe bytes and later with every Git object read and
+// image produced by ValidateBase and Prove.
+func (v *ValidatedRecipe) Budget() *Budget { return v.budget }
+
+// ValidateRecipe is the ordered entry point for A7.2 steps 1–2: argv
+// slug (row 1), recipe size and the shared allowance (row 3a), strict
+// decode (row 3a), owner (row 3b) and operation validation (row 4).
+// raw is the captured recipe image. budget is the one A7.4 total for
+// this proof/capture (nil allocates a fresh one); ValidateRecipe
+// charges len(raw) to it, so the caller must not charge the recipe
+// again. Host capture of raw (row 2, the exact file and its absence)
+// is slice 1b's.
+func ValidateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) (*ValidatedRecipe, error) {
+	if _, err := intent.CanonicalSlug(slug); err != nil {
+		return nil, refuse(CodeSlugInvalid, "%q is not a canonical slug", slug)
+	}
+	if len(raw) > MaxRecipeBytes {
+		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), MaxRecipeBytes)
+	}
+	if budget == nil {
+		budget = NewBudget()
+	}
+	if err := budget.Charge(int64(len(raw))); err != nil {
+		return nil, err
+	}
+	r, err := DecodeRecipe(raw)
+	if err != nil {
+		return nil, err
+	}
+	if err := r.CheckOwner(slug); err != nil {
+		return nil, err
+	}
+	projection, err := r.ValidateOperations(pre)
+	if err != nil {
+		return nil, err
+	}
+	return &ValidatedRecipe{recipe: r, projection: projection, budget: budget}, nil
+}
+
 // DecodeRecipe implements A7.2 step 1's tokenization and shape check
-// (ladder row 3a). It does not compare the owner; see CheckOwner.
+// (ladder row 3a). It is a step of ValidateRecipe, exported for tests
+// and diagnostics: it neither checks the slug or owner nor charges an
+// allowance, and its result is not accepted by ValidateBase.
 func DecodeRecipe(raw []byte) (*Recipe, error) {
 	if len(raw) > MaxRecipeBytes {
 		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), MaxRecipeBytes)
@@ -65,7 +140,10 @@ func DecodeRecipe(raw []byte) (*Recipe, error) {
 	if len(raw) == 0 {
 		return nil, refuse(CodeRecipeInvalid, "recipe is empty")
 	}
-	root, err := ParseStrict(raw)
+	root, err := parseRecipe(raw)
+	if errors.Is(err, errTooManyOperations) {
+		return nil, refuse(CodeLimitExceeded, "more than %d operations", MaxOperations)
+	}
 	if err != nil {
 		return nil, &Refusal{Code: CodeRecipeInvalid, Exit: ExitPolicy, Err: err}
 	}
@@ -97,9 +175,6 @@ func DecodeRecipe(raw []byte) (*Recipe, error) {
 	}
 	if len(ops.Array) == 0 {
 		return nil, refuse(CodeRecipeInvalid, "operations is empty")
-	}
-	if len(ops.Array) > MaxOperations {
-		return nil, refuse(CodeLimitExceeded, "%d operations, cap %d", len(ops.Array), MaxOperations)
 	}
 	sum := sha256.Sum256(raw)
 	r := &Recipe{Feature: feature.String, SHA256: hex.EncodeToString(sum[:]), Length: len(raw)}
@@ -140,7 +215,7 @@ func DecodeRecipe(raw []byte) (*Recipe, error) {
 }
 
 // CheckOwner validates the argv slug (row 1) and then compares it with
-// recipe.feature byte for byte (row 3b).
+// recipe.feature byte for byte (row 3b). A step of ValidateRecipe.
 func (r *Recipe) CheckOwner(slug string) error {
 	if _, err := intent.CanonicalSlug(slug); err != nil {
 		return refuse(CodeSlugInvalid, "%q is not a canonical slug", slug)
@@ -186,7 +261,9 @@ func (p PrerequisiteProjection) Digest() string {
 	return hex.EncodeToString(sum[:])
 }
 
-// ValidateOperations runs A7.2 step 2 (ladder row 4). Codes are tested
+// ValidateOperations runs A7.2 step 2 (ladder row 4), a step of
+// ValidateRecipe; its precondition is a decoded recipe whose owner
+// passed CheckOwner. Codes are tested
 // condition-major in ladder order — every operation for
 // operation-invalid, then path-unsafe, gate-malformed and
 // prerequisite-invalid — reporting the lowest failing operation.
@@ -312,81 +389,84 @@ func projectPrerequisites(r *Recipe, pre Prerequisites) (PrerequisiteProjection,
 	return out, nil
 }
 
-// checkRecipePaths applies the first-slice path domain to every op,
-// then rejects cross-op case-fold aliases and file/directory role
-// conflicts. The same literal path used by two ops is not an alias.
+// checkRecipePaths applies the first-slice path domain (ladder row 4,
+// path-unsafe). It is one per-operation loop so the lowest failing
+// operation is reported: op i's domain is checked, then its relation to
+// ops 1..i-1 (case-fold aliases of any prefix and file/directory role
+// conflicts), before op i+1 is examined. The same literal path used by
+// two ops is not an alias. Prefixes live in a component trie, so work
+// and retained memory are linear in the total path bytes.
 func checkRecipePaths(ops []Operation) error {
+	type node struct {
+		literal string
+		role    string // "file" | "dir"
+		kids    map[string]*node
+	}
+	root := &node{kids: map[string]*node{}}
 	for i, op := range ops {
 		if err := checkPathDomain(op.Path); err != nil {
 			return refuseOp(CodePathUnsafe, i+1, "path", "%s", err.Detail)
 		}
-	}
-	spelling := map[string]string{} // folded prefix -> literal prefix
-	role := map[string]string{}     // literal path -> "file" | "dir"
-	for i, op := range ops {
-		segs := strings.Split(op.Path, "/")
-		for n := 1; n <= len(segs); n++ {
-			lit := strings.Join(segs[:n], "/")
-			folded := strings.ToLower(lit)
-			if prev, ok := spelling[folded]; ok && prev != lit {
-				return refuseOp(CodePathUnsafe, i+1, "path", "%q and %q are case-fold aliases", prev, lit)
+		cur, start := root, 0
+		for end := 0; end <= len(op.Path); end++ {
+			if end < len(op.Path) && op.Path[end] != '/' {
+				continue
 			}
-			spelling[folded] = lit
+			seg := op.Path[start:end]
+			last := end == len(op.Path)
 			want := "dir"
-			if n == len(segs) && op.Type != OpEnsureDirectory {
+			if last && op.Type != OpEnsureDirectory {
 				want = "file"
 			}
-			if prev, ok := role[lit]; ok && prev != want {
-				return refuseOp(CodePathUnsafe, i+1, "path", "%q is used as both file and directory", lit)
+			key := asciiLower(seg)
+			next, ok := cur.kids[key]
+			if !ok {
+				next = &node{literal: seg, role: want, kids: map[string]*node{}}
+				cur.kids[key] = next
 			}
-			role[lit] = want
+			if next.literal != seg {
+				return refuseOp(CodePathUnsafe, i+1, "path", "%q and %q are case-fold aliases", op.Path[:start]+next.literal, op.Path[:end])
+			}
+			if next.role != want {
+				return refuseOp(CodePathUnsafe, i+1, "path", "%q is used as both file and directory", op.Path[:end])
+			}
+			cur, start = next, end+1
 		}
 	}
 	return nil
 }
 
-var windowsReservedStems = map[string]bool{
-	"CON": true, "PRN": true, "AUX": true, "NUL": true, "CONIN$": true, "CONOUT$": true,
-}
-
+// checkPathDomain admits a canonical slash-separated repo-relative path
+// of components in componentProblem's domain, without administrative
+// .git/.tpatch components or plausible 8.3 short names (shortNameParts),
+// within MaxPathComponentBytes and MaxRelativePathBytes.
 func checkPathDomain(p string) *Refusal {
 	if p == "" {
 		return refuse(CodePathUnsafe, "empty path")
+	}
+	if len(p) > MaxRelativePathBytes {
+		return refuse(CodePathUnsafe, "path is %d bytes, cap %d", len(p), MaxRelativePathBytes)
 	}
 	if strings.HasPrefix(p, "/") || strings.HasSuffix(p, "/") {
 		return refuse(CodePathUnsafe, "path must be relative without a trailing slash")
 	}
 	for i := 0; i < len(p); i++ {
-		c := p[i]
-		if c < 0x20 || c > 0x7e {
+		if c := p[i]; c < 0x20 || c > 0x7e {
 			return refuse(CodePathUnsafe, "only printable ASCII is admitted")
-		}
-		if strings.IndexByte(`\:<>"|?*`, c) >= 0 {
-			return refuse(CodePathUnsafe, "character %q is not admitted", c)
 		}
 	}
 	for _, seg := range strings.Split(p, "/") {
-		if seg == "" || seg == "." || seg == ".." {
-			return refuse(CodePathUnsafe, "empty, . or .. segment")
+		if why := componentProblem(seg); why != "" {
+			return refuse(CodePathUnsafe, "segment %q: %s", seg, why)
 		}
-		if strings.HasSuffix(seg, " ") || strings.HasSuffix(seg, ".") {
-			return refuse(CodePathUnsafe, "segment %q ends in space or dot", seg)
+		if len(seg) > MaxPathComponentBytes {
+			return refuse(CodePathUnsafe, "segment is %d bytes, cap %d", len(seg), MaxPathComponentBytes)
 		}
-		lower := strings.ToLower(seg)
-		if lower == ".git" || lower == ".tpatch" {
+		if lower := asciiLower(seg); lower == ".git" || lower == ".tpatch" {
 			return refuse(CodePathUnsafe, "administrative component %q", seg)
 		}
-		stem, _, _ := strings.Cut(seg, ".")
-		stem = strings.ToUpper(strings.TrimRight(stem, " "))
-		if windowsReservedStems[stem] || (len(stem) == 4 && (strings.HasPrefix(stem, "COM") || strings.HasPrefix(stem, "LPT")) && stem[3] >= '0' && stem[3] <= '9') {
-			return refuse(CodePathUnsafe, "Windows reserved name %q", seg)
-		}
-		// Conservative: a "~<digit>" run may be an 8.3 short-name alias
-		// (for example GIT~1), so it is refused rather than resolved.
-		for j := 0; j+1 < len(seg); j++ {
-			if seg[j] == '~' && seg[j+1] >= '0' && seg[j+1] <= '9' {
-				return refuse(CodePathUnsafe, "possible short-name alias %q", seg)
-			}
+		if _, _, ok := shortNameParts(seg); ok {
+			return refuse(CodePathUnsafe, "possible 8.3 short-name alias %q", seg)
 		}
 	}
 	return nil

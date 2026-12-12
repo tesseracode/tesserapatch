@@ -1,12 +1,19 @@
 package recipereceipt
 
 import (
+	"bufio"
 	"bytes"
+	"crypto/sha1"
+	"crypto/sha256"
+	"encoding/hex"
 	"errors"
 	"fmt"
+	"hash"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 
@@ -14,11 +21,14 @@ import (
 )
 
 // Repo is a pinned, read-only view of one worktree's object database
-// for literal proofs. Every command runs under
-// gitutil.HardenedNoLazyGitEnv with optional locks off, no lazy fetch,
-// no replacement objects, no network protocols and no fsmonitor.
+// for literal proofs. Every Git child runs with an environment built
+// from a fixed allowlist plus the gitutil.HardenedNoLazyGitEnv pins
+// (no global/system config, no replacement objects, no lazy fetch, no
+// prompts, C locale), optional locks off, no network protocols and no
+// fsmonitor or commit-graph.
 type Repo struct {
 	root         string
+	env          []string
 	objectFormat string
 	oidLen       int
 }
@@ -26,35 +36,143 @@ type Repo struct {
 // ObjectFormat returns "sha1" or "sha256".
 func (r *Repo) ObjectFormat() string { return r.objectFormat }
 
-type gitResult struct {
+// Budget is A7.4's single 64 MiB proof/capture allowance. One Budget
+// accounts for the captured recipe bytes (ValidateRecipe charges them),
+// every Git object byte read for the proof and every produced file
+// image. Slice 1b's capture must charge its own reads to the same
+// Budget so the total stays one allowance. A Budget is not safe for
+// concurrent use.
+type Budget struct{ used int64 }
+
+// NewBudget returns an empty allowance.
+func NewBudget() *Budget { return &Budget{} }
+
+// Used reports the bytes charged so far.
+func (b *Budget) Used() int64 { return b.used }
+
+// Charge reserves n bytes before they are read or constructed. It
+// refuses limit-exceeded at cap+1 and leaves the allowance unchanged.
+func (b *Budget) Charge(n int64) error {
+	if n < 0 || n > MaxTotalProofBytes-b.used {
+		return refuse(CodeLimitExceeded, "proof/capture bytes would reach %d+%d, cap %d", b.used, n, MaxTotalProofBytes)
+	}
+	b.used += n
+	return nil
+}
+
+// gitEnvSelectors redirect which repository, objects, history or
+// configuration Git reads. A7.2 step 5 requires denying an ambiguous
+// Git environment, so their presence refuses (ladder row 2,
+// workspace-unsafe: the root binding is not established) instead of
+// being silently scrubbed. GIT_CONFIG_GLOBAL/SYSTEM/NOSYSTEM are not
+// listed: the hardening pins override them.
+var gitEnvSelectors = map[string]bool{
+	"GIT_DIR": true, "GIT_WORK_TREE": true, "GIT_COMMON_DIR": true, "GIT_INDEX_FILE": true,
+	"GIT_OBJECT_DIRECTORY": true, "GIT_ALTERNATE_OBJECT_DIRECTORIES": true,
+	"GIT_GRAFT_FILE": true, "GIT_SHALLOW_FILE": true, "GIT_REPLACE_REF_BASE": true,
+	"GIT_NAMESPACE": true, "GIT_CONFIG": true, "GIT_CONFIG_PARAMETERS": true, "GIT_CONFIG_COUNT": true,
+}
+
+// gitEnvInherited is the only parent environment a child Git sees.
+// Everything else (GIT_TRACE*, GIT_EXEC_PATH, GIT_CEILING_DIRECTORIES,
+// HOME, …) is dropped.
+var gitEnvInherited = []string{"PATH", "PATHEXT", "SYSTEMROOT", "SYSTEMDRIVE", "WINDIR", "TEMP", "TMP", "TMPDIR"}
+
+// gitEnvPinned are the hardening values taken from
+// gitutil.HardenedNoLazyGitEnv; its inherited remainder is discarded.
+var gitEnvPinned = []string{
+	"GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_NOSYSTEM", "GIT_TERMINAL_PROMPT",
+	"GIT_NO_REPLACE_OBJECTS", "GIT_NO_LAZY_FETCH", "LC_ALL", "LANG", "GIT_OPTIONAL_LOCKS",
+}
+
+func envName(entry string) (string, bool) {
+	name, _, ok := strings.Cut(entry, "=")
+	return name, ok && name != ""
+}
+
+func envKey(name string) string {
+	if runtime.GOOS == "windows" {
+		return strings.ToUpper(name)
+	}
+	return name
+}
+
+// checkGitEnv refuses a parent environment that selects a repository,
+// object store, history or configuration source.
+func checkGitEnv(parent []string) error {
+	for _, entry := range parent {
+		name, ok := envName(entry)
+		if !ok {
+			continue
+		}
+		key := envKey(name) // Windows names are case-insensitive
+		if gitEnvSelectors[key] || strings.HasPrefix(key, "GIT_CONFIG_KEY_") || strings.HasPrefix(key, "GIT_CONFIG_VALUE_") {
+			return refuse(CodeWorkspaceUnsafe, "ambiguous Git environment: %s is set", name)
+		}
+	}
+	return nil
+}
+
+// childGitEnv builds the child environment from the allowlist and the
+// pinned hardening values. A missing pin is an internal failure.
+func childGitEnv(parent []string) ([]string, error) {
+	allowed := map[string]bool{}
+	for _, n := range gitEnvInherited {
+		allowed[envKey(n)] = true
+	}
+	var env []string
+	for _, entry := range parent {
+		if name, ok := envName(entry); ok && allowed[envKey(name)] {
+			env = append(env, entry)
+		}
+	}
+	pinned := map[string]string{}
+	for _, entry := range gitutil.HardenedNoLazyGitEnv("GIT_OPTIONAL_LOCKS=0") {
+		name, ok := envName(entry)
+		if !ok {
+			continue
+		}
+		for _, p := range gitEnvPinned {
+			if envKey(name) == envKey(p) {
+				pinned[p] = entry // last value wins, as in exec
+			}
+		}
+	}
+	for _, p := range gitEnvPinned {
+		entry, ok := pinned[p]
+		if !ok {
+			return nil, ioFailure(CodeWorkspaceUnsafe, nil, "hardening pin %s unavailable", p)
+		}
+		env = append(env, entry)
+	}
+	return env, nil
+}
+
+type capBuffer struct {
+	buf   bytes.Buffer
+	limit int
+}
+
+// Write discards beyond limit so a chatty child never blocks on stderr.
+func (c *capBuffer) Write(p []byte) (int, error) {
+	if room := c.limit - c.buf.Len(); room > 0 {
+		if len(p) < room {
+			room = len(p)
+		}
+		c.buf.Write(p[:room])
+	}
+	return len(p), nil
+}
+
+func (c *capBuffer) String() string { return strings.TrimSpace(c.buf.String()) }
+
+type gitOutput struct {
 	out    []byte
 	exit   int
 	stderr string
 }
 
-var errOutputLimit = errors.New("git output exceeded its bound")
-
-type boundedBuffer struct {
-	buf   bytes.Buffer
-	limit int
-	over  bool
-}
-
-// Write keeps draining after overflow so the child never blocks.
-func (b *boundedBuffer) Write(p []byte) (int, error) {
-	if !b.over {
-		if room := b.limit - b.buf.Len(); len(p) > room {
-			b.over = true
-		} else {
-			b.buf.Write(p)
-		}
-	}
-	return len(p), nil
-}
-
-// git runs one command. err is non-nil only when git could not run or
-// stdout exceeded limit; a nonzero exit is reported in exit.
-func (r *Repo) git(stdin string, limit int, args ...string) (gitResult, error) {
+func (r *Repo) command(args ...string) *exec.Cmd {
 	argv := append([]string{
 		"-c", "core.fsmonitor=false",
 		"-c", "core.commitGraph=false",
@@ -62,254 +180,479 @@ func (r *Repo) git(stdin string, limit int, args ...string) (gitResult, error) {
 	}, args...)
 	cmd := exec.Command("git", argv...)
 	cmd.Dir = r.root
-	cmd.Env = gitutil.HardenedNoLazyGitEnv("GIT_OPTIONAL_LOCKS=0")
-	stdout := &boundedBuffer{limit: limit}
-	stderr := &boundedBuffer{limit: 4096}
-	cmd.Stdout, cmd.Stderr = stdout, stderr
-	if stdin != "" {
-		cmd.Stdin = strings.NewReader(stdin)
+	cmd.Env = r.env
+	return cmd
+}
+
+func stop(cmd *exec.Cmd) {
+	_ = cmd.Process.Kill()
+	_ = cmd.Wait()
+}
+
+// run executes one Git command and reads at most limit+1 stdout bytes.
+// Overflow stops reading, kills the child and refuses limit-exceeded
+// (A7.4: bound reads by cap+1). Errors are classified by cause: a child
+// that cannot start, an unreadable pipe or a signal is host I/O (exit
+// 1, code); a nonzero exit is returned for the caller to classify.
+func (r *Repo) run(code Code, stdin []byte, limit int64, args ...string) (gitOutput, error) {
+	cmd := r.command(args...)
+	if stdin != nil {
+		cmd.Stdin = bytes.NewReader(stdin)
 	}
-	err := cmd.Run()
-	if stdout.over {
-		return gitResult{}, errOutputLimit
+	stderr := &capBuffer{limit: 4096}
+	cmd.Stderr = stderr
+	pipe, err := cmd.StdoutPipe()
+	if err != nil {
+		return gitOutput{}, ioFailure(code, err, "git %s", args[0])
 	}
-	res := gitResult{out: stdout.buf.Bytes(), stderr: strings.TrimSpace(stderr.buf.String())}
+	if err := cmd.Start(); err != nil {
+		return gitOutput{}, ioFailure(code, err, "start git %s", args[0])
+	}
+	out, rerr := io.ReadAll(io.LimitReader(pipe, limit+1))
+	if rerr != nil {
+		stop(cmd)
+		return gitOutput{}, ioFailure(code, rerr, "read git %s", args[0])
+	}
+	if int64(len(out)) > limit {
+		stop(cmd)
+		return gitOutput{}, refuse(CodeLimitExceeded, "git %s output exceeds %d bytes", args[0], limit)
+	}
+	werr := cmd.Wait()
+	res := gitOutput{out: out, stderr: stderr.String()}
 	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
+	if errors.As(werr, &exitErr) && exitErr.ExitCode() > 0 {
 		res.exit = exitErr.ExitCode()
 		return res, nil
 	}
-	if err != nil {
-		return gitResult{}, err
+	if werr != nil {
+		return gitOutput{}, ioFailure(code, werr, "git %s", args[0])
 	}
 	return res, nil
 }
 
-// OpenRepo pins root as the worktree top level and refuses history this
-// proof cannot trust: shallow, partial/promisor, grafted or replaced.
-func OpenRepo(root string) (*Repo, error) {
-	abs, err := filepath.EvalSymlinks(root)
+// allowedExtensions are the repository extensions whose meaning this
+// proof understands; any other one is unsupported history.
+var allowedExtensions = map[string]bool{
+	"extensions.objectformat": true, "extensions.worktreeconfig": true,
+	"extensions.refstorage": true, "extensions.preciousobjects": true, "extensions.noop": true,
+}
+
+const maxPackDirEntries = 1 << 16
+
+// OpenRepo pins root as the worktree top level and refuses a Git
+// environment or history this proof cannot trust: repository
+// selectors in the parent environment, shallow, partial/promisor,
+// alternates, grafted or replaced history, and unknown extensions.
+func OpenRepo(root string) (*Repo, error) { return openRepo(root, os.Environ()) }
+
+func openRepo(root string, parent []string) (*Repo, error) {
+	if err := checkGitEnv(parent); err != nil {
+		return nil, err
+	}
+	env, err := childGitEnv(parent)
+	if err != nil {
+		return nil, err
+	}
+	abs, err := filepath.Abs(root)
 	if err != nil {
 		return nil, ioFailure(CodeWorkspaceUnsafe, err, "resolve root")
 	}
-	r := &Repo{root: abs}
-	res, err := r.git("", 1<<16, "rev-parse", "--show-toplevel", "--is-shallow-repository", "--show-object-format", "--git-path", "info/grafts")
+	abs, err = filepath.EvalSymlinks(abs)
 	if err != nil {
-		return nil, ioFailure(CodeHistoryUnavailable, err, "git rev-parse")
+		return nil, ioFailure(CodeWorkspaceUnsafe, err, "resolve root")
+	}
+	r := &Repo{root: abs, env: env}
+	res, err := r.run(CodeWorkspaceUnsafe, nil, 1<<16, "rev-parse", "--path-format=absolute",
+		"--show-toplevel", "--is-shallow-repository", "--show-object-format",
+		"--git-path", "info/grafts", "--git-path", "shallow",
+		"--git-path", "objects/info/alternates", "--git-path", "objects/pack")
+	if err != nil {
+		return nil, err
 	}
 	if res.exit != 0 {
-		return nil, &Refusal{Code: CodeWorkspaceUnsafe, Exit: ExitPolicy, Detail: "not a Git worktree: " + res.stderr}
+		// Known answers are policy (stderr is pinned to the C locale);
+		// anything else (an unreadable config, a crash) is host I/O with
+		// the cause kept.
+		for _, s := range []string{"not a git repository", "must be run in a work tree", "dubious ownership"} {
+			if strings.Contains(res.stderr, s) {
+				return nil, refuse(CodeWorkspaceUnsafe, "not a usable Git worktree: %s", res.stderr)
+			}
+		}
+		for _, s := range []string{"unknown repository extension", "repo version"} {
+			if strings.Contains(res.stderr, s) {
+				return nil, refuse(CodeHistoryUnavailable, "unsupported repository format: %s", res.stderr)
+			}
+		}
+		return nil, ioFailure(CodeWorkspaceUnsafe, nil, "git rev-parse exited %d: %s", res.exit, res.stderr)
 	}
-	lines := strings.Split(strings.TrimSuffix(string(res.out), "\n"), "\n")
-	if len(lines) != 4 {
-		return nil, ioFailure(CodeHistoryUnavailable, nil, "unexpected rev-parse output")
+	lines := strings.Split(string(res.out), "\n")
+	if len(lines) != 8 || lines[7] != "" {
+		return nil, ioFailure(CodeWorkspaceUnsafe, nil, "unexpected rev-parse output")
 	}
 	top, err := filepath.EvalSymlinks(lines[0])
-	if err != nil || top != abs {
+	if err != nil {
+		return nil, ioFailure(CodeWorkspaceUnsafe, err, "resolve Git top level")
+	}
+	if top != abs {
 		return nil, refuse(CodeWorkspaceUnsafe, "Git worktree root %q is not %q", lines[0], abs)
 	}
-	if lines[1] != "false" {
+	switch lines[1] {
+	case "false":
+	case "true":
 		return nil, refuse(CodeHistoryUnavailable, "shallow repository")
+	default:
+		return nil, ioFailure(CodeHistoryUnavailable, nil, "unexpected shallow answer %q", lines[1])
 	}
 	n, ok := oidHexLen(lines[2])
 	if !ok {
 		return nil, refuse(CodeHistoryUnavailable, "unsupported object format %q", lines[2])
 	}
 	r.objectFormat, r.oidLen = lines[2], n
-	grafts := lines[3]
-	if !filepath.IsAbs(grafts) {
-		grafts = filepath.Join(abs, grafts)
+	for _, p := range []struct{ path, what string }{{lines[3], "grafted history"}, {lines[4], "shallow history"}, {lines[5], "alternate object store"}} {
+		if !filepath.IsAbs(p.path) {
+			return nil, ioFailure(CodeHistoryUnavailable, nil, "relative Git path %q", p.path)
+		}
+		if _, err := os.Lstat(p.path); err == nil {
+			return nil, refuse(CodeHistoryUnavailable, "%s (%s)", p.what, p.path)
+		} else if !errors.Is(err, os.ErrNotExist) {
+			return nil, ioFailure(CodeHistoryUnavailable, err, "inspect %s", p.path)
+		}
 	}
-	if _, err := os.Lstat(grafts); err == nil {
-		return nil, refuse(CodeHistoryUnavailable, "grafted history (%s)", lines[3])
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return nil, ioFailure(CodeHistoryUnavailable, err, "inspect grafts")
+	res, err = r.run(CodeHistoryUnavailable, nil, 1<<12, "for-each-ref", "--count=1", "--format=%(refname)", "refs/replace/")
+	if err != nil {
+		return nil, err
 	}
-	res, err = r.git("", 1<<20, "for-each-ref", "--format=%(refname)", "refs/replace/")
-	if err != nil || res.exit != 0 {
-		return nil, ioFailure(CodeHistoryUnavailable, err, "list replace refs: %s", res.stderr)
+	if res.exit != 0 {
+		return nil, ioFailure(CodeHistoryUnavailable, nil, "list replace refs exited %d: %s", res.exit, res.stderr)
 	}
 	if len(bytes.TrimSpace(res.out)) != 0 {
 		return nil, refuse(CodeHistoryUnavailable, "replaced history (refs/replace)")
 	}
-	res, err = r.git("", 1<<16, "config", "--get-regexp", `^(extensions\.partialclone|remote\..*\.(promisor|partialclonefilter))$`)
-	if err != nil || (res.exit != 0 && res.exit != 1) {
-		return nil, ioFailure(CodeHistoryUnavailable, err, "read partial-clone config: %s", res.stderr)
+	res, err = r.run(CodeHistoryUnavailable, nil, 1<<16, "config", "-z", "--get-regexp", `^(extensions\..*|remote\..*\.(promisor|partialclonefilter))$`)
+	if err != nil {
+		return nil, err
 	}
-	if res.exit == 0 {
-		return nil, refuse(CodeHistoryUnavailable, "partial or promisor clone")
+	switch res.exit {
+	case 0:
+		for _, rec := range strings.Split(strings.TrimSuffix(string(res.out), "\x00"), "\x00") {
+			key, _, _ := strings.Cut(rec, "\n")
+			if !allowedExtensions[strings.ToLower(key)] {
+				return nil, refuse(CodeHistoryUnavailable, "unsupported repository setting %s", key)
+			}
+		}
+	case 1: // no matching key
+	default:
+		return nil, ioFailure(CodeHistoryUnavailable, nil, "read repository config exited %d: %s", res.exit, res.stderr)
+	}
+	if err := checkPromisorPacks(lines[6]); err != nil {
+		return nil, err
 	}
 	return r, nil
 }
 
-// objectInfo answers type and size for a full OID without reading it.
-func (r *Repo) objectInfo(oid string) (typ string, size int64, missing bool, err error) {
-	res, err := r.git(oid+"\n", 1<<10, "cat-file", "--batch-check")
-	if err != nil {
-		return "", 0, false, err
-	}
-	if res.exit != 0 {
-		return "", 0, false, fmt.Errorf("cat-file --batch-check exited %d: %s", res.exit, res.stderr)
-	}
-	line := strings.TrimSuffix(string(res.out), "\n")
-	if line == oid+" missing" {
-		return "", 0, true, nil
-	}
-	f := strings.Split(line, " ")
-	if len(f) != 3 || f[0] != oid {
-		return "", 0, false, fmt.Errorf("malformed batch-check output %q", line)
-	}
-	size, perr := strconv.ParseInt(f[2], 10, 64)
-	if perr != nil || size < 0 {
-		return "", 0, false, fmt.Errorf("malformed batch-check size %q", f[2])
-	}
-	return f[1], size, false, nil
-}
-
-// ValidateBase applies A7.2's base rules to the candidate B against the
-// captured HEAD H (ladder row 6). Spelling is checked before any Git read.
-func (r *Repo) ValidateBase(assertion, head string) error {
-	switch {
-	case assertion == "":
-		return refuse(CodeBaseMissing, "no base assertion")
-	case isLowerHex(assertion, r.oidLen):
-	case len(assertion) < r.oidLen && isLowerHex(assertion, len(assertion)):
-		return refuse(CodeBaseAmbiguous, "%q is an abbreviated OID", assertion)
-	default:
-		return refuse(CodeBaseInvalid, "%q is not a full lowercase %s OID", assertion, r.objectFormat)
-	}
-	if !isLowerHex(head, r.oidLen) {
-		return ioFailure(CodeHistoryUnavailable, nil, "captured HEAD %q is not a full OID", head)
-	}
-	for _, c := range []struct{ oid, role string }{{assertion, "base"}, {head, "HEAD"}} {
-		typ, _, missing, err := r.objectInfo(c.oid)
-		if err != nil {
-			return ioFailure(CodeHistoryUnavailable, err, "inspect %s", c.role)
-		}
-		if missing {
-			return refuse(CodeHistoryUnavailable, "%s %s is missing locally", c.role, c.oid)
-		}
-		if typ != "commit" {
-			if c.role == "base" {
-				return refuse(CodeBaseNotCommit, "base %s is a %s, not a commit", c.oid, typ)
-			}
-			return refuse(CodeHistoryUnavailable, "HEAD %s is a %s", c.oid, typ)
-		}
-	}
-	if assertion == head {
+// checkPromisorPacks refuses a promisor pack marker even when no
+// configuration names a promisor remote; its listing is bounded.
+func checkPromisorPacks(dir string) error {
+	f, err := os.Open(dir)
+	if errors.Is(err, os.ErrNotExist) {
 		return nil
 	}
-	res, err := r.git("", 1<<16, "merge-base", "--is-ancestor", assertion, head)
 	if err != nil {
-		return ioFailure(CodeHistoryUnavailable, err, "merge-base")
+		return ioFailure(CodeHistoryUnavailable, err, "open pack directory")
+	}
+	defer f.Close()
+	seen := 0
+	for {
+		names, err := f.Readdirnames(1024)
+		for _, name := range names {
+			if strings.HasSuffix(strings.ToLower(name), ".promisor") {
+				return refuse(CodeHistoryUnavailable, "promisor pack marker %s", name)
+			}
+		}
+		seen += len(names)
+		if seen > maxPackDirEntries {
+			return refuse(CodeLimitExceeded, "pack directory exceeds %d entries", maxPackDirEntries)
+		}
+		if errors.Is(err, io.EOF) {
+			return nil
+		}
+		if err != nil {
+			return ioFailure(CodeHistoryUnavailable, err, "list pack directory")
+		}
+	}
+}
+
+func (r *Repo) newHash() hash.Hash {
+	if r.objectFormat == "sha256" {
+		return sha256.New()
+	}
+	return sha1.New()
+}
+
+// wrongTypeError records an object that exists with another type.
+type wrongTypeError struct{ got string }
+
+func (e wrongTypeError) Error() string { return "object is a " + e.got }
+
+func readHeader(br *bufio.Reader) (string, bool) {
+	var line []byte
+	for len(line) <= 256 {
+		c, err := br.ReadByte()
+		if err != nil {
+			return "", false
+		}
+		if c == '\n' {
+			return string(line), true
+		}
+		line = append(line, c)
+	}
+	return "", false
+}
+
+// readObject reads one object by full OID with `cat-file --batch`,
+// which never peels, and returns its exact content only after checking
+// the declared type, the size cap, the shared budget and the content
+// address hash("<type> <size>\0"+content) == oid. A structured missing,
+// wrong-typed, truncated or mis-addressed object refuses with code
+// (policy: incomplete evidence is not absence); a child that cannot run
+// or speaks garbage is host I/O.
+func (r *Repo) readObject(code Code, oid, want string, b *Budget) ([]byte, error) {
+	cmd := r.command("cat-file", "--batch")
+	cmd.Stdin = strings.NewReader(oid + "\n")
+	stderr := &capBuffer{limit: 4096}
+	cmd.Stderr = stderr
+	pipe, err := cmd.StdoutPipe()
+	if err != nil {
+		return nil, ioFailure(code, err, "cat-file")
+	}
+	if err := cmd.Start(); err != nil {
+		return nil, ioFailure(code, err, "start git cat-file")
+	}
+	br := bufio.NewReaderSize(pipe, 1<<16)
+	header, ok := readHeader(br)
+	if !ok {
+		stop(cmd)
+		return nil, ioFailure(code, nil, "cat-file gave no object header for %s: %s", oid, stderr.String())
+	}
+	if header == oid+" missing" {
+		_ = cmd.Wait()
+		return nil, refuse(code, "object %s is missing locally", oid)
+	}
+	f := strings.Split(header, " ")
+	if len(f) != 3 || f[0] != oid {
+		stop(cmd)
+		return nil, ioFailure(code, nil, "malformed cat-file header %q", header)
+	}
+	size, perr := strconv.ParseInt(f[2], 10, 64)
+	if perr != nil || size < 0 || f[2] != strconv.FormatInt(size, 10) {
+		stop(cmd)
+		return nil, ioFailure(code, nil, "malformed cat-file size %q", f[2])
+	}
+	if f[1] != want {
+		stop(cmd)
+		return nil, &Refusal{Code: code, Exit: ExitPolicy, Detail: fmt.Sprintf("object %s is a %s, not a %s", oid, f[1], want), Err: wrongTypeError{f[1]}}
+	}
+	if size > MaxFileBytes {
+		stop(cmd)
+		return nil, refuse(CodeLimitExceeded, "%s %s is %d bytes, cap %d", want, oid, size, MaxFileBytes)
+	}
+	if err := b.Charge(size); err != nil {
+		stop(cmd)
+		return nil, err
+	}
+	data := make([]byte, size)
+	if _, err := io.ReadFull(br, data); err != nil {
+		werr := cmd.Wait()
+		if werr != nil {
+			return nil, refuse(code, "object %s is unreadable (corrupt or truncated): %s", oid, stderr.String())
+		}
+		return nil, ioFailure(code, err, "short cat-file content for %s", oid)
+	}
+	if c, err := br.ReadByte(); err != nil || c != '\n' {
+		stop(cmd)
+		return nil, ioFailure(code, err, "cat-file content for %s lacks its terminator", oid)
+	}
+	if _, err := br.ReadByte(); !errors.Is(err, io.EOF) {
+		stop(cmd)
+		return nil, ioFailure(code, err, "trailing cat-file output after %s", oid)
+	}
+	if err := cmd.Wait(); err != nil {
+		return nil, ioFailure(code, err, "cat-file: %s", stderr.String())
+	}
+	h := r.newHash()
+	fmt.Fprintf(h, "%s %d\x00", want, size)
+	h.Write(data)
+	if got := hex.EncodeToString(h.Sum(nil)); got != oid {
+		return nil, refuse(code, "object %s content hashes to %s", oid, got)
+	}
+	return data, nil
+}
+
+// objectType answers an object's type and local availability without
+// reading it (`cat-file --batch-check`, no peeling). Structured output
+// is classified first, whatever the exit status.
+func (r *Repo) objectType(code Code, oid string) (string, error) {
+	res, err := r.run(code, []byte(oid+"\n"), 1<<10, "cat-file", "--batch-check")
+	if err != nil {
+		return "", err
+	}
+	line, ok := strings.CutSuffix(string(res.out), "\n")
+	if ok && line == oid+" missing" {
+		return "", refuse(code, "object %s is missing locally", oid)
+	}
+	f := strings.Split(line, " ")
+	if !ok || strings.Contains(line, "\n") || len(f) != 3 || f[0] != oid || res.exit != 0 {
+		return "", ioFailure(code, nil, "cat-file --batch-check exited %d with %q: %s", res.exit, line, res.stderr)
+	}
+	return f[1], nil
+}
+
+// commitTree parses a verified raw commit's leading tree header.
+func (r *Repo) commitTree(data []byte) (string, bool) {
+	first, _, ok := bytes.Cut(data, []byte("\n"))
+	if !ok {
+		return "", false
+	}
+	tree, ok := strings.CutPrefix(string(first), "tree ")
+	return tree, ok && isLowerHex(tree, r.oidLen)
+}
+
+// Raw tree entry modes Git writes canonically. 40000 (no leading zero)
+// is a tree; the zero-padded 040000 spelling is non-canonical.
+const (
+	rawModeTree    = "40000"
+	rawModeSymlink = "120000"
+	rawModeGitlink = "160000"
+)
+
+type treeEntry struct {
+	mode string // modeRegular, modeExecutable, rawModeTree, rawModeSymlink, rawModeGitlink
+	name string
+	oid  string
+}
+
+// parseTree strictly parses raw tree bytes: "<mode> <name>\0<oid>"
+// records with a binary OID of the format's width. It refuses unknown
+// or non-canonical modes, empty, "." , ".." or slash names, duplicate
+// names, entries out of Git's canonical order and truncation.
+func (r *Repo) parseTree(oid string, data []byte) ([]treeEntry, error) {
+	width := r.oidLen / 2
+	var out []treeEntry
+	seen := map[string]bool{}
+	prevKey := ""
+	for len(data) > 0 {
+		sp := bytes.IndexByte(data, ' ')
+		if sp <= 0 {
+			return nil, refuse(CodeProofUnsupported, "tree %s has a malformed entry", oid)
+		}
+		mode := string(data[:sp])
+		switch mode {
+		case modeRegular, modeExecutable, rawModeTree, rawModeSymlink, rawModeGitlink:
+		default:
+			return nil, refuse(CodeProofUnsupported, "tree %s has unsupported mode %q", oid, mode)
+		}
+		data = data[sp+1:]
+		nul := bytes.IndexByte(data, 0)
+		if nul < 0 || len(data) < nul+1+width {
+			return nil, refuse(CodeProofUnsupported, "tree %s is truncated", oid)
+		}
+		name := string(data[:nul])
+		if name == "" || name == "." || name == ".." || strings.Contains(name, "/") {
+			return nil, refuse(CodeProofUnsupported, "tree %s has invalid name %q", oid, name)
+		}
+		if seen[name] {
+			return nil, refuse(CodeProofUnsupported, "tree %s lists %q twice", oid, name)
+		}
+		seen[name] = true
+		key := name
+		if mode == rawModeTree {
+			key += "/"
+		}
+		if len(out) > 0 && key <= prevKey {
+			return nil, refuse(CodeProofUnsupported, "tree %s is not in canonical order at %q", oid, name)
+		}
+		prevKey = key
+		out = append(out, treeEntry{mode: mode, name: name, oid: hex.EncodeToString(data[nul+1 : nul+1+width])})
+		data = data[nul+1+width:]
+	}
+	return out, nil
+}
+
+// ValidatedBase is a base commit B that passed A7.2's base rules for
+// one ValidatedRecipe in one Repo. Prove runs the literal proof at B.
+type ValidatedBase struct {
+	repo   *Repo
+	recipe *ValidatedRecipe
+	base   string
+	tree   string
+}
+
+// Base returns B's full OID.
+func (v *ValidatedBase) Base() string { return v.base }
+
+// ValidateBase applies A7.2's base rules (ladder row 6) to the candidate
+// B against the captured HEAD H for an already validated recipe. Rows
+// 1–4 must precede it, so it requires a ValidatedRecipe. Spelling is
+// checked before any Git read. B's commit is read in full by OID,
+// content-address verified and charged to the recipe's budget.
+func (r *Repo) ValidateBase(v *ValidatedRecipe, assertion, head string) (*ValidatedBase, error) {
+	if v == nil {
+		return nil, &Refusal{Code: CodeUsage, Exit: ExitIO, Detail: "ValidateBase needs a ValidatedRecipe"}
+	}
+	switch {
+	case assertion == "":
+		return nil, refuse(CodeBaseMissing, "no base assertion")
+	case isLowerHex(assertion, r.oidLen):
+	case len(assertion) < r.oidLen && isLowerHex(assertion, len(assertion)):
+		return nil, refuse(CodeBaseAmbiguous, "%q is an abbreviated OID", assertion)
+	default:
+		return nil, refuse(CodeBaseInvalid, "%q is not a full lowercase %s OID", assertion, r.objectFormat)
+	}
+	if !isLowerHex(head, r.oidLen) {
+		return nil, ioFailure(CodeHistoryUnavailable, nil, "captured HEAD %q is not a full OID", head)
+	}
+	commit, err := r.readObject(CodeHistoryUnavailable, assertion, "commit", v.budget)
+	if err != nil {
+		var wt wrongTypeError
+		if errors.As(err, &wt) {
+			return nil, refuse(CodeBaseNotCommit, "base %s is a %s, not a commit", assertion, wt.got)
+		}
+		return nil, err
+	}
+	tree, ok := r.commitTree(commit)
+	if !ok {
+		return nil, refuse(CodeHistoryUnavailable, "base %s has a malformed tree header", assertion)
+	}
+	typ, err := r.objectType(CodeHistoryUnavailable, head)
+	if err != nil {
+		return nil, err
+	}
+	if typ != "commit" {
+		return nil, refuse(CodeHistoryUnavailable, "HEAD %s is a %s", head, typ)
+	}
+	out := &ValidatedBase{repo: r, recipe: v, base: assertion, tree: tree}
+	if assertion == head {
+		return out, nil
+	}
+	res, err := r.run(CodeHistoryUnavailable, nil, 1<<12, "merge-base", "--is-ancestor", assertion, head)
+	if err != nil {
+		return nil, err
 	}
 	switch res.exit {
 	case 0:
-		return nil
+		return out, nil
 	case 1:
 		// A negative answer counts only when H's whole commit history is
 		// present; otherwise it may hide missing ancestry.
-		walk, err := r.git("", 1<<16, "rev-list", "--count", head)
+		walk, err := r.run(CodeHistoryUnavailable, nil, 1<<12, "rev-list", "--count", head)
 		if err != nil {
-			return ioFailure(CodeHistoryUnavailable, err, "rev-list")
+			return nil, err
 		}
 		if walk.exit != 0 {
-			return refuse(CodeHistoryUnavailable, "incomplete history below HEAD: %s", walk.stderr)
+			return nil, refuse(CodeHistoryUnavailable, "incomplete history below HEAD: %s", walk.stderr)
 		}
-		return refuse(CodeBaseUnreachable, "base %s is not an ancestor of HEAD %s", assertion, head)
+		return nil, refuse(CodeBaseUnreachable, "base %s is not an ancestor of HEAD %s", assertion, head)
 	default:
-		return refuse(CodeHistoryUnavailable, "ancestry unanswerable: %s", res.stderr)
+		return nil, refuse(CodeHistoryUnavailable, "ancestry unanswerable: %s", res.stderr)
 	}
-}
-
-// rootTree reads B's tree OID from its raw commit header.
-func (r *Repo) rootTree(commit string, b *budget) (string, error) {
-	res, err := r.git("", MaxFileBytes, "cat-file", "commit", commit)
-	if errors.Is(err, errOutputLimit) {
-		return "", refuse(CodeLimitExceeded, "commit object exceeds %d bytes", MaxFileBytes)
-	}
-	if err != nil {
-		return "", ioFailure(CodeProofUnsupported, err, "read commit")
-	}
-	if res.exit != 0 {
-		return "", refuse(CodeProofUnsupported, "commit %s unreadable: %s", commit, res.stderr)
-	}
-	if err := b.add(len(res.out)); err != nil {
-		return "", err
-	}
-	first, _, _ := strings.Cut(string(res.out), "\n")
-	tree, ok := strings.CutPrefix(first, "tree ")
-	if !ok || !isLowerHex(tree, r.oidLen) {
-		return "", refuse(CodeProofUnsupported, "commit %s has a malformed tree header", commit)
-	}
-	return tree, nil
-}
-
-// listTree returns one complete, strictly parsed directory listing.
-// Any failure is an unanswerable lookup, never an absence.
-func (r *Repo) listTree(tree string, b *budget) ([]gitutil.TreeEntry, error) {
-	res, err := r.git("", MaxFileBytes, "ls-tree", "-z", "--full-tree", tree)
-	if errors.Is(err, errOutputLimit) {
-		return nil, refuse(CodeLimitExceeded, "tree %s listing exceeds %d bytes", tree, MaxFileBytes)
-	}
-	if err != nil {
-		return nil, ioFailure(CodeProofUnsupported, err, "ls-tree")
-	}
-	if res.exit != 0 {
-		return nil, refuse(CodeProofUnsupported, "tree %s unreadable: %s", tree, res.stderr)
-	}
-	if err := b.add(len(res.out)); err != nil {
-		return nil, err
-	}
-	entries, err := gitutil.ParseLsTree(string(res.out))
-	if err != nil {
-		return nil, &Refusal{Code: CodeProofUnsupported, Exit: ExitPolicy, Detail: "tree " + tree, Err: err}
-	}
-	for _, e := range entries {
-		if len(e.OID) != r.oidLen {
-			return nil, refuse(CodeProofUnsupported, "tree %s entry %q has a foreign OID length", tree, e.Name)
-		}
-	}
-	return entries, nil
-}
-
-// readBlob reads a blob's exact raw bytes by OID: no filters, textconv,
-// CRLF conversion, index or worktree fallback.
-func (r *Repo) readBlob(oid string, b *budget) ([]byte, error) {
-	typ, size, missing, err := r.objectInfo(oid)
-	if err != nil {
-		return nil, ioFailure(CodeProofUnsupported, err, "inspect blob")
-	}
-	if missing {
-		return nil, refuse(CodeProofUnsupported, "blob %s is missing locally", oid)
-	}
-	if typ != "blob" {
-		return nil, refuse(CodeProofUnsupported, "object %s is a %s, not a blob", oid, typ)
-	}
-	if size > MaxFileBytes {
-		return nil, refuse(CodeLimitExceeded, "blob %s is %d bytes, cap %d", oid, size, MaxFileBytes)
-	}
-	if err := b.add(int(size)); err != nil {
-		return nil, err
-	}
-	res, err := r.git("", MaxFileBytes, "cat-file", "blob", oid)
-	if err != nil {
-		return nil, ioFailure(CodeProofUnsupported, err, "cat-file blob")
-	}
-	if res.exit != 0 || int64(len(res.out)) != size {
-		return nil, refuse(CodeProofUnsupported, "blob %s unreadable: %s", oid, res.stderr)
-	}
-	return res.out, nil
-}
-
-// budget enforces A7.4's 64 MiB total proof bytes: every byte read from
-// Git plus every produced file image.
-type budget struct{ used int64 }
-
-func (b *budget) add(n int) error {
-	b.used += int64(n)
-	if b.used > MaxTotalProofBytes {
-		return refuse(CodeLimitExceeded, "proof bytes exceed %d", MaxTotalProofBytes)
-	}
-	return nil
 }
