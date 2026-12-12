@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D70: slice 1a rev-3 in closure review.** Rev-3
+`c0583761` on `gh19-slice1a-rev3` (worktree
+`~/.t3-fork-preview/worktrees/tpatch/t3-023dcd9f`) fixes N1-N5:
+tilde short names, schema-directed parse bounds, stderr overflow,
+ladder rows 2/6 and the 1b path-length doc obligation. A fresh closure
+review is dispatched; nothing is integrated.
+
 **2026-12-12, OL-D69: slice 1a closure review needs revision.** Closure
 review of `bac24f67..ec707242` closed F2-F12 and the LOW items and
 confirmed the OL-D68 config policy, but found a P1 regression (NTFS short
@@ -147,7 +154,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1a rev-3 after closure review (OL-D69)
+- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1a rev-3 in closure review (OL-D70)
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -221,7 +228,7 @@ v0.23.1 evidence.
    reader and plan, literal-plus-ordered proof, and read-only
    `recipe assess --manual` / `recipe adopt` assessment, with no writer.
    Split (OL-D60): 1a library returned at `bac24f67`; review needs
-   revision (OL-D67, seven P1/five P2); closure review of `ec707242` needs revision (OL-D69: one P1, one P2, three LOW), rev-3 in progress; 1b inventory, plan and assessment commands after 1a's
+   revision (OL-D67, seven P1/five P2); closure review of `ec707242` needs revision (OL-D69: one P1, one P2, three LOW); rev-3 `c0583761` in closure review (OL-D70); 1b inventory, plan and assessment commands after 1a's
    review. The separate host snapshot
    prerequisite is reviewed at `2cfb33c5` (OL-D65), with Windows reader
    qualification still outstanding. Use its native descriptor opens; do

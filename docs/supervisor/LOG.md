@@ -1,3 +1,33 @@
+## Decision — GH #19 slice 1a rev-3 returned; closure review dispatched — 2026-12-12
+
+**OL-D70.** Rev-3 returned as `c0583761` on `gh19-slice1a-rev3`,
+directly above `ec707242`, changing 12 files (+1931/-369) inside
+`internal/recipereceipt/` plus comments in the executor parity test. It
+merges cleanly onto `bbafcb1c`. Fixes:
+- N1: `~` is a short-name character, the generated tail is the last
+  `~DIGITS`, `map83` keeps `~`, and empty-BASE forms (for example
+  `~1.ABC` for `..abc`) are treated as plausible.
+- N2: recipes are decoded schema-directed, skipping unknown values
+  without building them; receipts use two passes with a 57,401-value
+  cap. Bounds: recipes ≤2× input + 4 MiB, receipts ≤8× input + 16 MiB.
+  The 8 MiB flat-array recipe dropped from 2,346 MB allocated to about
+  0.5 KB, and the legitimate maximum `ValidateRecipe` from 51 MB to
+  10.2 MB.
+- N3: overflowed stderr is I/O.
+- N4: `OpenRepo` returns row 2 only; history trust surfaces as row 6
+  from `ValidateBase` after base spelling, with a new
+  `Repo.CheckHistory()`.
+- N5: the root-dependent path-length obligation is in exported doc
+  comments.
+
+The implementer reports all 13 mutation checks killed. It also resolved
+unreadable-format root binding (bind only when `root/.git` exists, else
+row 2) and rewrote the row-4 path trie, checked by a randomized
+reference test. It disclosed one `go vet` run made without the shared
+lock. The supervisor reran the package and executor parity tests under
+the lock: both pass, gofmt is clean. A fresh independent closure review
+of `ec707242..c0583761` is dispatched; nothing is integrated.
+
 ## Review — GH #19 slice 1a closure review needs revision — 2026-12-12
 
 **OL-D69.** A fresh independent closure review of `bac24f67..ec707242`
