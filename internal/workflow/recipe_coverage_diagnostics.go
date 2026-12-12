@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -69,8 +70,16 @@ func checkRecipeGenerationCoverage(ctx *verifyRunContext, s *store.Store, slug s
 // RecipeExecutePreflight returns only the recipe from the assessed snapshot.
 // A nonempty refusal is a named exit-2 condition. Legacy errors remain errors
 // so the CLI retains their existing exit code 1.
-func RecipeExecutePreflight(root string, status store.FeatureStatus, snap RecipeCoverageSnapshot) (recipe ApplyRecipe, warning, refusal string, err error) {
-	a := AssessRecipeCoverage(root, status.Slug, snap, nil)
+func RecipeExecutePreflight(root, slug string, status store.FeatureStatus, snap RecipeCoverageSnapshot) (recipe ApplyRecipe, warning, refusal string, err error) {
+	if err := recipereceipt.CheckOwner(slug, status.Slug, "status.slug"); err != nil {
+		return recipe, "", "", err
+	}
+	if snap.Recipe.Exists && snap.Recipe.Err == nil {
+		if err := recipereceipt.CheckJSONOwner(slug, "feature", snap.Recipe.Bytes); err != nil {
+			return recipe, "", "", err
+		}
+	}
+	a := AssessRecipeCoverage(root, slug, snap, nil)
 	if a.BindingFailure() {
 		return recipe, "", a.explanation(), nil
 	}
@@ -107,6 +116,6 @@ func RecipeExecutePreflight(root string, status store.FeatureStatus, snap Recipe
 	if !snap.Recipe.Exists && readErr == nil {
 		readErr = os.ErrNotExist
 	}
-	recipe, err = LoadRecipeBytes(status.Slug, snap.Recipe.Bytes, readErr)
+	recipe, err = LoadRecipeBytes(slug, snap.Recipe.Bytes, readErr)
 	return recipe, warning, "", err
 }

@@ -99,6 +99,18 @@ func contains(names []string, name string) bool {
 // there during assessment is drift. It then pins the Git repository
 // and the identities of its private and common directories.
 func discover(start string) (c *capture, err error) {
+	c, err = discoverWorkspace(start)
+	if err != nil {
+		return nil, err
+	}
+	if err := c.pinRepo(); err != nil {
+		c.close()
+		return nil, err
+	}
+	return c, nil
+}
+
+func discoverWorkspace(start string) (c *capture, err error) {
 	c = &capture{budget: recipereceipt.NewBudget(), live: map[string]liveRead{}, rows: map[string]committedRow{}}
 	defer func() {
 		if err != nil {
@@ -142,29 +154,34 @@ func discover(start string) (c *capture, err error) {
 		}
 		dir = parent
 	}
+	return c, nil
+}
+
+func (c *capture) pinRepo() error {
+	var err error
 	c.repo, err = recipereceipt.OpenRepo(c.root)
 	if err != nil {
-		return c, err
+		return err
 	}
 	private, common, err := c.repo.GitDirs()
 	if err != nil {
-		return c, err
+		return err
 	}
 	privateDir, err := filepath.EvalSymlinks(private)
 	if err != nil {
-		return c, fsRefusal("git directory", err)
+		return fsRefusal("git directory", err)
 	}
 	commonDir, err := filepath.EvalSymlinks(common)
 	if err != nil {
-		return c, fsRefusal("git directory", err)
+		return fsRefusal("git directory", err)
 	}
 	if c.gitPrivate, err = recipeinventory.Open(privateDir); err != nil {
-		return c, fsRefusal("git directory", err)
+		return fsRefusal("git directory", err)
 	}
 	c.gitCommon = c.gitPrivate
 	if commonDir != privateDir {
 		if c.gitCommon, err = recipeinventory.Open(commonDir); err != nil {
-			return c, fsRefusal("git directory", err)
+			return fsRefusal("git directory", err)
 		}
 	}
 	// Bind the memberships that answer the history controls OpenRepo
@@ -172,10 +189,10 @@ func discover(start string) (c *capture, err error) {
 	// during assessment is drift. Membership only: no Git file is read.
 	for _, dir := range []string{".", "info", "objects/info"} {
 		if _, _, err := c.gitCommon.ReadDir(dir); err != nil {
-			return c, fsRefusal("git directory", err)
+			return fsRefusal("git directory", err)
 		}
 	}
-	return c, nil
+	return nil
 }
 
 // read is a bounded live read of a workspace-relative file, charged

@@ -142,75 +142,15 @@ func (a *assessment) featureRel(name string) string { return relFeatures + "/" +
 // its live copy. A read that cannot be answered refuses at that read,
 // never as absence. The status and recipe were captured at rows 3–4.
 func (a *assessment) readEvidence() error {
+	if err := a.readLifetimeBindings(); err != nil {
+		return err
+	}
 	c := a.c
-	ns, err := c.committed("namespace", a.slug, relFeatures+"/"+a.slug, 0, false)
+	e, err := a.committedBlob("manifest", relManifest, capArtifact)
 	if err != nil {
 		return err
 	}
-	a.committed.namespace = ns.Kind != recipereceipt.EntryAbsent
-	blob := func(role, name string, limit int64) (recipereceipt.CommittedEntry, error) {
-		e, err := c.committed(role, a.slug, a.featureRel(name), limit, true)
-		if err != nil {
-			return e, err
-		}
-		if e.Kind == recipereceipt.EntryTree {
-			return e, &recipereceipt.Refusal{Code: recipereceipt.CodeProofUnsupported, Exit: recipereceipt.ExitPolicy,
-				Field: a.featureRel(name), Detail: "committed " + role + " is a tree"}
-		}
-		return e, nil
-	}
-
-	e, err := blob("status", relStatus, capArtifact)
-	if err != nil {
-		return err
-	}
-	if e.Kind == recipereceipt.EntryBlob {
-		cs := &a.committed.status
-		cs.present, cs.raw = true, e.Data
-		cs.status, cs.err = decodeStatus(e.Data)
-	}
-
-	if e, err = blob("provenance", relProvenance, capSidecar); err != nil {
-		return err
-	}
-	if e.Kind == recipereceipt.EntryBlob {
-		cp := &a.committed.provenance
-		cp.present, cp.raw = true, e.Data
-		cp.value, cp.err = decodeProvenance(c.repo, e.Data)
-	}
-	r, err := c.read(a.featureRel(relProvenance), capSidecar)
-	if err != nil {
-		return err
-	}
-	if r.present {
-		lp := &a.live.provenance
-		lp.present, lp.raw = true, r.data
-		lp.value, lp.err = decodeProvenance(c.repo, r.data)
-	}
-
-	for i, kind := range slotKinds {
-		if e, err = blob(string(kind), slotRel(kind), capReceipt); err != nil {
-			return err
-		}
-		if e.Kind == recipereceipt.EntryBlob {
-			cs := &a.committed.slots[i]
-			cs.present, cs.raw, cs.mode = true, e.Data, e.Mode
-			cs.receipt, cs.id, cs.err = recipereceipt.DecodeReceiptAt(kind, a.slug, e.Data)
-		}
-		r, err := c.read(a.featureRel(slotRel(kind)), capReceipt)
-		if err != nil {
-			return err
-		}
-		if r.present {
-			ls := &a.live.slots[i]
-			ls.present, ls.raw = true, r.data
-			ls.receipt, ls.id, ls.err = recipereceipt.DecodeReceiptAt(kind, a.slug, r.data)
-		}
-	}
-
-	if e, err = blob("manifest", relManifest, capArtifact); err != nil {
-		return err
-	}
+	var r liveRead
 	if e.Kind == recipereceipt.EntryBlob {
 		cm := &a.committed.manifest
 		cm.present = true
@@ -266,6 +206,78 @@ func (a *assessment) readEvidence() error {
 		}
 	}
 	return a.bindModes()
+}
+
+func (a *assessment) committedBlob(role, name string, limit int64) (recipereceipt.CommittedEntry, error) {
+	e, err := a.c.committed(role, a.slug, a.featureRel(name), limit, true)
+	if err != nil {
+		return e, err
+	}
+	if e.Kind == recipereceipt.EntryTree {
+		return e, &recipereceipt.Refusal{Code: recipereceipt.CodeProofUnsupported, Exit: recipereceipt.ExitPolicy,
+			Field: a.featureRel(name), Detail: "committed " + role + " is a tree"}
+	}
+	return e, nil
+}
+
+// readLifetimeBindings excludes mutable publication/checkpoint outputs.
+// Both assessment and forward selection use these exact H/live reads.
+func (a *assessment) readLifetimeBindings() error {
+	c := a.c
+	ns, err := c.committed("namespace", a.slug, relFeatures+"/"+a.slug, 0, false)
+	if err != nil {
+		return err
+	}
+	a.committed.namespace = ns.Kind != recipereceipt.EntryAbsent
+	e, err := a.committedBlob("status", relStatus, capArtifact)
+	if err != nil {
+		return err
+	}
+	if e.Kind == recipereceipt.EntryBlob {
+		cs := &a.committed.status
+		cs.present, cs.raw = true, e.Data
+		cs.status, cs.err = decodeStatus(e.Data)
+	}
+
+	if e, err = a.committedBlob("provenance", relProvenance, capSidecar); err != nil {
+		return err
+	}
+	if e.Kind == recipereceipt.EntryBlob {
+		cp := &a.committed.provenance
+		cp.present, cp.raw = true, e.Data
+		cp.value, cp.err = decodeProvenance(c.repo, e.Data)
+	}
+	r, err := c.read(a.featureRel(relProvenance), capSidecar)
+	if err != nil {
+		return err
+	}
+	if r.present {
+		lp := &a.live.provenance
+		lp.present, lp.raw = true, r.data
+		lp.value, lp.err = decodeProvenance(c.repo, r.data)
+	}
+
+	for i, kind := range slotKinds {
+		if e, err = a.committedBlob(string(kind), slotRel(kind), capReceipt); err != nil {
+			return err
+		}
+		if e.Kind == recipereceipt.EntryBlob {
+			cs := &a.committed.slots[i]
+			cs.present, cs.raw, cs.mode = true, e.Data, e.Mode
+			cs.receipt, cs.id, cs.err = recipereceipt.DecodeReceiptAt(kind, a.slug, e.Data)
+		}
+		r, err := c.read(a.featureRel(slotRel(kind)), capReceipt)
+		if err != nil {
+			return err
+		}
+		if r.present {
+			ls := &a.live.slots[i]
+			ls.present, ls.raw = true, r.data
+			ls.receipt, ls.id, ls.err = recipereceipt.DecodeReceiptAt(kind, a.slug, r.data)
+		}
+	}
+
+	return nil
 }
 
 // bindModes reads the permission bits of the captured leaves from the

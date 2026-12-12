@@ -268,16 +268,17 @@ func snapshotArtifact(root, slug, name string, whitespaceIsEmpty bool) artifactS
 // inventoryEntry is one feature's immutable capture. An entry with
 // Err != nil is an explicit `unreadable` row and is NEVER omitted (D17).
 type inventoryEntry struct {
-	Slug         string
-	Status       *store.FeatureStatus
-	Err          error
-	Recipe       artifactSnapshot
-	Patch        artifactSnapshot
-	Provenance   artifactSnapshot
-	Coverage     artifactSnapshot
-	CaptureEvent artifactSnapshot
-	StaleMarker  artifactSnapshot
-	Generations  []byte
+	Slug           string
+	Status         *store.FeatureStatus
+	Err            error
+	StatusOwnerErr error
+	Recipe         artifactSnapshot
+	Patch          artifactSnapshot
+	Provenance     artifactSnapshot
+	Coverage       artifactSnapshot
+	CaptureEvent   artifactSnapshot
+	StaleMarker    artifactSnapshot
+	Generations    []byte
 	// GenerationsErr is a NON-absence read failure on
 	// `patch-generations.json`. Rev-0 discarded it, so a corrupt or
 	// unreadable manifest silently produced an empty touched-path set
@@ -296,6 +297,9 @@ func (e *inventoryEntry) ReadErr() (string, error) {
 	}
 	if e.Err != nil {
 		return "status.json", e.Err
+	}
+	if err := e.recipeOwnerError(); err != nil {
+		return "apply-recipe.json", err
 	}
 	for _, a := range []artifactSnapshot{e.Recipe, e.Patch, e.Provenance} {
 		if a.Err != nil {
@@ -332,7 +336,7 @@ func (e *inventoryEntry) RecipeShape() string {
 // ParsedRecipe decodes the captured recipe bytes. ok is false when the
 // recipe is absent, empty or unparseable.
 func (e *inventoryEntry) ParsedRecipe() (ApplyRecipe, bool) {
-	if e.Recipe.Presence != PresenceNonEmpty {
+	if e.Recipe.Presence != PresenceNonEmpty || e.recipeOwnerError() != nil {
 		return ApplyRecipe{}, false
 	}
 	var r ApplyRecipe
@@ -421,7 +425,7 @@ func buildInventory(s *store.Store) (*featureInventory, error) {
 	}
 	inv := &featureInventory{Entries: map[string]*inventoryEntry{}}
 	for _, fe := range entries {
-		ie := &inventoryEntry{Slug: fe.Slug, Err: fe.Err}
+		ie := &inventoryEntry{Slug: fe.Slug, Err: fe.Err, StatusOwnerErr: fe.OwnerErr}
 		if fe.Err == nil && fe.Status != nil {
 			st := *fe.Status
 			ie.Status = &st
@@ -600,6 +604,10 @@ type verifyRunContext struct {
 
 	inv    *featureInventory
 	invErr error
+
+	// A nested recipe owner refusal must not become an ordinary overlap
+	// failure followed by persistence of the enclosing verification.
+	recipeOwnerErr error
 
 	// Memo tables. Keys are deliberately explicit so a `PATH` wrapper
 	// test can count invocations (AC-L27, AC-L63).

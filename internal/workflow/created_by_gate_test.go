@@ -58,7 +58,7 @@ func TestCreatedByGate_FlagOff_NoOp(t *testing.T) {
 			{Type: "replace-in-file", Path: "src/missing.go", Search: "x", Replace: "y", CreatedBy: "parent"},
 		},
 	}
-	res := DryRunRecipe(s, recipe)
+	res := DryRunRecipe(s, recipe.Feature, recipe)
 	if res.Success {
 		t.Fatalf("expected failure (file missing), got success")
 	}
@@ -114,7 +114,7 @@ func TestCreatedByGate_DryRun_HardParent_TargetMissing_DowngradesToWarning(t *te
 	op := RecipeOperation{Type: "replace-in-file", Path: "src/auth.ts", Search: "x", Replace: "y", CreatedBy: "parent"}
 	recipe := ApplyRecipe{Feature: "child", Operations: []RecipeOperation{op}}
 
-	res := DryRunRecipe(s, recipe)
+	res := DryRunRecipe(s, recipe.Feature, recipe)
 	if !res.Success {
 		t.Fatalf("dry-run must succeed (downgrade to W); got errors %v", res.Errors)
 	}
@@ -134,7 +134,7 @@ func TestCreatedByGate_DryRun_HardParent_TargetMissing_DowngradesToWarning(t *te
 	// Append-file op shape too: confirms the downgrade applies to all
 	// gated op types.
 	opAppend := RecipeOperation{Type: "append-file", Path: "src/missing.go", Content: "x", CreatedBy: "parent"}
-	resApp := DryRunRecipe(s, ApplyRecipe{Feature: "child", Operations: []RecipeOperation{opAppend}})
+	resApp := DryRunRecipe(s, "child", ApplyRecipe{Feature: "child", Operations: []RecipeOperation{opAppend}})
 	if !resApp.Success || len(resApp.Warnings) != 1 || resApp.Applied != 1 {
 		t.Fatalf("append-file dry-run must downgrade too; got success=%v applied=%d warnings=%v errors=%v",
 			resApp.Success, resApp.Applied, resApp.Warnings, resApp.Errors)
@@ -150,7 +150,7 @@ func TestCreatedByGate_Execute_HardParent_TargetMissing_ReturnsErr(t *testing.T)
 	op := RecipeOperation{Type: "replace-in-file", Path: "src/auth.ts", Search: "x", Replace: "y", CreatedBy: "parent"}
 	recipe := ApplyRecipe{Feature: "child", Operations: []RecipeOperation{op}}
 
-	res := ExecuteRecipe(s, recipe)
+	res := ExecuteRecipe(s, recipe.Feature, recipe)
 	if res.Success {
 		t.Fatalf("execute must fail when hard parent owns missing target")
 	}
@@ -172,7 +172,7 @@ func TestCreatedByGate_HardParent_TargetExists_NoError(t *testing.T) {
 	}
 
 	recipe := ApplyRecipe{Feature: "child", Operations: []RecipeOperation{op}}
-	res := ExecuteRecipe(s, recipe)
+	res := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !res.Success {
 		t.Fatalf("execute should succeed; got errors %v", res.Errors)
 	}
@@ -197,7 +197,7 @@ func TestCreatedByGate_SoftParent_TargetMissing_FallsThroughWithWarning(t *testi
 			{Type: "append-file", Path: "src/missing.go", Content: "x", CreatedBy: "soft-parent"},
 		},
 	}
-	res := DryRunRecipe(s, recipe)
+	res := DryRunRecipe(s, recipe.Feature, recipe)
 	if res.Success {
 		t.Fatalf("expected failure (file missing), got success")
 	}
@@ -239,7 +239,7 @@ func TestCreatedByGate_ParentNotInDependsOn_RecipeRejected(t *testing.T) {
 	}
 
 	recipe := ApplyRecipe{Feature: "child", Operations: []RecipeOperation{op}}
-	res := DryRunRecipe(s, recipe)
+	res := DryRunRecipe(s, recipe.Feature, recipe)
 	if res.Success {
 		t.Fatalf("recipe with dangling created_by must be rejected")
 	}
@@ -261,7 +261,7 @@ func TestCreatedByGate_ParentUpstreamMerged_TargetExists_NoError(t *testing.T) {
 		t.Fatalf("upstream_merged + target present must pass gate; got %v", err)
 	}
 	recipe := ApplyRecipe{Feature: "child", Operations: []RecipeOperation{op}}
-	res := ExecuteRecipe(s, recipe)
+	res := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !res.Success {
 		t.Fatalf("execute should succeed; got errors %v", res.Errors)
 	}
@@ -285,7 +285,7 @@ func TestCreatedByGate_AppliesToReplaceAndAppend(t *testing.T) {
 	}
 	for _, op := range gated {
 		recipe := ApplyRecipe{Feature: "child", Operations: []RecipeOperation{op}}
-		res := ExecuteRecipe(s, recipe)
+		res := ExecuteRecipe(s, recipe.Feature, recipe)
 		if res.Success {
 			t.Fatalf("[%s] expected gate to fire on execute, got success", op.Type)
 		}
@@ -293,7 +293,7 @@ func TestCreatedByGate_AppliesToReplaceAndAppend(t *testing.T) {
 			t.Fatalf("[%s] expected ErrPathCreatedByParent error; got %v", op.Type, res.Errors)
 		}
 		// Dry-run for the same op must downgrade to a warning (C5 F2).
-		dr := DryRunRecipe(s, recipe)
+		dr := DryRunRecipe(s, recipe.Feature, recipe)
 		if !dr.Success || len(dr.Warnings) != 1 {
 			t.Fatalf("[%s] dry-run must downgrade to warning; got success=%v warnings=%v errors=%v",
 				op.Type, dr.Success, dr.Warnings, dr.Errors)
@@ -314,7 +314,7 @@ func TestCreatedByGate_AppliesToReplaceAndAppend(t *testing.T) {
 	}
 	for _, op := range notGated {
 		recipe := ApplyRecipe{Feature: "child", Operations: []RecipeOperation{op}}
-		res := DryRunRecipe(s, recipe)
+		res := DryRunRecipe(s, recipe.Feature, recipe)
 		if !res.Success {
 			t.Fatalf("[%s] must not be gated by created_by; got errors %v", op.Type, res.Errors)
 		}

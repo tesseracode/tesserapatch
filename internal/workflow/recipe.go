@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
@@ -45,8 +46,12 @@ type RecipeExecResult struct {
 // FIRST and short-circuits the whole recipe if any op fails
 // (all-or-nothing per D3). Legacy recipes lacking `preimage_hash`
 // route to a warning per ADR-029 D4.
-func DryRunRecipe(s *store.Store, recipe ApplyRecipe) RecipeExecResult {
+func DryRunRecipe(s *store.Store, slug string, recipe ApplyRecipe) RecipeExecResult {
 	result := RecipeExecResult{Operations: len(recipe.Operations)}
+	if err := checkExecutionOwner(s, slug, recipe); err != nil {
+		result.Errors = []string{err.Error()}
+		return result
+	}
 
 	// v0.12.0 Wave β Slice 2 — write-file preimage precheck (PRD §3.3,
 	// ADR-029 D3 all-or-nothing). Slice 4 will feed a supersession-aware
@@ -99,12 +104,16 @@ func DryRunRecipe(s *store.Store, recipe ApplyRecipe) RecipeExecResult {
 // fails, NO operation from the recipe is written (D3 all-or-nothing).
 // Legacy recipes lacking `preimage_hash` route to a warning per
 // ADR-029 D4 and execution proceeds.
-func ExecuteRecipe(s *store.Store, recipe ApplyRecipe) RecipeExecResult {
-	return executeRecipeWithOperation(s, recipe, executeOperation)
+func ExecuteRecipe(s *store.Store, slug string, recipe ApplyRecipe) RecipeExecResult {
+	return executeRecipeWithOperation(s, slug, recipe, executeOperation)
 }
 
-func executeRecipeWithOperation(s *store.Store, recipe ApplyRecipe, execute func(*store.Store, string, RecipeOperation) error) RecipeExecResult {
+func executeRecipeWithOperation(s *store.Store, slug string, recipe ApplyRecipe, execute func(*store.Store, string, RecipeOperation) error) RecipeExecResult {
 	result := RecipeExecResult{Operations: len(recipe.Operations)}
+	if err := checkExecutionOwner(s, slug, recipe); err != nil {
+		result.Errors = []string{err.Error()}
+		return result
+	}
 
 	pre := runWriteFilePreimagePrecheck(s, recipe)
 	for _, w := range pre.Warnings {
@@ -156,7 +165,14 @@ func executeRecipeWithOperation(s *store.Store, recipe ApplyRecipe, execute func
 // LoadRecipe reads and parses apply-recipe.json for a feature.
 func LoadRecipe(s *store.Store, slug string) (ApplyRecipe, error) {
 	data, err := s.ReadFeatureFile(slug, filepath.Join("artifacts", "apply-recipe.json"))
-	return LoadRecipeBytes(slug, []byte(data), err)
+	recipe, err := LoadRecipeBytes(slug, []byte(data), err)
+	if err != nil {
+		return ApplyRecipe{}, err
+	}
+	if err := s.CheckRecipeStatusOwner(slug); err != nil {
+		return ApplyRecipe{}, err
+	}
+	return recipe, nil
 }
 
 // LoadRecipeBytes preserves legacy decoding/errors over an immutable capture.
@@ -164,11 +180,21 @@ func LoadRecipeBytes(slug string, data []byte, readErr error) (ApplyRecipe, erro
 	if readErr != nil {
 		return ApplyRecipe{}, fmt.Errorf("no recipe found — run 'tpatch implement %s' first", slug)
 	}
+	if err := recipereceipt.CheckJSONOwner(slug, "feature", data); err != nil {
+		return ApplyRecipe{}, err
+	}
 	var recipe ApplyRecipe
 	if err := json.Unmarshal(data, &recipe); err != nil {
 		return ApplyRecipe{}, fmt.Errorf("invalid recipe JSON: %w", err)
 	}
 	return recipe, nil
+}
+
+func checkExecutionOwner(s *store.Store, slug string, recipe ApplyRecipe) error {
+	if err := recipereceipt.CheckOwner(slug, recipe.Feature, "recipe.feature"); err != nil {
+		return err
+	}
+	return s.CheckRecipeStatusOwner(slug)
 }
 
 func dryRunOperation(s *store.Store, slug string, op RecipeOperation) (string, string, error) {

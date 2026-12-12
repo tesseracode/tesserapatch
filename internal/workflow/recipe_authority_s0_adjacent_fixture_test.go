@@ -230,7 +230,7 @@ func TestRGAS0AdjacentWholeFileWriteRestoresDeletedUpstreamArguments(t *testing.
 
 	// Replay it against the UPSTREAM tree.
 	target := rgaS0Store(t, upstream)
-	result := ExecuteRecipe(target, recipe)
+	result := ExecuteRecipe(target, recipe.Feature, recipe)
 	if !result.Success {
 		t.Fatalf("current behaviour executes without refusal; got errors %v", result.Errors)
 	}
@@ -321,7 +321,7 @@ func TestRGAS0AdjacentStructuralOperationHazards(t *testing.T) {
 		s := rgaS0Store(t, upstream)
 		recipe := ApplyRecipe{Feature: rgaS0AdjacentSlug, Operations: []RecipeOperation{rgaS0StructuralOperation()}}
 
-		if r := ExecuteRecipe(s, recipe); !r.Success {
+		if r := ExecuteRecipe(s, recipe.Feature, recipe); !r.Success {
 			t.Fatalf("first apply failed: %v", r.Errors)
 		}
 		first, err := os.ReadFile(filepath.Join(s.Root, "command.go"))
@@ -332,7 +332,7 @@ func TestRGAS0AdjacentStructuralOperationHazards(t *testing.T) {
 			t.Fatalf("first apply must produce the semantically correct tree:\n got %q\nwant %q", first, resolved)
 		}
 
-		if r := ExecuteRecipe(s, recipe); !r.Success {
+		if r := ExecuteRecipe(s, recipe.Feature, recipe); !r.Success {
 			t.Fatalf("second apply failed: %v", r.Errors)
 		}
 		second, err := os.ReadFile(filepath.Join(s.Root, "command.go"))
@@ -353,7 +353,7 @@ func TestRGAS0AdjacentStructuralOperationHazards(t *testing.T) {
 		op := rgaS0StructuralOperation()
 		op.Replace = "\t\t\"--feature-x\",\n\t}\n\treturn run(args)"
 
-		if r := ExecuteRecipe(s, ApplyRecipe{Feature: rgaS0AdjacentSlug, Operations: []RecipeOperation{op}}); !r.Success {
+		if r := ExecuteRecipe(s, rgaS0AdjacentSlug, ApplyRecipe{Feature: rgaS0AdjacentSlug, Operations: []RecipeOperation{op}}); !r.Success {
 			t.Fatalf("apply failed: %v", r.Errors)
 		}
 		got, err := os.ReadFile(filepath.Join(s.Root, "command.go"))
@@ -380,7 +380,7 @@ func TestRGAS0AdjacentStructuralOperationHazards(t *testing.T) {
 		if got := evaluateRecipeOperations(s.Root, []RecipeOperation{op}); got.applicableCount != 1 || got.hasConflicts {
 			t.Errorf("missing target must currently read as applicable, got %+v", got)
 		}
-		if r := ExecuteRecipe(s, ApplyRecipe{Feature: rgaS0AdjacentSlug, Operations: []RecipeOperation{op}}); !r.Success {
+		if r := ExecuteRecipe(s, rgaS0AdjacentSlug, ApplyRecipe{Feature: rgaS0AdjacentSlug, Operations: []RecipeOperation{op}}); !r.Success {
 			t.Fatalf("apply failed: %v", r.Errors)
 		}
 		if _, err := os.Stat(target); err != nil {

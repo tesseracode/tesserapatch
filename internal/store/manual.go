@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
 // ManualArtifact describes the artifact a given phase expects on disk when
@@ -67,7 +69,7 @@ type ManualCheckpoint struct {
 // Errors:
 //   - phase not recognised (only analyze/define/explore/implement supported)
 //   - artifact file does not exist at the expected path
-//   - for implement, artifact is not valid JSON
+//   - for implement, artifact is not valid JSON or its owner is not the requested feature
 func (s *Store) AdvanceStateManually(slug, phase string) error {
 	return s.AdvanceStateManuallyWithCheckpoint(slug, phase, nil)
 }
@@ -107,6 +109,12 @@ func (s *Store) AdvanceStateManuallyWithCheckpoint(slug, phase string, checkpoin
 		}
 		if !json.Valid(data) {
 			return fmt.Errorf("artifact is not valid JSON: %s\n\nFix the JSON syntax and re-run with --manual.", fullPath)
+		}
+		if err := recipereceipt.CheckJSONOwner(slug, "feature", data); err != nil {
+			return err
+		}
+		if err := s.CheckRecipeStatusOwner(slug); err != nil {
+			return err
 		}
 		validated = data
 	}

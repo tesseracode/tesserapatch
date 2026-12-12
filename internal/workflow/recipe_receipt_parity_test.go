@@ -105,7 +105,7 @@ func TestRecipeReceiptSimulatorMatchesExecutor(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if result := ExecuteRecipe(s, recipe); result.Success {
+				if result := ExecuteRecipe(s, recipe.Feature, recipe); result.Success {
 					t.Fatalf("executor completed a path the simulator refuses: %+v", result)
 				}
 				return
@@ -127,7 +127,7 @@ func TestRecipeReceiptSimulatorMatchesExecutor(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			result := ExecuteRecipe(s, recipe)
+			result := ExecuteRecipe(s, recipe.Feature, recipe)
 
 			if c.fail {
 				if result.Success {

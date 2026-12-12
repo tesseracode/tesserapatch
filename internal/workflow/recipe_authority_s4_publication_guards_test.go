@@ -1,8 +1,10 @@
 package workflow
 
 import (
+	"bytes"
 	"fmt"
 	"go/ast"
+	"go/format"
 	"go/token"
 	"path/filepath"
 	"reflect"
@@ -788,7 +790,9 @@ func rgaS4PublicationSource(rel, src string) error {
 			}
 			if id, ok := n.(*ast.Ident); ok {
 				coverageSymbol := strings.Contains(id.Name, "Coverage") || strings.Contains(id.Name, "CaptureEvent") || id.Name == "coverageFinalizer"
-				if rel == "internal/cli/cobra.go" && (owner == "runApplyExecuteChecked" || owner == "runApplyAuto") && id.Name == "SnapshotRecipeCoverage" {
+				if rel == "internal/cli/cobra.go" &&
+					(owner == "runApplyExecuteCaptured" || owner == "runApplyAuto") &&
+					(id.Name == "SnapshotRecipeCoverage" || id.Name == "RecipeCoverageSnapshot") {
 					return true
 				}
 				if coverageSymbol && !publisher {
@@ -1068,7 +1072,7 @@ func rgaS4ImplementPublicationOrder(src string) error {
 					if call, ok := expr.(*ast.CallExpr); ok && rgaS0CallName(call) == "json.Unmarshal" {
 						parseEnd = branch.End()
 						if valid, ok := branch.Else.(*ast.BlockStmt); ok {
-							validArmFallsThrough = rgaS0BlockReturnsOnlyWriteError(valid)
+							validArmFallsThrough = rgaS4OwnedImplementArmFallsThrough(valid)
 						}
 					}
 				}
@@ -1179,6 +1183,16 @@ func TestRGAS4ImplementFinalizerOrderAndSensitivity(t *testing.T) {
 	})
 	for _, tc := range []struct{ name, old, replacement string }{
 		{
+			"owner-guard-uses-self-attested-feature",
+			`recipereceipt.CheckJSONOwner(slug, "feature", []byte(mustExtractJSON(recipeContent)))`,
+			`recipereceipt.CheckJSONOwner(recipe.Feature, "feature", []byte(mustExtractJSON(recipeContent)))`,
+		},
+		{
+			"owner-refusal-is-success",
+			"if err := recipereceipt.CheckJSONOwner(slug, \"feature\", []byte(mustExtractJSON(recipeContent))); err != nil {\n\t\t\treturn err",
+			"if err := recipereceipt.CheckJSONOwner(slug, \"feature\", []byte(mustExtractJSON(recipeContent))); err != nil {\n\t\t\treturn nil",
+		},
+		{
 			"publication-before-state",
 			`stateErr := s.MarkFeatureState`,
 			`coverage, coverageErr := PublishCoverage(s, publication)
@@ -1219,6 +1233,46 @@ func TestRGAS4ImplementFinalizerOrderAndSensitivity(t *testing.T) {
 				t.Fatalf("P6 validator accepted %s or mutation did not apply", tc.name)
 			}
 		})
+	}
+}
+
+// A7.1 permits exactly the leading owner refusal before the valid arm's
+// first observation/write. Every post-write return still owes the common P6
+// finalizer. The raw-undecodable arm keeps the original stricter guard.
+func rgaS4OwnedImplementArmFallsThrough(block *ast.BlockStmt) bool {
+	if len(block.List) == 0 {
+		return false
+	}
+	var text bytes.Buffer
+	if err := format.Node(&text, token.NewFileSet(), block.List[0]); err != nil {
+		return false
+	}
+	const ownerGuard = `if err := recipereceipt.CheckJSONOwner(slug, "feature", []byte(mustExtractJSON(recipeContent))); err != nil {
+	return err
+}`
+	if text.String() != ownerGuard {
+		return false
+	}
+	rest := *block
+	rest.List = block.List[1:]
+	return rgaS0BlockReturnsOnlyWriteError(&rest)
+}
+
+func TestRecipeOwnerCoverageRegistrationSensitivity(t *testing.T) {
+	const rel = "internal/cli/cobra.go"
+	src := rgaS0ReadRepoFile(t, rel)
+	if err := rgaS0CoveragePhaseSource(rel, src); err != nil {
+		t.Fatal(err)
+	}
+	for _, mutant := range []string{
+		strings.ReplaceAll(src, "runApplyExecuteCaptured", "unregisteredExecute"),
+		src + "\nfunc unregisteredSnapshot() { workflow.SnapshotRecipeCoverage(\"\", \"\") }\n",
+		src + "\nfunc unregisteredSnapshotType() { var x workflow.RecipeCoverageSnapshot; _ = x }\n",
+		strings.Replace(src, "coverageSnapshot = *captured", "coverageSnapshot = *captured; workflow.DecodeRecipeCoverage(nil)", 1),
+	} {
+		if mutant == src || rgaS0CoveragePhaseSource(rel, mutant) == nil {
+			t.Fatal("snapshot registration exemption escaped its named owners or symbols")
+		}
 	}
 }
 

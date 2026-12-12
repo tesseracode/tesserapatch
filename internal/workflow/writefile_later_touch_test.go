@@ -90,7 +90,7 @@ func TestSlice3_LaterTouchWarnsAndProceeds(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf(current)), Content: "older's old snapshot\n"},
 		},
 	}
-	result := ExecuteRecipe(s, olderRecipe)
+	result := ExecuteRecipe(s, olderRecipe.Feature, olderRecipe)
 	if !result.Success {
 		t.Fatalf("later-touch alone must not refuse (ADR-029 D6 + PRD §7.2); got errors: %v", result.Errors)
 	}
@@ -140,7 +140,7 @@ func TestSlice3_LaterTouchWarnsWithoutSupersession(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf(pre)), Content: "next\n"},
 		},
 	}
-	result := ExecuteRecipe(s, rec)
+	result := ExecuteRecipe(s, rec.Feature, rec)
 	if !result.Success {
 		t.Fatalf("later-touch without supersession must warn-and-proceed; got errors: %v", result.Errors)
 	}
@@ -176,7 +176,7 @@ func TestSlice3_EarlierTouchNotLater(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("existing\n"))), Content: "n\n"},
 		},
 	}
-	result := ExecuteRecipe(s, rec)
+	result := ExecuteRecipe(s, rec.Feature, rec)
 	if !result.Success {
 		t.Fatalf("no later-touch expected when other feature is earlier; got errors: %v", result.Errors)
 	}
@@ -200,7 +200,7 @@ func TestSlice3_UnrelatedPathIgnored(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("hello\n"))), Content: "goodbye\n"},
 		},
 	}
-	result := ExecuteRecipe(s, rec)
+	result := ExecuteRecipe(s, rec.Feature, rec)
 	if !result.Success {
 		t.Fatalf("no later-touch expected on unrelated path; got errors: %v", result.Errors)
 	}
@@ -230,7 +230,7 @@ func TestSlice3_MissingRequestedAtSkipsCheck(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("hello\n"))), Content: "n"},
 		},
 	}
-	result := ExecuteRecipe(s, rec)
+	result := ExecuteRecipe(s, rec.Feature, rec)
 	if !result.Success {
 		t.Fatalf("ordering-indeterminate should skip later-touch (best-effort); got errors: %v", result.Errors)
 	}
@@ -263,7 +263,7 @@ func TestSlice3_DeterministicSlugSelection(t *testing.T) {
 	}
 	// ListFeatures sorts by slug so `later-a` appears before `later-b`
 	// and is picked first for the reported later-slug.
-	result := ExecuteRecipe(s, rec)
+	result := ExecuteRecipe(s, rec.Feature, rec)
 	if !result.Success {
 		t.Fatalf("later-touch is warning-class per D6 + §7.2; got errors: %v", result.Errors)
 	}
@@ -327,7 +327,7 @@ func TestSlice3_UsesPatchGenerationsTouchedPaths(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("v0\n"))), Content: "revert\n"},
 		},
 	}
-	result := ExecuteRecipe(s, rec)
+	result := ExecuteRecipe(s, rec.Feature, rec)
 	if !result.Success {
 		t.Fatalf("later-touch via patch-generations is warning-class post-R1; got errors: %v", result.Errors)
 	}

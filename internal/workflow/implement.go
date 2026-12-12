@@ -14,6 +14,7 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
 	"github.com/tesseracode/tesserapatch/internal/patchobs"
 	"github.com/tesseracode/tesserapatch/internal/provider"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -136,6 +137,9 @@ func DecodeApplyRecipeStrict(data []byte) (ApplyRecipe, error) {
 
 // RunImplement generates a deterministic apply recipe for a feature.
 func RunImplement(ctx context.Context, s *store.Store, slug string, prov provider.Provider, cfg provider.Config) error {
+	if err := CheckImplementOwner(s, slug); err != nil {
+		return err
+	}
 	request, err := s.ReadFeatureFile(slug, "request.md")
 	if err != nil {
 		return fmt.Errorf("cannot read feature request: %w", err)
@@ -218,6 +222,9 @@ Output ONLY valid JSON: {"feature": "<slug>", "operations": [...]}`
 			return err
 		}
 	} else {
+		if err := recipereceipt.CheckJSONOwner(slug, "feature", []byte(mustExtractJSON(recipeContent))); err != nil {
+			return err
+		}
 		// Implement-time `created_by` inference (PRD §4.3.1, M15.1).
 		// Advisory only — the recipe is never mutated. Suggestions
 		// land on WarnWriter for operator review. Best-effort: a
@@ -270,6 +277,23 @@ Output ONLY valid JSON: {"feature": "<slug>", "operations": [...]}`
 	}
 	coverage, coverageErr := PublishCoverage(s, publication)
 	return ReportCoverageStatus(nil, coverage, errors.Join(stateErr, provenanceErr, coverageErr))
+}
+
+// CheckImplementOwner runs before provider probing as well as at the direct
+// generator boundary. Undecodable existing bytes keep the released producer
+// behavior; a decodable foreign recipe is not permission to overwrite it.
+func CheckImplementOwner(s *store.Store, slug string) error {
+	if err := s.CheckRecipeStatusOwner(slug); err != nil {
+		return err
+	}
+	raw, err := s.ReadFeatureFile(slug, filepath.Join("artifacts", "apply-recipe.json"))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return recipereceipt.CheckJSONOwner(slug, "feature", []byte(raw))
 }
 
 // ObserveImplementCheckpoint is P6's immutable observation (ADR-036 D2,

@@ -25,11 +25,25 @@ func TestRGAS4ImplementBothWriteArmsAndFailures(t *testing.T) {
 			t.Run(strings.Join([]string{map[bool]string{false: "valid", true: "raw"}[raw], failure}, "/"), func(t *testing.T) {
 				s, root, slug := s1ImplementFixture(t)
 				rawBytes := "the provider returned undecodable bytes\n"
-				if raw {
-					old := implementRecipeContentHook
-					implementRecipeContentHook = func(string) string { return rawBytes }
-					t.Cleanup(func() { implementRecipeContentHook = old })
+				old := implementRecipeContentHook
+				implementRecipeContentHook = func(content string) string {
+					// Install the state-write failure after owner preflight,
+					// so both successful recipe writes still owe P6.
+					if strings.Contains(failure, "state") {
+						path := filepath.Join(s.TpatchDir(), "features", slug, "status.json")
+						if err := os.Remove(path); err != nil {
+							t.Fatal(err)
+						}
+						if err := os.Mkdir(path, 0o755); err != nil {
+							t.Fatal(err)
+						}
+					}
+					if raw {
+						return rawBytes
+					}
+					return content
 				}
+				t.Cleanup(func() { implementRecipeContentHook = old })
 				for _, item := range strings.Split(failure, "+") {
 					path := ""
 					switch item {
@@ -38,10 +52,7 @@ func TestRGAS4ImplementBothWriteArmsAndFailures(t *testing.T) {
 					case "provenance":
 						path = filepath.Join(s.TpatchDir(), "features", slug, "artifacts", "recipe-provenance.json")
 					case "state":
-						path = filepath.Join(s.TpatchDir(), "features", slug, "status.json")
-						if err := os.Remove(path); err != nil {
-							t.Fatal(err)
-						}
+						continue
 					case "coverage":
 						path = filepath.Join(s.TpatchDir(), "features", slug, "artifacts", "recipe-coverage.json")
 					}

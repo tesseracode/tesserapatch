@@ -32,9 +32,9 @@ func TestRGAS5ExactPostimageAccounting(t *testing.T) {
 					{Type: "write-file", Path: "target.txt", Content: body, PreimageHash: ptr(gate)},
 				}}
 				for _, run := range []func() RecipeExecResult{
-					func() RecipeExecResult { return DryRunRecipe(s, recipe) },
-					func() RecipeExecResult { return ExecuteRecipe(s, recipe) },
-					func() RecipeExecResult { return ExecuteRecipe(s, recipe) },
+					func() RecipeExecResult { return DryRunRecipe(s, recipe.Feature, recipe) },
+					func() RecipeExecResult { return ExecuteRecipe(s, recipe.Feature, recipe) },
+					func() RecipeExecResult { return ExecuteRecipe(s, recipe.Feature, recipe) },
 				} {
 					got := run()
 					if !got.Success || got.Applied != 1 || got.Skipped != 1 || got.Operations != 1 ||
@@ -146,7 +146,7 @@ func TestRGAS5NoopDoesNotBypassAtomicityOrPathSafety(t *testing.T) {
 			{Type: "write-file", Path: "applicable.txt", Content: "post\n", PreimageHash: ptr(hashOf([]byte("pre\n")))},
 			bad,
 		}}
-		got := ExecuteRecipe(s, recipe)
+		got := ExecuteRecipe(s, recipe.Feature, recipe)
 		if got.Success || got.Applied != 0 || got.Skipped != 0 {
 			t.Fatalf("precheck did not refuse before every operation: %+v", got)
 		}
@@ -167,7 +167,7 @@ func TestRGAS5SupersededDriftIsAuditNotSafety(t *testing.T) {
 	recipe := ApplyRecipe{Feature: "historical", Operations: []RecipeOperation{
 		{Type: "write-file", Path: "target.txt", Content: "historical\n", PreimageHash: ptr(hashOf([]byte("pre\n")))},
 	}}
-	got := ExecuteRecipe(s, recipe)
+	got := ExecuteRecipe(s, recipe.Feature, recipe)
 	warnings := strings.Join(got.Warnings, "\n")
 	if !got.Success || got.Applied != 1 || got.Skipped != 0 ||
 		!strings.Contains(warnings, `superseded by "newer"`) ||
@@ -207,7 +207,7 @@ func TestRGAS5EarlierMutationInvalidatesCachedNoop(t *testing.T) {
 					first,
 					{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr(hashOf([]byte("B")))},
 				}}
-				preview := DryRunRecipe(s, recipe)
+				preview := DryRunRecipe(s, recipe.Feature, recipe)
 				if !preview.Success || preview.Applied != 2 || preview.Skipped != 0 {
 					t.Errorf("preview retained an invalidated no-write witness: %+v", preview)
 				}
@@ -215,7 +215,7 @@ func TestRGAS5EarlierMutationInvalidatesCachedNoop(t *testing.T) {
 				if err != nil || string(before) != "B" {
 					t.Fatal("preview changed the target")
 				}
-				result := ExecuteRecipe(s, recipe)
+				result := ExecuteRecipe(s, recipe.Feature, recipe)
 				got, err := os.ReadFile(target)
 				if err != nil || !result.Success || result.Applied != 2 || result.Skipped != 0 || string(got) != "B" {
 					t.Fatalf("later write was skipped after an earlier mutation: %+v final=%q err=%v", result, got, err)
@@ -236,7 +236,7 @@ func TestRGAS5NoopRecheckUsesSequentialBytes(t *testing.T) {
 		{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr(hashOf([]byte("B")))},
 		{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr(hashOf([]byte("B")))},
 	}}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !result.Success || result.Applied != 3 || result.Skipped != 1 ||
 		result.Messages[2] != "[write-file] target.txt: already present (exact postimage), no write" {
 		t.Fatalf("no-write accounting ignored the actual sequential bytes: %+v", result)
@@ -270,7 +270,7 @@ func TestRGAS5NoopWitnessPreservedByNonmutatingPrefix(t *testing.T) {
 				first,
 				{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr(hashOf([]byte("C")))},
 			}}
-			result := ExecuteRecipe(s, recipe)
+			result := ExecuteRecipe(s, recipe.Feature, recipe)
 			if !result.Success || result.Applied != 2 || result.Skipped != wantSkipped {
 				t.Fatalf("an unchanged postimage was treated as invalidated: %+v", result)
 			}
@@ -286,7 +286,7 @@ func TestRGAS5PostimageOnlyWitnessSurvivesRestoringPrefix(t *testing.T) {
 		{Type: "replace-in-file", Path: "target.txt", Search: "BA", Replace: "B"},
 		{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr("")},
 	}}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !result.Success || result.Applied != 3 || result.Skipped != 1 {
 		t.Fatalf("an overlapping prefix that restores the postimage was refused: %+v", result)
 	}
@@ -304,7 +304,7 @@ func TestRGAS5InvalidatedNoopKeepsSupersessionSeverity(t *testing.T) {
 		{Type: "append-file", Path: "target.txt", Content: "!"},
 		{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr("")},
 	}}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	warnings := strings.Join(result.Warnings, "\n")
 	if !result.Success || result.Applied != 2 || result.Skipped != 0 ||
 		!strings.Contains(warnings, `superseded by "newer"`) ||
@@ -342,8 +342,8 @@ func TestRGAS5PostimageOnlyInvalidationRefusesBeforeAnyWrite(t *testing.T) {
 						first,
 						{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr(gate)},
 					}}
-					for _, run := range []func(*store.Store, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
-						result := run(s, recipe)
+					for _, run := range []func(*store.Store, string, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
+						result := run(s, recipe.Feature, recipe)
 						if result.Success || result.Applied != 0 || result.Skipped != 0 ||
 							!strings.Contains(strings.Join(result.Errors, "\n"), "preceding operations invalidate") {
 							t.Fatalf("invalidated postimage-only authority escaped precheck: %+v", result)
@@ -403,7 +403,7 @@ func TestRGAS5PrefixCannotRescueInitialRefusals(t *testing.T) {
 				}
 				return
 			}
-			result := ExecuteRecipe(s, recipe)
+			result := ExecuteRecipe(s, recipe.Feature, recipe)
 			if result.Success || result.Applied != 0 || result.Skipped != 0 {
 				t.Fatalf("initial refusal occurred after mutation: %+v", result)
 			}
@@ -424,8 +424,8 @@ func TestRGAS5PrefixModelsKnownErrorsAndCreatedBy(t *testing.T) {
 				first,
 				{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr("")},
 			}}
-			for _, run := range []func(*store.Store, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
-				result := run(s, recipe)
+			for _, run := range []func(*store.Store, string, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
+				result := run(s, recipe.Feature, recipe)
 				if result.Success || result.Applied != 1 || result.Skipped != 1 || len(result.Errors) != 1 {
 					t.Fatalf("failed operation was projected as a mutation: %+v", result)
 				}
@@ -439,7 +439,7 @@ func TestRGAS5PrefixModelsKnownErrorsAndCreatedBy(t *testing.T) {
 			{Type: "write-file", Path: "target.txt/child", Content: "A"},
 			{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr("")},
 		}}
-		result := ExecuteRecipe(s, recipe)
+		result := ExecuteRecipe(s, recipe.Feature, recipe)
 		if result.Success || result.Applied != 1 || result.Skipped != 1 {
 			t.Fatalf("known non-directory failure invalidated the unaffected image: %+v", result)
 		}
@@ -451,7 +451,7 @@ func TestRGAS5PrefixModelsKnownErrorsAndCreatedBy(t *testing.T) {
 		{Type: "replace-in-file", Path: "target.txt", Search: "BA", Replace: "B", CreatedBy: "undeclared"},
 		{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr("")},
 	}}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if result.Success || result.Applied != 0 || result.Skipped != 0 {
 		t.Fatalf("a metadata-rejected replacement was assumed to restore the witness: %+v", result)
 	}
@@ -468,7 +468,7 @@ func TestRGAS5PrefixFirstReplacementAndAbsentAliases(t *testing.T) {
 		{Type: "replace-in-file", Path: "target.txt", Search: "BB", Replace: "B"},
 		{Type: "write-file", Path: "target.txt", Content: "BB", PreimageHash: ptr("")},
 	}}
-	if result := ExecuteRecipe(s, recipe); result.Success || result.Applied != 0 {
+	if result := ExecuteRecipe(s, recipe.Feature, recipe); result.Success || result.Applied != 0 {
 		t.Fatalf("projection replaced all matches instead of only the first: %+v", result)
 	}
 	for _, alias := range []string{"./new.txt", "sub/../new.txt", "dir-alias/new.txt"} {
@@ -485,14 +485,14 @@ func TestRGAS5PrefixFirstReplacementAndAbsentAliases(t *testing.T) {
 				{Type: "replace-in-file", Path: "new.txt", Search: "BA", Replace: "B"},
 				{Type: "write-file", Path: "new.txt", Content: "B", PreimageHash: ptr("")},
 			}}
-			preview := DryRunRecipe(s, recipe)
+			preview := DryRunRecipe(s, recipe.Feature, recipe)
 			if !preview.Success || preview.Applied != 4 || preview.Skipped != 1 {
 				t.Fatalf("absent alias preview ignored sequential creation: %+v", preview)
 			}
 			if _, err := os.Stat(filepath.Join(s.Root, "new.txt")); !os.IsNotExist(err) {
 				t.Fatal("preview created a file")
 			}
-			result := ExecuteRecipe(s, recipe)
+			result := ExecuteRecipe(s, recipe.Feature, recipe)
 			if !result.Success || result.Applied != 4 || result.Skipped != 1 {
 				t.Fatalf("absent aliases did not share the ordered image: %+v", result)
 			}
@@ -515,7 +515,7 @@ func TestRGAS5RuntimeWitnessDivergence(t *testing.T) {
 				{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr(gate)},
 				{Type: "write-file", Path: "later.txt", Content: "later", PreimageHash: ptr("")},
 			}}
-			result := executeRecipeWithOperation(s, recipe, func(s *store.Store, slug string, op RecipeOperation) error {
+			result := executeRecipeWithOperation(s, recipe.Feature, recipe, func(s *store.Store, slug string, op RecipeOperation) error {
 				if op.Type == "replace-in-file" {
 					op.Replace = "diverged"
 				}
@@ -555,12 +555,12 @@ func TestRGAS5PrefixResourceGuard(t *testing.T) {
 			first,
 			{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr("")},
 		}}
-		result := ExecuteRecipe(s, recipe)
+		result := ExecuteRecipe(s, recipe.Feature, recipe)
 		if result.Success || result.Applied != 0 || !strings.Contains(strings.Join(result.Errors, "\n"), "8388608-byte proof limit") {
 			t.Fatalf("oversized prefix escaped the production resource guard: %+v", result)
 		}
 		recipe.Operations[1].PreimageHash = ptr(hashOf([]byte("B")))
-		if result := ExecuteRecipe(s, recipe); !result.Success || result.Applied != 2 || result.Skipped != 0 {
+		if result := ExecuteRecipe(s, recipe.Feature, recipe); !result.Success || result.Applied != 2 || result.Skipped != 0 {
 			t.Fatalf("oversized prefix revoked original initial-tree write permission: %+v", result)
 		}
 	}
@@ -574,7 +574,7 @@ func TestRGAS5PrefixResourceGuard(t *testing.T) {
 	}}
 	for _, gate := range []string{"", hashOf([]byte("different")), hashOf([]byte(large))} {
 		recipe.Operations[0].PreimageHash = ptr(gate)
-		if result := ExecuteRecipe(s, recipe); !result.Success || result.Applied != 1 || result.Skipped != 1 {
+		if result := ExecuteRecipe(s, recipe.Feature, recipe); !result.Success || result.Applied != 1 || result.Skipped != 1 {
 			t.Fatalf("materialization limit rejected or rewrote an exact large postimage: %+v", result)
 		}
 	}
@@ -583,8 +583,8 @@ func TestRGAS5PrefixResourceGuard(t *testing.T) {
 		{Type: "write-file", Path: "large.txt", Content: large, PreimageHash: ptr(hashOf([]byte(large)))},
 		{Type: "write-file", Path: "large.txt", Content: large, PreimageHash: ptr("")},
 	}
-	for _, run := range []func(*store.Store, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
-		if result := run(s, recipe); !result.Success || result.Applied != 3 || result.Skipped != 1 {
+	for _, run := range []func(*store.Store, string, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
+		if result := run(s, recipe.Feature, recipe); !result.Success || result.Applied != 3 || result.Skipped != 1 {
 			t.Fatalf("authorized large overwrite lost the final exact witness: %+v", result)
 		}
 	}
@@ -629,12 +629,12 @@ func TestRGAS5LargePostimageStreamingProof(t *testing.T) {
 					pre.WriteAuthorized[last] != (gate == hashOf([]byte(body))) {
 					t.Fatalf("streaming equality lost no-write-only authority: %+v", pre)
 				}
-				result := DryRunRecipe(s, recipe)
+				result := DryRunRecipe(s, recipe.Feature, recipe)
 				if !result.Success || result.Applied != len(recipe.Operations) || result.Skipped != 1 {
 					t.Fatalf("large exact postimage dry-run: %+v", result)
 				}
 				if prefix == "none" || prefix == "unrelated" {
-					result = executeRecipeWithOperation(s, recipe, func(s *store.Store, slug string, op RecipeOperation) error {
+					result = executeRecipeWithOperation(s, recipe.Feature, recipe, func(s *store.Store, slug string, op RecipeOperation) error {
 						if op.Type == "write-file" {
 							t.Fatal("exact large postimage reached the writer")
 						}
@@ -664,7 +664,7 @@ func TestRGAS5LargePostimageStreamingProof(t *testing.T) {
 		if len(pre.Errors) != 1 || len(pre.AlreadyPresent) != 0 || pre.WriteAuthorized[1] {
 			t.Fatalf("actual precheck accepted mutated large postimage: %+v", pre)
 		}
-		if result := ExecuteRecipe(s, recipe); result.Success || result.Applied != 0 {
+		if result := ExecuteRecipe(s, recipe.Feature, recipe); result.Success || result.Applied != 0 {
 			t.Fatalf("changed large postimage was discovered after writes: %+v", result)
 		}
 		if _, err := os.Stat(filepath.Join(s.Root, "must-not-exist")); !os.IsNotExist(err) {
@@ -700,8 +700,8 @@ func TestRGAS5SizeOnlyUncertaintyRecoversOnAuthorizedOverwrite(t *testing.T) {
 					if len(pre.Errors) != 0 || !pre.WriteAuthorized[1] || pre.WriteAuthorized[last] || !pre.AlreadyPresent[last] {
 						t.Fatalf("size-only uncertainty survived a known authorized overwrite: %+v", pre)
 					}
-					for _, run := range []func(*store.Store, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
-						if result := run(s, recipe); !result.Success || result.Applied != 3 || result.Skipped != 1 {
+					for _, run := range []func(*store.Store, string, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
+						if result := run(s, recipe.Feature, recipe); !result.Success || result.Applied != 3 || result.Skipped != 1 {
 							t.Fatalf("restored image lost its sequential no-write witness: %+v", result)
 						}
 					}
@@ -709,7 +709,7 @@ func TestRGAS5SizeOnlyUncertaintyRecoversOnAuthorizedOverwrite(t *testing.T) {
 					if len(pre.Errors) == 0 || pre.AlreadyPresent[last] {
 						t.Fatalf("non-size uncertainty was cleared by an unproved restore: %+v", pre)
 					}
-					if result := ExecuteRecipe(s, recipe); result.Success || result.Applied != 0 {
+					if result := ExecuteRecipe(s, recipe.Feature, recipe); result.Success || result.Applied != 0 {
 						t.Fatalf("unproved restore permitted writes: %+v", result)
 					}
 				}
@@ -752,7 +752,7 @@ func TestRGAS5RuntimeDivergenceRequiresContainedFallback(t *testing.T) {
 						t.Fatalf("fixture did not plan the expected skip: %+v", pre)
 					}
 					target := filepath.Join(s.Root, "target.txt")
-					result := executeRecipeWithOperation(s, recipe, func(s *store.Store, slug string, op RecipeOperation) error {
+					result := executeRecipeWithOperation(s, recipe.Feature, recipe, func(s *store.Store, slug string, op RecipeOperation) error {
 						if err := executeOperation(s, slug, op); err != nil {
 							return err
 						}
@@ -837,8 +837,8 @@ func TestRGAS5InitialDanglingAliasCannotUseEmptyGateAuthority(t *testing.T) {
 				{Type: "write-file", Path: "first.txt", Content: "first", PreimageHash: ptr("")},
 				{Type: "write-file", Path: "dangling", Content: "B", PreimageHash: ptr("")},
 			}}
-			for _, run := range []func(*store.Store, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
-				result := run(s, recipe)
+			for _, run := range []func(*store.Store, string, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
+				result := run(s, recipe.Feature, recipe)
 				if result.Success || result.Applied != 0 || !strings.Contains(strings.Join(result.Errors, "\n"), "path safety") {
 					t.Fatalf("initial empty-gate authority bypassed unresolved containment: %+v", result)
 				}
@@ -929,8 +929,8 @@ func TestRGAS5PrefixCreatedByInputChangesRefuseBeforeWrites(t *testing.T) {
 					if !wantSuccess && (len(pre.WrappedErrors) != 1 || !errors.Is(pre.WrappedErrors[0], ErrWriteFilePreimageMismatch)) {
 						t.Fatalf("metadata-invalidated witness lost drift classification: %+v", pre)
 					}
-					for _, run := range []func(*store.Store, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
-						result := run(s, recipe)
+					for _, run := range []func(*store.Store, string, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
+						result := run(s, recipe.Feature, recipe)
 						wantApplied, wantSkipped := 0, 0
 						if wantSuccess {
 							wantApplied, wantSkipped = 5, 1
@@ -996,7 +996,7 @@ func TestRGAS5PrefixRejectsUnsafeAndUnprovenAliases(t *testing.T) {
 			{Type: "append-file", Path: "escape", Content: "!"},
 			{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr("")},
 		}}
-		result := ExecuteRecipe(s, recipe)
+		result := ExecuteRecipe(s, recipe.Feature, recipe)
 		if result.Success || result.Applied != 0 || !strings.Contains(strings.Join(result.Errors, "\n"), "path safety") {
 			t.Fatalf("unsafe prefix alias was ignored or downgraded: %+v", result)
 		}
@@ -1005,7 +1005,7 @@ func TestRGAS5PrefixRejectsUnsafeAndUnprovenAliases(t *testing.T) {
 		{Type: "write-file", Path: "dangling", Content: "A"},
 		{Type: "write-file", Path: "target.txt", Content: "B", PreimageHash: ptr("")},
 	}}
-	if result := ExecuteRecipe(s, recipe); result.Success || result.Applied != 0 ||
+	if result := ExecuteRecipe(s, recipe.Feature, recipe); result.Success || result.Applied != 0 ||
 		!strings.Contains(strings.Join(result.Errors, "\n"), "unproven") {
 		t.Fatalf("unproved prefix alias received success-shaped fallback: %+v", result)
 	}
@@ -1022,7 +1022,7 @@ func TestRGAS5AbsentTopologyUnprovedPreservesOriginalWrites(t *testing.T) {
 	if len(pre.Errors) != 0 || len(pre.AlreadyPresent) != 0 || !pre.WriteAuthorized[1] || !pre.WriteAuthorized[2] {
 		t.Fatalf("unproved absent-target topology gained a skip or lost write permission: %+v", pre)
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !result.Success || result.Applied != 3 || result.Skipped != 0 {
 		t.Fatalf("optional topology proof restricted original writes: %+v", result)
 	}

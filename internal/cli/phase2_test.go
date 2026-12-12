@@ -498,8 +498,8 @@ func TestManualImplementValidatesJSON(t *testing.T) {
 		t.Fatalf("implement --manual should refuse invalid JSON")
 	}
 
-	// valid JSON → should succeed
-	if err := os.WriteFile(filepath.Join(featureDir, "artifacts", "apply-recipe.json"), []byte(`{"operations":[]}`), 0o644); err != nil {
+	// Same-owner valid JSON still uses the released manual checkpoint.
+	if err := os.WriteFile(filepath.Join(featureDir, "artifacts", "apply-recipe.json"), []byte(`{"feature":"manual-bad-recipe","operations":[]}`), 0o644); err != nil {
 		t.Fatalf("write good recipe: %v", err)
 	}
 	out, _, code := runCmd("implement", "--path", tmpDir, "manual-bad-recipe", "--manual")

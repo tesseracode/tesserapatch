@@ -63,7 +63,7 @@ func TestSlice2_PreimageMatch(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf(pre)), Content: "new content\n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !result.Success {
 		t.Fatalf("expected success, got errors: %v", result.Errors)
 	}
@@ -86,7 +86,7 @@ func TestSlice2_PreimageMismatch(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("different"))), Content: "new content\n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if result.Success {
 		t.Fatalf("expected failure; got success with %d applied", result.Applied)
 	}
@@ -118,7 +118,7 @@ func TestSlice2_ExpectedHashMissingFile(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("x"))), Content: "new"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if result.Success {
 		t.Fatalf("expected failure for missing file with non-empty preimage_hash")
 	}
@@ -142,7 +142,7 @@ func TestSlice2_EmptyPreimageNewFile(t *testing.T) {
 			{Type: "write-file", Path: "src/new.txt", PreimageHash: ptr(""), Content: "hi\n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !result.Success {
 		t.Fatalf("expected new-file empty-preimage to succeed; errors: %v", result.Errors)
 	}
@@ -164,7 +164,7 @@ func TestSlice2_EmptyPreimageCollision(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(""), Content: "clobber\n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if result.Success {
 		t.Fatalf("expected new-file empty-preimage against existing file to refuse")
 	}
@@ -199,7 +199,7 @@ func TestSlice2_AtomicPrecheck(t *testing.T) {
 			{Type: "write-file", Path: "src/bad.txt", PreimageHash: ptr(hashOf([]byte("wrong"))), Content: "new-bad\n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if result.Success {
 		t.Fatalf("expected failure because op[1] precondition fails")
 	}
@@ -227,7 +227,7 @@ func TestSlice2_LegacyRecipeCompat(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: nil, Content: "legacy-new\n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !result.Success {
 		t.Fatalf("legacy nil-preimage recipe must still apply; errors: %v", result.Errors)
 	}
@@ -270,7 +270,7 @@ func TestSlice2_MalformedPreimageRejected(t *testing.T) {
 					{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(tc.hash), Content: "n"},
 				},
 			}
-			result := ExecuteRecipe(s, recipe)
+			result := ExecuteRecipe(s, recipe.Feature, recipe)
 			if result.Success {
 				t.Fatalf("expected failure for %s", tc.name)
 			}
@@ -298,7 +298,7 @@ func TestSlice2_NonWriteFileOpsIgnorePreimage(t *testing.T) {
 			{Type: "replace-in-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("stale"))), Search: "hello", Replace: "hi"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !result.Success {
 		t.Fatalf("non-write-file op must ignore preimage_hash; errors: %v", result.Errors)
 	}
@@ -334,7 +334,7 @@ func TestSlice2_DryRunSurfacesPreimageErrors(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("stale"))), Content: "n"},
 		},
 	}
-	result := DryRunRecipe(s, recipe)
+	result := DryRunRecipe(s, recipe.Feature, recipe)
 	if result.Success {
 		t.Fatalf("dry-run must also fail on preimage mismatch")
 	}

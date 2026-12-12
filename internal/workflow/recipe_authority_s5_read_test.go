@@ -83,7 +83,7 @@ func TestRGAS5ReadSixRungsAndSevenExecuteCases(t *testing.T) {
 			if a.Rung != tc.rung {
 				t.Fatalf("rung=%d: %s", a.Rung, a.explanation())
 			}
-			_, warning, refusal, err := RecipeExecutePreflight(s.Root, status, snap)
+			_, warning, refusal, err := RecipeExecutePreflight(s.Root, status.Slug, status, snap)
 			if (refusal != "") != tc.refusal || (warning != "") != tc.warning || (err != nil) != tc.legacyError {
 				t.Fatalf("warning=%q refusal=%q error=%v", warning, refusal, err)
 			}
@@ -305,7 +305,7 @@ func TestRGAS5ReadHistoricalParentExclusionAndReadableRestore(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, _, refusal, err := RecipeExecutePreflight(s.Root, status, snap)
+	_, _, refusal, err := RecipeExecutePreflight(s.Root, status.Slug, status, snap)
 	if err != nil || !strings.Contains(refusal, "unreadable: portable unreadable recipe") || !strings.Contains(refusal, "recipe-generation-incomplete") {
 		t.Fatalf("truthful false/unreadable presence misclassified: %s %v", refusal, err)
 	}

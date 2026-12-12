@@ -59,7 +59,7 @@ func TestSlice4_SupersededPreimageMismatchDowngrades(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("STALE"))), Content: "historical snapshot\n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !result.Success {
 		t.Fatalf("superseded feature should downgrade preimage drift; got errors: %v", result.Errors)
 	}
@@ -108,7 +108,7 @@ func TestSlice4_SupersededLaterTouchDowngrades(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf(pre)), Content: "historical snapshot\n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !result.Success {
 		t.Fatalf("superseded feature should downgrade later-touch drift; got errors: %v", result.Errors)
 	}
@@ -144,7 +144,7 @@ func TestSlice4_NotSupersededHardRejectsRetained(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("STALE"))), Content: "n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if result.Success {
 		t.Fatalf("no supersession edge → drift must remain hard-reject")
 	}
@@ -186,7 +186,7 @@ func TestSlice4_StaleSupersederStillDowngrades(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("STALE"))), Content: "historical snapshot\n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if !result.Success {
 		t.Fatalf("stale-superseder should STILL trigger the Wave α R4 runtime flip and downgrade drift; got errors: %v", result.Errors)
 	}
@@ -219,7 +219,7 @@ func TestSlice4_SupersederFeatureItselfHardRejects(t *testing.T) {
 			{Type: "write-file", Path: "src/a.txt", PreimageHash: ptr(hashOf([]byte("STALE"))), Content: "n"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if result.Success {
 		t.Fatalf("active superseder's own drift must NOT downgrade; got success")
 	}
@@ -240,7 +240,7 @@ func TestSlice4_SupersededPathSafetyStillHardReject(t *testing.T) {
 			{Type: "write-file", Path: "../escape.txt", PreimageHash: ptr(""), Content: "pwn"},
 		},
 	}
-	result := ExecuteRecipe(s, recipe)
+	result := ExecuteRecipe(s, recipe.Feature, recipe)
 	if result.Success {
 		t.Fatalf("path safety must NEVER downgrade; got success")
 	}

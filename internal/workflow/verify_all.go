@@ -138,6 +138,13 @@ func RunVerifyAll(s *store.Store, opts VerifyOptions) (*AggregateReport, error) 
 	if err != nil {
 		return nil, fmt.Errorf("verify --all: list features: %w", err)
 	}
+	for _, f := range feats {
+		if f.Err == nil && f.Status != nil && isPostApplyState(f.Status.State) {
+			if err := verifyRecipeOwners(ctx, f.Slug); err != nil {
+				return nil, err
+			}
+		}
+	}
 
 	report := &AggregateReport{
 		SchemaVersion:  aggregateSchemaVersion,

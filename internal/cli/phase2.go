@@ -40,6 +40,9 @@ agent implements the code).`,
 			if err != nil {
 				return err
 			}
+			if err := workflow.CheckImplementOwner(s, slug); err != nil {
+				return err
+			}
 			status, err := s.LoadFeatureStatus(slug)
 			if err != nil {
 				return fmt.Errorf("feature %q not found — run 'tpatch add' first: %w", slug, err)
@@ -141,7 +144,7 @@ agent implements the code).`,
 			if err := s.MarkFeatureState(slug, store.StateImplementing, "cycle", "Executing recipe"); err != nil {
 				return err
 			}
-			execResult := workflow.ExecuteRecipe(s, recipe)
+			execResult := workflow.ExecuteRecipe(s, slug, recipe)
 			for _, msg := range execResult.Messages {
 				fmt.Fprintf(out, "  %s\n", msg)
 			}

@@ -240,6 +240,9 @@ type FeatureEntry struct {
 	Slug   string
 	Status *FeatureStatus // nil iff Err != nil
 	Err    error
+	// OwnerErr is checked by recipe consumers only; it comes from the
+	// same raw status image as Status, including ambiguous owner keys.
+	OwnerErr error
 }
 
 // ListFeatureEntries returns every directory under features/ that
@@ -330,13 +333,13 @@ func (s *Store) ListFeatureEntries() ([]FeatureEntry, error) {
 			})
 			continue
 		}
-		status, loadErr := s.LoadFeatureStatus(slug)
+		status, ownerErr, loadErr := s.loadRecipeStatusOwner(slug)
 		if loadErr != nil {
 			out = append(out, FeatureEntry{Slug: slug, Err: loadErr})
 			continue
 		}
 		st := status
-		out = append(out, FeatureEntry{Slug: slug, Status: &st})
+		out = append(out, FeatureEntry{Slug: slug, Status: &st, OwnerErr: ownerErr})
 	}
 
 	sort.Slice(out, func(i, j int) bool {

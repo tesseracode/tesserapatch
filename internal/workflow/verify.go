@@ -40,6 +40,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
@@ -324,6 +325,9 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 	// V1 — intent_files_present (severity: block). PRD §3.1 row V1
 	// requires `spec.md` AND `exploration.md` exist on disk under
 	// `.tpatch/features/<slug>/` and be non-empty.
+	if err := verifyRecipeOwners(ctx, slug); err != nil {
+		return nil, err
+	}
 	report.Checks = append(report.Checks, checkIntentFilesPresent(s, slug))
 
 	// V2 — recipe_parses (severity: block).
@@ -368,6 +372,9 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 		evidence:      evidence,
 		staticFailed:  anyBlockFailed(report.Checks),
 	})
+	if ctx.recipeOwnerErr != nil {
+		return nil, ctx.recipeOwnerErr
+	}
 	baseline := phase.baseline
 	report.Baseline = &baseline
 	report.Checks = append(report.Checks, phase.v7, phase.v8)
@@ -584,6 +591,10 @@ func checkIntentFilesPresent(s *store.Store, slug string) store.VerifyCheckResul
 // V7's replay, V10's preimages and `recipe_hash_at_verify`.
 func checkRecipeParses(ctx *verifyRunContext, slug string) (parse store.VerifyCheckResult, recipe ApplyRecipe, raw []byte) {
 	entry := inventoryEntryOrEmpty(ctx, slug)
+	if err := entry.recipeOwnerError(); err != nil {
+		return store.VerifyCheckResult{ID: CheckRecipeParses, Severity: SeverityBlock,
+			Remediation: err.Error()}, ApplyRecipe{}, entry.Recipe.Bytes
+	}
 
 	// A NON-absence read failure is never reported as "no recipe": the
 	// dynamic phase turns it into `inventory-unreadable` (D17), and V2
@@ -1125,8 +1136,11 @@ func depSlugsHard(deps []store.Dependency) []string {
 // `.tpatch/` of its own.
 //
 // Returns (opIndex, err) where opIndex is 1-based and 0 on success.
-func replayRecipeOpsInShadow(shadowRoot string, ops []RecipeOperation) (int, error) {
-	for i, op := range ops {
+func replayRecipeOpsInShadow(shadowRoot, slug string, recipe ApplyRecipe) (int, error) {
+	if err := recipereceipt.CheckOwner(slug, recipe.Feature, "recipe.feature"); err != nil {
+		return 0, err
+	}
+	for i, op := range recipe.Operations {
 		if err := replayOpInShadow(shadowRoot, op); err != nil {
 			return i + 1, fmt.Errorf("[%s %s] %w", op.Type, op.Path, err)
 		}

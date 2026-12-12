@@ -21,6 +21,7 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
 	"github.com/tesseracode/tesserapatch/internal/patchobs"
 	"github.com/tesseracode/tesserapatch/internal/provider"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 	"github.com/tesseracode/tesserapatch/internal/workflow"
 )
@@ -57,6 +58,9 @@ func exitCodeFor(err error) int {
 	}
 	if e := asExitCodeError(err); e != nil {
 		return e.ExitCode()
+	}
+	if recipereceipt.IsOwnerError(err) {
+		return 2
 	}
 	return 1
 }
@@ -734,7 +738,12 @@ func implementCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "implement <slug>",
 		Short: "Generate deterministic apply recipe",
-		Args:  cobra.ExactArgs(1),
+		Long: `Generate a deterministic apply recipe, or checkpoint externally authored bytes with --manual.
+
+A decoded recipe must name the requested feature exactly and unambiguously.
+Owner mismatch refuses before replacement or checkpoint writes. This command
+does not publish a recipe acceptance receipt.`,
+		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			s, err := openStoreFromCmd(cmd)
 			if err != nil {
@@ -745,6 +754,9 @@ func implementCmd() *cobra.Command {
 			}
 			if isManualFlag(cmd) {
 				return runManualPhase(cmd, s, args[0], "implement")
+			}
+			if err := workflow.CheckImplementOwner(s, args[0]); err != nil {
+				return err
 			}
 			timeout, _ := cmd.Flags().GetDuration("timeout")
 			ctx, cancel := context.WithTimeout(context.Background(), timeout)
@@ -782,6 +794,10 @@ func applyCmd() *cobra.Command {
 		Short: "Execute apply recipe or record session",
 		Long: `Execute a feature's apply recipe or record an apply session.
 
+Recipe execution and preview require an unambiguous owner matching the requested
+feature. Owner mismatch refuses before auto prepares a packet, even without
+coverage. Canonical-patch-only reapply does not consume a recipe.
+
 Use 'tpatch feature unapply <slug>' to remove a feature's patch from the working tree.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -807,7 +823,7 @@ Use 'tpatch feature unapply <slug>' to remove a feature's patch from the working
 				if err != nil {
 					return err
 				}
-				result := workflow.DryRunRecipe(s, recipe)
+				result := workflow.DryRunRecipe(s, slug, recipe)
 				fmt.Fprintf(out, "Dry-run for %s (%d operations):\n", slug, result.Operations)
 				for _, msg := range result.Messages {
 					fmt.Fprintf(out, "  ✓ %s\n", msg)
@@ -888,6 +904,10 @@ func runApplyExecute(cmd *cobra.Command, s *store.Store, slug string) (workflow.
 }
 
 func runApplyExecuteChecked(cmd *cobra.Command, s *store.Store, slug string, checkParentGenerationStale bool) (workflow.RecipeExecResult, error) {
+	return runApplyExecuteCaptured(cmd, s, slug, checkParentGenerationStale, nil)
+}
+
+func runApplyExecuteCaptured(cmd *cobra.Command, s *store.Store, slug string, checkParentGenerationStale bool, captured *workflow.RecipeCoverageSnapshot) (workflow.RecipeExecResult, error) {
 	out := cmd.OutOrStdout()
 	// ADR-011 D4: when features_dependencies is on, hard-dependency parents
 	// must be applied or upstream_merged before the child can execute. The
@@ -957,8 +977,16 @@ func runApplyExecuteChecked(cmd *cobra.Command, s *store.Store, slug string, che
 		return result, nil
 	}
 
-	coverageSnapshot := workflow.SnapshotRecipeCoverage(s.Root, slug)
-	recipe, warning, refusal, err := workflow.RecipeExecutePreflight(s.Root, statusBefore, coverageSnapshot)
+	if err := s.CheckRecipeStatusOwner(slug); err != nil {
+		return workflow.RecipeExecResult{}, err
+	}
+	var coverageSnapshot workflow.RecipeCoverageSnapshot
+	if captured != nil {
+		coverageSnapshot = *captured
+	} else {
+		coverageSnapshot = workflow.SnapshotRecipeCoverage(s.Root, slug)
+	}
+	recipe, warning, refusal, err := workflow.RecipeExecutePreflight(s.Root, slug, statusBefore, coverageSnapshot)
 	if refusal != "" {
 		return workflow.RecipeExecResult{}, validationError("%s", refusal)
 	}
@@ -972,7 +1000,7 @@ func runApplyExecuteChecked(cmd *cobra.Command, s *store.Store, slug string, che
 	if err := markApplyProgress(s, slug, "apply --mode execute", "Executing recipe"); err != nil {
 		return workflow.RecipeExecResult{}, err
 	}
-	result := workflow.ExecuteRecipe(s, recipe)
+	result := workflow.ExecuteRecipe(s, slug, recipe)
 	for _, msg := range result.Messages {
 		fmt.Fprintf(out, "  %s\n", msg)
 	}
@@ -1256,8 +1284,17 @@ func runApplyAuto(cmd *cobra.Command, s *store.Store, slug string) error {
 	if err != nil {
 		return err
 	}
+	var captured *workflow.RecipeCoverageSnapshot
 	if status.State != store.StateUnapplied && !pending {
-		_, _, refusal, preflightErr := workflow.RecipeExecutePreflight(s.Root, status, workflow.SnapshotRecipeCoverage(s.Root, slug))
+		if err := s.CheckRecipeStatusOwner(slug); err != nil {
+			return err
+		}
+		snap := workflow.SnapshotRecipeCoverage(s.Root, slug)
+		captured = &snap
+		_, _, refusal, preflightErr := workflow.RecipeExecutePreflight(s.Root, slug, status, snap)
+		if recipereceipt.IsOwnerError(preflightErr) {
+			return preflightErr
+		}
 		if refusal != "" {
 			return validationError("%s", refusal)
 		}
@@ -1276,7 +1313,7 @@ func runApplyAuto(cmd *cobra.Command, s *store.Store, slug string) error {
 	if err := runApplyPrepare(cmd, s, slug); err != nil {
 		return err
 	}
-	execResult, err := runApplyExecuteChecked(cmd, s, slug, false)
+	execResult, err := runApplyExecuteCaptured(cmd, s, slug, false, captured)
 	if err != nil {
 		return err
 	}

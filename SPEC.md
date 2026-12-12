@@ -412,6 +412,28 @@ Linux refuse with `workspace-unsafe` (exit 2) before reading anything.
 Exit 0 means `eligible`, `already-accepted` or `not-needed`; exit 1 is a
 usage or I/O error; exit 2 is a policy refusal.
 
+**Recipe consumption owner check.** `implement` (including `--manual` and
+`--skip-llm`), `cycle`, recipe-consuming `apply` (including default auto and dry-run),
+and `verify` require a decoded recipe's unambiguous `feature` to match the
+requested feature directory exactly. A status owner cannot substitute for
+that directory identity. A foreign, missing or ambiguous owner is an
+`owner-mismatch` integrity refusal (exit 2), not a supersession warning or
+permission to generate a replacement. Default auto refuses before packet
+preparation even without coverage; cycle checks before its first phase.
+Verify checks participating closure
+recipes as well as the target, including nested consumption, and persists
+no owner-refused run; aggregate owner preflight precedes any stored row.
+
+These refusals emit a diagnostic on stderr, without a success/preview
+report on stdout or packet/status/index/E/C/product writes. Same-owner
+legacy operation decoding, no-gate recipes, genuinely absent recipes and
+canonical-patch-only reapply retain their existing behavior. Generated
+implement retains its defensive raw-undecodable producer event; a decoded
+wrong owner is refused before inference or a recipe write. The existing
+manual checkpoint is not replaced by receipt publication. Public verify
+still uses its released anchor sources and report/storage schemas; this
+change does not enable typed receipt verification or any receipt writer.
+
 #### Overlap assessment (GH #25, schema 1.2–1.3)
 
 When a landed feature's anchor-C check blocks, verify adds an

@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -615,7 +616,7 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 		v7 = store.VerifyCheckResult{ID: CheckRecipeReplayClean, Severity: SeverityBlock, Passed: true, Skipped: true,
 			Reason: "apply-recipe.json declares 0 op(s); nothing to replay — the canonical patch is the sole authority"}
 	case recipePresent:
-		if opIdx, rerr := replayRecipeOpsInShadow(shadowPath, in.recipe.Operations); rerr != nil {
+		if opIdx, rerr := replayRecipeOpsInShadow(shadowPath, slug, in.recipe); rerr != nil {
 			rem := fmt.Sprintf("recipe op #%d failed in shadow replay: %v; investigate or re-run tpatch implement %s", opIdx, rerr, slug)
 			failedAt := ""
 			if landed {
@@ -871,12 +872,12 @@ func arbitrateClosure(in anchoredInput, order []string, anchorTreeish, replayAnc
 		}
 
 		// Replay — byte-identical to the shipped path.
-		pr, prerr := loadParentRecipeFromInventory(entry)
+		pr, prerr := loadParentRecipeFromInventory(member, entry)
 		if prerr != nil {
 			return fail(FailedAtParentReplay, member,
 				fmt.Sprintf("hard parent %s failed to replay in shadow: %v; re-run tpatch verify %s on the parent first", member, prerr, member))
 		}
-		if _, rerr := replayRecipeOpsInShadow(shadowPath, pr.Operations); rerr != nil {
+		if _, rerr := replayRecipeOpsInShadow(shadowPath, member, pr); rerr != nil {
 			return fail(FailedAtParentReplay, member,
 				fmt.Sprintf("hard parent %s failed to replay in shadow: %v; re-run tpatch verify %s on the parent first", member, rerr, member))
 		}
@@ -884,7 +885,13 @@ func arbitrateClosure(in anchoredInput, order []string, anchorTreeish, replayAnc
 	return nil
 }
 
-func loadParentRecipeFromInventory(entry *inventoryEntry) (ApplyRecipe, error) {
+func loadParentRecipeFromInventory(slug string, entry *inventoryEntry) (ApplyRecipe, error) {
+	if err := recipereceipt.CheckOwner(slug, entry.Slug, "inventory member"); err != nil {
+		return ApplyRecipe{}, err
+	}
+	if err := entry.recipeOwnerError(); err != nil {
+		return ApplyRecipe{}, err
+	}
 	if entry.Recipe.Presence == PresenceAbsent {
 		return ApplyRecipe{}, fmt.Errorf("read parent recipe: no apply-recipe.json")
 	}
@@ -1005,8 +1012,16 @@ type memberV10Outcome struct {
 func evaluateV10(in anchoredInput, memberBaselines map[string]string, closureTree string, anchorCommit *string) v10Outcome {
 	ctx := in.ctx
 	slug := in.slug
+	if err := in.entry.recipeOwnerError(); err != nil {
+		return v10Outcome{result: store.VerifyCheckResult{ID: CheckWriteFilePreimageFresh,
+			Severity: SeverityBlock, Remediation: err.Error()}}
+	}
 	if !in.recipePresent {
 		return v10Outcome{result: skipV10Because("skipped: V2 (recipe_parses) skipped or failed")}
+	}
+	if err := recipereceipt.CheckOwner(slug, in.recipe.Feature, "recipe.feature"); err != nil {
+		return v10Outcome{result: store.VerifyCheckResult{ID: CheckWriteFilePreimageFresh,
+			Severity: SeverityBlock, Remediation: err.Error()}}
 	}
 	// Supersession is answered from the capture, not a fresh
 	// `ListFeatures()` scan (rev-1 adjudication finding 2).
@@ -1131,6 +1146,12 @@ func needsProvenance(recipe ApplyRecipe) bool {
 // contribute to `parent-landing-drift`; warn-class later-touch outcomes
 // are aggregated into the run's advisories under the member's slug.
 func evaluateMemberV10(ctx *verifyRunContext, member string, entry *inventoryEntry, target string) memberV10Outcome {
+	if err := recipereceipt.CheckOwner(member, entry.Slug, "inventory member"); err != nil {
+		return memberV10Outcome{blocked: true, detail: err.Error()}
+	}
+	if err := entry.recipeOwnerError(); err != nil {
+		return memberV10Outcome{blocked: true, detail: err.Error()}
+	}
 	recipe, ok := entry.ParsedRecipe()
 	if !ok {
 		return memberV10Outcome{}
