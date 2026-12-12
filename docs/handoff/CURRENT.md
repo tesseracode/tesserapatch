@@ -4,6 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D65: host snapshot prerequisite approved.** Independent
+closure review approved `2cfb33c5`, closing both native-open findings.
+This is an unused library, not assessment, publication or full #19 delivery.
+Slice 1a is still active in its existing worktree. Its returned commit must
+be independently reviewed before assessment integration.
+
 **2026-12-12, OL-D64: native-open revision ready for closure review.**
 The snapshot now retains plain directory descriptors and uses native
 held-parent `openat` with no-follow/nonblocking flags, not `os.Root` opens.
@@ -184,7 +190,10 @@ v0.23.1 evidence.
    reader and plan, literal-plus-ordered proof, and read-only
    `recipe assess --manual` / `recipe adopt` assessment, with no writer.
    Split (OL-D60): 1a library in implementation; 1b inventory, plan and
-   assessment commands after 1a's review.
+   assessment commands after 1a's review. The separate host snapshot
+   prerequisite is reviewed at `2cfb33c5` (OL-D65), with Windows reader
+   qualification still outstanding. Use its native descriptor opens; do
+   not reintroduce the rejected `os.Root.OpenFile/OpenRoot` wrappers.
    Independent code review before slice 2 (selector, owner guards,
    barriers, recovery inspection, 1.6/1.2 reports).
    Acceptance precedes production changes.
