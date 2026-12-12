@@ -1,3 +1,23 @@
+## Decision — DAG-expanded reconcile admission repaired — 2026-12-12
+
+**OL-D84.** Closure review `8dde7a7f` on `e66df3e0..30e7e605`:
+NEEDS REVISION. Closed: P1-1, P1-2, P2-2, LOW-1, LOW-3, and the
+`3d6d98d7`/`ee94f6dc` repairs; 16 of 17 mutants killed, with the survivor
+judged equivalent. Open: R1 (P2-1). `PlanReconcile`'s hard-parent closure
+added parents after owner admission, so foreign recipes on them were
+consumed and written. New LOW R2: `lifetimeHasGate` unmarshals a
+whole `ApplyRecipe` with unbounded operations within the 8 MiB cap. The
+supervisor repaired R1 directly in `bc252b41`: post-plan admission over
+the final ordered set, plus refusal of feature folders whose decoded
+`status.slug` claims a batch member under another folder name. SPEC
+wording is updated. Red/green: the old code fails exactly the six workflow
+and four CLI refusal cases, and the controls pass. Member and alias
+mutants are caught. Targeted selectors, SPEC readers, cross-vet and the
+build pass. R2 is deferred as a mandatory pre-2b-wiring repair because
+no 2a production path consumes the selector. Next: a fresh independent
+closure check over `30e7e605..bc252b41` (including the OL-D83 fixture)
+and full green hosted CI before integration.
+
 ## Decision — ownerless reconcile fixture repaired — 2026-12-12
 
 **OL-D83.** Candidate CI `49013328522` (Ubuntu test job `150757692974`)

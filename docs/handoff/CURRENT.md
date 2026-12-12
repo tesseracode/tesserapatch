@@ -4,6 +4,31 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-12, OL-D84: DAG-expanded reconcile admission repaired.** Closure
+review `8dde7a7f` (`bin/gh19-slice2a-closure-review/report.md`) returned
+NEEDS REVISION. It closed P1-1, P1-2, P2-2, LOW-1, LOW-3 and the
+supervisor repairs, but R1 kept P2-1 open: owner admission ran before
+`PlanReconcile` added transitive hard parents (including superseded
+parents), so foreign recipes on added parents were consumed and written,
+and the CLI's dirty-tree exit masked the refusal. Direct repair
+`bc252b41e3ee4d1fe960ba9478dfdb106c9c1005` admits the final planned set.
+Each planned slug passes the stored owner check, and any feature folder
+whose decoded `status.slug` claims a batch member under another folder
+name refuses. The SPEC reconcile paragraph names both rules. Evidence
+(`bin/gh19-expanded-admission/`): the old code fails exactly the six new
+workflow refusal scenarios and four CLI cases (explicit/default ×
+clean/dirty, exit 2, zero provider requests, unchanged tree), while the
+controls pass. A member-check mutant and an alias-check mutant are
+caught, the targeted workflow/CLI reconcile, DAG and owner selectors
+pass, and the four OL-D83 CI failures pass. Assets, ROC S0, S7 AP and
+prepare S5 SPEC readers pass, along with native/Linux/Windows vet, the
+CLI build and diff checks. R2 (LOW, unbounded `ApplyRecipe` operations
+allocation in `recipeassess` lifetime gate detection) is deferred as a
+mandatory prerequisite before any 2b production wiring. It must not
+restore the old scanner or impose strict grammar on legacy recipes. A
+fresh closure check over `30e7e605..bc252b41` is required before
+integration.
+
 **2026-12-12, OL-D83: ownerless reconcile fixture repaired.** Candidate CI
 `49013328522` on `fa914721` failed four `internal/workflow` tests
 (`TestROCS6GateOnLegacyFallsThroughWithoutAuthority`,
@@ -253,7 +278,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Review — slice 2a repaired at `30e7e605`, ownerless fixture fixed (OL-D83); closure and hosted CI pending
+- **Status**: Review — slice 2a repaired at `30e7e605`, fixture fixed (OL-D83), expanded admission repaired at `bc252b41` (OL-D84); closure re-review and hosted CI pending; R2 deferred to pre-2b
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -424,9 +449,15 @@ v0.23.1 evidence.
    locally verified; closure must cover both P2 fixes, LOW-1/LOW-3,
    `96e10388`'s store-reader guard registration, `3d6d98d7`'s source-guard
    and fixture repairs, and `ee94f6dc`'s unchanged-help projection.
+   Closure review `8dde7a7f` closed all of these except P2-1 (R1); the
+   OL-D83 fixture repair and OL-D84 expanded-admission repair `bc252b41`
+   need a fresh closure check over `30e7e605..bc252b41`.
    Keep PR #36 draft and do not integrate before closure approval and
    green full hosted candidate CI.
-2. **2b — admission, inspection and reporting.** Cover workspace-wide
+2. **2b — admission, inspection and reporting.** First repair R2: bound
+   the lifetime selector's gate detection so it cannot allocate an
+   unbounded operations slice within the 8 MiB cap, without restoring
+   the old scanner or imposing strict grammar on legacy recipes. Cover workspace-wide
    pending barriers at dispatch and direct consumer boundaries, slot
    protection, and read-only `recipe recover` inspection. Wire A7.5
    participation preflight and typed selection together. Pin
