@@ -1,3 +1,23 @@
+## Decision — GH #19 Amendment 7 ACCEPTED at rev-4 — 2026-12-12
+
+**OL-D59.** The operator approved ADR-013 Amendment 7 A7.7 Q1, Q2 and Q3
+as recommended, one question at a time, after the OL-D58 closure review.
+Q1: two v1 recipe receipt payloads, one immutable binding per slug, and
+the literal-plus-ordered proof with its disclosed detection limits.
+Q2: the five-output journaled manual publication with explicit recovery
+and workspace exclusion; removal of D17.3's recorded/applied
+`implement --manual` repair route at cutover; read-only assessment first;
+default manual cutover deferred until native Windows writer
+qualification, with no temporary Windows regression authorized.
+Q3: live-slot-presence refusal of write-capable verify, and 1.6/1.2
+reports for typed selection or refusal under `--no-write`.
+
+The ADR header and A7 status now record acceptance at rev-4; the accepted
+A7 text is otherwise unchanged. This authorizes #19 implementation in
+A7.6's slice order only, starting with the immutable reader, strict codec,
+proof and read-only assessment. No #20/#29 migration, downstream write,
+release or tag. Next: dispatch slice 1.
+
 ## Review and decision — GH #19 Amendment 7 rev-4 ready for operator vote — 2026-12-12
 
 **OL-D58.** The focused independent closure review of `d1fc8eec` (ADR

@@ -2,7 +2,14 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**2026-12-12, OL-D59: Amendment 7 ACCEPTED at rev-4.** The operator
+approved Q1-Q3 as recommended, including removal of the recorded/applied
+manual repair route at cutover and deferring the default manual cutover
+until Windows writer qualification. Implementation proceeds in A7.6 slice
+order; slice 1 (strict codec, immutable reader, proof, read-only
+assessment) is next. No release, downstream write or #20/#29 work.
 
 **2026-12-12, OL-D58: Amendment 7 rev-4 ready for operator vote.** The
 closure review closed findings 12 and 13; all thirteen are closed. A7.7
@@ -63,7 +70,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Operator vote — Amendment 7 rev-4 Q1-Q3; implementation pending
+- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1 next
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -118,15 +125,19 @@ v0.23.1 evidence.
 ## Next Steps
 
 1. Legacy-migration PRD status updated after the release boundary.
-2. Operator answers to A7.7 Q1-Q3 (review permits the vote, OL-D58).
-   Record each answer; acceptance precedes production changes.
+2. Implement A7.6 slice 1: strict recipe/receipt codec, immutable
+   reader and plan, literal-plus-ordered proof, and read-only
+   `recipe assess --manual` / `recipe adopt` assessment, with no writer.
+   Independent code review before slice 2 (selector, owner guards,
+   barriers, recovery inspection, 1.6/1.2 reports).
    Acceptance precedes production changes.
    #20 and #29 follow #19; #18 follows them.
 3. Backlog: #30 and #28 (see ROADMAP).
 
 ## Blockers
 
-Production implementation requires acceptance of the #19 recipe contract.
+The #19 recipe contract is accepted (OL-D59). Writers stay disabled until
+their recovery, readers and runbook ship together.
 No downstream changes, old-Mac gate, tag or release are in this dispatch.
 
 ## Context for Next Agent

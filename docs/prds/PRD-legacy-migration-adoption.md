@@ -1,6 +1,6 @@
 # PRD - Truthful Legacy Feature Migration and Adoption
 
-**Status**: Planning PRD; research complete. The [ADR-024 amendment for #20/#29](../adrs/ADR-024-patch-generation-manifest-boundary.md#proposed-amendment-legacy-adoption-and-same-byte-binding-correction-20--29) was accepted at rev-3 plus R3-1 (OL-D25). It reserves two #19 receipt names, not their payloads or authority. #19 goes first and requires its own accepted ADR-013 amendment. No migration or product behavior has shipped under this PRD.
+**Status**: Planning PRD; research complete. The [ADR-024 amendment for #20/#29](../adrs/ADR-024-patch-generation-manifest-boundary.md#proposed-amendment-legacy-adoption-and-same-byte-binding-correction-20--29) was accepted at rev-3 plus R3-1 (OL-D25). It reserves two #19 receipt names, not their payloads or authority. #19 goes first; its [ADR-013 Amendment 7](../adrs/ADR-013-verify-freshness-overlay.md#proposed-amendment-7--accepting-a-manual-recipe-at-a-validated-base-gh-19) was accepted at rev-4 (OL-D59). No migration or product behavior has shipped under this PRD.
 **Date**: 2026-11-15
 **Issues**: #18 (cumulative stacks), #19 (manual recipe provenance), #20 (legacy patch generations)
 **Related**: `SPEC.md`; `CHANGELOG.md`; `docs/ROADMAP.md`;
