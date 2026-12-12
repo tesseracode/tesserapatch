@@ -6,6 +6,7 @@ import (
 	"go/token"
 	"path/filepath"
 	"reflect"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -717,6 +718,16 @@ func TestRGAS4PublisherReachableCallChainsStayRegistered(t *testing.T) {
 	}
 }
 
+// rgaS4StageHelpers are PublishCoverage's two pure staging steps (GH #19
+// slice 1b, ADR-013 A7.4: "PublishCoverage's shared builder/encoder/source
+// validator, refactored to stage"). Each may call exactly its own codecs and
+// nothing that writes; the ordering check inlines them where PublishCoverage
+// calls them, so the publisher's order is checked over the same calls.
+var rgaS4StageHelpers = map[string][]string{
+	"stageCoverageCore":   {"BuildRecipeCoverage"},
+	"stageCoverageImages": {"EncodeRecipeCoverage", "BuildRecipeCaptureEvent", "EncodeRecipeCaptureEvent"},
+}
+
 // Registered producer files are not exempt files: only their named event
 // chains may reference publication, and none may encode or write coverage.
 func rgaS4PublicationSource(rel, src string) error {
@@ -746,7 +757,8 @@ func rgaS4PublicationSource(rel, src string) error {
 				if call, ok := n.(*ast.CallExpr); ok {
 					name := rgaS0CallName(call)
 					eventCodec := strings.Contains(name, "CaptureEvent") && (strings.HasPrefix(name, "Build") || strings.HasPrefix(name, "Encode"))
-					if owner != "PublishCoverage" && (name == "BuildRecipeCoverage" || name == "EncodeRecipeCoverage" || eventCodec) {
+					if owner != "PublishCoverage" && !slices.Contains(rgaS4StageHelpers[owner], name) &&
+						(name == "BuildRecipeCoverage" || name == "EncodeRecipeCoverage" || eventCodec) {
 						refusal = fmt.Errorf("coverage derivation/encoding outside the primary publisher: %s", owner)
 					}
 				}
@@ -810,9 +822,19 @@ func rgaS4PublicationSource(rel, src string) error {
 		return fmt.Errorf("designated publisher lacks PublishCoverage")
 	}
 	var order []string
-	ast.Inspect(fn.Body, func(n ast.Node) bool {
+	inlined := map[string]int{}
+	var visit func(n ast.Node) bool
+	visit = func(n ast.Node) bool {
 		call, ok := n.(*ast.CallExpr)
 		if !ok {
+			return true
+		}
+		if _, helper := rgaS4StageHelpers[rgaS0CallName(call)]; helper {
+			name := rgaS0CallName(call)
+			inlined[name]++
+			if body := rgaS0FuncBody(file, name); body != nil && inlined[name] == 1 {
+				ast.Inspect(body.Body, visit)
+			}
 			return true
 		}
 		switch rgaS0CallName(call) {
@@ -833,7 +855,13 @@ func rgaS4PublicationSource(rel, src string) error {
 			order = append(order, "non-atomic-write")
 		}
 		return true
-	})
+	}
+	ast.Inspect(fn.Body, visit)
+	for helper := range rgaS4StageHelpers {
+		if inlined[helper] != 1 {
+			return fmt.Errorf("publisher must stage through %s exactly once, saw %d", helper, inlined[helper])
+		}
+	}
 	want := "BuildRecipeCoverage>EncodeRecipeCoverage>publishRecordRecipePlan>AppendPatchGenerationForFeature>capture-event-write>coverage-write"
 	if strings.Join(order, ">") != want {
 		return fmt.Errorf("publication ordering changed: %v", order)
@@ -864,8 +892,19 @@ func TestRGAS4PublicationBoundaryAndSensitivity(t *testing.T) {
 		{"alternate-publisher-event-encoder", rel, src + "\nfunc alternateEventEncoder(){ EncodeCaptureEvent(e) }\n"},
 		{"non-atomic-publication", rel, strings.Replace(src, `s.WriteArtifactAtomic(`, `s.WriteArtifact(`, 1)},
 		{"publication-before-recipe", rel, strings.Replace(src, "data, err := EncodeRecipeCoverage(c)", "s.WriteArtifactAtomic(in.Observation.Slug, \"recipe-coverage.json\", \"{}\")\n data, err := EncodeRecipeCoverage(c)", 1)},
+		// GH #19 slice 1b: the two stage helpers are the only codec owners
+		// besides PublishCoverage, by exact name and codec set.
+		{"renamed-stage-helper", rel, strings.ReplaceAll(src, "stageCoverageCore", "stageCoverageCoreCopy")},
+		{"stage-helper-foreign-codec", rel, strings.Replace(src, "c, err := BuildRecipeCoverage(core)", "_, _ = EncodeRecipeCoverage(RecipeCoverage{})\n\tc, err := BuildRecipeCoverage(core)", 1)},
+		{"stage-helper-writer", rel, strings.Replace(src, "return data, eventData, nil\n}", "var s *store.Store\n\t_ = s.WriteArtifactAtomic(\"a\", \"b\", \"c\")\n\treturn data, eventData, nil\n}", 1)},
+		{"stage-pair-direct-codec", rel, strings.Replace(src, "core, c, err := stageCoverageCore(in)", "_, _ = BuildRecipeCoverage(in)\n\tcore, c, err := stageCoverageCore(in)", 1)},
+		{"publisher-stages-twice", rel, strings.Replace(src, "data, eventData, err := stageCoverageImages(core, c)", "_, _, _ = stageCoverageImages(core, c)\n\tdata, eventData, err := stageCoverageImages(core, c)", 1)},
+		{"publisher-bypasses-stage", rel, strings.Replace(src, "data, eventData, err := stageCoverageImages(core, c)", "data, eventData, err := []byte(nil), []byte(nil), error(nil)", 1)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			if tc.path == rel && tc.source == src {
+				t.Fatalf("mutation anchor missing for %s", tc.name)
+			}
 			if rgaS0CoveragePhaseSource(tc.path, tc.source) == nil {
 				t.Fatalf("phase validator accepted %s", tc.name)
 			}

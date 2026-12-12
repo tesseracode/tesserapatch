@@ -619,6 +619,10 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 			// GH #25 A3 (ADR-013 Amendment 5 D48): the footprint's
 			// parse-failure refusal (`NormalizePatchEffects` fails).
 			"internal/workflow/verify_closure_history.go|a3Footprint": 1,
+			// GH #19 slice 1b (ADR-013 A7.5 row 7): read-only manual
+			// assessment counts the frozen patch's strict effects before
+			// staging, refusing proof rather than observing any tree.
+			"internal/workflow/recipe_manual_assessment.go|ManualCheckpointPatchEffects": 1,
 		},
 		// The unexported shared parse. S1 added it for ONE reason: the
 		// authority refuses a repeated destination path, and PI-12's
@@ -636,7 +640,7 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 	wantTotals := map[string]int{
 		"FilesInPatchStrict":         8,
 		"PathsAffectedByPatchStrict": 11,
-		"NormalizePatchEffects":      14,
+		"NormalizePatchEffects":      15,
 		"normalizePatchEffects":      2,
 		"FilesInPatch":               0,
 		"PathsAffectedByPatch":       0,

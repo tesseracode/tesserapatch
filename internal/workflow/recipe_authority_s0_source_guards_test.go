@@ -735,6 +735,12 @@ var rgaS5ReadFunctions = map[string]map[string]bool{
 		"(RecipeCoverageAssessment).Diagnostic": true,
 	},
 	"internal/workflow/recipe_coverage_reconstruct.go": {"reconstructRecipeCoverage": true},
+	// GH #19 slice 1b: pure manual-checkpoint staging and pair comparison
+	// for read-only recipe assessment.
+	"internal/workflow/recipe_manual_assessment.go": {
+		"ManualCheckpointArtifacts": true, "ManualCheckpointPatchEffects": true, "StageManualCheckpoint": true,
+		"CheckManualCheckpointPair": true, "decodeManualCheckpointPair": true, "CompareManualCheckpoint": true,
+	},
 	"internal/workflow/recipe_coverage_diagnostics.go": {
 		"recipeCoverageReasons": true, "(RecipeCoverageAssessment).explanation": true,
 		"inventoryCoverageSnapshot": true, "checkRecipeGenerationCoverage": true, "RecipeExecutePreflight": true,

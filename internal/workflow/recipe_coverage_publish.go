@@ -178,15 +178,11 @@ func PublishCoverage(s *store.Store, in CoveragePublicationInput) (coverage Reci
 	if in.Generation != nil && in.Generation.Patch != string(in.Observation.PatchBytes) {
 		return RecipeCoverage{}, fmt.Errorf("publish coverage: generation patch differs from immutable observation")
 	}
-	core, err := recipeCaptureInput(RecipeCoverageInput{Observation: in.Observation, Recipe: in.Recipe, Events: in.Events})
+	core, c, err := stageCoverageCore(RecipeCoverageInput{Observation: in.Observation, Recipe: in.Recipe, Events: in.Events})
 	if err != nil {
-		return RecipeCoverage{}, fmt.Errorf("publish coverage: %w", err)
+		return RecipeCoverage{}, err
 	}
 	in.Observation = core.Observation
-	c, err := BuildRecipeCoverage(core)
-	if err != nil {
-		return RecipeCoverage{}, fmt.Errorf("publish coverage: %w", err)
-	}
 	if in.Observation.Producer == patchobs.ProducerFeaturePatch && in.Events.PatchRewritten && c.CoverageStatus == CoverageComplete {
 		derived, derr := DeriveRecipe(in.Observation)
 		if derr != nil {
@@ -198,20 +194,9 @@ func PublishCoverage(s *store.Store, in CoveragePublicationInput) (coverage Reci
 			return RecipeCoverage{}, fmt.Errorf("publish coverage: P2 patch-writing event cannot publish complete coverage without D16 canonical-byte origin")
 		}
 	}
-	data, err := EncodeRecipeCoverage(c)
+	data, eventData, err := stageCoverageImages(core, c)
 	if err != nil {
-		return RecipeCoverage{}, fmt.Errorf("publish coverage: encode: %w", err)
-	}
-	captureEvent, err := BuildRecipeCaptureEvent(core, data)
-	if err != nil {
-		return RecipeCoverage{}, fmt.Errorf("publish capture event: %w", err)
-	}
-	if err := ValidateRecipeCaptureEventSource(captureEvent, data, core); err != nil {
-		return RecipeCoverage{}, fmt.Errorf("publish capture event: %w", err)
-	}
-	eventData, err := EncodeRecipeCaptureEvent(captureEvent)
-	if err != nil {
-		return RecipeCoverage{}, fmt.Errorf("publish capture event: encode: %w", err)
+		return RecipeCoverage{}, err
 	}
 	if transaction := in.candidateAcceptance; transaction != nil {
 		if err := transaction.publishInputs(s, in, c); err != nil {
@@ -252,6 +237,66 @@ func PublishCoverage(s *store.Store, in CoveragePublicationInput) (coverage Reci
 		return RecipeCoverage{}, fmt.Errorf("publish recipe-coverage.json: %w", err)
 	}
 	return c, nil
+}
+
+// stageCoverageCore normalizes the frozen inputs and builds C's record.
+func stageCoverageCore(in RecipeCoverageInput) (RecipeCoverageInput, RecipeCoverage, error) {
+	core, err := recipeCaptureInput(in)
+	if err != nil {
+		return RecipeCoverageInput{}, RecipeCoverage{}, fmt.Errorf("publish coverage: %w", err)
+	}
+	c, err := BuildRecipeCoverage(core)
+	if err != nil {
+		return RecipeCoverageInput{}, RecipeCoverage{}, fmt.Errorf("publish coverage: %w", err)
+	}
+	return core, c, nil
+}
+
+// stageCoverageImages encodes C, then builds, source-validates and encodes
+// E over C's exact bytes. It writes nothing.
+func stageCoverageImages(core RecipeCoverageInput, c RecipeCoverage) (coverage, event []byte, err error) {
+	data, err := EncodeRecipeCoverage(c)
+	if err != nil {
+		return nil, nil, fmt.Errorf("publish coverage: encode: %w", err)
+	}
+	captureEvent, err := BuildRecipeCaptureEvent(core, data)
+	if err != nil {
+		return nil, nil, fmt.Errorf("publish capture event: %w", err)
+	}
+	if err := ValidateRecipeCaptureEventSource(captureEvent, data, core); err != nil {
+		return nil, nil, fmt.Errorf("publish capture event: %w", err)
+	}
+	eventData, err := EncodeRecipeCaptureEvent(captureEvent)
+	if err != nil {
+		return nil, nil, fmt.Errorf("publish capture event: encode: %w", err)
+	}
+	return data, eventData, nil
+}
+
+// StageCoveragePair is PublishCoverage's shared builder, encoder and source
+// validator for a producer whose publication has no autogen, generation,
+// P2 origin or prior-pair step (the implement checkpoint, P6). It returns
+// C's record and the exact E and C images PublishCoverage would write for
+// the same frozen inputs, and performs no artifact, tree, Git or
+// filesystem read or write. The caller supplies an observation it froze
+// itself; a no-capture commit reference, which needs a validated prior
+// pair, is refused.
+func StageCoveragePair(in RecipeCoverageInput) (coverage RecipeCoverage, coverageData, eventData []byte, err error) {
+	if in.Observation.Producer != patchobs.ProducerImplement {
+		return RecipeCoverage{}, nil, nil, fmt.Errorf("stage coverage: producer %q is not the implement checkpoint", in.Observation.Producer)
+	}
+	if in.Observation.Capture.Mode == patchobs.CaptureModeNoCapture && in.Observation.Reference.Kind == patchobs.ReferenceKindCommit {
+		return RecipeCoverage{}, nil, nil, fmt.Errorf("publish coverage: no-capture durable reference lacks a validated frozen prior evidence pair")
+	}
+	core, c, err := stageCoverageCore(in)
+	if err != nil {
+		return RecipeCoverage{}, nil, nil, err
+	}
+	coverageData, eventData, err = stageCoverageImages(core, c)
+	if err != nil {
+		return RecipeCoverage{}, nil, nil, err
+	}
+	return c, coverageData, eventData, nil
 }
 
 // ReportCoverageStatus is the common completion path for a publication. Status
