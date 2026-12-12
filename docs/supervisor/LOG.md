@@ -1,3 +1,21 @@
+## Decision — GH #19 slice 2a accepted for main — 2026-12-12
+
+**OL-D86.** The operator authorized fast-forward publication of candidate
+`b796d1b75ffbaf38a9cc1f57ec3b45aea18f13ef` and this tracking record to
+`main`, without a tag or release. The product at `bc252b41` has independent
+closure approval; subsequent commits change tests and documentation only.
+All five test/observer jobs passed on the exact candidate (PR #36,
+[run 49018744248](https://github.com/tesseracode/tesserapatch/actions/runs/49018744248));
+the release job was skipped.
+
+The Windows full-suite step still exited 1 under the existing #17 policy.
+Every failing test/subtest name on the candidate also failed in baseline
+`e66df3e0` (run `49000051432`); the same eight packages failed. This is
+not Windows writer qualification. Slice 2a is complete, not all of #19:
+no receipt publication or public typed verification is enabled. Before
+slice 2b uses the lifetime selector, bound gate decoding without changing
+legacy operation semantics (R2).
+
 ## Review — GH #19 slice 2a closure — 2026-12-12
 
 **OL-D85. Verdict: APPROVED WITH NOTES.** Independent re-review `ea856123`

@@ -2,7 +2,13 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: ACCEPTED
+
+**2026-12-12, OL-D86: slice 2a accepted at `b796d1b7`.** Independent
+review and candidate CI are complete. All five test/observer jobs in
+PR #36 run `49018744248` passed; release was skipped. The operator
+authorized a fast-forward to `main` with this tracking record, not a
+tag, release or slice 2b dispatch. R2 remains the first 2b prerequisite.
 
 **2026-12-12, OL-D85: slice 2a closure approved with notes; CI pending.**
 The independent re-review of `30e7e605..bc252b41` closed R1, confirmed
@@ -286,7 +292,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Review approved with notes — both LOW notes addressed (OL-D85); slice 2a integration awaits hosted CI. R2 is a pre-2b prerequisite.
+- **Status**: Slice 2a accepted for main (OL-D86). #19 remains open; slice 2b has not started.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -344,9 +350,10 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 recipe/receipt codec, literal proof and the two read-only assessments.
 `recipe adopt` assesses against the recorded base; it does not install a
 receipt. No new release, receipt writer or typed verifier.
-Slice 2a remains on draft PR #36 (`gh19/slice2a-candidate`) as a
-DO NOT MERGE candidate. The duplicate rev-2 implementer was stopped with
-no edits to import. Primary-checkout WIP was not changed.
+Slice 2a adds requested-owner checks and the internal read-only lifetime
+selector. Draft PR #36 served only as the CI vehicle; the accepted commit
+is included by fast-forward, not by a separate PR merge commit. The
+primary checkout's unrelated WIP was not changed.
 Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
@@ -376,6 +383,12 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+The exact final candidate `b796d1b7` passed all required hosted jobs
+(run `49018744248`). As on baseline `e66df3e0`, the Windows job's
+nonblocking full suite exited 1; there were no candidate-only failing
+test/subtest names. Raw comparison: `bin/gh19-slice2a-ci-close/` in the
+primary checkout. This does not qualify Windows writers.
 
 Closure evidence: `bin/gh19-slice2a-closure-rereview/report.md` in the
 primary checkout. The reviewer reproduced the four OL-D83 fixture failures
@@ -463,16 +476,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-1. **2a — owner checks and internal selector.** Enforce the requested
-   owner before recipe use by implement/apply/verify and their direct
-   callers; preserve no-slot, absent-recipe and canonical-patch-only
-   behavior. Build the read-only lifetime selector on captured H/live
-   evidence, not manual checkpoint state. Keep typed outcomes off the
-   public verify path until 2b can enforce persistence. Both independent
-   closure reviews are complete: the second approved the OL-D83 fixture
-   and OL-D84 final-set admission. The OL-D85 follow-up changes no
-   production code. Keep PR #36 draft and do not integrate until full
-   hosted candidate CI is green on the final head.
+1. **2a is complete (OL-D86).** Keep the selector internal and retain the
+   owner-before-consumption guarantees when adding new consumers.
 2. **2b — admission, inspection and reporting.** First repair R2: bound
    the lifetime selector's gate detection so it cannot allocate an
    unbounded operations slice within the 8 MiB cap, without restoring

@@ -24089,3 +24089,18 @@ assessment refuses a patch with effects rather than assume uncaptured
 postimages. No typed verify, publisher, platform cutover or release was
 part of this integration. Next: slice 2a owner checks and selection
 core, followed by independent review.
+
+## 2026-12-12 — #19 slice 2a: recipe owner checks and internal selector accepted (OL-D86)
+
+Range `e66df3e0..b796d1b7`: recipe-consuming commands check the requested
+owner before work, including generated retries and DAG-expanded reconcile
+parents. The receipt lifetime selector is internal and read-only.
+Independent closure review approved `bc252b41` with no P1/P2. The two LOW
+notes were addressed at `b796d1b7` with four regression cases and a SPEC
+clarification; reviewed production code did not change.
+
+Candidate run `49018744248` passed all five test/observer jobs. The
+nonblocking Windows full suite still had baseline #17 failures. The
+operator authorized publication to `main` only. No tag, release, receipt
+writer or public typed verification; bound gate decoding (R2) before
+slice 2b uses the selector.

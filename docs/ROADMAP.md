@@ -24,9 +24,11 @@ is reviewed (`2cfb33c5`, OL-D65); the codec/proof library is integrated
 through `4bf8ccfb` (OL-D71), with the AVP-134 CI repair `cfbba1fd`
 (OL-D74). **✅ Slice 1b accepted** at `0d103b56` (OL-D75): the immutable
 plan and read-only assessment CLI are on `main`, not in a release.
-**Next: slice 2.** Implement owner checks and the shared read-only
-selector (2a), then dispatch barriers, recovery inspection and typed
-verify reporting/persistence rules (2b). No receipt writer or Windows
+**✅ Slice 2a accepted** at `b796d1b7` (OL-D86): enforce recipe ownership
+before consumption and provide an internal read-only lifetime selector.
+**Next: slice 2b.** Bound the selector's gate decoding first (R2), then
+add dispatch barriers, recovery inspection and typed verification
+reporting/persistence rules. No receipt writer or Windows
 cutover is enabled. #20/#29 and #18 retain their order.
 
 **✅ v0.23.1 SHIPPED (2026-12-12, OL-D50):** #25 A6 historical-closure
