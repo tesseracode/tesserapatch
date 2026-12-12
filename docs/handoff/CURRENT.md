@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D73/D74: slice 1b approved with notes; main CI repaired.**
+The independent review approved `52d195f7` with four LOW notes (L1
+static no-write guard, L2 transitive S5 pin, L3 SPEC/help rows, L4
+unsupported-host test). Main CI had failed since `3d4e5c11` because
+`internal/recipereceipt` imported `internal/intent` (AVP-134);
+`cfbba1fd` replaces the import with a parity-tested copy of the slug
+grammar. Slice 1b integrates after hosted CI passes on every shard.
+
 **2026-12-12, OL-D72: slice 1b in independent review.** Six commits
 through `52d195f7` on `gh19-slice1b` (worktree
 `~/.t3-fork-preview/worktrees/tpatch/t3-e1b38836`) add the read-only
@@ -168,7 +176,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1b candidate in independent review (OL-D72)
+- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1b approved with notes, integration pending hosted CI (OL-D73/D74)
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -218,6 +226,10 @@ test in `internal/workflow`; no existing CLI or writer is wired to it.
 Slice 1a: integrated package tests, simulator/executor parity, package vet
 (macOS plus Linux/Windows cross-vet), CLI build and formatting pass. Neither
 the short-name enumeration nor cross-vet substitutes for native NTFS tests.
+Hosted CI failed on `3d4e5c11` and `cb7bcffd` at AVP-134 (OL-D74); the
+repair `cfbba1fd` passes `./internal/intent`, `./internal/recipereceipt`
+and five slug-drift mutants locally. Its first hosted run is the first
+to reach the S6, S7, A5 and S7AR shards on slice 1a code.
 
 Host snapshot prerequisite: `go test -p=1 -count=1
 ./internal/recipeinventory`, package vet, and `go build ./cmd/tpatch` pass
@@ -248,7 +260,12 @@ v0.23.1 evidence.
 2. Implement A7.6 slice 1: strict recipe/receipt codec, immutable
    reader and plan, literal-plus-ordered proof, and read-only
    `recipe assess --manual` / `recipe adopt` assessment, with no writer.
-   Split (OL-D60): 1a is integrated through `4bf8ccfb` (OL-D71).
+   Split (OL-D60): 1a is integrated through `4bf8ccfb` (OL-D71), with
+   the AVP-134 repair `cfbba1fd` (OL-D74). 1b (`52d195f7`) is approved
+   with notes (OL-D73); integrate it without its CURRENT.md edit, move
+   `internal/recipeassess` to `recipereceipt.CanonicalSlug`, dispose of
+   L1–L4, and land it only after a `[DO NOT MERGE]` candidate PR passes
+   hosted CI on every shard.
    1b must implement the immutable inventory and deterministic plan,
    committed/live classification and full terminal recheck, and both
    read-only assessment commands. The separate host snapshot
@@ -279,3 +296,7 @@ No downstream changes, old-Mac gate, tag or release are in this dispatch.
   `bin/v023-gate/host-evidence-rev15-seal5-gate/` (manifest SHA-256
   `758be665…0330`).
 - Stage explicit file paths; every commit includes the Copilot trailer.
+- CI's test job runs its shards under `set -e`: one failing shard hides
+  every later one. Check the run after every push to `main`, and run
+  `TestAVPSourceScans` (`./internal/intent`) whenever a package gains an
+  `internal/intent` import (OL-D74).

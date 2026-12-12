@@ -21,8 +21,10 @@ ADR-013 recipe amendment first; implement only after acceptance. Proposed
 Amendment 7 was ACCEPTED at rev-4 (OL-D59); implementation proceeds in
 its slice order, read-only assessment first. The host snapshot prerequisite
 is reviewed (`2cfb33c5`, OL-D65); the codec/proof library is integrated
-through `4bf8ccfb` (OL-D71). Next: the immutable assessment plan and
-read-only CLI. No assessment command, typed verify or receipt writer is shipped.
+through `4bf8ccfb` (OL-D71), with the AVP-134 CI repair `cfbba1fd`
+(OL-D74). The immutable assessment plan and read-only CLI (slice 1b) are
+approved with notes (OL-D73) and land after hosted CI passes.
+No assessment command, typed verify or receipt writer is shipped.
 #20/#29
 and #18 retain their order.
 

@@ -1,3 +1,60 @@
+## Decision — main CI red since slice 1a integration; AVP-134 importer repair — 2026-12-12
+
+**OL-D74.** Main CI has failed since `3d4e5c11` (runs `48958996858`
+and `48985883385`, all three OSes). `internal/recipereceipt` imported
+`internal/intent` only for `CanonicalSlug`, but AVP-134
+(`TestAVPSourceScans`) allows exactly four importers. The slice 1a
+reviews and integration ran only targeted packages, and nobody checked
+CI after the push. CI runs its shards under `set -e`, so the AVP shard
+failure also stopped the test job's S6, S7, A5 and S7AR shards and the
+later blocking Windows steps; none of them has run on slice 1a code yet.
+The separate S7 observer jobs passed.
+
+Supervisor fix `cfbba1fd`: `recipereceipt.CanonicalSlug` copies the
+closed grammar of `intent.CanonicalSlug`, which A7.2 step 1 names, and
+`TestCanonicalSlugMatchesIntent` pins the two together over every string
+of up to two bytes, boundary alphabets, device names, length bounds,
+200,000 seeded inputs and a fuzz target. Five drift mutants each fail
+it. Accepted inputs are unchanged, AVP-134 and its sensitivity arm pass,
+and the `internal/intent` and `internal/recipereceipt` packages, executor
+parity, vet (native plus Linux/Windows cross-vet), the build and
+formatting pass. The guard was not changed.
+
+Slice 1b adds two more `internal/intent` importers
+(`internal/recipeassess/assess.go` and `capture.go`), which its review did
+not cover. They will use `recipereceipt.CanonicalSlug` on integration.
+Slice 1b reaches `main` only after hosted CI passes on every shard,
+through a `[DO NOT MERGE]` candidate PR. After every push, check its CI run.
+
+## Review — GH #19 slice 1b approved with notes — 2026-12-12
+
+**OL-D73.** Independent review of `3d4e5c11..52d195f7` (six commits,
+31 files): **APPROVED WITH NOTES**, no P1 or P2. All 12 review items
+pass. Every CLI repro left the whole fixture tree, `.git` included,
+bit-identical. 17 of 20 behaviour mutants were killed; B07 and B11 are
+equivalent (a later check returns the same refusal) and B20, an
+out-of-fixture write probe, survives. 8 of 13 guard mutants were killed,
+and all 3 identity controls pass. Local report
+`bin/gh19-slice1b-review/report.md`, SHA-256
+`b6d1d3a9f45ee1182a1e233b656f6de40a5ec96b4c8e2304c67d965bd097f790`;
+manifest verified.
+
+LOW notes:
+- L1: no static guard keeps `internal/recipeassess` or
+  `StageCoveragePair` free of writes and emits (G03, G04, G13, B20
+  survive).
+- L2: the prepare S5 purity pin on the new store helpers is one call deep
+  (G10 and G11 survive).
+- L3: SPEC.md and help text do not list `recipe assess`/`adopt` or the
+  refusal for a `post-apply.patch` with effects.
+- L4: the unsupported-host refusal has no test; Windows was only
+  cross-vetted.
+
+Informational: drift reports `stale-plan` ahead of an earlier refusal
+computed on drifted evidence (O1); an 8 MiB recipe costs about 124 MB
+RSS (O2). Native Linux/Windows runs, fault injection and a racing writer
+are unverified. Not yet integrated (OL-D74).
+
 ## Decision — GH #19 slice 1b returned; independent review dispatched — 2026-12-12
 
 **OL-D72.** Slice 1b returned on `gh19-slice1b` as six commits above
