@@ -4,6 +4,10 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-12, OL-D58: Amendment 7 rev-4 ready for operator vote.** The
+closure review closed findings 12 and 13; all thirteen are closed. A7.7
+Q1-Q3 await the operator's answers. Contract review only, no runtime proof.
+
 **2026-12-12, OL-D57: Amendment 7 rev-4 ready for closure review.** The
 proposal now compares both receipt slots to the captured commit before
 typed verify selection and preserves each unchanged output's original file
@@ -59,7 +63,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Review — Amendment 7 rev-4; acceptance and implementation pending
+- **Status**: Operator vote — Amendment 7 rev-4 Q1-Q3; implementation pending
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -114,8 +118,8 @@ v0.23.1 evidence.
 ## Next Steps
 
 1. Legacy-migration PRD status updated after the release boundary.
-2. Independent closure review of rev-4 against OL-D56 and its affected
-   verify/recovery paths, then operator decisions only if review permits a vote.
+2. Operator answers to A7.7 Q1-Q3 (review permits the vote, OL-D58).
+   Record each answer; acceptance precedes production changes.
    Acceptance precedes production changes.
    #20 and #29 follow #19; #18 follows them.
 3. Backlog: #30 and #28 (see ROADMAP).

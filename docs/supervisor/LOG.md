@@ -1,3 +1,17 @@
+## Review and decision — GH #19 Amendment 7 rev-4 ready for operator vote — 2026-12-12
+
+**OL-D58.** The focused independent closure review of `d1fc8eec` (ADR
+SHA-256 `c29d726c535db619de4bc1b2394cea98034f1c24179fe2d1f178dd8c4f484c88`;
+accepted 8,337-line prefix unchanged) judged finding 12 (typed verify
+selecting a substituted receipt) and finding 13 (an unchanged output's
+original inode) **CLOSED** at the contract level, with no material
+regression in the delta. Findings 1-11 were already closed. Q1-Q3 are
+ready for an operator vote. This is contract sufficiency, not runtime
+proof: R1-R13 are future acceptance controls, and native publication,
+recovery and failure qualification remain outstanding. Static review only.
+Present Q1, Q2 and Q3 to the operator one at a time; no implementation
+before acceptance.
+
 ## Decision — GH #19 Amendment 7 rev-4 ready for closure review — 2026-12-12
 
 **OL-D57.** Rev-4 proposes checking both committed slots at the verify
