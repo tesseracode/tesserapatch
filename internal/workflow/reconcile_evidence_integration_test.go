@@ -266,7 +266,7 @@ func buildOperationUpstreamedCandidateFixture(t *testing.T) (*store.Store, strin
 	if err := s.WriteArtifact(feature.Slug, "post-apply.patch", patch); err != nil {
 		t.Fatal(err)
 	}
-	recipe := `{"version":1,"operations":[{"type":"replace-in-file","path":"ops.txt","search":"missing","replace":"already-present"}]}`
+	recipe := `{"version":1,"feature":"` + feature.Slug + `","operations":[{"type":"replace-in-file","path":"ops.txt","search":"missing","replace":"already-present"}]}`
 	if err := s.WriteArtifact(feature.Slug, "apply-recipe.json", recipe); err != nil {
 		t.Fatal(err)
 	}

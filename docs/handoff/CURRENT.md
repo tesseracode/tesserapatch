@@ -4,6 +4,21 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-12, OL-D83: ownerless reconcile fixture repaired.** Candidate CI
+`49013328522` on `fa914721` failed four `internal/workflow` tests
+(`TestROCS6GateOnLegacyFallsThroughWithoutAuthority`,
+`TestROCS0LegacyGateOnExpectationHasLaterPhaseOracle`,
+`TestROCS0RuntimeGoldens/phase2-legacy-rejected`,
+`TestUpstreamedConfirmationGateBlocksUnconfirmedOperationMatch`). All use
+`buildOperationUpstreamedCandidateFixture`, whose recipe omitted
+`feature`; the SPEC contract correctly refuses a missing owner. The
+fixture now names its own slug, matching the OL-D78 and OL-D81 fixture
+repairs. No product, golden or guard changed; the golden pins no recipe
+bytes. Local Go was deferred because the closure reviewer held the mutex;
+hosted CI on the new head is the validation. The closure review target
+(`e66df3e0..30e7e605`) needs a follow-up check covering this test-only
+delta before integration.
+
 **2026-12-12, OL-D82: repaired slice 2a submitted for closure.** Product
 repair `30e7e605747c5fac74dd96215c85353f21e3994d` is committed. The four
 original frozen-guard failures, raw-arm guard, ROC scope guard and owner
@@ -238,7 +253,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Review — slice 2a repaired at `30e7e605`; closure and hosted CI pending (OL-D82)
+- **Status**: Review — slice 2a repaired at `30e7e605`, ownerless fixture fixed (OL-D83); closure and hosted CI pending
 - **Assigned**: 2026-12-12
 
 ## Session Summary

@@ -1,3 +1,18 @@
+## Decision — ownerless reconcile fixture repaired — 2026-12-12
+
+**OL-D83.** Candidate CI `49013328522` (Ubuntu test job `150757692974`)
+on `fa914721` failed four `internal/workflow` tests with
+`owner-mismatch` for `secret-gate-do-not-leak`. The shared
+`buildOperationUpstreamedCandidateFixture` wrote a decodable recipe
+without `feature`; the accepted SPEC rule refuses a missing owner at
+reconcile, so the fixture is wrong, not the guard. Repair: the fixture
+recipe names its own slug (test-only, one line). No product, golden,
+scope or source guard changed; the ROC S0 golden contains no recipe
+hash. All other packages passed on that job. The local targeted rerun
+was deferred because closure reviewer task `8dde7a7f` held the Go mutex;
+the new candidate CI is the validation. Integration additionally needs a
+closure check over this test-only delta.
+
 ## Decision — repaired slice 2a closure review — 2026-12-12
 
 **OL-D82.** Submit committed repair `30e7e605747c5fac74dd96215c85353f21e3994d`
