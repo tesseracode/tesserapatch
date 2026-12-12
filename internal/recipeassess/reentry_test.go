@@ -252,6 +252,18 @@ func TestAssessStalePlan(t *testing.T) {
 		}},
 		{name: "shallow control appeared", mutate: func(f *fixture) { f.write(".git/shallow", f.head()+"\n") }},
 		{name: "workspace at a discovery level", sub: "sub", mutate: func(f *fixture) { f.mkdir("sub/.tpatch") }},
+		{name: "discovery leaf membership", action: ActionAdopt, adopt: true, sub: "sub/dir", mutate: func(f *fixture) {
+			f.write("sub/dir/new.txt", "")
+		}},
+		{name: "discovery ancestor membership", sub: "sub/dir", mutate: func(f *fixture) {
+			f.write("sub/new.txt", "")
+		}},
+		{name: "same-membership discovery directory swap", action: ActionAdopt, adopt: true, sub: "sub/dir", mutate: func(f *fixture) {
+			if err := os.Rename(f.path("sub/dir"), f.dir+"/saved"); err != nil {
+				f.t.Fatal(err)
+			}
+			f.mkdir("sub/dir")
+		}},
 		{name: "stale plan outranks a refusal", action: ActionAdopt, mutate: func(f *fixture) { f.swapSameBytes(featureRel(relStatus)) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
@@ -364,6 +376,13 @@ func TestAssessPlanRoleCap(t *testing.T) {
 	wantResult(t, f.run(ActionAssess), ResultEligible)
 	step(func() { f.mkdir(relFeatures + "/d0000") }, 2)
 	step(func() { f.write(relFeatures+"/x", "") }, 1)
+	f.mkdir("sub/dir")
+	o := opts(ActionAssess, f.path("sub/dir"))
+	rootRoles := n
+	wantResult(t, f.runOpts(o), ResultEligible)
+	if n != rootRoles+2 {
+		t.Fatalf("nested discovery added %d roles, want 2", n-rootRoles)
+	}
 	rest := maxPlanRoles - n
 	for i := 1; i <= rest/2; i++ {
 		if err := os.Mkdir(f.path(fmt.Sprintf("%s/d%04d", relFeatures, i)), 0o755); err != nil {
@@ -373,15 +392,13 @@ func TestAssessPlanRoleCap(t *testing.T) {
 	if rest%2 == 1 {
 		f.write(relFeatures+"/y", "")
 	}
-	// The two large runs skip the tree hash; every other test checks
-	// zero writes.
-	rep := Run(opts(ActionAssess, f.root))
+	rep := f.runOpts(o)
 	if n != maxPlanRoles {
 		t.Fatalf("bound %d roles, want %d", n, maxPlanRoles)
 	}
 	wantResult(t, rep, ResultEligible)
 	f.write(relFeatures+"/z", "")
-	rep = Run(opts(ActionAssess, f.root))
+	rep = f.runOpts(o)
 	if n != maxPlanRoles+1 {
 		t.Fatalf("bound %d roles, want %d", n, maxPlanRoles+1)
 	}

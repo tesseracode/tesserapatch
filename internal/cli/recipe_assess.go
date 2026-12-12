@@ -27,6 +27,9 @@ the ordered proof scope, the proposed receipt ID and a plan ID. A base
 the recipe validates against is not evidence that it was generated there
 or that applying it now is safe.
 
+When --path starts below the workspace root, the plan also binds the
+discovery directories' identities and membership, not just the feature.
+
 Assessment writes nothing: no receipt, status, index, derived artifact,
 lock, Git object or metadata. This build has no qualified publisher, so
 publication_supported is always false.

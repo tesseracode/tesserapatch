@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"sort"
 	"strings"
@@ -189,6 +190,83 @@ func TestRecipeAssessCLIManualEligible(t *testing.T) {
 	}
 	if !strings.Contains(human, "not evidence that the recipe was generated there or is safe to apply now") {
 		t.Fatalf("human report implies generation or apply safety:\n%s", human)
+	}
+}
+
+func TestRecipeAssessCLINestedPathPlan(t *testing.T) {
+	for _, action := range []string{"assess", "adopt"} {
+		t.Run(action, func(t *testing.T) {
+			dir, root := raFixture(t)
+			if action == "adopt" {
+				out, stderr, code := raRun(t, dir, "recipe", "assess", "demo", "--manual", "--json", "--path", root)
+				if code != 0 {
+					t.Fatalf("base assessment: exit %d, stderr %q", code, stderr)
+				}
+				base := raJSON(t, out)["head_commit"]
+				statusPath := filepath.Join(root, ".tpatch/features/demo/status.json")
+				body, err := os.ReadFile(statusPath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				status := raJSON(t, string(body))
+				status["state"], status["last_command"] = "applied", "apply"
+				status["apply"] = map[string]any{"base_commit": base}
+				body, err = json.Marshal(status)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(statusPath, body, 0o644); err != nil {
+					t.Fatal(err)
+				}
+				raGit(t, root, "add", ".tpatch/features/demo/status.json")
+				raGit(t, root, "commit", "-q", "-m", "record base")
+			}
+			nested := filepath.Join(root, "sub", "dir")
+			if err := os.MkdirAll(nested, 0o755); err != nil {
+				t.Fatal(err)
+			}
+			args := []string{"recipe", action, "demo", "--path", nested}
+			if action == "assess" {
+				args = append(args, "--manual")
+			}
+			run := func() map[string]any {
+				t.Helper()
+				out, stderr, code := raRun(t, dir, append(args, "--json")...)
+				if code != 0 || stderr != "" {
+					t.Fatalf("assessment: exit %d, stderr %q\n%s", code, stderr, out)
+				}
+				m := raJSON(t, out)
+				plan, _ := m["plan_id"].(string)
+				if m["schema_version"] != float64(1) || m["result"] != "eligible" ||
+					m["publication_supported"] != false || !raPlanID.MatchString(plan) {
+					t.Fatalf("report: %v", m)
+				}
+				if strings.Contains(out, root) || strings.Contains(out, "SECRET-BODY") {
+					t.Fatal("report exposes a machine path or body")
+				}
+				return m
+			}
+			first := run()
+			if again := run(); !reflect.DeepEqual(first, again) {
+				t.Fatal("nested --path is not reproducible")
+			}
+			if err := os.WriteFile(filepath.Join(nested, "new.txt"), nil, 0o644); err != nil {
+				t.Fatal(err)
+			}
+			second := run()
+			plan := second["plan_id"].(string)
+			if first["plan_id"] == plan {
+				t.Fatal("nested directory membership did not change the plan token")
+			}
+			second["plan_id"] = first["plan_id"]
+			if !reflect.DeepEqual(first, second) {
+				t.Fatal("discovery changed fields other than the plan ID")
+			}
+			human, stderr, code := raRun(t, dir, args...)
+			if code != 0 || stderr != "" || !strings.Contains(human, "plan id: "+plan) {
+				t.Fatalf("human decision disagrees: exit %d\n%s\n%s", code, human, stderr)
+			}
+		})
 	}
 }
 

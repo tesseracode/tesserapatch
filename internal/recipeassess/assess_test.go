@@ -5,6 +5,7 @@ package recipeassess
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"reflect"
 	"strings"
 	"testing"
@@ -262,16 +263,107 @@ func TestAssessPlanReproducibleAndSensitive(t *testing.T) {
 			if d.ReceiptID != a.ReceiptID || d.PlanID == c.PlanID {
 				t.Fatal("membership change did not change only the plan")
 			}
-			// The plan from a subdirectory is the same plan.
-			f.mkdir("sub/dir")
-			e := f.runOpts(opts(action, f.path("sub/dir")))
-			wantResult(t, e, ResultEligible)
-			// The discovery levels are rechecked, not bound: sub/dir
-			// membership is not part of the plan, the root's is.
-			if e.ReceiptID != a.ReceiptID {
-				t.Fatal("receipt depends on the discovery path")
-			}
 		})
+	}
+}
+
+func TestAssessDiscoveryPlanBindings(t *testing.T) {
+	for _, action := range []Action{ActionAssess, ActionAdopt} {
+		for _, tc := range []struct {
+			name   string
+			mutate func(*fixture)
+		}{
+			{"leaf membership", func(f *fixture) { f.write("sub/dir/new.txt", "") }},
+			{"ancestor membership", func(f *fixture) { f.write("sub/new.txt", "") }},
+			{"leaf identity", func(f *fixture) {
+				if err := os.Rename(f.path("sub/dir"), f.dir+"/saved"); err != nil {
+					f.t.Fatal(err)
+				}
+				f.mkdir("sub/dir")
+			}},
+			{"ancestor identity", func(f *fixture) {
+				if err := os.Rename(f.path("sub"), f.dir+"/saved"); err != nil {
+					f.t.Fatal(err)
+				}
+				f.mkdir("sub")
+				if err := os.Rename(f.dir+"/saved/dir", f.path("sub/dir")); err != nil {
+					f.t.Fatal(err)
+				}
+			}},
+			{"directory mode", func(f *fixture) {
+				if err := os.Chmod(f.path("sub/dir"), 0o700); err != nil {
+					f.t.Fatal(err)
+				}
+			}},
+		} {
+			t.Run(string(action)+"/"+tc.name, func(t *testing.T) {
+				var f *fixture
+				if action == ActionAdopt {
+					f, _, _ = newAdoptFixture(t)
+				} else {
+					f = newFixture(t)
+				}
+				f.mkdir("sub/dir")
+				root := f.run(action)
+				o := opts(action, f.path("sub/dir"))
+				first := f.runOpts(o)
+				wantResult(t, first, ResultEligible)
+				if root.PlanID == first.PlanID {
+					t.Fatal("nested discovery read-set did not change the plan")
+				}
+				if again := f.runOpts(o); !reflect.DeepEqual(first, again) {
+					t.Fatalf("nested assessment is not reproducible: %+v", again)
+				}
+				tc.mutate(f)
+				second := f.runOpts(o)
+				wantResult(t, second, ResultEligible)
+				if first.PlanID == second.PlanID {
+					t.Fatal("changed discovery binding did not change the plan")
+				}
+				second.PlanID = first.PlanID
+				if !reflect.DeepEqual(first, second) {
+					t.Fatalf("discovery changed fields other than the plan ID:\n%+v\n%+v", first, second)
+				}
+				if after := f.run(action); !reflect.DeepEqual(root, after) {
+					t.Fatal("fixture also changed the root assessment's read-set")
+				}
+			})
+		}
+	}
+}
+
+func TestAssessDiscoveryPlanOrderAndPaths(t *testing.T) {
+	f := newFixture(t)
+	f.mkdir("sub/dir")
+	before := treeState(t, f.dir)
+	a := &assessment{slug: slug, action: ActionAssess, manual: true}
+	a.eventRel, a.summaryRel = "artifacts/recipe-capture-event.json", "artifacts/recipe-coverage.json"
+	if err := a.run(f.path("sub/dir")); err != nil {
+		t.Fatal(err)
+	}
+	defer a.c.close()
+	first := a.planID
+	if len(a.c.levels) != 2 {
+		t.Fatalf("discovery captured %d levels, want 2", len(a.c.levels))
+	}
+	a.c.levels[0], a.c.levels[1] = a.c.levels[1], a.c.levels[0]
+	if err := a.buildPlan(); err != nil {
+		t.Fatal(err)
+	}
+	if a.planID != first {
+		t.Fatal("discovery rows were not canonically sorted")
+	}
+	a.c.close()
+	assertSameTree(t, before, treeState(t, f.dir))
+
+	if err := os.Rename(f.root, f.dir+"/moved"); err != nil {
+		t.Fatal(err)
+	}
+	f.root = f.dir + "/moved"
+	moved := f.runOpts(opts(ActionAssess, f.path("sub/dir")))
+	wantResult(t, moved, ResultEligible)
+	if moved.PlanID != first {
+		t.Fatal("discovery plan binds a machine path rather than a workspace-relative path")
 	}
 }
 

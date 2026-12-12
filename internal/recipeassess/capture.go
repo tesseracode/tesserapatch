@@ -34,12 +34,17 @@ type committedRow struct {
 	entry recipereceipt.CommittedEntry
 }
 
+type discoveryLevel struct {
+	root     string
+	snapshot *recipeinventory.Snapshot
+}
+
 // capture is the one stable inventory of an assessment: the discovered
 // workspace, its Git directories, every live read and every literal
 // committed lookup, charged to one shared budget.
 type capture struct {
 	root   string
-	levels []*recipeinventory.Snapshot // discovery levels below the root
+	levels []discoveryLevel // discovery levels below the root
 	ws     *recipeinventory.Snapshot
 	// gitPrivate and gitCommon are the worktree's private and common Git
 	// directories; they are the same snapshot when they resolve to one
@@ -131,7 +136,7 @@ func discover(start string) (c *capture, err error) {
 			c.root, c.ws = dir, snap
 			break
 		}
-		c.levels = append(c.levels, snap)
+		c.levels = append(c.levels, discoveryLevel{root: dir, snapshot: snap})
 		parent := filepath.Dir(dir)
 		if parent == dir {
 			return c, newRefusal(recipereceipt.CodeWorkspaceUnsafe, recipereceipt.ExitPolicy, "no .tpatch workspace at or above the project path")
@@ -433,7 +438,10 @@ func (c *capture) snapshots() []*recipeinventory.Snapshot {
 	if c.gitCommon != nil && c.gitCommon != c.gitPrivate {
 		all = append(all, c.gitCommon)
 	}
-	return append(all, c.levels...)
+	for _, level := range c.levels {
+		all = append(all, level.snapshot)
+	}
+	return all
 }
 
 // recheck is the final drift check before any result is returned: the

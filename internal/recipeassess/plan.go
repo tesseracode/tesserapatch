@@ -1,6 +1,7 @@
 package recipeassess
 
 import (
+	"path/filepath"
 	"sort"
 	"strings"
 	"unicode/utf8"
@@ -209,6 +210,26 @@ func (a *assessment) buildPlan() error {
 	for _, b := range ws {
 		role, slug := a.classify(b.Path)
 		wsRows = append(wsRows, planRow{role, slug, b.Path, bindingValue(role, slug, b)})
+	}
+	for _, level := range a.c.levels {
+		bindings, err := level.snapshot.Bindings()
+		if err != nil {
+			return fsRefusal("workspace discovery recheck", err)
+		}
+		rel, err := filepath.Rel(a.c.root, level.root)
+		if err != nil {
+			return fsRefusal("workspace discovery path", err)
+		}
+		for i := range bindings {
+			bindings[i].Path = filepath.ToSlash(filepath.Join(rel, bindings[i].Path))
+		}
+		if !validNames(bindings) {
+			return newRefusal(recipereceipt.CodeProofUnsupported, recipereceipt.ExitPolicy, "a bound discovery name is not valid UTF-8 and cannot be bound into the plan")
+		}
+		for _, b := range bindings {
+			const role = "workspace-discovery"
+			wsRows = append(wsRows, planRow{role, "", b.Path, bindingValue(role, "", b)})
+		}
 	}
 	for _, b := range private {
 		if b.Path == "." {
