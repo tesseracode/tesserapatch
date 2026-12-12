@@ -794,10 +794,6 @@ func applyCmd() *cobra.Command {
 		Short: "Execute apply recipe or record session",
 		Long: `Execute a feature's apply recipe or record an apply session.
 
-Recipe execution and preview require an unambiguous owner matching the requested
-feature. Owner mismatch refuses before auto prepares a packet, even without
-coverage. Canonical-patch-only reapply does not consume a recipe.
-
 Use 'tpatch feature unapply <slug>' to remove a feature's patch from the working tree.`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
