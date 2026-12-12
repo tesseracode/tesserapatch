@@ -1,3 +1,20 @@
+## Review dispatch — GH #19 slice 1a codec and proof library — 2026-12-12
+
+**OL-D66.** Slice 1a returned as `bac24f67` on `gh19-slice1a` (one commit
+on `91b4fe9a`; merges cleanly onto `45310901`). It adds the leaf package
+`internal/recipereceipt` (strict recipe decoder, v1 receipt codec, `rp_`
+plan-token helpers, literal-plus-ordered proof at B) and one parity test
+pinning the proof simulator to released `ExecuteRecipe`. No CLI, store
+write or released behavior change. The implementer reports passing
+package tests, the 20-case parity test, vet, gofmt and build on macOS, and
+two reverted mutations caught by the parity/proof tests. It resolved 13
+contract ambiguities conservatively, including same-ID different-byte
+slot classification (ADR-024 A3 "invalid" vs A7.3 "conflict") and a proof
+stricter than the released live precheck. A fresh independent code
+review must adjudicate those choices before integration. Not integrated;
+assessment commands, inventory classification and all writers remain
+outstanding.
+
 ## Review — GH #19 host snapshot prerequisite approved — 2026-12-12
 
 **OL-D65.** Independent closure review of `2cfb33c5` closed both OL-D63
