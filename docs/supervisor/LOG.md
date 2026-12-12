@@ -1,3 +1,30 @@
+## Review — GH #19 slice 2a needs revision — 2026-12-12
+
+**OL-D80.** The independent review of `e66df3e0..b55ec97a` returned
+**NEEDS REVISION**: 2 P1, 2 P2, 2 LOW and 8 informational notes (local
+report `bin/gh19-slice2a-review/report.md`). It reran 301 guard tests
+the implementer had not selected, ran 30+ mutants and reproduced CLI
+refusals against whole-fixture snapshots that include `.git`.
+
+| Finding | Disposition |
+|---|---|
+| P1-1 PIB-214 store surface | Already repaired in `96e10388` (OL-D77) by the reviewer's option (b). The supervisor accepts the two-method registration: each method's callees are pinned, and rename/planted-write checks fail the guard. Untracked sources are now enumerated. |
+| P1-2 renamed execute body breaks three guards | Already repaired in `3d6d98d7` (OL-D78) by the reviewer's preferred option (a); no guard edits. |
+| P2-1 reconcile consumes a foreign recipe | Returned for revision. Default reconcile decodes `apply-recipe.json` operations without an owner check and persists a blocked transition plus evidence. |
+| P2-2 generated foreign recipe writes `raw-implement-response-1.txt` before refusal | Returned for revision. Owner refusal must write nothing. Undecodable and same-owner diagnostics are retained. |
+| LOW-1 `lifetimeHasGate` diverges from the legacy decode | In the revision: classify with the executor's decode. |
+| LOW-3 mutation-proven test gaps (L03/L04/L05/L07, M02/M04/M10/M14) | In the revision: add the listed tests. |
+| Info 6 SPEC omits status-slug refusal | In the revision, in SPEC only; CLI help stays out under AVP-010 (OL-D79). |
+
+Other informational notes are retained for 2b. Reconcile admission is
+settled as follows. Before candidate preflight, provider probing or any
+write, reconcile checks every effective slug's status owner and the
+`feature` owner of each present decodable recipe. One refusal stops the
+whole invocation with exit 2, so no earlier slug persists a partial
+batch. Absent and undecodable recipes keep released behavior. The
+revision is dispatched to a fresh implementer in an isolated worktree
+from candidate `1e933b22`; a closure review will follow.
+
 ## Decision — slice 2a apply help kept inside AVP-010 — 2026-12-12
 
 **OL-D79.** Candidate run `49007358473` on `64d0bf16` passed the first

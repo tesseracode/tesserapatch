@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D80: slice 2a needs revision.** The independent review
+found 2 P1 (both already repaired in OL-D77/OL-D78), 2 P2 and 2 LOW.
+Reconcile consumes a foreign recipe and persists state (P2-1), and
+generated implement writes a raw response before refusing a foreign owner
+(P2-2). A revision implementer is working from candidate `1e933b22`;
+closure review follows. `origin/main` remains `e66df3e0`.
+
 **2026-12-12, OL-D79: slice 2a apply help kept inside AVP-010.** The
 repaired candidate passed CI's first shard, then failed AVP-010 because
 slice 2a added an owner paragraph to `apply --help`. The paragraph is
