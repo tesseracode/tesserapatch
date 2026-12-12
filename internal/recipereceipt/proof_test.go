@@ -21,6 +21,9 @@ import (
 // which OpenRepo rightly refuses as an ambiguous Git environment; tests
 // that need one set it themselves.
 func TestMain(m *testing.M) {
+	if len(os.Args) > 2 && os.Args[1] == "-c" && os.Args[2] == "core.fsmonitor=false" {
+		os.Exit(serveGitReply())
+	}
 	for _, e := range os.Environ() {
 		if name, _, _ := strings.Cut(e, "="); strings.HasPrefix(strings.ToUpper(name), "GIT_") {
 			_ = os.Unsetenv(name)

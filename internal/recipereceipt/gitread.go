@@ -170,6 +170,7 @@ type gitOutput struct {
 	out    []byte
 	exit   int
 	stderr string
+	err    error
 }
 
 func (r *Repo) command(args ...string) *exec.Cmd {
@@ -218,7 +219,7 @@ func (r *Repo) run(code Code, stdin []byte, limit int64, args ...string) (gitOut
 		return gitOutput{}, refuse(CodeLimitExceeded, "git %s output exceeds %d bytes", args[0], limit)
 	}
 	werr := cmd.Wait()
-	res := gitOutput{out: out, stderr: stderr.String()}
+	res := gitOutput{out: out, stderr: stderr.String(), err: werr}
 	var exitErr *exec.ExitError
 	if errors.As(werr, &exitErr) && exitErr.ExitCode() > 0 {
 		res.exit = exitErr.ExitCode()
@@ -283,7 +284,7 @@ func openRepo(root string, parent []string) (*Repo, error) {
 				return nil, refuse(CodeHistoryUnavailable, "unsupported repository format: %s", res.stderr)
 			}
 		}
-		return nil, ioFailure(CodeWorkspaceUnsafe, nil, "git rev-parse exited %d: %s", res.exit, res.stderr)
+		return nil, ioFailure(CodeWorkspaceUnsafe, res.err, "git rev-parse exited %d: %s", res.exit, res.stderr)
 	}
 	lines := strings.Split(string(res.out), "\n")
 	if len(lines) != 8 || lines[7] != "" {
@@ -323,7 +324,7 @@ func openRepo(root string, parent []string) (*Repo, error) {
 		return nil, err
 	}
 	if res.exit != 0 {
-		return nil, ioFailure(CodeHistoryUnavailable, nil, "list replace refs exited %d: %s", res.exit, res.stderr)
+		return nil, ioFailure(CodeHistoryUnavailable, res.err, "list replace refs exited %d: %s", res.exit, res.stderr)
 	}
 	if len(bytes.TrimSpace(res.out)) != 0 {
 		return nil, refuse(CodeHistoryUnavailable, "replaced history (refs/replace)")
@@ -342,7 +343,7 @@ func openRepo(root string, parent []string) (*Repo, error) {
 		}
 	case 1: // no matching key
 	default:
-		return nil, ioFailure(CodeHistoryUnavailable, nil, "read repository config exited %d: %s", res.exit, res.stderr)
+		return nil, ioFailure(CodeHistoryUnavailable, res.err, "read repository config exited %d: %s", res.exit, res.stderr)
 	}
 	if err := checkPromisorPacks(lines[6]); err != nil {
 		return nil, err
@@ -409,13 +410,35 @@ func readHeader(br *bufio.Reader) (string, bool) {
 	return "", false
 }
 
+// parseObjectHeader validates the complete default batch/batch-check
+// record before its type or size can be used as evidence.
+func parseObjectHeader(code Code, oid, header string) (typ string, size int64, missing bool, err error) {
+	if header == oid+" missing" {
+		return "", 0, true, nil
+	}
+	f := strings.Split(header, " ")
+	if len(f) != 3 || f[0] != oid {
+		return "", 0, false, ioFailure(code, nil, "malformed cat-file header %q", header)
+	}
+	switch f[1] {
+	case "blob", "tree", "commit", "tag":
+	default:
+		return "", 0, false, ioFailure(code, nil, "malformed cat-file type %q", f[1])
+	}
+	size, err = strconv.ParseInt(f[2], 10, 64)
+	if err != nil || size < 0 || f[2] != strconv.FormatInt(size, 10) {
+		return "", 0, false, ioFailure(code, err, "malformed cat-file size %q", f[2])
+	}
+	return f[1], size, false, nil
+}
+
 // readObject reads one object by full OID with `cat-file --batch`,
 // which never peels, and returns its exact content only after checking
 // the declared type, the size cap, the shared budget and the content
 // address hash("<type> <size>\0"+content) == oid. A structured missing,
-// wrong-typed, truncated or mis-addressed object refuses with code
+// wrong-typed or mis-addressed object refuses with code
 // (policy: incomplete evidence is not absence); a child that cannot run
-// or speaks garbage is host I/O.
+// or speaks garbage (including a truncated batch response) is host I/O.
 func (r *Repo) readObject(code Code, oid, want string, b *Budget) ([]byte, error) {
 	cmd := r.command("cat-file", "--batch")
 	cmd.Stdin = strings.NewReader(oid + "\n")
@@ -434,23 +457,27 @@ func (r *Repo) readObject(code Code, oid, want string, b *Budget) ([]byte, error
 		stop(cmd)
 		return nil, ioFailure(code, nil, "cat-file gave no object header for %s: %s", oid, stderr.String())
 	}
-	if header == oid+" missing" {
-		_ = cmd.Wait()
+	typ, size, missing, err := parseObjectHeader(code, oid, header)
+	if err != nil {
+		stop(cmd)
+		return nil, err
+	}
+	if missing {
+		if _, err := br.ReadByte(); !errors.Is(err, io.EOF) {
+			stop(cmd)
+			return nil, ioFailure(code, err, "trailing cat-file output after missing %s", oid)
+		}
+		if err := cmd.Wait(); err != nil {
+			var exitErr *exec.ExitError
+			if !errors.As(err, &exitErr) || exitErr.ExitCode() <= 0 {
+				return nil, ioFailure(code, err, "cat-file: %s", stderr.String())
+			}
+		}
 		return nil, refuse(code, "object %s is missing locally", oid)
 	}
-	f := strings.Split(header, " ")
-	if len(f) != 3 || f[0] != oid {
+	if typ != want {
 		stop(cmd)
-		return nil, ioFailure(code, nil, "malformed cat-file header %q", header)
-	}
-	size, perr := strconv.ParseInt(f[2], 10, 64)
-	if perr != nil || size < 0 || f[2] != strconv.FormatInt(size, 10) {
-		stop(cmd)
-		return nil, ioFailure(code, nil, "malformed cat-file size %q", f[2])
-	}
-	if f[1] != want {
-		stop(cmd)
-		return nil, &Refusal{Code: code, Exit: ExitPolicy, Detail: fmt.Sprintf("object %s is a %s, not a %s", oid, f[1], want), Err: wrongTypeError{f[1]}}
+		return nil, &Refusal{Code: code, Exit: ExitPolicy, Detail: fmt.Sprintf("object %s is a %s, not a %s", oid, typ, want), Err: wrongTypeError{typ}}
 	}
 	if size > MaxFileBytes {
 		stop(cmd)
@@ -463,10 +490,7 @@ func (r *Repo) readObject(code Code, oid, want string, b *Budget) ([]byte, error
 	data := make([]byte, size)
 	if _, err := io.ReadFull(br, data); err != nil {
 		werr := cmd.Wait()
-		if werr != nil {
-			return nil, refuse(code, "object %s is unreadable (corrupt or truncated): %s", oid, stderr.String())
-		}
-		return nil, ioFailure(code, err, "short cat-file content for %s", oid)
+		return nil, ioFailure(code, errors.Join(err, werr), "short cat-file content for %s: %s", oid, stderr.String())
 	}
 	if c, err := br.ReadByte(); err != nil || c != '\n' {
 		stop(cmd)
@@ -497,14 +521,20 @@ func (r *Repo) objectType(code Code, oid string) (string, error) {
 		return "", err
 	}
 	line, ok := strings.CutSuffix(string(res.out), "\n")
-	if ok && line == oid+" missing" {
+	if !ok || strings.Contains(line, "\n") {
+		return "", ioFailure(code, res.err, "malformed cat-file --batch-check reply %q: %s", res.out, res.stderr)
+	}
+	typ, _, missing, err := parseObjectHeader(code, oid, line)
+	if err != nil {
+		return "", err
+	}
+	if missing {
 		return "", refuse(code, "object %s is missing locally", oid)
 	}
-	f := strings.Split(line, " ")
-	if !ok || strings.Contains(line, "\n") || len(f) != 3 || f[0] != oid || res.exit != 0 {
-		return "", ioFailure(code, nil, "cat-file --batch-check exited %d with %q: %s", res.exit, line, res.stderr)
+	if res.exit != 0 {
+		return "", ioFailure(code, res.err, "cat-file --batch-check exited %d: %s", res.exit, res.stderr)
 	}
-	return f[1], nil
+	return typ, nil
 }
 
 // commitTree parses a verified raw commit's leading tree header.
@@ -638,10 +668,16 @@ func (r *Repo) ValidateBase(v *ValidatedRecipe, assertion, head string) (*Valida
 	if err != nil {
 		return nil, err
 	}
+	if len(res.out) != 0 {
+		return nil, ioFailure(CodeHistoryUnavailable, res.err, "unexpected merge-base output")
+	}
 	switch res.exit {
 	case 0:
 		return out, nil
 	case 1:
+		if res.stderr != "" {
+			return nil, r.historyFailure("merge-base", res)
+		}
 		// A negative answer counts only when H's whole commit history is
 		// present; otherwise it may hide missing ancestry.
 		walk, err := r.run(CodeHistoryUnavailable, nil, 1<<12, "rev-list", "--count", head)
@@ -649,10 +685,58 @@ func (r *Repo) ValidateBase(v *ValidatedRecipe, assertion, head string) (*Valida
 			return nil, err
 		}
 		if walk.exit != 0 {
-			return nil, refuse(CodeHistoryUnavailable, "incomplete history below HEAD: %s", walk.stderr)
+			return nil, r.historyFailure("rev-list", walk)
+		}
+		count, ok := strings.CutSuffix(string(walk.out), "\n")
+		n, err := strconv.ParseUint(count, 10, 64)
+		if !ok || err != nil || n == 0 || count != strconv.FormatUint(n, 10) {
+			return nil, ioFailure(CodeHistoryUnavailable, err, "malformed rev-list count %q", walk.out)
 		}
 		return nil, refuse(CodeBaseUnreachable, "base %s is not an ancestor of HEAD %s", assertion, head)
 	default:
-		return nil, refuse(CodeHistoryUnavailable, "ancestry unanswerable: %s", res.stderr)
+		return nil, r.historyFailure("merge-base", res)
 	}
+}
+
+// A7.2 step 4 / A7.5 distinguish missing ancestry from host failures.
+// Diagnostics alone are not proof of missing objects: only recognize
+// Git's full-OID traversal diagnostics, then require a structured missing
+// answer from cat-file. Unknown or mixed diagnostics remain I/O failures.
+func (r *Repo) historyFailure(command string, res gitOutput) error {
+	failure := ioFailure(CodeHistoryUnavailable, res.err, "git %s exited %d: %s", command, res.exit, res.stderr)
+	var oids []string
+	for _, line := range strings.Split(res.stderr, "\n") {
+		oid := ""
+		for _, prefix := range []string{
+			"error: Could not read ",
+			"error: could not parse commit ",
+			"fatal: Failed to traverse parents of commit ",
+			"fatal: bad object ",
+			"fatal: Not a valid commit name ",
+		} {
+			if rest, ok := strings.CutPrefix(line, prefix); ok {
+				oid = rest
+				break
+			}
+		}
+		if !isLowerHex(oid, r.oidLen) {
+			return failure
+		}
+		oids = append(oids, oid)
+	}
+	var missing error
+	for _, oid := range oids {
+		if _, err := r.objectType(CodeHistoryUnavailable, oid); err != nil {
+			refusal, ok := AsRefusal(err)
+			if !ok || refusal.Exit != ExitPolicy || refusal.Code != CodeHistoryUnavailable {
+				failure.Err = errors.Join(res.err, err)
+				return failure
+			}
+			missing = err
+		}
+	}
+	if missing != nil {
+		return missing
+	}
+	return failure
 }
