@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D67: slice 1a needs revision.** Review of `bac24f67`
+found seven P1 and five P2 defects (false B-side absence through Unicode
+aliases, unverified or ambiguous Git tree evidence, slot comparison and
+historical receipt validity, inherited Git environment, unrepresentable
+names, late caps, ladder ordering and exit classes, Windows test
+coverage). Report: local `bin/gh19-slice1a-review/report.md`. A revision
+is being implemented on top of `bac24f67`; nothing is integrated.
+
 **2026-12-12, OL-D66: slice 1a returned; review dispatched.** The
 codec/proof library is commit `bac24f67` on `gh19-slice1a` (worktree
 `~/.t3-fork-preview/worktrees/tpatch/t3-c399076e`), unintegrated. A fresh
@@ -122,7 +130,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1a returned, under review (OL-D66)
+- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1a in revision after review (OL-D67)
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -195,8 +203,8 @@ v0.23.1 evidence.
 2. Implement A7.6 slice 1: strict recipe/receipt codec, immutable
    reader and plan, literal-plus-ordered proof, and read-only
    `recipe assess --manual` / `recipe adopt` assessment, with no writer.
-   Split (OL-D60): 1a library returned at `bac24f67`, under independent
-   review (OL-D66); 1b inventory, plan and assessment commands after 1a's
+   Split (OL-D60): 1a library returned at `bac24f67`; review needs
+   revision (OL-D67, seven P1/five P2), revision in progress; 1b inventory, plan and assessment commands after 1a's
    review. The separate host snapshot
    prerequisite is reviewed at `2cfb33c5` (OL-D65), with Windows reader
    qualification still outstanding. Use its native descriptor opens; do

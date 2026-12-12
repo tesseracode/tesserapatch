@@ -1,3 +1,30 @@
+## Review — GH #19 slice 1a codec and proof library needs revision — 2026-12-12
+
+**OL-D67.** Independent code review of `bac24f67` returned **NEEDS
+REVISION**: seven P1 and five P2 findings, each with a concrete
+counterexample. P1: (F1) per-rune lowercasing is not filesystem folding,
+so a B sibling `Straße` lets an empty gate on `STRASSE` prove false
+absence (reproduced on APFS); (F2) an entry's advertised mode substitutes
+for an unavailable or wrong-type object, and `ls-tree` peels a tree-mode
+commit OID; (F3) duplicate tree names select the last entry, and raw
+object bytes are not verified against their OID; (F4) `CompareSlot`
+accepts two identical invalid or over-cap inputs without decoding;
+(F5) a historical adoption receipt with no literal gate row round-trips;
+(F6) inherited Git trace/graft/shallow variables break read-only and
+history isolation, and `.promisor` pack markers are not inspected;
+(F7) a 256-byte basename passes proof although the executor gets
+`ENAMETOOLONG`. P2: (F8) caps checked after allocation and no shared
+proof/capture budget; (F9) row 4 can report a later op; (F10) the
+short-name rule refuses literals that cannot be 8.3 aliases; (F11) exit
+classes follow the command, not the cause; (F12) Windows skips all B-side
+alias tests. Of the 13 ambiguity resolutions, 2, 5, 9, 11, 12 and 13 are
+consistent or acceptably conservative; 1 is consistent; 3, 6, 7, 8 and 10
+are sound in policy but defective as implemented (F9, F8, F11, F6, F4);
+4 contradicts A7 as implemented (F1, F10). Native macOS package and
+parity tests passed; a first-match mutation was caught; Python reproduced
+the golden `receipt_id`. A revision implementer continues on top of
+`bac24f67`; a fresh closure review follows. Nothing integrated.
+
 ## Review dispatch — GH #19 slice 1a codec and proof library — 2026-12-12
 
 **OL-D66.** Slice 1a returned as `bac24f67` on `gh19-slice1a` (one commit
