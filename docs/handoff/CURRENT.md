@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D68: slice 1a revision in closure review.** Revision
+commits `b97996a1`, `149f7628` and supervisor commit `ec707242` on
+`gh19-slice1a-rev2` (worktree `~/.t3-fork-preview/worktrees/tpatch/t3-3ba8a1af`)
+address F1-F12. Operator decision: injected Git configuration is stripped
+like released tpatch, not refused; only repository, object-store and
+history redirects refuse. A fresh closure review is dispatched; nothing
+is integrated.
+
 **2026-12-12, OL-D67: slice 1a needs revision.** Review of `bac24f67`
 found seven P1 and five P2 defects (false B-side absence through Unicode
 aliases, unverified or ambiguous Git tree evidence, slot comparison and
@@ -130,7 +138,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1a in revision after review (OL-D67)
+- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1a revision in closure review (OL-D68)
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -204,7 +212,7 @@ v0.23.1 evidence.
    reader and plan, literal-plus-ordered proof, and read-only
    `recipe assess --manual` / `recipe adopt` assessment, with no writer.
    Split (OL-D60): 1a library returned at `bac24f67`; review needs
-   revision (OL-D67, seven P1/five P2), revision in progress; 1b inventory, plan and assessment commands after 1a's
+   revision (OL-D67, seven P1/five P2); revision `ec707242` in closure review (OL-D68); 1b inventory, plan and assessment commands after 1a's
    review. The separate host snapshot
    prerequisite is reviewed at `2cfb33c5` (OL-D65), with Windows reader
    qualification still outstanding. Use its native descriptor opens; do

@@ -1,3 +1,27 @@
+## Decision — GH #19 slice 1a revision ready; Git config injection stripped — 2026-12-12
+
+**OL-D68.** The slice 1a revision returned on `gh19-slice1a-rev2` above
+`bac24f67`: `b97996a1` (F1-F12 and LOW items) and `149f7628` (F11
+protocol and ancestry classification). It changes only
+`internal/recipereceipt/` and the executor parity test and merges cleanly
+onto `0b23c88d`. The revision refused `GIT_CONFIG`,
+`GIT_CONFIG_PARAMETERS` and `GIT_CONFIG_COUNT/KEY_n/VALUE_n` as
+`workspace-unsafe`; this harness exports `GIT_CONFIG_COUNT=3`, so every
+agent-session assess/adopt would refuse. **Operator decision:** strip
+injected configuration as released `gitutil.HardenedNoLazyGitEnv` does,
+and refuse only repository, object-store and history redirects (A7.2
+step 5). Supervisor commit `ec707242` drops the config names from the
+selector refusal (the child allowlist and pinned `/dev/null` sources
+already exclude them) and adds `TestOpenRepoStripsInjectedConfig`: four
+malformed injections whose controls kill an ordinary Git child, so the
+proof passes only if none reaches its children (trace2 targets cannot
+discriminate because Git reads them ignoring command-line config). A
+mutation that inherits the config variables fails all four cases. Under
+the shared lock: the package, executor parity, vet (native, Linux and
+Windows cross-vet), build and gofmt pass. Native Linux/Windows execution
+remains outstanding. A fresh independent closure review of
+`bac24f67..ec707242` is dispatched; nothing is integrated.
+
 ## Review — GH #19 slice 1a codec and proof library needs revision — 2026-12-12
 
 **OL-D67.** Independent code review of `bac24f67` returned **NEEDS
