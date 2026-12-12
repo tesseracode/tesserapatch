@@ -2519,6 +2519,13 @@ func reconcileCmd() *cobra.Command {
 				return runReconcileCheckAppliedOnly(cmd, s, args, upstreamRef)
 			}
 
+			preflightOnly, _ := cmd.Flags().GetBool("preflight")
+			if !preflightOnly {
+				if _, err := workflow.EffectiveReconcileSlugs(s, args, cumulativeLegacy); err != nil && !errors.Is(err, workflow.ErrNoReconcileFeatures) {
+					return err
+				}
+			}
+
 			// A10 doc-reconcile-workflow: hard-refuse dirty trees /
 			// lingering conflict markers. See docs/reconcile.md for
 			// the rationale — silent corruption beats loud failure.
@@ -2554,7 +2561,6 @@ func reconcileCmd() *cobra.Command {
 					printStaleLockOverrideWarning(cmd.ErrOrStderr(), preflight.LockDiagnostic)
 				}
 			}
-			preflightOnly, _ := cmd.Flags().GetBool("preflight")
 			if preflightOnly {
 				if preflight.Clean() {
 					fmt.Fprintln(cmd.OutOrStdout(), "Preflight: clean. Reconcile is safe to run.")

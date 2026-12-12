@@ -3,12 +3,15 @@
 package recipeassess
 
 import (
+	"encoding/json"
+	"fmt"
 	"os"
 	"strings"
 	"testing"
 
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
+	"github.com/tesseracode/tesserapatch/internal/workflow"
 )
 
 func lifetimeRequest(f *fixture) LifetimeRequest {
@@ -110,6 +113,104 @@ func TestLifetimeR12Agreement(t *testing.T) {
 				})
 			}
 		})
+	}
+}
+
+func TestLifetimeGateDecodeParity(t *testing.T) {
+	for _, key := range []string{"operations", "Operations"} {
+		for _, tail := range []struct {
+			raw   string
+			gated bool
+		}{
+			{`[{"type":"write-file","path":"a.txt","content":"y"}]`, true},
+			{`[{"type":"write-file","path":"a.txt","preimage_hash":null}]`, false},
+			{`[]`, false},
+			{`null`, false},
+		} {
+			t.Run(key+"/"+tail.raw, func(t *testing.T) {
+				raw := []byte(fmt.Sprintf(`{"feature":"demo",%q:[{"type":"write-file","path":"a.txt","preimage_hash":""}],"operations":%s}`, key, tail.raw))
+				var recipe workflow.ApplyRecipe
+				if err := json.Unmarshal(raw, &recipe); err != nil {
+					t.Fatal(err)
+				}
+				legacy := false
+				for _, op := range recipe.Operations {
+					legacy = legacy || op.Type == "write-file" && op.PreimageHash != nil
+				}
+				got, err := lifetimeHasGate(raw)
+				if err != nil || got != legacy || got != tail.gated {
+					t.Fatalf("gate=%v legacy=%v want=%v err=%v", got, legacy, tail.gated, err)
+				}
+				f := newFixture(t)
+				req := lifetimeRequest(f)
+				req.Recipe = raw
+				want := LifetimeNotUsed
+				if tail.gated {
+					want = LifetimeNoSlot
+				}
+				lifetimeCheck(t, f, req, want, "")
+			})
+		}
+	}
+}
+
+func TestLifetimeConsumerBindings(t *testing.T) {
+	for _, kind := range slotKinds {
+		for _, change := range []string{"mode", "subject", "owner", "ungated-owner"} {
+			t.Run(string(kind)+"/"+change, func(t *testing.T) {
+				f, base, _ := newAdoptFixture(t)
+				installLifetime(f, kind, base)
+				req := lifetimeRequest(f)
+				lifetimeCheck(t, f, req, LifetimeSelected, "")
+				switch change {
+				case "mode":
+					req.RecipeMode ^= 0o100
+				case "subject":
+					req.Recipe = append(req.Recipe, ' ')
+				case "owner":
+					req.Recipe = []byte(strings.Replace(string(req.Recipe), `"demo"`, `"foreign"`, 1))
+				case "ungated-owner":
+					req.Recipe = []byte(`{"feature":"foreign","operations":[]}`)
+				}
+				before := treeState(t, f.dir)
+				s := SelectLifetime(req)
+				out, anchor, err := s.Recheck()
+				s.Close()
+				assertSameTree(t, before, treeState(t, f.dir))
+				if out != LifetimeRefused || anchor != nil || err == nil {
+					t.Fatalf("consumer mismatch admitted: %s %+v %v", out, anchor, err)
+				}
+				if strings.Contains(change, "owner") && !recipereceipt.IsOwnerError(err) {
+					t.Fatalf("owner did not precede binding: %v", err)
+				}
+			})
+		}
+	}
+}
+
+func TestLifetimeRefusalSurvivesRestore(t *testing.T) {
+	f, base, _ := newAdoptFixture(t)
+	installLifetime(f, slotKinds[0], base)
+	s := SelectLifetime(lifetimeRequest(f))
+	defer s.Close()
+	if out, _, err := s.Recheck(); out != LifetimeSelected || err != nil {
+		t.Fatalf("control: %s %v", out, err)
+	}
+	slot := f.path(featureRel(slotRel(slotKinds[0])))
+	if err := os.Rename(slot, slot+".away"); err != nil {
+		t.Fatal(err)
+	}
+	if out, a, err := s.Recheck(); out != LifetimeRefused || a != nil || err == nil {
+		t.Fatalf("drift kept authority: %s %+v %v", out, a, err)
+	}
+	if err := os.Rename(slot+".away", slot); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.c.recheck(); err != nil {
+		t.Fatalf("restore control must recover raw capture: %v", err)
+	}
+	if out, a, err := s.Recheck(); out != LifetimeRefused || a != nil || err == nil {
+		t.Fatalf("restore revived authority: %s %+v %v", out, a, err)
 	}
 }
 

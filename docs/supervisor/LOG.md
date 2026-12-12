@@ -1,3 +1,37 @@
+## Decision — direct slice 2a repair ready for closure — 2026-12-12
+
+**OL-D81.** The supervisor stopped the duplicate revision implementer
+(no edits to import) and completed the repair directly from `1ba7ef7d`.
+Both defects were reproduced before production changes. The fixed
+candidate refuses foreign reconcile batches before any member persists
+and refuses foreign generated responses before raw logging, retries or
+fallback. Earlier invalid retry diagnostics stay in memory and are
+discarded on refusal. Same-owner and undecodable legacy controls pass.
+
+Lifetime gate classification now matches the legacy decoder's duplicate
+and case-variant operation-key semantics. New tests pin all eight
+mutation-proven gaps (M02/M04/M10/M14, L03/L04/L05/L07); all eight plus
+seven new repair mutants are killed by assertions, with clean before
+and after controls. No scope/source guard was weakened. The raw decoder
+was extracted outside `RunImplement` to preserve the frozen raw-arm AST
+oracle; empty reconcile work retains dirty-tree diagnostic precedence;
+the existing evidence fixture now carries its correct feature owner.
+
+Whole-tree refusal comparisons include Git metadata. Targeted owner,
+lifetime, retry/pure-generator, reconcile, assessment, RGAS0-5, S5,
+AVP and parity families pass, as do native/Linux/Windows vet, CLI build,
+gofmt and diff checks, under the shared mutex at +10 niceness.
+Evidence: primary `bin/gh19-strong-repair-{red,guards,final}.log` and
+`bin/gh19-strong-repair-mutants/`. CURRENT records exact selectors and
+development failures. Native cross-platform execution and broad local
+suites remain unclaimed; only a loopback provider mock was contacted.
+
+Main CI `49000051432` completed successfully on `e66df3e0`. Candidate
+PR #36 stays draft/DO NOT MERGE. Fresh closure review must include the
+earlier P1 repairs (`96e10388`, `3d6d98d7`) and unchanged-help repair
+(`ee94f6dc`), plus this revision; full candidate CI must pass before
+integration. No release, publication or Windows qualification.
+
 ## Review — GH #19 slice 2a needs revision — 2026-12-12
 
 **OL-D80.** The independent review of `e66df3e0..b55ec97a` returned

@@ -178,10 +178,16 @@ Output ONLY valid JSON: {"feature": "<slug>", "operations": [...]}`
 		}, RetryOptions{
 			MaxRetries: storeCfg.MaxRetries,
 			Validate:   JSONObjectValidator(&tmp),
-			LogPrefix:  "implement",
-			Slug:       slug,
-			Store:      s,
+			AdmitResponse: func(response string) error {
+				return checkGeneratedRecipeOwner(slug, response)
+			},
+			LogPrefix: "implement",
+			Slug:      slug,
+			Store:     s,
 		})
+		if recipereceipt.IsOwnerError(err) {
+			return err
+		}
 		if err != nil {
 			fmt.Fprintf(WarnWriter,
 				"warning: implement LLM call failed after %d retries (%v); "+
@@ -283,17 +289,7 @@ Output ONLY valid JSON: {"feature": "<slug>", "operations": [...]}`
 // generator boundary. Undecodable existing bytes keep the released producer
 // behavior; a decodable foreign recipe is not permission to overwrite it.
 func CheckImplementOwner(s *store.Store, slug string) error {
-	if err := s.CheckRecipeStatusOwner(slug); err != nil {
-		return err
-	}
-	raw, err := s.ReadFeatureFile(slug, filepath.Join("artifacts", "apply-recipe.json"))
-	if os.IsNotExist(err) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	return recipereceipt.CheckJSONOwner(slug, "feature", []byte(raw))
+	return checkStoredRecipeOwner(s, slug)
 }
 
 // ObserveImplementCheckpoint is P6's immutable observation (ADR-036 D2,

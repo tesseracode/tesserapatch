@@ -61,9 +61,12 @@ func retryDisabled(ctx context.Context) bool {
 type RetryOptions struct {
 	MaxRetries int       // 0 disables retry
 	Validate   Validator // may be nil
-	LogPrefix  string    // artifact filename prefix (e.g. "analyze")
-	Slug       string    // feature slug, for artifact writes
-	Store      *store.Store
+	// AdmitResponse is a non-retryable integrity check. When set, raw
+	// diagnostics are buffered for the entire run and discarded on refusal.
+	AdmitResponse Validator
+	LogPrefix     string // artifact filename prefix (e.g. "analyze")
+	Slug          string // feature slug, for artifact writes
+	Store         *store.Store
 }
 
 type retryIOPolicy struct {
@@ -93,7 +96,27 @@ func GenerateWithRetry(ctx context.Context, prov provider.Provider, cfg provider
 			_ = opts.Store.WriteArtifact(opts.Slug, name, response)
 		}
 	}
-	return generateWithRetry(ctx, prov, cfg, req, opts, policy)
+	var responses []string
+	refused := false
+	record := policy.recordSuccessfulResponse
+	if opts.AdmitResponse != nil {
+		admit := opts.AdmitResponse
+		opts.AdmitResponse = func(response string) error {
+			err := admit(response)
+			refused = err != nil
+			return err
+		}
+		policy.recordSuccessfulResponse = func(_ int, response string) {
+			responses = append(responses, response)
+		}
+	}
+	response, err := generateWithRetry(ctx, prov, cfg, req, opts, policy)
+	if !refused && record != nil {
+		for i, raw := range responses {
+			record(i+1, raw)
+		}
+	}
+	return response, err
 }
 
 // GenerateWithRetryInMemory applies retry and validation without spinner,
@@ -152,6 +175,11 @@ func generateWithRetry(ctx context.Context, prov provider.Provider, cfg provider
 		resp, err := prov.Generate(ctx, cfg, currentReq)
 		stopAttempt()
 
+		if err == nil && opts.AdmitResponse != nil {
+			if admissionErr := opts.AdmitResponse(resp); admissionErr != nil {
+				return resp, admissionErr
+			}
+		}
 		if err == nil && ioPolicy.recordSuccessfulResponse != nil {
 			ioPolicy.recordSuccessfulResponse(i+1, resp)
 		}

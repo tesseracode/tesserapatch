@@ -4,9 +4,13 @@ package cli
 
 import (
 	"encoding/json"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -272,4 +276,150 @@ func TestRecipeOwnerStoreCheckpoint(t *testing.T) {
 		t.Fatalf("nil-hook store back door: %v", err)
 	}
 	raSameTree(t, before, raTree(t, dir))
+}
+
+func TestRecipeOwnerCLIProviderAdmission(t *testing.T) {
+	t.Setenv("TPATCH_NO_PROBE", "")
+	for _, route := range []string{"implement", "reconcile"} {
+		for _, existing := range []bool{true, false} {
+			if route == "reconcile" && !existing {
+				continue
+			}
+			t.Run(fmt.Sprintf("%s/existing=%v", route, existing), func(t *testing.T) {
+				dir, root := raFixture(t)
+				var requests atomic.Int32
+				var generations atomic.Int32
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					requests.Add(1)
+					w.Header().Set("Content-Type", "application/json")
+					if r.Method == http.MethodGet {
+						fmt.Fprint(w, `{"data":[{"id":"m"}]}`)
+						return
+					}
+					generations.Add(1)
+					fmt.Fprint(w, `{"choices":[{"message":{"content":"{\"feature\":\"foreign\",\"operations\":[]}"}}]}`)
+				}))
+				defer srv.Close()
+				s, err := store.Open(root)
+				if err != nil {
+					t.Fatal(err)
+				}
+				cfg, err := s.LoadConfig()
+				if err != nil {
+					t.Fatal(err)
+				}
+				cfg.Provider.Type, cfg.Provider.BaseURL, cfg.Provider.Model = "openai-compatible", srv.URL, "m"
+				cfg.MaxRetries = 3
+				if err := s.SaveConfig(cfg); err != nil {
+					t.Fatal(err)
+				}
+				ownerWrite(t, root, ".tpatch/features/demo/request.md", "demo")
+				if existing {
+					ownerWrite(t, root, ".tpatch/features/demo/artifacts/apply-recipe.json", `{"feature":"foreign","operations":[]}`)
+				}
+				args := []string{route, "demo", "--path", root}
+				if route == "reconcile" {
+					ownerStatus(t, root, "demo", func(st *store.FeatureStatus) { st.State = store.StateApplied })
+					ownerWrite(t, root, ".tpatch/features/demo/artifacts/post-apply.patch",
+						"diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-hi\n+not-present\n")
+					args = append(args, "--upstream-ref", "HEAD", "--format", "json")
+				}
+				raGit(t, root, "add", ".")
+				raGit(t, root, "commit", "-qm", "owner refusal fixture")
+				out, stderr, code := raRun(t, dir, args...)
+				if code != 2 || out != "" || !strings.Contains(stderr, "owner-mismatch") {
+					t.Fatalf("exit=%d stdout=%q stderr=%q", code, out, stderr)
+				}
+				if existing && requests.Load() != 0 || !existing && generations.Load() != 1 {
+					t.Fatalf("unexpected provider contact: requests=%d generations=%d", requests.Load(), generations.Load())
+				}
+			})
+		}
+	}
+}
+
+func TestRecipeOwnerCLIReconcileBatch(t *testing.T) {
+	for _, implicit := range []bool{false, true} {
+		for _, statusOwner := range []bool{false, true} {
+			t.Run(fmt.Sprintf("implicit=%v/status=%v", implicit, statusOwner), func(t *testing.T) {
+				dir, root := raFixture(t)
+				ownerStatus(t, root, "demo", func(st *store.FeatureStatus) {
+					st.State = store.StateApplied
+					if statusOwner {
+						st.Slug = "foreign"
+					}
+				})
+				if !statusOwner {
+					ownerWrite(t, root, ".tpatch/features/demo/artifacts/apply-recipe.json", `{"feature":"foreign","operations":[]}`)
+				}
+				ownerWrite(t, root, ".tpatch/features/aaa/status.json", `{"slug":"aaa","state":"applied"}`)
+				ownerWrite(t, root, ".tpatch/features/aaa/artifacts/apply-recipe.json", `{"feature":"aaa","operations":[]}`)
+				raGit(t, root, "add", ".")
+				raGit(t, root, "commit", "-qm", "batch")
+				args := []string{"reconcile"}
+				if !implicit {
+					args = append(args, "aaa", "demo")
+				}
+				args = append(args, "--upstream-ref", "HEAD", "--format", "json", "--path", root)
+				out, stderr, code := raRun(t, dir, args...)
+				if code != 2 || out != "" || !strings.Contains(stderr, "owner-mismatch") {
+					t.Fatalf("exit=%d stdout=%q stderr=%q", code, out, stderr)
+				}
+			})
+		}
+	}
+}
+
+func TestRecipeOwnerCLIBeforeCoverage(t *testing.T) {
+	for _, coverage := range []string{"{", `{"schema_version":1}`} {
+		dir, root := raFixture(t)
+		ownerWrite(t, root, ".tpatch/features/demo/artifacts/apply-recipe.json", `{"feature":"foreign","operations":[]}`)
+		ownerWrite(t, root, ".tpatch/features/demo/artifacts/recipe-coverage.json", coverage)
+		out, stderr, code := raRun(t, dir, "apply", "demo", "--path", root)
+		if code != 2 || out != "" || !strings.Contains(stderr, "owner-mismatch") {
+			t.Fatalf("coverage preempted owner: %d %q %q", code, out, stderr)
+		}
+	}
+}
+
+func TestRecipeOwnerCLIBeforeStaleCoverage(t *testing.T) {
+	s := rgaS5CLISetup(t, "complete", false)
+	snap := workflow.SnapshotRecipeCoverage(s.Root, "s5")
+	if a := workflow.AssessRecipeCoverage(s.Root, "s5", snap, nil); a.Rung != 6 {
+		t.Fatalf("coverage control: %+v", a)
+	}
+	ownerWrite(t, s.Root, ".tpatch/features/s5/artifacts/apply-recipe.json", `{"feature":"foreign","operations":[]}`)
+	snap = workflow.SnapshotRecipeCoverage(s.Root, "s5")
+	if a := workflow.AssessRecipeCoverage(s.Root, "s5", snap, nil); a.Code != "recipe-coverage-recipe-changed" {
+		t.Fatalf("stale binding control: %+v", a)
+	}
+	out, stderr, code := raRun(t, s.Root, "apply", "s5", "--path", s.Root)
+	if code != 2 || out != "" || !strings.Contains(stderr, "owner-mismatch") {
+		t.Fatalf("stale coverage preempted owner: %d %q %q", code, out, stderr)
+	}
+}
+
+func TestRecipeOwnerCLIReconcileReadOnlyControls(t *testing.T) {
+	for _, flag := range []string{"--preflight", "--check-applied-only"} {
+		t.Run(flag, func(t *testing.T) {
+			_, root := raFixture(t)
+			ownerStatus(t, root, "demo", func(st *store.FeatureStatus) { st.State = store.StateApplied })
+			ownerWrite(t, root, ".tpatch/features/demo/artifacts/apply-recipe.json", `{"feature":"foreign","operations":[]}`)
+			ownerWrite(t, root, ".tpatch/features/demo/artifacts/post-apply.patch",
+				"diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-hi\n+not-present\n")
+			raGit(t, root, "add", ".")
+			raGit(t, root, "commit", "-qm", "read-only control")
+			workspace := filepath.Join(root, ".tpatch")
+			before := raTree(t, workspace)
+			out, stderr, code := runCmdExit("reconcile", "demo", flag, "--upstream-ref", "HEAD", "--path", root)
+			raSameTree(t, before, raTree(t, workspace))
+			wantCode, wantOutput := 0, "Preflight: clean."
+			if flag == "--check-applied-only" {
+				wantCode, wantOutput = 2, "Checked demo against HEAD (read-only)"
+			}
+			if code != wantCode || !strings.Contains(out, wantOutput) || strings.Contains(stderr, "owner-mismatch") {
+				t.Fatalf("read-only control acquired owner prerequisite: %d %q %q", code, out, stderr)
+			}
+		})
+	}
 }

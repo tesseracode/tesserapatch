@@ -414,22 +414,31 @@ usage or I/O error; exit 2 is a policy refusal.
 
 **Recipe consumption owner check.** `implement` (including `--manual` and
 `--skip-llm`), `cycle`, recipe-consuming `apply` (including default auto and dry-run),
-and `verify` require a decoded recipe's unambiguous `feature` to match the
+`reconcile` and `verify` require a decoded recipe's unambiguous `feature` to match the
 requested feature directory exactly. A status owner cannot substitute for
-that directory identity. A foreign, missing or ambiguous owner is an
+that directory identity: a mismatching or ambiguous `status.json.slug`
+also refuses. A foreign, missing or ambiguous owner is an
 `owner-mismatch` integrity refusal (exit 2), not a supersession warning or
 permission to generate a replacement. Default auto refuses before packet
 preparation even without coverage; cycle checks before its first phase.
 Verify checks participating closure
 recipes as well as the target, including nested consumption, and persists
 no owner-refused run; aggregate owner preflight precedes any stored row.
+Reconcile admits the entire effective batch before dirty-tree preflight,
+provider probing, candidate preparation or lifecycle writes. A foreign
+owner in any participating feature refuses the whole invocation. Its
+read-only `--preflight` and canonical-patch-only `--check-applied-only` paths
+do not acquire a recipe-owner prerequisite.
 
 These refusals emit a diagnostic on stderr, without a success/preview
 report on stdout or packet/status/index/E/C/product writes. Same-owner
 legacy operation decoding, no-gate recipes, genuinely absent recipes and
 canonical-patch-only reapply retain their existing behavior. Generated
 implement retains its defensive raw-undecodable producer event; a decoded
-wrong owner is refused before inference or a recipe write. The existing
+wrong owner is refused before inference or a recipe write, without retries
+or heuristic fallback. Raw responses from earlier retry attempts remain
+in memory and are discarded on owner refusal; admitted runs retain their
+diagnostics. The existing
 manual checkpoint is not replaced by receipt publication. Public verify
 still uses its released anchor sources and report/storage schemas; this
 change does not enable typed receipt verification or any receipt writer.

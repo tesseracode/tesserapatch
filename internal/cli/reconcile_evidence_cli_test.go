@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -313,7 +314,7 @@ func cliOperationUpstreamedCandidateFixture(t *testing.T) (string, string) {
 	if err := s.WriteArtifact(feature.Slug, "post-apply.patch", patch); err != nil {
 		t.Fatal(err)
 	}
-	recipe := `{"version":1,"operations":[{"type":"replace-in-file","path":"ops.txt","search":"missing","replace":"already-present"}]}`
+	recipe := fmt.Sprintf(`{"version":1,"feature":%q,"operations":[{"type":"replace-in-file","path":"ops.txt","search":"missing","replace":"already-present"}]}`, feature.Slug)
 	if err := s.WriteArtifact(feature.Slug, "apply-recipe.json", recipe); err != nil {
 		t.Fatal(err)
 	}

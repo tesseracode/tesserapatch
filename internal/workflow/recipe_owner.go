@@ -3,10 +3,35 @@ package workflow
 import (
 	"bytes"
 	"encoding/json"
+	"os"
+	"path/filepath"
 
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
+
+func checkStoredRecipeOwner(s *store.Store, slug string) error {
+	if err := s.CheckRecipeStatusOwner(slug); err != nil {
+		return err
+	}
+	raw, err := s.ReadFeatureFile(slug, filepath.Join("artifacts", "apply-recipe.json"))
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return recipereceipt.CheckJSONOwner(slug, "feature", []byte(raw))
+}
+
+func checkGeneratedRecipeOwner(slug, response string) error {
+	raw := []byte(mustExtractJSON(response))
+	var recipe ApplyRecipe
+	if err := json.Unmarshal(raw, &recipe); err != nil {
+		return nil // Undecodable responses retain the legacy retry/raw path.
+	}
+	return recipereceipt.CheckJSONOwner(slug, "feature", raw)
+}
 
 func (e *inventoryEntry) recipeOwnerError() error {
 	if e == nil {

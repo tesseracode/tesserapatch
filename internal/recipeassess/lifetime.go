@@ -3,9 +3,7 @@ package recipeassess
 import (
 	"bytes"
 	"encoding/json"
-	"fmt"
 	"path/filepath"
-	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/workflow"
@@ -83,55 +81,19 @@ func SelectLifetime(req LifetimeRequest) *LifetimeSelection {
 	return s
 }
 
-// Use the old decoder's operation semantics, one op at a time. This probe
-// must not allocate an unbounded operations slice before the typed limits
-// apply, or impose new acceptance syntax on a no-use path.
+// Match the executor, including encoding/json's reuse of slice elements
+// across duplicate or case-variant operations keys. Input is byte-capped.
 func lifetimeHasGate(raw []byte) (bool, error) {
-	d := json.NewDecoder(bytes.NewReader(raw))
-	tok, err := d.Token()
-	if err != nil || tok != json.Delim('{') {
-		return false, fmt.Errorf("recipe is not an object")
-	}
-	gated := false
-	for d.More() {
-		tok, err := d.Token()
-		if err != nil {
-			return false, err
-		}
-		key, _ := tok.(string)
-		if !strings.EqualFold(key, "operations") {
-			var ignored json.RawMessage
-			if err := d.Decode(&ignored); err != nil {
-				return false, err
-			}
-			continue
-		}
-		gated = false // legacy decoding uses the last operations member
-		tok, err = d.Token()
-		if err != nil {
-			return false, err
-		}
-		if tok == nil {
-			continue
-		}
-		if tok != json.Delim('[') {
-			return false, fmt.Errorf("operations is not an array")
-		}
-		for d.More() {
-			var op workflow.RecipeOperation
-			if err := d.Decode(&op); err != nil {
-				return false, err
-			}
-			gated = gated || op.Type == "write-file" && op.PreimageHash != nil
-		}
-		if _, err := d.Token(); err != nil {
-			return false, err
-		}
-	}
-	if _, err := d.Token(); err != nil {
+	var recipe workflow.ApplyRecipe
+	if err := json.Unmarshal(raw, &recipe); err != nil {
 		return false, err
 	}
-	return gated, nil
+	for _, op := range recipe.Operations {
+		if op.Type == "write-file" && op.PreimageHash != nil {
+			return true, nil
+		}
+	}
+	return false, nil
 }
 
 func (s *LifetimeSelection) selectForward(req LifetimeRequest) error {

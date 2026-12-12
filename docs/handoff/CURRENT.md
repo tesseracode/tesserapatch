@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D81: direct slice 2a repair ready for closure review.**
+The supervisor stopped the duplicate revision task before it made edits
+and repaired both no-write defects on the candidate checkout. Whole-tree
+refusal tests include Git metadata and retry diagnostics; compatibility
+controls and all 15 targeted mutants pass. The earlier P1 guard repairs
+are retained. Nothing is integrated: fresh closure review and full
+candidate CI remain required. Main CI `49000051432` on `e66df3e0` is green.
+
 **2026-12-12, OL-D80: slice 2a needs revision.** The independent review
 found 2 P1 (both already repaired in OL-D77/OL-D78), 2 P2 and 2 LOW.
 Reconcile consumes a foreign recipe and persists state (P2-1), and
@@ -222,10 +230,34 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — slice 2a in independent review (OL-D76)
+- **Status**: In Progress — slice 2a direct revision ready for closure review (OL-D81)
 - **Assigned**: 2026-12-12
 
 ## Session Summary
+
+OL-D81 directly repairs the review findings rather than leaving them with
+another implementer:
+
+- Reconcile checks every effective directory's status/recipe owner before
+  DAG planning or any batch member's writes. CLI admission precedes Git
+  preflight and provider probing. Default expansion uses directory names,
+  not `status.Slug`; no-work errors alone are deferred to preserve the
+  existing dirty-tree diagnostic. Read-only `--preflight` and
+  `--check-applied-only` do not acquire a recipe-owner prerequisite.
+- Generated implement admits each decoded response before validation,
+  retries or raw logging. All raw retry diagnostics are buffered until
+  admission completes and discarded on an owner refusal. Same-owner and
+  undecodable/fallback runs retain their numbered diagnostics.
+- Lifetime gate classification uses the legacy `ApplyRecipe` decoder,
+  preserving duplicate/case-variant operation keys and slice reuse.
+  Added consumer mode/bytes/owner and permanent-refusal-latch tests.
+- Added direct status refusal, provider-contact, whole-batch, malformed
+  and stale coverage precedence controls. Whole-tree refusal comparisons
+  cover bytes, modes, identity, membership and modification times, including
+  `.git`. Read-only reconcile comparators cover `.tpatch` artifacts only.
+- Kept all existing source guards intact. The decoder helper lives outside
+  `RunImplement` so its frozen raw-producer branch remains the AST oracle;
+  the existing reconcile evidence fixture now names its legitimate owner.
 
 The legacy PRD status correction is complete. Accepted ADR-013 Amendment 7
 defines the two recipe receipts, immutable-base proof, read-only assessment,
@@ -255,10 +287,20 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 recipe/receipt codec, literal proof and the two read-only assessments.
 `recipe adopt` assesses against the recorded base; it does not install a
 receipt. No new release, receipt writer or typed verifier.
+Slice 2a remains on draft PR #36 (`gh19/slice2a-candidate`) as a
+DO NOT MERGE candidate. The duplicate rev-2 implementer was stopped with
+no edits to import. Primary-checkout WIP was not changed.
 Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D81: `SPEC.md`, `internal/workflow/{implement,recipe_owner,reconcile,retry}.go`,
+`internal/workflow/{recipe_owner,reconcile_owner}_test.go` (the latter new),
+`internal/cli/{cobra.go,recipe_owner_test.go,reconcile_evidence_cli_test.go}`,
+`internal/recipeassess/{lifetime.go,lifetime_test.go}` and the two
+handoff/log tracking files. No new store method, public verification
+schema, CLI flag, help/golden delta, dependency or publication path.
 
 `docs/prds/PRD-legacy-migration-adoption.md`,
 `docs/adrs/ADR-013-verify-freshness-overlay.md`,
@@ -271,6 +313,43 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D81 validation used the primary checkout's `bin/.go-test-lock` for
+every Go invocation, `GOFLAGS= GOENV=off GOMAXPROCS=1 GOTOOLCHAIN=local
+GOPROXY=off`, `nice -n 10`, serial `-p=1`, and uncached tests. Evidence
+paths below are relative to the primary checkout, not the candidate:
+
+- Before production edits, `bin/gh19-strong-repair-red.log` reproduced
+  foreign generated-response writes (including an earlier invalid retry)
+  and foreign reconcile batch persistence.
+- Owner/lifetime controls pass before and after mutation testing.
+  `bin/gh19-strong-repair-mutants/{results.json,*.log}` records commands
+  and source hashes. All 15 runtime mutants fail assertions, not builds:
+  M02/M04/M10/M14, L03/L04/L05/L07, reconcile batch and CLI admission,
+  generated admission, early diagnostic writes, owner fallback/retry,
+  and the original lifetime gate decoder.
+- `bin/gh19-strong-repair-final.log`: targeted workflow, CLI, gitutil,
+  store, recipeassess, assets and intent tests all pass (25.885, 40.998,
+  3.421, 0.346, 10.774, 0.372 and 5.217 seconds respectively). Exact command:
+
+  ```sh
+  go test -p=1 -count=1 -timeout 1200s ./internal/workflow ./internal/cli ./internal/gitutil ./internal/store ./internal/recipeassess ./assets ./internal/intent -run '^Test(RecipeOwner.*|Lifetime.*|Retry.*|Pure.*|GenerateWithRetry.*|Generator.*|LegacyInMemoryRetry.*|RunImplement.*|Reconcile.*|RunReconcile.*|RecipeAssess.*|JSONObject.*|RGAS[0-5].*|PrepareS5.*|AVP.*|RecipeReceiptSimulatorMatchesExecutor|RecipeAuthorityPublicParity|ROCS0ScopeGuardSensitivity|ACL135.*|A6T48.*|S7PIB419ProviderSuccessFailureRetryHaveNoRawSink|S7PIB420PureGeneratorRetryConstructionGuardAndWrongInput)$'
+  ```
+
+- Native `go vet -p=1` for recipereceipt, recipeassess, store, workflow
+  and cli, the same Linux/amd64 and Windows/amd64 cross-vet, CLI build,
+  changed-file gofmt and `git diff --check` pass. The protected
+  ADR/ROADMAP/HISTORY/CHANGELOG/CI/Makefile/allowlist/intent/assets/scripts/
+  module files have no diff from `e66df3e0`.
+- Development failures were fixed without weakened assertions: the
+  inline admission decoder confused the existing raw-arm AST guard;
+  no-work admission preempted dirty-tree diagnostics; the evidence
+  fixture lacked an owner; an initial test insertion had a misplaced
+  brace. The final commands above were run after all corrections.
+- Main run `49000051432` finished successfully on `e66df3e0`. No local
+  full suite or wave gate, external provider/downstream work, native
+  Linux/Windows qualification or writer/concurrency qualification was
+  performed. CLI provider tests use only a loopback mock.
 
 Slice 1b: the local targeted package, CLI, guard, parity and build
 checks passed. All six previously surviving non-equivalent mutations
@@ -318,7 +397,12 @@ v0.23.1 evidence.
    behavior. Build the read-only lifetime selector on captured H/live
    evidence, not manual checkpoint state. Keep typed outcomes off the
    public verify path until 2b can enforce persistence. Independent
-   review before integration.
+   review before integration. The direct revision is implemented and
+   locally verified; closure must cover both P2 fixes, LOW-1/LOW-3,
+   `96e10388`'s store-reader guard registration, `3d6d98d7`'s source-guard
+   and fixture repairs, and `ee94f6dc`'s unchanged-help projection.
+   Keep PR #36 draft and do not integrate before closure approval and
+   green full hosted candidate CI.
 2. **2b — admission, inspection and reporting.** Cover workspace-wide
    pending barriers at dispatch and direct consumer boundaries, slot
    protection, and read-only `recipe recover` inspection. Wire A7.5

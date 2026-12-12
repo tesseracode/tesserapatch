@@ -3,6 +3,7 @@ package workflow
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -62,9 +63,41 @@ func TestRecipeOwnerDirectBoundaries(t *testing.T) {
 	}
 }
 
+func TestRecipeOwnerBeforeCoverageBinding(t *testing.T) {
+	s, in := rgaS5ReadFixture(t)
+	snap := rgaS5ReadSnapshot(t, in)
+	if a := AssessRecipeCoverage(s.Root, "s5", snap, nil); a.Rung != 6 {
+		t.Fatalf("coverage control: %+v", a)
+	}
+	var recipe ApplyRecipe
+	if err := json.Unmarshal(snap.Recipe.Bytes, &recipe); err != nil {
+		t.Fatal(err)
+	}
+	recipe.Feature = "foreign"
+	var err error
+	snap.Recipe.Bytes, err = json.Marshal(recipe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a := AssessRecipeCoverage(s.Root, "s5", snap, nil); a.Code != "recipe-coverage-recipe-changed" {
+		t.Fatalf("stale binding control: %+v", a)
+	}
+	status, err := s.LoadFeatureStatus("s5")
+	if err != nil {
+		t.Fatal(err)
+	}
+	before := ownerTree(t, s.Root)
+	_, warning, refusal, err := RecipeExecutePreflight(s.Root, "s5", status, snap)
+	if !recipereceipt.IsOwnerError(err) || warning != "" || refusal != "" {
+		t.Fatalf("binding preempted owner: warning=%q refusal=%q err=%v", warning, refusal, err)
+	}
+	ownerSameTree(t, before, ownerTree(t, s.Root))
+}
+
 type ownerProvider struct {
-	calls int
-	raw   string
+	calls     int
+	raw       string
+	responses []string
 }
 
 func (p *ownerProvider) Check(context.Context, provider.Config) (*provider.Health, error) {
@@ -73,6 +106,9 @@ func (p *ownerProvider) Check(context.Context, provider.Config) (*provider.Healt
 }
 func (p *ownerProvider) Generate(context.Context, provider.Config, provider.GenerateRequest) (string, error) {
 	p.calls++
+	if len(p.responses) >= p.calls {
+		return p.responses[p.calls-1], nil
+	}
 	return p.raw, nil
 }
 
@@ -94,10 +130,13 @@ func TestRecipeOwnerGenerated(t *testing.T) {
 			index, _ := os.ReadFile(filepath.Join(s.TpatchDir(), "FEATURES.md"))
 			p := &ownerProvider{raw: raw}
 			cfg := provider.Config{Type: "openai-compatible", BaseURL: "http://unused.invalid", Model: "m"}
+			before := ownerTree(t, s.Root)
 			err := RunImplement(context.Background(), s, "demo", p, cfg)
+			ownerSameTree(t, before, ownerTree(t, s.Root))
 			if !recipereceipt.IsOwnerError(err) {
 				t.Fatalf("generated owner: %v (calls %d)", err, p.calls)
 			}
+
 			if existing && p.calls != 0 || !existing && p.calls != 1 {
 				t.Fatalf("provider calls %d", p.calls)
 			}
@@ -119,6 +158,87 @@ func TestRecipeOwnerGenerated(t *testing.T) {
 	}
 }
 
+type ownerTreeEntry struct {
+	info os.FileInfo
+	data string
+}
+
+func ownerTree(t *testing.T, root string) map[string]ownerTreeEntry {
+	t.Helper()
+	tree := make(map[string]ownerTreeEntry)
+	err := filepath.Walk(root, func(path string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		entry := ownerTreeEntry{info: info}
+		if info.Mode().IsRegular() {
+			b, err := os.ReadFile(path)
+			if err != nil {
+				return err
+			}
+			entry.data = string(b)
+		} else if info.Mode()&os.ModeSymlink != 0 {
+			entry.data, err = os.Readlink(path)
+			if err != nil {
+				return err
+			}
+		}
+		tree[path] = entry
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return tree
+}
+
+func ownerSameTree(t *testing.T, before, after map[string]ownerTreeEntry) {
+	t.Helper()
+	for path, b := range before {
+		a, ok := after[path]
+		if !ok || b.data != a.data || b.info.Mode() != a.info.Mode() ||
+			b.info.Size() != a.info.Size() || !b.info.ModTime().Equal(a.info.ModTime()) ||
+			!os.SameFile(b.info, a.info) {
+			t.Errorf("owner refusal changed %s", path)
+		}
+	}
+	for path := range after {
+		if _, ok := before[path]; !ok {
+			t.Errorf("owner refusal created %s", path)
+		}
+	}
+}
+
+func TestRecipeOwnerGeneratedRetryNoWrites(t *testing.T) {
+	for _, raw := range []string{
+		`{"feature":"foreign","operations":[]}`,
+		"```json\n{\"feature\":\"foreign\",\"operations\":[]}\n```",
+		`{"feature":"foreign","feature":"demo","operations":[]}`,
+		`{"feature":"demo","FEATURE":"demo","operations":[]}`,
+	} {
+		t.Run(raw, func(t *testing.T) {
+			s, _, slug := s1ImplementFixture(t)
+			cfg, err := s.LoadConfig()
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg.MaxRetries = 3
+			if err := s.SaveConfig(cfg); err != nil {
+				t.Fatal(err)
+			}
+			p := &ownerProvider{responses: []string{"not JSON", raw}, raw: `{"feature":"demo","operations":[]}`}
+			before := ownerTree(t, s.Root)
+			err = RunImplement(context.Background(), s, slug, p, provider.Config{
+				Type: "openai-compatible", BaseURL: "http://unused.invalid", Model: "m",
+			})
+			if !recipereceipt.IsOwnerError(err) || p.calls != 2 {
+				t.Fatalf("owner refusal retried or fell back: calls=%d err=%v", p.calls, err)
+			}
+			ownerSameTree(t, before, ownerTree(t, s.Root))
+		})
+	}
+}
+
 func TestRecipeOwnerGeneratedRawControl(t *testing.T) {
 	for _, raw := range []string{"undecodable raw response", `{"feature":"foreign","operations":42}`} {
 		t.Run(raw, func(t *testing.T) {
@@ -136,6 +256,60 @@ func TestRecipeOwnerGeneratedRawControl(t *testing.T) {
 			if c := rgaS4ReadCoverage(t, s, slug); c.RecipeDecodable || !c.RecipePresent {
 				t.Fatalf("raw P6 changed: %+v", c)
 			}
+		})
+	}
+}
+
+func TestRecipeOwnerGeneratedDiagnosticControls(t *testing.T) {
+	valid := `{"feature":"demo","operations":[]}`
+	for _, responses := range [][]string{{valid}, {"undecodable", valid}, {"undecodable", "still undecodable"}} {
+		t.Run(strings.Join(responses, "/"), func(t *testing.T) {
+			s, _, slug := s1ImplementFixture(t)
+			cfg, err := s.LoadConfig()
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg.MaxRetries = len(responses) - 1
+			if err := s.SaveConfig(cfg); err != nil {
+				t.Fatal(err)
+			}
+			p := &ownerProvider{responses: responses}
+			if err := RunImplement(context.Background(), s, slug, p, provider.Config{
+				Type: "openai-compatible", BaseURL: "http://unused.invalid", Model: "m",
+			}); err != nil {
+				t.Fatal(err)
+			}
+			if p.calls != len(responses) {
+				t.Fatalf("admitted retry count changed: %d", p.calls)
+			}
+			for i, raw := range responses {
+				got, err := s.ReadFeatureFile(slug, fmt.Sprintf("artifacts/raw-implement-response-%d.txt", i+1))
+				if err != nil || got != raw {
+					t.Fatalf("admitted diagnostic lost: %q %v", got, err)
+				}
+			}
+		})
+	}
+}
+
+func TestRecipeOwnerDirectStatusRefusal(t *testing.T) {
+	for _, raw := range []string{`{"slug":"foreign"}`, `{"slug":42}`, `{"slug":`} {
+		t.Run(raw, func(t *testing.T) {
+			s, _, slug := s1ImplementFixture(t)
+			if err := os.WriteFile(filepath.Join(s.TpatchDir(), "features/demo/status.json"), []byte(raw), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			recipe := ApplyRecipe{Feature: slug, Operations: []RecipeOperation{
+				{Type: "write-file", Path: "must-not-write", Content: "bad"},
+			}}
+			before := ownerTree(t, s.Root)
+			for _, run := range []func(*store.Store, string, ApplyRecipe) RecipeExecResult{DryRunRecipe, ExecuteRecipe} {
+				r := run(s, slug, recipe)
+				if r.Success || r.Applied != 0 || len(r.Errors) != 1 {
+					t.Fatalf("status refusal: %+v", r)
+				}
+			}
+			ownerSameTree(t, before, ownerTree(t, s.Root))
 		})
 	}
 }

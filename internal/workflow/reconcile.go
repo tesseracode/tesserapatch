@@ -122,6 +122,10 @@ type ReconcileOptions struct {
 	CumulativeLegacy bool
 }
 
+// ErrNoReconcileFeatures lets CLI admission preserve the existing dirty-tree
+// diagnostic when there is no recipe-consuming work to preflight.
+var ErrNoReconcileFeatures = errors.New("no features to reconcile")
+
 // effectiveReconcileSlugs expands and orders the exact feature set used by
 // both CLI preflight and RunReconcile.
 func effectiveReconcileSlugs(s *store.Store, slugs []string, cumulativeLegacy bool) ([]string, map[string]string, error) {
@@ -134,18 +138,18 @@ func effectiveReconcileSlugs(s *store.Store, slugs []string, cumulativeLegacy bo
 
 	// If no slugs specified, reconcile all applied/active features
 	if len(slugs) == 0 {
-		features, err := s.ListFeatures()
+		features, err := s.ListFeatureEntries()
 		if err != nil {
 			return nil, nil, err
 		}
 		for _, f := range features {
-			if f.State == store.StateApplied || f.State == store.StateActive {
+			if f.Status != nil && (f.Status.State == store.StateApplied || f.Status.State == store.StateActive) {
 				slugs = append(slugs, f.Slug)
 			}
 		}
 	}
 	if len(slugs) == 0 {
-		return nil, nil, fmt.Errorf("no features to reconcile (no applied or active features found)")
+		return nil, nil, fmt.Errorf("%w (no applied or active features found)", ErrNoReconcileFeatures)
 	}
 
 	// v0.12.0 Wave α (ADR-028 D6, PRD-feature-supersession §3.3,
@@ -178,7 +182,15 @@ func effectiveReconcileSlugs(s *store.Store, slugs []string, cumulativeLegacy bo
 		slugs = filtered
 	}
 	if len(slugs) == 0 {
-		return nil, nil, fmt.Errorf("no features to reconcile (default effective set is empty after supersession filtering)")
+		return nil, nil, fmt.Errorf("%w (default effective set is empty after supersession filtering)", ErrNoReconcileFeatures)
+	}
+
+	// Admit the whole batch by directory identity before DAG planning can
+	// substitute status.Slug and before any slug can produce side effects.
+	for _, slug := range slugs {
+		if err := checkStoredRecipeOwner(s, slug); err != nil {
+			return nil, nil, err
+		}
 	}
 
 	// M14.3 / ADR-011 D9: when the dependency-DAG flag is enabled,
