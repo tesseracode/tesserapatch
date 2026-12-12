@@ -2,9 +2,17 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: APPROVED
 
-**2026-12-11T20:33Z, OL-D48: seal 5 approved; old-Mac gate starting.**
+**2026-12-12T00:20Z, OL-D49: old-Mac gate PASSED; tagging v0.23.1.**
+The single seal-5 gate attempt passed all 40 commands serially on
+`8122c472` (00:12:57Z), with pressure level 1 throughout and no swap
+growth or swapouts. This tracking-only commit is the tag commit. Run
+release-check against GATED `8122c472`; only on PASS create and push the
+annotated `v0.23.1` tag. Tag CI then publishes the GitHub Release from
+the CHANGELOG after its test jobs pass.
+
+**2026-12-11T20:30Z, OL-D48: seal 5 approved; old-Mac gate starting.**
 The independent review approved seal 5 with notes: P1-1 is closed and no
 P1 or P2 is open. The supervisor verified the report checksum and the
 seven approved pins. Deploy and run the gate from `runner-work/seal5/`
@@ -408,6 +416,11 @@ synthetic repositories and published issue facts only.
 
 ## Test Results
 
+- OL-D49: the old-Mac guarded serial gate (rev15 seal 5, niceness +10)
+  **passed** 40/40 commands on `8122c472`,
+  20:37:20Z to 00:12:56Z. Pressure level 1 throughout; swap growth 0;
+  swapouts 0; owned RSS peak 5.27 GB. Evidence in
+  `host-evidence-rev15-seal5-gate/`.
 - OL-D48: the independent seal-5 review reran the five fixture entries
   once each (121/29/10/42/121) and approved seal 5 with P1-1 closed.
 - OL-D47: seal 5 passed its five local fixture entries on one pass
@@ -510,17 +523,15 @@ synthetic repositories and published issue facts only.
    A later ADR-013 amendment for #19 recipe
    payloads follows A6; no #20/#29 implementation-order change is implied.
    #18 remains later.
-5. Close the runner review finding (OL-D44/46), then run the guarded serial
-   gate under OL-D41/42. Only a gate PASS permits release-check; only its
-   PASS permits the annotated tag and publication.
+5. The old-Mac gate PASSED (OL-D49). Run release-check on this tag
+   commit; only on its PASS create and push the annotated `v0.23.1` tag,
+   verify the published Release, then mark the cluster SHIPPED, archive
+   the handoff and comment on #25.
 
 ## Blockers
 
-Seal 5 is approved (OL-D48); the gate is being deployed. Seals 3 and 4
-have no approved pins and are permanently excluded from this deployment.
-Push nothing to `main` from `install --execute` until the attached gate
-returns. Use only seal 5's reviewed paths and approved pins. The capture cutoff is 11:02Z Dec 12; admission
-is strictly before 11:15Z. No automatic retry.
+None. The gate passed (OL-D49) and the push freeze has ended. The gate
+claim for this window is spent; there is no retry.
 
 ## Context for Next Agent
 

@@ -23,7 +23,52 @@ for the v0.23.1 options. Under the plan the operator approved at
 release link and asks the reporter to rerun the provider case. No other
 issue changes state.
 
-## Decision — rev15 seal 5 APPROVED; deploy and run the gate — 2026-12-11T20:33Z
+## Decision — old-Mac gate PASS on `8122c472`; release-check and tag v0.23.1 — 2026-12-12T00:20Z
+
+**OL-D49.** The single rev15 seal-5 gate attempt **PASSED** on GATED
+`8122c47229a168a6eb79e136c88edc48e3ab7503`. Every stage ran from
+`runner-work/seal5/` after the window check and the approved-pins check.
+
+- `install --execute` at 20:30:54Z: rc 0, installed and not started. The
+  live read admitted tip `12f677ac` as tracking-only.
+- OL-D42 hygiene: Docker Desktop and the OneDrive app were quit at
+  20:31:01Z. At 20:31:35Z the three remaining allowlisted processes
+  (Docker Desktop UI, `docker-agent`, OneDrive Sync Service) passed a
+  fresh identity check, were sent SIGTERM and exited; the Docker crashpad
+  helper exited on its own. `com.docker.vmnetd`, the OneDrive updater,
+  the T3 server and `caffeinate` were not touched.
+- `preflight --execute` at 20:31:58Z: rc 0, `preflight-only-not-admitted`.
+- `gate --execute`, run once and attached: claim 20:32:07Z, capture
+  20:32:15Z (cutoff 11:02Z), admitted 20:37:20Z, runner ended 00:12:56Z,
+  completed 00:12:57Z. Deploy exit 0. No push to `main` happened between
+  `install --execute` and the gate's return.
+
+Result: `status: passed`, `gate_exit` 0, `report_exit` 0, no automatic
+retry. All 40 top-level commands passed, in the exact order and partition,
+serially with no overlap. The source was clean at `8122c472` before and
+after; public refs and tags were unchanged; no process survived and no
+signal was received. Over 5,869 samples (3 h 35 m 37 s, a little above
+the 3 h 24 m–3 h 31 m estimate and within every bound), pressure stayed
+at level 1, with zero swap growth, zero swapouts and no external Go
+process. Owned Go ran only at niceness +10; owned RSS peaked at 5.27 GB
+and load1 at 5.08; the minimum free disk was 32.9 GB. Evidence is archived
+in `host-evidence-rev15-seal5-gate/` (20 files, manifest SHA-256
+`758be6658bdccb2a8271fb664dc5637731286a2b792cc48daa16a878447a0330`):
+`attempt-result.json` `4cf9c861…`, `metrics.json` `1cdb58d3…`, local
+`gate.json` `bea7be36…`.
+
+Correction: OL-D48's heading said 20:33Z, but its commit was made at
+20:30:42Z. The heading and the CURRENT paragraph now read 20:30Z.
+
+**Decision.** Under OL-D42 the PASS permits release-check. This
+tracking-only commit is the v0.23.1 tag commit: it sets
+`**Cluster state**: APPROVED` and differs from GATED only in ROADMAP,
+CURRENT and LOG. Run `make release-check RELEASE=v0.23.1
+GATED=8122c47229a168a6eb79e136c88edc48e3ab7503` on it. Only on PASS create
+and push the annotated `v0.23.1` tag; tag CI publishes the GitHub Release
+from the CHANGELOG after its test jobs pass.
+
+## Decision — rev15 seal 5 APPROVED; deploy and run the gate — 2026-12-11T20:30Z
 
 **OL-D48.** The independent seal-5 review returned **APPROVED WITH NOTES:
 P1-1 CLOSED, 0 open P1, 0 open P2**. Report
