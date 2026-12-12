@@ -4,6 +4,17 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-12, OL-D55: Amendment 7 rev-3 ready for fresh review.** Rev-3
+answers OL-D54's three findings: a receipt committed at H must match its
+live file before any route treats the slot as absent; an empty lane admits
+readers without attesting the previous writer's cleanup sync; and a landed
+target with failing static checks keeps its released V10 row without
+consuming a receipt. No policy accepted; no production behavior changed.
+
+**2026-12-12T06:09Z, OL-D54: Amendment 7 rev-2 needs revision.** The
+fresh review closed all eight OL-D52 findings and found two HIGH and one
+MEDIUM gap (numbered 9-11 in LOG). A7.7 was not yet ready for a vote.
+
 **2026-12-12, OL-D53: Amendment 7 rev-2 ready for fresh review.** The
 eight findings have proposed remedies and discriminating fixture rows.
 The draft explicitly puts loss of the recorded manual repair route and
@@ -38,7 +49,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Review — Amendment 7 rev-2, no production changes yet
+- **Status**: Review — Amendment 7 rev-3, no production changes yet
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -52,6 +63,10 @@ precedes base selection; the journal has a private complete-set validator;
 P6 binds the stale-marker read; auto-apply propagates owner refusal before
 prepare; immutable slots are protected; persistence/repair costs are
 explicit; all four issue-pin fixtures must reach evaluated V10 passes.
+The review of rev-2 closed those eight and found three more (OL-D54);
+rev-3 binds committed receipt slots to live ones, separates reader
+admission from the writer's cleanup-sync acknowledgement, and keeps the
+released landed static short-circuit V10 row (OL-D55).
 
 v0.23.1 shipped (OL-D50). Archive receipt: HISTORY prefix 1,560,501
 bytes, SHA-256 `31a5ef44d568011208fc81181e31bee2b572da1ab337f7422d1caf9061ba4432`, unchanged; appended block 33,769
@@ -74,7 +89,7 @@ hygiene; restarting them is the operator's call.
 
 For the PRD and proposed amendment, A6-T48 public parity, the
 anchored-citation ledger, contract anchors and the ACL135 documentation
-guards pass under the shared Go lock, rerun for rev-2. The first 8,337
+guards pass under the shared Go lock, rerun for rev-3. The first 8,337
 ADR lines (accepted material) remain byte-identical. No runtime proof or
 downstream fixture qualification is claimed. The initial ACL135 G6 hit caught
 wording that put an absent recipe and an owner mismatch in one row;
@@ -87,8 +102,8 @@ v0.23.1 evidence.
 ## Next Steps
 
 1. Legacy-migration PRD status updated after the release boundary.
-2. Fresh independent review of Amendment 7 rev-2 against OL-D52 and
-   released paths, then operator decisions only if review permits a vote.
+2. Fresh independent review of Amendment 7 rev-3 against OL-D52/OL-D54
+   and released paths, then operator decisions only if review permits a vote.
    Acceptance precedes production changes.
    #20 and #29 follow #19; #18 follows them.
 3. Backlog: #30 and #28 (see ROADMAP).
