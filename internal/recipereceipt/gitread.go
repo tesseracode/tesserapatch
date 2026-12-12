@@ -60,17 +60,23 @@ func (b *Budget) Charge(n int64) error {
 	return nil
 }
 
-// gitEnvSelectors redirect which repository, objects, history or
-// configuration Git reads. A7.2 step 5 requires denying an ambiguous
-// Git environment, so their presence refuses (ladder row 2,
-// workspace-unsafe: the root binding is not established) instead of
-// being silently scrubbed. GIT_CONFIG_GLOBAL/SYSTEM/NOSYSTEM are not
-// listed: the hardening pins override them.
+// gitEnvSelectors redirect which repository, objects or history Git
+// reads. A7.2 step 5 requires denying an ambiguous Git environment, so
+// their presence refuses (ladder row 2, workspace-unsafe: the root
+// binding is not established) instead of being silently scrubbed.
+//
+// Configuration injection (GIT_CONFIG, GIT_CONFIG_PARAMETERS,
+// GIT_CONFIG_COUNT/KEY_n/VALUE_n) is deliberately not a selector: agent
+// harnesses routinely export hardening settings that way. It is dropped
+// by the gitEnvInherited allowlist and the gitEnvPinned /dev/null config
+// sources, so no injected setting reaches a proof child; released
+// gitutil.HardenedNoLazyGitEnv scrubs the same variables (operator
+// decision OL-D68). GIT_CONFIG_GLOBAL/SYSTEM/NOSYSTEM are pinned too.
 var gitEnvSelectors = map[string]bool{
 	"GIT_DIR": true, "GIT_WORK_TREE": true, "GIT_COMMON_DIR": true, "GIT_INDEX_FILE": true,
 	"GIT_OBJECT_DIRECTORY": true, "GIT_ALTERNATE_OBJECT_DIRECTORIES": true,
 	"GIT_GRAFT_FILE": true, "GIT_SHALLOW_FILE": true, "GIT_REPLACE_REF_BASE": true,
-	"GIT_NAMESPACE": true, "GIT_CONFIG": true, "GIT_CONFIG_PARAMETERS": true, "GIT_CONFIG_COUNT": true,
+	"GIT_NAMESPACE": true,
 }
 
 // gitEnvInherited is the only parent environment a child Git sees.
@@ -98,7 +104,8 @@ func envKey(name string) string {
 }
 
 // checkGitEnv refuses a parent environment that selects a repository,
-// object store, history or configuration source.
+// object store or history. Injected configuration is stripped, not
+// refused (see gitEnvSelectors).
 func checkGitEnv(parent []string) error {
 	for _, entry := range parent {
 		name, ok := envName(entry)
@@ -106,7 +113,7 @@ func checkGitEnv(parent []string) error {
 			continue
 		}
 		key := envKey(name) // Windows names are case-insensitive
-		if gitEnvSelectors[key] || strings.HasPrefix(key, "GIT_CONFIG_KEY_") || strings.HasPrefix(key, "GIT_CONFIG_VALUE_") {
+		if gitEnvSelectors[key] {
 			return refuse(CodeWorkspaceUnsafe, "ambiguous Git environment: %s is set", name)
 		}
 	}

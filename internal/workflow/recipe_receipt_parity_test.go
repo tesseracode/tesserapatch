@@ -193,9 +193,9 @@ func parityGitMode(execBit bool) string {
 }
 
 // scrubParityGitEnv unsets every GIT_* variable for the test's duration
-// (restored at cleanup). This package's TestMain and some harnesses
-// export GIT_CONFIG_COUNT/KEY/VALUE, which recipereceipt.OpenRepo
-// refuses as an ambiguous Git environment (A7.2 step 5).
+// (restored at cleanup), keeping the comparison hermetic: a harness may
+// export repository selectors that recipereceipt.OpenRepo refuses
+// (A7.2 step 5) or configuration injection that it strips (OL-D68).
 func scrubParityGitEnv(t *testing.T) {
 	t.Helper()
 	for _, e := range os.Environ() {

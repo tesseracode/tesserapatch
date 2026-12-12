@@ -17,9 +17,9 @@ import (
 )
 
 // TestMain makes the suite hermetic. Harnesses and test helpers export
-// Git variables (some inject GIT_CONFIG_COUNT/KEY/VALUE hardening),
-// which OpenRepo rightly refuses as an ambiguous Git environment; tests
-// that need one set it themselves.
+// Git variables (selectors that OpenRepo refuses, or injected
+// GIT_CONFIG_COUNT/KEY/VALUE hardening that it strips); tests that need
+// one set it themselves.
 func TestMain(m *testing.M) {
 	if len(os.Args) > 2 && os.Args[1] == "-c" && os.Args[2] == "core.fsmonitor=false" {
 		os.Exit(serveGitReply())
@@ -834,7 +834,7 @@ func TestOpenRepoRefusesGitSelectors(t *testing.T) {
 	for _, name := range []string{
 		"GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY",
 		"GIT_ALTERNATE_OBJECT_DIRECTORIES", "GIT_GRAFT_FILE", "GIT_SHALLOW_FILE", "GIT_REPLACE_REF_BASE",
-		"GIT_NAMESPACE", "GIT_CONFIG", "GIT_CONFIG_PARAMETERS", "GIT_CONFIG_COUNT", "GIT_CONFIG_KEY_0", "GIT_CONFIG_VALUE_0",
+		"GIT_NAMESPACE",
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv(name, filepath.Join(dir, "x"))
@@ -850,9 +850,61 @@ func TestOpenRepoRefusesGitSelectors(t *testing.T) {
 	}
 }
 
+// OL-D68: injected configuration is stripped, not refused. Each case is
+// malformed so that an ordinary Git child dies on it (the control); a
+// proof child succeeds only if the injection never reaches it. (Trace2
+// targets cannot discriminate: Git reads them ignoring command-line
+// configuration.)
+func TestOpenRepoStripsInjectedConfig(t *testing.T) {
+	dir := newRepo(t, "sha1")
+	writeT(t, dir, "a.txt", "a", 0o644)
+	head := commitT(t, dir, "base")
+	cases := map[string]map[string]string{
+		"count-missing-key": {"GIT_CONFIG_COUNT": "2", "GIT_CONFIG_KEY_0": "safe.bareRepository", "GIT_CONFIG_VALUE_0": "explicit"},
+		"count-bogus":       {"GIT_CONFIG_COUNT": "not-a-number"},
+		"parameters-bogus":  {"GIT_CONFIG_PARAMETERS": "'unterminated"},
+		"harness-shape": {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "credential.interactive", "GIT_CONFIG_VALUE_0": "never",
+			"GIT_CONFIG_PARAMETERS": "'core.fsmonitor'='false' 'bogus", "GIT_CONFIG": filepath.Join(t.TempDir(), "absent.cfg")},
+	}
+	for name, inject := range cases {
+		t.Run(name, func(t *testing.T) {
+			control := exec.Command("git", "rev-parse", "HEAD")
+			control.Dir = dir
+			control.Env = fixtureEnv()
+			for k, v := range inject {
+				control.Env = append(control.Env, k+"="+v)
+			}
+			if out, err := control.CombinedOutput(); err == nil {
+				t.Fatalf("control: injected config did not reach plain Git:\n%s", out)
+			}
+			for k, v := range inject {
+				t.Setenv(k, v)
+			}
+			env, err := childGitEnv(os.Environ())
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, e := range env {
+				k, _, _ := strings.Cut(e, "=")
+				if _, injected := inject[strings.ToUpper(k)]; injected {
+					t.Fatalf("child env carries injected %s", k)
+				}
+			}
+			vb, err := openT(t, dir).ValidateBase(validT(t, w("a.txt", "x", gateOf("a"))), head, head)
+			if err != nil {
+				t.Fatalf("injected config must be stripped, not refused: %v", err)
+			}
+			if _, err := vb.Prove(); err != nil {
+				t.Fatal(err)
+			}
+		})
+	}
+}
+
 func TestGitChildEnvironmentIsAllowlisted(t *testing.T) {
 	env, err := childGitEnv([]string{"PATH=/bin", "TMPDIR=/tmp", "HOME=/h", "GIT_TRACE=/t", "GIT_EXEC_PATH=/e",
-		"GIT_CEILING_DIRECTORIES=/c", "XDG_CONFIG_HOME=/x", "LC_ALL=fr_FR.UTF-8", "GIT_CONFIG_NOSYSTEM=0", "GIT_NO_REPLACE_OBJECTS=0"})
+		"GIT_CEILING_DIRECTORIES=/c", "XDG_CONFIG_HOME=/x", "LC_ALL=fr_FR.UTF-8", "GIT_CONFIG_NOSYSTEM=0", "GIT_NO_REPLACE_OBJECTS=0",
+		"GIT_CONFIG_COUNT=1", "GIT_CONFIG_KEY_0=core.fsmonitor", "GIT_CONFIG_VALUE_0=true", "GIT_CONFIG_PARAMETERS='a.b'='c'", "GIT_CONFIG=/g"})
 	if err != nil {
 		t.Fatal(err)
 	}
