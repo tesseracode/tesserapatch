@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D78: slice 2a candidate CI regressions repaired.**
+Candidate run `49004558547` exposed five failures from slice 2a in
+unchanged guards and fixtures. In `3d6d98d7`, the execution body returns
+to `runApplyExecuteChecked`, the S5 state fault moves after the owner
+preflight (with a new preflight control), and the V2 fixture names its
+owner. Targeted tests pass; full hosted CI and closure review of the
+supervisor repairs remain pending. `origin/main` remains `e66df3e0`.
+
 **2026-12-12, OL-D77: slice 2a guard regression repaired, candidate only.**
 The committed product fails PIB-214's closed store-method inventory,
 despite the implementer's earlier passing report. The supervisor has

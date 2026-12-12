@@ -1,3 +1,24 @@
+## Decision — slice 2a candidate CI regressions repaired — 2026-12-12
+
+**OL-D78.** Draft PR #36 run `49004558547` failed `test (ubuntu-latest)`
+on `228f4282`. The first test shard stopped the job, so the AVP, S6, S7,
+A5 and S7AR shards did not run. All five failures come from slice 2a
+product commit `7b84d3eb` and fall outside the implementer's named
+validation:
+
+| Failure | Cause and repair in `3d6d98d7` |
+|---|---|
+| `TestRGAS0RecipeExecutedLineSource`, `TestRGAS0PatchParserCallsiteInventory`, `TestRGAS1PI7CallSitesFailClosed` | The execution body moved to a new `runApplyExecuteCaptured`, leaving `runApplyExecuteChecked` as a wrapper. The body returns to `runApplyExecuteChecked`, which now takes the captured snapshot. The three pre-existing pins are unchanged, and the S4 snapshot exemption returns to its original owner name. |
+| `TestRGAS5ImplementPrimaryErrorsSuppressPairStatus` (`state` cases) | The A7 implement owner preflight reads `status.json` before any write, so the fixture's pre-run directory fault became a preflight refusal. The fault now lands in the content hook after the preflight and before the first observation. A new control pins the preflight refusal with no producer call, P6 observation or artifact, and is sensitive: removing the `RunImplement` preflight fails it. |
+| `TestRunVerify_V2_RejectsUnknownFields` | The fixture had no `feature`. A7 makes a missing decoded owner a hard integrity error that is never downgraded, so owner refusal before V2 is the intended order. The fixture now names its feature, so V2's strict decoder is still what refuses the unknown field. |
+
+Targeted gitutil/CLI/workflow families (RGAS0/1/4/5, owner, PIB-214,
+simulator parity, V2) and gofmt passed under the shared mutex. Hosted
+CI on `3d6d98d7` must still run every shard. The pending review still
+covers only the original product commit, so these repairs and OL-D77's
+guard fix need closure review before acceptance. Nothing from slice 2a
+is on `main`.
+
 ## Decision — slice 2a candidate blocked by PIB-214 registration — 2026-12-12
 
 **OL-D77.** Before acceptance, the supervisor reproduced a failure of
