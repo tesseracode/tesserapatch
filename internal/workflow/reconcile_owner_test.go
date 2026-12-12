@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/tesseracode/tesserapatch/internal/provider"
@@ -119,5 +120,115 @@ func TestRecipeOwnerReconcileNoWrites(t *testing.T) {
 				})
 			}
 		}
+	}
+}
+
+func ownerSetStatus(t *testing.T, s *store.Store, dir string, edit func(*store.FeatureStatus)) {
+	t.Helper()
+	st, err := s.LoadFeatureStatus(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	edit(&st)
+	raw, err := json.Marshal(st)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(s.TpatchDir(), "features", dir, "status.json"), raw, 0o644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// The DAG planner may add hard parents the input admission never saw,
+// including a parent the default sweep dropped as superseded, and indexes
+// decoded status slugs rather than directories.
+func TestRecipeOwnerReconcileExpandedClosure(t *testing.T) {
+	refusals := map[string]bool{
+		"explicit-hard": true, "default-inactive-parent": true, "default-superseded-parent": true,
+		"transitive-hard": true, "alias-claims-member": true, "alias-only-parent": true,
+	}
+	for _, scenario := range []string{
+		"explicit-hard", "default-inactive-parent", "default-superseded-parent", "transitive-hard",
+		"alias-claims-member", "alias-only-parent",
+		"same-owner", "soft-excluded", "dag-disabled", "cumulative-excluded", "unrelated-alias",
+	} {
+		t.Run(scenario, func(t *testing.T) {
+			s := ownerReconcileFixture(t, "demo", "parent", "grandparent")
+			cfg, err := s.LoadConfig()
+			if err != nil {
+				t.Fatal(err)
+			}
+			cfg.FeaturesDependencies = scenario != "dag-disabled"
+			if err := s.SaveConfig(cfg); err != nil {
+				t.Fatal(err)
+			}
+			kind := store.DependencyKindHard
+			if scenario == "soft-excluded" {
+				kind = store.DependencyKindSoft
+			}
+			ownerSetStatus(t, s, "demo", func(st *store.FeatureStatus) {
+				st.DependsOn = []store.Dependency{{Slug: "parent", Kind: kind}}
+			})
+			for _, dir := range []string{"parent", "grandparent"} {
+				ownerSetStatus(t, s, dir, func(st *store.FeatureStatus) { st.State = store.StateImplementing })
+			}
+			foreign := ""
+			switch scenario {
+			case "explicit-hard", "default-inactive-parent", "soft-excluded", "dag-disabled", "cumulative-excluded":
+				foreign = "parent"
+			case "transitive-hard":
+				ownerSetStatus(t, s, "parent", func(st *store.FeatureStatus) {
+					st.DependsOn = []store.Dependency{{Slug: "grandparent", Kind: store.DependencyKindHard}}
+				})
+				foreign = "grandparent"
+			case "default-superseded-parent":
+				ownerSetStatus(t, s, "parent", func(st *store.FeatureStatus) { st.State = store.StateApplied })
+				ownerSetStatus(t, s, "demo", func(st *store.FeatureStatus) {
+					st.DependsOn = append(st.DependsOn, store.Dependency{Slug: "parent", Kind: store.DependencyKindSupersedes})
+				})
+				foreign = "parent"
+			case "alias-claims-member", "unrelated-alias":
+				claim := map[string]string{"alias-claims-member": "parent", "unrelated-alias": "elsewhere"}[scenario]
+				ownerSetStatus(t, s, "grandparent", func(st *store.FeatureStatus) { st.Slug = claim })
+			case "alias-only-parent":
+				ownerSetStatus(t, s, "grandparent", func(st *store.FeatureStatus) { st.Slug = "parent" })
+				if err := os.RemoveAll(filepath.Join(s.TpatchDir(), "features", "parent")); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if foreign != "" {
+				if err := s.WriteArtifact(foreign, "apply-recipe.json",
+					`{"feature":"foreign","operations":[{"type":"write-file","path":"a.txt","content":"hi\n"}]}`); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var args []string
+			if !strings.HasPrefix(scenario, "default-") {
+				args = []string{"demo"}
+			}
+			cumulative := scenario == "cumulative-excluded"
+			p := &ownerProvider{raw: "unused"}
+			before := ownerTree(t, s.Root)
+			effective, admissionErr := EffectiveReconcileSlugs(s, args, cumulative)
+			ownerSameTree(t, before, ownerTree(t, s.Root))
+			results, err := RunReconcile(context.Background(), s, args, "HEAD", p,
+				provider.Config{Type: "openai-compatible", BaseURL: "http://unused.invalid", Model: "m"},
+				ReconcileOptions{CumulativeLegacy: cumulative})
+			if refusals[scenario] {
+				if !recipereceipt.IsOwnerError(admissionErr) || !recipereceipt.IsOwnerError(err) || results != nil || p.calls != 0 {
+					t.Fatalf("expanded member not refused before work: effective=%v admission=%v err=%v results=%d calls=%d",
+						effective, admissionErr, err, len(results), p.calls)
+				}
+				ownerSameTree(t, before, ownerTree(t, s.Root))
+				return
+			}
+			want := []string{"demo"}
+			if scenario == "same-owner" || scenario == "unrelated-alias" {
+				want = []string{"parent", "demo"}
+			}
+			if admissionErr != nil || err != nil || fmt.Sprint(effective) != fmt.Sprint(want) || len(results) != len(want) {
+				t.Fatalf("control: effective=%v admission=%v err=%v results=%d want=%v", effective, admissionErr, err, len(results), want)
+			}
+		})
 	}
 }

@@ -425,7 +425,10 @@ Verify checks participating closure
 recipes as well as the target, including nested consumption, and persists
 no owner-refused run; aggregate owner preflight precedes any stored row.
 Reconcile admits the entire effective batch before dirty-tree preflight,
-provider probing, candidate preparation or lifecycle writes. A foreign
+provider probing, candidate preparation or lifecycle writes. With the
+dependency DAG enabled, that batch includes every hard parent the planner
+adds, even one the default sweep dropped as superseded; a feature directory
+whose `status.json.slug` claims a batch member also refuses. A foreign
 owner in any participating feature refuses the whole invocation. Its
 read-only `--preflight` and canonical-patch-only `--check-applied-only` paths
 do not acquire a recipe-owner prerequisite.

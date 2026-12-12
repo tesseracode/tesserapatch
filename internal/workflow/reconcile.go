@@ -12,6 +12,7 @@ import (
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
 	"github.com/tesseracode/tesserapatch/internal/provider"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -210,11 +211,43 @@ func effectiveReconcileSlugs(s *store.Store, slugs []string, cumulativeLegacy bo
 			if perr != nil {
 				return nil, nil, fmt.Errorf("reconcile planning failed: %w", perr)
 			}
+			if err := admitPlannedReconcileSlugs(s, ordered); err != nil {
+				return nil, nil, err
+			}
 			slugs = ordered
 		}
 	}
 
 	return slugs, supersededWarnings, nil
+}
+
+// admitPlannedReconcileSlugs re-admits the hard-parent closure. The planner
+// indexes decoded status slugs, so it can add parents (including ones the
+// default sweep dropped) and take dependency edges from a mislabelled
+// directory; every consumed directory and every directory claiming a member
+// must pass the same owner check before any batch work.
+func admitPlannedReconcileSlugs(s *store.Store, ordered []string) error {
+	members := make(map[string]bool, len(ordered))
+	for _, slug := range ordered {
+		members[slug] = true
+		if err := checkStoredRecipeOwner(s, slug); err != nil {
+			return err
+		}
+	}
+	entries, err := s.ListFeatureEntries()
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		if entry.Status == nil || entry.Slug == entry.Status.Slug || !members[entry.Status.Slug] {
+			continue
+		}
+		if entry.OwnerErr != nil {
+			return entry.OwnerErr
+		}
+		return recipereceipt.CheckOwner(entry.Slug, entry.Status.Slug, "status.slug")
+	}
+	return nil
 }
 
 // EffectiveReconcileSlugs returns the exact feature set RunReconcile processes.

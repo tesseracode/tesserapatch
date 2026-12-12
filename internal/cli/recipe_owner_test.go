@@ -423,3 +423,64 @@ func TestRecipeOwnerCLIReconcileReadOnlyControls(t *testing.T) {
 		})
 	}
 }
+
+// A hard parent added by DAG planning is admitted before provider probing,
+// dirty-tree preflight or any batch work.
+func TestRecipeOwnerCLIReconcileExpandedParent(t *testing.T) {
+	t.Setenv("TPATCH_NO_PROBE", "")
+	for _, implicit := range []bool{false, true} {
+		for _, dirty := range []bool{false, true} {
+			t.Run(fmt.Sprintf("implicit=%v/dirty=%v", implicit, dirty), func(t *testing.T) {
+				dir, root := raFixture(t)
+				ownerStatus(t, root, "demo", func(st *store.FeatureStatus) {
+					st.State = store.StateApplied
+					st.DependsOn = []store.Dependency{{Slug: "parent", Kind: store.DependencyKindHard}}
+				})
+				ownerWrite(t, root, ".tpatch/features/parent/status.json", `{"slug":"parent","state":"implementing"}`)
+				ownerWrite(t, root, ".tpatch/features/parent/artifacts/apply-recipe.json",
+					`{"feature":"foreign","operations":[{"type":"write-file","path":"a.txt","content":"hi\n"}]}`)
+				patch := "diff --git a/a.txt b/a.txt\n--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-hi\n+not-present\n"
+				for _, slug := range []string{"demo", "parent"} {
+					ownerWrite(t, root, ".tpatch/features/"+slug+"/artifacts/post-apply.patch", patch)
+				}
+				var requests atomic.Int32
+				srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+					requests.Add(1)
+					w.Header().Set("Content-Type", "application/json")
+					fmt.Fprint(w, `{"data":[{"id":"m"}]}`)
+				}))
+				defer srv.Close()
+				s, err := store.Open(root)
+				if err != nil {
+					t.Fatal(err)
+				}
+				cfg, err := s.LoadConfig()
+				if err != nil {
+					t.Fatal(err)
+				}
+				cfg.FeaturesDependencies = true
+				cfg.Provider.Type, cfg.Provider.BaseURL, cfg.Provider.Model = "openai-compatible", srv.URL, "m"
+				if err := s.SaveConfig(cfg); err != nil {
+					t.Fatal(err)
+				}
+				raGit(t, root, "add", ".")
+				raGit(t, root, "commit", "-qm", "expanded admission")
+				if dirty {
+					ownerWrite(t, root, "a.txt", "dirty\n")
+				}
+				before := raTree(t, dir)
+				args := []string{"reconcile"}
+				if !implicit {
+					args = append(args, "demo")
+				}
+				args = append(args, "--upstream-ref", "HEAD", "--format", "json", "--path", root)
+				out, stderr, code := runCmdExit(args...)
+				if code != 2 || out != "" || !strings.Contains(stderr, "owner-mismatch") || requests.Load() != 0 {
+					t.Fatalf("expanded parent bypassed admission: exit=%d requests=%d stdout=%q stderr=%q",
+						code, requests.Load(), out, stderr)
+				}
+				raSameTree(t, before, raTree(t, dir))
+			})
+		}
+	}
+}
