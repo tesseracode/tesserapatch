@@ -9,7 +9,9 @@ import (
 
 // hostSupported reports a host whose native snapshot (no-follow
 // descriptor walks, device/inode identity) is qualified for assessment.
-const hostSupported = true
+// It is a variable only so tests can exercise the refusal on a
+// qualified host; nothing in the product assigns it.
+var hostSupported = true
 
 // isShapeRefusal reports a no-follow open that met a symbolic link or a
 // non-directory where a directory was required.
