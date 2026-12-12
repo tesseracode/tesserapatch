@@ -1,3 +1,32 @@
+## Review dispatch — GH #19 host snapshot prerequisite — 2026-12-12
+
+**OL-D62.** The independent host snapshot layer is ready for code review.
+It retains rooted directory identities, bounds file reads/membership/roles,
+distinguishes missing from empty or unsafe, rejects aliases and hard links,
+and revalidates originals before exposing sorted content-free bindings.
+It is read-only, has no CLI consumer and is not publication authority.
+macOS tests, package vet, CLI build, formatting and diff hygiene passed;
+Linux/Windows package compilation passed. Native qualification on those
+platforms, full-suite validation and all later #19 slices remain open.
+Windows is an explicit unsupported-reader result in this prerequisite,
+not an authorized manual-cutover regression. The source must be reviewed
+before it is used by the assessment.
+
+## Decision — GH #19 implementation continuation — 2026-12-12
+
+**OL-D61.** Confirmed Q1–Q3 acceptance at `91b4fe9a` and the existing
+slice 1a task, still running from that base; no duplicate dispatch. Corrected
+CURRENT's obsolete summary that still called the policy unaccepted.
+While the isolated codec/proof work proceeds, add only the independent
+host snapshot prerequisite in `internal/recipeinventory`: bounded,
+read-only descriptor-relative artifact reads with identity revalidation.
+No dependency on unreviewed slice 1a code, command registration or writer.
+The existing `intent`, `rescap` and `candidate` readers have narrower
+contracts and must not be presented as full A7 inventory qualification.
+Native platform qualification, the read-only assessment, typed verify,
+publication/recovery, runbook and downstream fixture evidence remain open.
+Do not mark #19 complete or change the accepted rollout to skip these gates.
+
 ## Dispatch — GH #19 slice 1a (library) — 2026-12-12
 
 **OL-D60.** A7.6 slice 1 is split in two. Slice 1a is a leaf library with

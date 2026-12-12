@@ -4,6 +4,25 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D62: host snapshot prerequisite ready for review.**
+`internal/recipeinventory` now captures bounded regular-file bytes and
+absence, holds directory identities, and rechecks file identities, modes,
+contents and membership before returning reportable bindings. It creates
+no files and grants no mutation authority. Linux/Darwin adapters are present;
+other platforms explicitly refuse. macOS package tests, vet and CLI build
+pass; Linux/Windows compilation is not native qualification. No CLI is
+wired. Slice 1a remains independent and in progress.
+
+**2026-12-12, OL-D61: implementation resumed, not complete.** Slice 1a
+remains active in its existing isolated worktree. The supervisor is adding
+the independent read-only, bounded host-artifact snapshot prerequisite in
+`internal/recipeinventory`; it does not depend on the pending codec and
+does not enable a command or writer. Existing rooted readers do not meet
+all of A7's no-follow, parent-identity and hard-link requirements.
+Review of both prerequisites must precede assessment wiring. The accepted
+Windows cutover restriction and the four downstream fixture requirements
+remain gates, not completed evidence.
+
 **2026-12-12, OL-D60: #19 slice 1a dispatched.** Slice 1 is split: 1a is
 a leaf library (strict recipe decoder, v1 receipt codec, `rp_` token
 helpers, literal-plus-ordered proof at B, executor parity test) with no
@@ -82,10 +101,11 @@ OL-D25); its implementation needs a new dispatch.
 
 ## Session Summary
 
-The legacy PRD status correction is complete. Proposed ADR-013 Amendment 7
+The legacy PRD status correction is complete. Accepted ADR-013 Amendment 7
 defines the two recipe receipts, immutable-base proof, read-only assessment,
-five-output manual transaction and receipt-aware V10 behavior. Its policy
-choices are proposed, not accepted. Review of `5819d20b` needs revision
+five-output manual transaction and receipt-aware V10 behavior. Its Q1–Q3
+policy choices were approved (OL-D59); implementation is not complete.
+The following records the earlier contract reviews. Review of `5819d20b` needed revision
 (OL-D52); rev-2 addresses its eight findings. Committed/live classification
 precedes base selection; the journal has a private complete-set validator;
 P6 binds the stale-marker read; auto-apply propagates owner refusal before
@@ -105,7 +125,8 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
-`main` carries v0.23.1 plus tracking. The #19 contract is the active task.
+`main` carries v0.23.1 plus the accepted contract and tracking. The #19
+implementation is active; no receipt writer or typed verifier is shipped.
 Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
@@ -114,8 +135,19 @@ hygiene; restarting them is the operator's call.
 `docs/prds/PRD-legacy-migration-adoption.md`,
 `docs/adrs/ADR-013-verify-freshness-overlay.md`,
 `docs/handoff/CURRENT.md`, `docs/supervisor/LOG.md` and `docs/ROADMAP.md`.
+The host prerequisite adds `internal/recipeinventory/{snapshot.go,
+native_unix.go,native_unsupported.go,snapshot_test.go,snapshot_unix_test.go}`.
 
 ## Test Results
+
+Host snapshot prerequisite: `go test -p=1 -count=1
+./internal/recipeinventory`, package vet, and `go build ./cmd/tpatch` pass
+under the shared Go lock. The same package compiles for Linux/amd64 and
+Windows/amd64; Windows currently exercises an explicit unsupported-reader
+path, not a qualified reader. `gofmt` and `git diff --check` pass. The
+fault controls distinguish a replaced open inode even when its pathname
+is restored, and refuse a link installed between inspection and open.
+No full suite, native Linux/Windows run or writer qualification is claimed.
 
 For the PRD and proposed amendment, A6-T48 public parity, the
 anchored-citation ledger, contract anchors and the ACL135 documentation
