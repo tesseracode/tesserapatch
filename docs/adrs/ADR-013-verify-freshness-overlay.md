@@ -8338,6 +8338,9 @@ partition sentence named here, and no test, threshold or timeout.
 ## Proposed Amendment 7 — Accepting a manual recipe at a validated base (GH #19)
 
 **Status: PROPOSED for independent review and operator decision; not implemented.**
+Rev-2 (2026-12-12, OL-D52) addresses the first independent review's
+five HIGH and three MEDIUM findings. Rev-1 at `5819d20b` was **NEEDS
+REVISION**; neither revision nor any A7.7 recommendation is accepted.
 Baseline: v0.23.1 (`f15d1618`), planning tree `17f26324`. This would
 amend D15's **forward** anchor sources, R24, and the implement-only Path B
 checkpoint. It does not replace Amendments 1–6. See [#19](https://github.com/tesseracode/tesserapatch/issues/19),
@@ -8365,11 +8368,13 @@ Use the existing project `--path`; no positional paths, alternate base flag,
 `--force`, `--all` publication or inference from first-add time. Proposed
 `tpatch recipe assess <slug> --manual` previews the manual checkpoint; plain
 `implement <slug> --manual` authorizes its own single captured plan, **not**
-adoption of an old recorded feature at today's HEAD. Permit fresh manual
-acceptance from `requested`, `analyzed`, `defined`, or `implementing` with
-no recorded apply base/patch generation; a patch alone need not imply a
-generation. Otherwise direct recorded work to historical assessment; do not
-reopen terminal/rejected/unapplied features. Historical assessment may inspect
+adoption of an old recorded feature at today's HEAD. Classify fresh versus
+recorded work using **both committed and live evidence** under A7.2 before
+selecting B. Fresh manual acceptance permits only `requested`, `analyzed`,
+`defined`, or `implementing` with no recorded apply base/patch generation;
+a patch alone need not imply a generation. Recorded work cannot become
+fresh by locally deleting its base, manifest or sidecar, or changing state.
+Do not reopen terminal/rejected/unapplied features. Historical assessment may inspect
 any lifecycle; it needs the recorded proof, not a lifecycle promotion.
 Terminal reruns use A7.5, not a new checkpoint. `--json` on the two assessment
 commands, publish and recovery returns the same machine decisions as human text.
@@ -8378,6 +8383,33 @@ Already advanced `analyzed`/`defined` features retain their state. There is
 no retrospective “invalid lifecycle” sweep, new bundle-completeness gate,
 or change to `analyze|define|explore --manual` (including their alias, empty
 Markdown and followed-link cases), `prepare`, or how `next` chooses phases.
+
+**Proposed replacement of the released applied repair instruction.**
+ADR-036 D17.3, `SPEC.md`'s incomplete-coverage guidance and
+`RecipeExecutePreflight` currently recommend authoring a recipe then
+`implement --manual`, including an explicit `applied` → `implementing`
+transition. A7 would remove that transition for recorded work; historical
+adoption is **not** its replacement for P6 publication. This is a separate
+operator choice in Q2, not an incidental tightening. Until cutover the
+released instruction remains binding.
+
+At cutover, change both D17.3 state-selected blocks and every copy of the
+instruction: fresh work may use the strict checkpoint; recorded work must
+not be sent to it. For an applied feature retain “effects are materialized;
+no reapply is needed” and the verify/status actions. If its recipe is missing,
+there is nothing to adopt; if undecodable, preserve it for inspection. Neither
+condition has an in-place P6 repair command in this slice. An operator may
+author a complete recipe deliberately and then run the **read-only**
+`recipe adopt` assessment against the recorded B; successful publication
+validates those current bytes at B but leaves lifecycle and incomplete E/C
+unchanged. Do not call this repair of missing bytes or coverage. If proof or
+bindings refuse, report “no supported in-place acceptance; preserve the
+evidence for a separately reviewed re-authoring workflow”, not a checkpoint,
+receipt deletion, status edit or a provider rerun that promises to fix it.
+Non-applied recorded features retain D17.3's explicitly reviewed external
+canonical-patch procedure where applicable; adoption does not materialize
+effects. A dedicated recorded re-authoring/P6 repair route is deferred and
+must be designed separately if the operator rejects this loss of capability.
 
 ### A7.2 One capture, owner first, literal proof
 
@@ -8421,7 +8453,46 @@ Markdown and followed-link cases), `prepare`, or how `next` chooses phases.
    pair or independently decodable, cross-bound event/coverage; do not
    mistake a truthful incomplete/previous producer observation for corruption.
    Historical adoption preserves prior evidence; missing E/C is not created.
-4. Manual: B is the captured full H. Historical: sole source is S's
+   For manual plans also snapshot `artifacts/recipe-stale.json` as a **read
+   role**: presence plus exact raw length/hash/mode/native identity if present.
+   It is not a sixth output. Require the same safe regular-leaf checks and
+   bounded read as other artifacts; empty regular marker is still present,
+   no JSON interpretation is needed for the P6 presence bit. A link,
+   nonregular, unsafe or unreadable marker is a refusal/error, never absence.
+   Freeze its presence into E's `stale_marker_present` and derive C using the
+   same frozen observation. Recheck its full identity at all manual publish
+   boundaries, resume and private post-state validation. Historical adoption
+   does not consult or alter it; it is not a lifetime V10/receipt binding.
+4. **Route classification precedes choosing B on both commands.** Read
+   S's committed namespace at H with literal tree/blob reads, independently
+   of live status: status owner/state and all `/apply` fields, manifest
+   presence and generation identities, provenance presence/base assertion,
+   and unapply state/evidence. Capture raw committed blobs as well as live
+   identities in the plan; missing local evidence does not erase a committed
+   observation. Malformed or unavailable evidence cannot certify “fresh”.
+   Both manual spellings and `recipe assess --manual` use this classification;
+   historical assessment uses the same inventory, never a weaker lookup.
+
+   Fresh admission requires a live permitted pre-apply state and either:
+   (a) the entire feature namespace is genuinely absent at H, with no live
+   apply/generation/unapply evidence; or (b) committed and live status both
+   have permitted pre-apply states and neither has an apply base, generation,
+   or unapply evidence. In (b), harmless pre-apply progression such as
+   `requested` → `defined` is allowed, but locally removed or changed
+   base/generation/provenance evidence is not. A partial committed namespace
+   with missing status is not case (a). Validate any extant provenance under
+   step 3 and its B assertion under the rules below. An extant receipt takes
+   A7.5's terminal branch, not fresh admission. A pending unapply baseline
+   (including a drifted live state that conceals it) is never fresh: consult
+   committed and live apply/unapply evidence and the baseline guard's
+   captured inputs before accepting a state-only classification. Unresolved
+   status/base/generation disagreement is `base-source-conflict` (2);
+   consistently recorded or pending-unapply work is `checkpoint-ineligible`
+   (2) on manual, never a request to use H. Freeze and recheck all these
+   observations under authority; a changed route is a stale plan.
+
+   For admitted fresh manual work B is the captured full H.
+   Historical: sole source is S's
    `status.json` `/apply/base_commit`, a unique string, **also** read at
    H from the immutable tracked status blob for that same owner. Both values
    must agree: editing local status to a different reachable commit cannot
@@ -8458,8 +8529,11 @@ Markdown and followed-link cases), `prepare`, or how `next` chooses phases.
    and its proof scope; first failure blocks even for a superseded feature.
 7. Then simulate the complete ordered recipe in a private byte/mode tree
    initialized from B (lazy literal blob lookup plus private overlay suffices).
-   No product checkout or execution of repo programs. Respect file vs
-   directory, missing parents, file creation by `write-file`/`ensure-directory`,
+   No product checkout or execution of repo programs. Use **execution**
+   semantics, not the released dry-run's missing-parent rejection: a
+   `write-file` creates missing parent directories as 0755 in the overlay,
+   but cannot traverse a file, link or gitlink. Respect file vs directory,
+   file creation by `write-file`/`ensure-directory`,
    existing regular file for append/replace, exact first-match replacement
    (`replaceRecipeText`), and prefix effects on repeated identical paths.
    Check *before each op* that a declared parent is S's actual declared
@@ -8504,6 +8578,19 @@ deletion instruction, generation chain or arbitration by mtime. A legitimate
 later edit can leave a stale immutable receipt; publish/forward selection
 then refuses rather than obscuring history. Broader re-acceptance needs a
 separately reviewed supersession design. This cost is an operator decision.
+
+Both recipe slots are protected from ordinary `edit` and non-publication
+writers even when no journal is pending. Check the safely resolved target
+and its aliases, not merely the artifact token, **before** launching an
+editor or performing any write. Cover the `artifacts/` fallback, direct
+slot spelling, dot/path aliases and links/hard links to a slot; an unsafe
+resolution refuses rather than opens. A same-named independent decoy is
+not the slot. A7 does not turn receipt editing into a P7 event or allow
+generic artifact-save APIs to bypass protection. External tampering is
+detectable but cannot be prevented by CLI policy. Explicit whole-feature
+removal remains possible under its existing policy after checking the
+complete removal set and all pending work; it is not an in-place receipt
+repair/renewal command. Follow ADR-024's slot-protection distinction.
 
 Exactly `version:1`, `validation_version:1`, `kind`, `feature`,
 `object_format` (`sha1|sha256`), `payload`, `receipt_id`. Follow A3's
@@ -8630,7 +8717,9 @@ special mode bits. Derive E/C from `ObserveImplementCheckpoint` /
 builder/encoder/source validator, refactored to stage instead of writing
 twice. Frozen raw recipe and current patch presence/bytes, `implement`,
 `no-capture`, empty selectors, unavailable reference, **incomplete** coverage
-even without patch. Never substitute B for the P6 reference. No verify
+even without patch; frozen stale-marker presence also feeds E/C. Never
+re-read it in the staged builder or clear it to manufacture complete coverage.
+Never substitute B for the P6 reference. No verify
 write or generation/recipe/provenance/patch write in either transaction.
 
 Under ignored `.tpatch/local/identity-receipts/<slug>/recipe-txn/` permit
@@ -8638,7 +8727,7 @@ one strict `journal.json` and one fixed journal-update temporary; no
 arbitrary filenames. Verify the concrete local path is effectively ignored,
 not tracked, and not an alias of a final path. Keep final slots trackable;
 no `.gitignore` edit. Proposal limits: 4096 ops, 8 MiB each recipe, patch,
-status, index, E or C input/output/blob/constructed file, 1 MiB final
+status, index, stale-marker read, E or C input/output/blob/constructed file, 1 MiB final
 receipt/old sidecar, 4096 inventory roles and 64 MiB total proof/capture
 bytes; refuse cap+1, including produced images. Journal ≤128 MiB encoded
 (check cap before allocation/install), holds whole exact old/new payloads
@@ -8685,10 +8774,20 @@ renames are atomic. Under continuous holds:
    roles no-replace. A byte-identical existing nonreceipt role is a recognized
    no-op. Each intermediate combination is pending, **not acceptance**.
    Sync and reopen/revalidate every final and its containing directory.
-3. Compare complete outputs to the staged transaction, including strict
-   P6 E/C validation, status/index and newly visible receipt proof; compare
-   final inputs to the expected post-state, then atomically replace/sync the
-   journal with `committed`. Only this transition across the verified set
+3. Run a **transaction-private post-state validator**, not A7.3's public
+   “valid receipt now” entrypoint. Its capability is the exact held authority
+   plus the validated `prepared` journal, nonce and complete plan token;
+   it is not a boolean “ignore pending” switch exposed to ordinary callers.
+   Confirm the sole lane and exact recognized installed set, compare all
+   five outputs (one for historical adoption) to staged bytes/modes/inodes,
+   and recheck all frozen non-output inputs/H/route and descriptor bindings.
+   Rebuild the receipt proof/payload at B using expected post-state inputs,
+   validate status/index and derive P6 E/C from the original frozen observation
+   including the stale marker. This validator can attest only “this
+   transaction's installed post-state matches its plan”; it cannot authorize
+   V10, public no-op success or ordinary consumption while the lane exists.
+   After it succeeds, atomically replace/sync the journal with `committed`.
+   Only this transition across the verified set
    licenses terminal cleanup, never receipt presence alone. Remove only
    owned temporaries, syncing their parents, and journal last, syncing its
    parent. Keep the lane directory if empty: absence of the journal **and**
@@ -8696,6 +8795,13 @@ renames are atomic. Under continuous holds:
    for use. Commit sync/cleanup failure ⇒ nonzero durability/cleanup
    uncertain, not success or automatic rollback. No acceptance or coverage
    success text on any failed run.
+
+Public commands remain excluded while either `prepared` or `committed`
+exists, and throughout cleanup. Only successful journal-last removal and
+parent sync releases normal consumption, which still requires A7.3.
+The internal validator may share pure proof helpers with A7.3, but cannot
+disable the public barrier. Failure before durable commit remains precommit
+recovery; failure after durable commit is cleanup-only, never rollback.
 
 `tpatch recipe recover <slug> [--inspect | --resume <plan-id> |
 --rollback <plan-id>]` (default inspect). No auto-resume, no assertion a
@@ -8705,8 +8811,9 @@ crash can always be repaired without operator intervention.
 |---|---|
 | No lane/journal and no residue | Inspect `clean`. Repeat resume: `already-accepted` only if the token's receipt ID and full terminal proof match; else `no-transaction` (2). Repeat rollback: report only `nothing-pending` (0, no writes) if that slot is absent; refuse `already-committed` (2) if present. Absence of control files is not proof of a historical rollback. |
 | Intact `prepared`, recognized original/staged/installed identities only | Inspect planned vs installed roles. Explicit resume reconfirms publication, requires identical reviewed inputs/H and the exact installed prefix plus remaining preimages; install only the suffix. Never infer which transaction touched a foreign identical file by hash alone. If a once-acknowledged install disappeared, conflict, not resurrection. |
+| `prepared`, all finals installed and synced, not yet committed | Under the same journal/nonce/token and held authority, run the private post-state validator. On success durably commit then clean up; never reinstall outputs, call public receipt validation to evade pending, or report an already-accepted public receipt. Changed proof inputs require refusal or explicit rollback, not commit. |
 | Precommit synchronous failure, or explicit rollback | Journal a `rolling-back` phase **before** reversing. Restore exact old bytes/modes or prior absence in reverse install order, only over owned new inodes/bytes (or recognize verified old role); acknowledge each rollback staging identity before install. No new proof needed to undo known owned writes; never overwrite a later edit. Verify/sync whole old set; durable `rolled-back`, cleanup only. If rollback cannot finish, leave pending and name cause. |
-| Crash during a rename/journal update/rollback | Atomic journal update has old or new complete generation; record per-role write-ahead intent and installed acknowledgements. In the gap distinguish saved old vs moved staged inode plus hash/mode, including restore inodes. Only a whole recognized prefix (reverse prefix in rollback) proceeds. `rolling-back` cannot roll forward. No valid phase/ownership ⇒ conflict. |
+| Crash during a rename/journal update/rollback | Atomic journal update has old or new complete generation; record per-role write-ahead intent and installed acknowledgements. Before acknowledgement, a final whose inode/hash/mode equal the durably recorded staged inode and whose prior role/parent match the write-ahead intent is an installed but unacknowledged role: sync/revalidate and durably acknowledge, never rewrite it. If the old final is still recognized and the staged inode remains in its slot, perform that one planned install. A foreign same-byte file is neither case. Only a whole recognized prefix (reverse prefix in rollback using saved restore identities) proceeds. `rolling-back` cannot roll forward. No valid phase/ownership ⇒ conflict. |
 | `committed` / `rolled-back` with cleanup remaining | Revalidate terminal bytes/identities/phase; finish owned cleanup only, even if stage already removed. Never replay a missing committed receipt or regenerate status/E/C; do not undo acknowledged commit. No stale preview H equality for postcommit cleanup; unexpected terminal edits ⇒ preserve, inspect. After final journal unlink/sync uncertainty inspect and verify; never announce durability not acknowledged. |
 | Malformed/multiple journals, ambiguous bootstrap, foreign file/dir, mixed unrecognized role or stale inputs on resume | Stop, preserve all evidence; print slug, phase, roles, expected/observed identities and operator recovery direction. Never pick “latest”, chmod an unknown file or erase a foreign edit. |
 
@@ -8723,7 +8830,11 @@ refuses; no terminal match ever authorizes a *new* write. Manual re-entry
 additionally requires the expected `implementing` status with command
 `implement` and its B/ID checkpoint note, and a matching current
 source-validated `implement` P6 E/C over
-the current recipe/patch, plus a consistent derived index. Otherwise report
+the current recipe/patch and safely observed stale-marker presence, plus a
+consistent derived index. A changed marker invalidating those P6 bytes is
+`checkpoint-inconsistent`, not authority to rewrite them. Marker body/mode
+or inode changes after cleanup alone do not invalidate a presence-only P6
+fact. Otherwise report
 `checkpoint-advanced` (legitimate later lifecycle/producer) or
 `checkpoint-inconsistent` (missing/corrupt outputs); no state rewind, P6
 rewrite, or false no-op success. This is a terminal check for *the command*,
@@ -8746,6 +8857,20 @@ an owner-refused run. Don't silently tighten every unrelated old op decoder
 to A7 acceptance syntax. Valid same-owner no-gate recipes still take the
 legacy path; no receipt/sidecar required. Truly absent recipe and landed
 empty-operation handling remain distinct from a foreign recipe.
+
+For recipe-consuming `apply`, owner refusal is a distinct typed integrity
+error propagated by **default auto before `runApplyPrepare`** (and before
+packet/status/index/product writes). Merely returning a loader/preflight
+error is insufficient: released `runApplyAuto` discards `preflightErr`
+when no coverage refusal text exists. Check the requested CLI slug and
+status directory/owner independently, not `status.Slug` or `recipe.Feature`
+as the source of truth. Explicit execute, dry-run and direct workflow
+callers enforce the same rule; revalidate the captured owner at consumption.
+Preserve other released absent-coverage behavior rather than propagating
+every unrelated preflight error indiscriminately. Canonical-patch reapply
+that does not consume a recipe is a distinct path and acquires no new
+recipe-owner prerequisite. Mode-only packet preparation is not recipe
+execution; auto cannot hide its intended consumption behind that phase.
 
 | Selector in the captured verify run | Decision |
 |---|---|
@@ -8785,6 +8910,24 @@ slot is present there, refuse exit 2 with “typed recipe evidence requires
 `verify --no-write`”. No implicit no-write, no old-reader-visible green bit
 from an unrepresentable source. No claim that this clears a previous record.
 
+This is intentionally a **slot-presence rule, not a typed-selection rule**.
+The participation preflight inventories every target and closure member,
+including landed/ungated members and those whose V10 may later be skipped;
+`--all` inventories every selected feature and its closure before the first
+persist. No body/proof decode is needed to detect a slot; unsafe inspection
+or pending work refuses first under its own diagnostic, never “absent”.
+This conservative policy sacrifices persistence even where D15 would not
+need the receipt. It is not accepted until Q3 explicitly approves that cost.
+
+| Run, assuming safe inventory and no pending work | Required output and persistence |
+|---|---|
+| Write-capable single run, any recipe slot on target or participating member, including an ungated or landed one | Exit 2, the no-write diagnostic on stderr, **no verify report on stdout** (also under `--json`), no schema emitted and zero stored rows. Do not silently retry no-write. A receipt-free target can be affected by a landed member's slot. |
+| Write-capable `--all`, one selected ungated or landed feature has a slot | Same early exit 2/no report/zero stored rows for the **entire** aggregate, not success for earlier rows. One new ungated checkpoint can therefore stop aggregate persistence. |
+| Explicit `--no-write`, typed forward selection or refusal | Emit 1.6 per-feature / 1.2 aggregate as above, zero stored rows; normal verify exit 0 or 2 according to checks. A typed binding refusal is blocking. |
+| Explicit `--no-write`, only landed/ungated/skipped receipts, no typed forward selection/refusal | Keep default 1.4/1.0, or A6 option 1.5/1.1, usual outcomes/exits and zero stored rows; no `recipe_anchor` claim for an unused receipt. |
+| No slots in the participation set | Preserve released D15/R24, report versions, exits and write policy, including ungated compatibility and weak old sidecars. |
+| Any A6 flag without `--no-write`, slots or none | Preserve A6's existing invocation refusal (exit 2, no report, zero writes) before these receipt rules. With `--no-write`, use the applicable rows above. |
+
 R24 on a missing forward anchor is **not** a measured mismatching preimage.
 Keep `failed_at: recipe-provenance-unavailable`, name member/op/path,
 condition, and “verify will not read the live working tree”. For an
@@ -8802,7 +8945,8 @@ a sidecar, deleting a gate, or a provider rerun *as adoption*.
 **Closed refusal ladder for A7 assessment/publication.** First matching row
 wins (within a row test listed conditions in order; fixed role order recipe,
 status, provenance, manual slot, legacy slot, manifest, patch, E, C, index,
-remaining roles in byte order; lowest op index first). Read only what the
+manual stale-marker role, remaining roles in byte order; lowest op index
+first). Read only what the
 next decision needs. Broken input is not absence. `ExitCodeError`-typed
 policy refusals exit **2**, success **0**, Cobra usage/flag errors and
 unexpected host/system/I/O errors **1** (retain actual cause, no body dump).
@@ -8818,7 +8962,7 @@ pending and write-preflight refusals; do not infer dry-run safety from exit.
 | 3a | `recipe-absent`, `limit-exceeded`, `recipe-invalid` | A missing recipe has no bytes to decode. Check size while reading; reject empty, invalid syntax or invalid shape. Overflow of any later bounded read refuses at that read. |
 | 3b | `owner-mismatch` | Only a decoded recipe has an owner to compare. Require equality with the requested slug before binding lookup. |
 | 4 | `operation-invalid`, `path-unsafe`, `gate-malformed`, `prerequisite-invalid` | Validate forms, aliases and declarations; report op/field. No severity lookup. |
-| 5 | `binding-malformed`, `binding-conflict`, `checkpoint-ineligible`, `anchor-not-needed` | Distinguish bad old evidence, competing slots/subject, disallowed new checkpoint and ungated historical input. Last is read-only `not-needed` (0) on assess, refusal (2) to publish. Existing same-kind slot takes terminal branch, never reissues. |
+| 5 | `binding-malformed`, `binding-conflict`, `base-source-conflict`, `checkpoint-ineligible`, `anchor-not-needed` | Distinguish bad old evidence, competing slots/subject, committed/live route disagreement, consistently ineligible new checkpoint and ungated historical input. Last is read-only `not-needed` (0) on assess, refusal (2) to publish. Existing same-kind slot takes terminal branch, never reissues. |
 | 6 | `base-missing`, `base-ambiguous`, `base-invalid`, `base-source-conflict`, `history-unavailable`, `base-not-commit`, `base-unreachable` | Abbreviation/competing assertions are ambiguous, bad spelling invalid, missing local objects/incomplete ancestry unavailable. Compare source/old base before gate proof. |
 | 7 | `gate-disagrees`, `proof-unsupported`, `proof-failed` | Literal comparison then ordered execution. Distinguish missing/wrong bytes from unanswerable lookup. Unsupported object/path encountered during lookup ⇒ unsupported, not mismatch. |
 | 8 | `checkpoint-advanced`, `checkpoint-inconsistent`, `publication-unsupported`, `stale-plan` | Terminal valid/no-op or refusal first. Supported reader may assess regardless of writer support. On publish require qualified FS/holds then same approved inventory, H and ID; contention ⇒ busy. |
@@ -8856,6 +9000,19 @@ Other commands must not interpret a malformed journal as permission to run.
    compatible workspace/feature/global authority, permission-mode mapping
    and native crash/rollback tests, not cross-compilation. Do not deprecate
    other Windows workflow paths.
+   Specifically, an assessment-only release leaves the old manual checkpoint
+   available on **all** platforms for receipt-free, nonpending work and
+   advertises no manual acceptance or historical publication. Existing recipe
+   slots/pending lanes still cannot be modified through that old path.
+   The later default-cutover build has no presence-only fallback anywhere:
+   qualified volumes run the strict writer, unqualified ones return
+   `publication-unsupported` (2) before state/P6 writes. This includes
+   unqualified Linux/Darwin volumes, not just Windows. Default cutover waits
+   for native Windows writer qualification unless the operator separately
+   authorizes and announces a temporary Windows regression; any supported
+   filesystem exclusions must also be explicitly documented at that decision.
+   Before cutover replace D17.3 guidance as specified in A7.1 and pin its
+   release comparators. Assessment-only delivery does not complete #19.
 4. Pin the minimum reader/writer to the actual first release implementing
    these slices, not v0.23.1. During publication/recovery exclude **all**
    older CLIs and external tools, including readers that might persist
@@ -8873,13 +9030,25 @@ evidence; also assert exit, reason, no provider and no product/Git writes.
 | #19 requirement | Positive and mutation-sensitive negative controls |
 |---|---|
 | Contract prerequisite; implementation 1–2 | Pin review/acceptance before production. Run both manual flag spellings; `{}`, empty/invalid UTF-8, duplicate/escaped duplicate, case aliases, unknown/trailing keys, null, empty ops, invalid enum, path/gate or `created_by`, missing/directory/link recipe all refuse before transition. Preserve zero-byte define, whitespace analyze, linked explore and `prepare --check` behavior. |
-| Implementation 2, 6; foreign supersession acceptance | Requested `target`, recipe `foreign`, `successor -> foreign:supersedes`, no target superseder; exercise **healthy and stale** successors, missing sidecar, also a hash-bound passing sidecar. Instrument owner check before severity/provenance. Both writers, apply execute/preview and verify member/target refuse, no warning-only drift/skip-to-success; assert actual preview text and unchanged product, not just exit. Control: correct owner with its own superseder retains intended ordinary drift policy. R19 observed the foreign downgrade in apply preview, **not** target V10. |
+| Implementation 2, 6; foreign supersession acceptance | Requested `target`, recipe `foreign`, `successor -> foreign:supersedes`, no target superseder; exercise **healthy and stale** successors, missing sidecar, also a hash-bound passing sidecar. Instrument owner check before severity/provenance. Both writers, **default apply-auto with no C**, explicit execute, dry-run, direct callers and verify member/target refuse, no warning-only drift/skip-to-success; assert packet/status/index/product bytes, presence and modes unchanged as well as actual preview text and exit. Include a mismatching status slug and canonical-patch-only reapply control. Control: correct owner with its own superseder retains intended ordinary drift policy. R19 observed the foreign downgrade in apply preview, **not** target V10. |
 | Implementation 3, 5, 7–8; truthful B | Capture H/new vs status B/legacy; no timestamps in receipt. Reject missing base, short/ambiguous, uppercase/ref/tag/tree/blob, unavailable object, nonancestor, changed source, edited local base even with matching blobs, contradictory sidecar, live-match/base-mismatch. Negative/unknown ancestry distinct. Identical compatible committed assertion is not authenticated history. Include SHA-1/SHA-256, CRLF/raw blobs, missing ancestor vs incomplete tree, equal postimage with wrong nonempty gate or empty collision, mixed/omitted gates and unsupported ordered op/parent. |
 | Implementation 4; failure atomicity | Fault/kill before/after every temp, journal, directory creation, file sync, no-replace/rename, phase ack, cleanup and restore; inject stale H/config/status/edge/recipe/mode/new feature/index row, E-only/C-only, unexpected same-byte foreign inode, replaced lock parent/root, malformed/orphan/multiple lanes. Contend prepare/candidate/second manual, block verify `--all`/apply/doctor and status writers during every partial prefix. Exact resume/rollback including original absence; a foreign edit survives. No committed result on durability uncertainty. |
 | Implementation 3–5; terminal validity | From pre-apply run manual → valid receipt, `implementing`, truthful incomplete P6; verify in an independently post-apply fixture → **evaluated** typed V10 pass. Historical adoption changes exactly receipt plus local transaction infrastructure, no P6. Rerun after journal cleanup: no locks created or file rewrites, same ID. Linear HEAD advance, unrelated status/verify clock, new child leave lifetime proof valid; actual base-field/sidecar/recipe/edge change, truncation, dual slots, wrong ID/kind, missing P6 at manual terminal never return no-op success. |
-| Implementation 5, 9; four downstream acceptance fixtures | Use **offline disposable fixture copies**, from separately authorized retained evidence; no command against downstream. At `copilot-api@e2d7ce457f11ba077f508c360adac03a4db0e8ad` use R19 §3.2 A `document-and-verify-the-native-copilot-responses-state` (2 nonempty/0 empty), B `expose-a-stable-non-secret-copilot-api-translation-contract` (6/2), C `extract-the-claude-code-interactive-setup-out-of-runserver` (1/1), E `refresh-the-cached-copilot-model-catalog-on-a-timer-instead` (2/2). Pin each original recipe hash against that commit's blob and **its own full I-column base** from R19; independent oracle 11 matches/5 absences, no sidecars. Require preview, publish privately, byte-identical recipe, unknown time, typed V10 at B if reached, unchanged independent failures. Missing fixture custody or failed isolated proof is a reported gap, not four claimed successes; synthetic fixtures alone do not close this row. |
+| Implementation 5, 9; four downstream acceptance fixtures | Use **offline disposable fixture copies**, from separately authorized retained evidence; no command against downstream. At `tesseracode/copilot-api@e2d7ce457f11ba077f508c360adac03a4db0e8ad` use R19 §3.2 A `document-and-verify-the-native-copilot-responses-state` (2 nonempty/0 empty), B `expose-a-stable-non-secret-copilot-api-translation-contract` (6/2), C `extract-the-claude-code-interactive-setup-out-of-runserver` (1/1), E `refresh-the-cached-copilot-model-catalog-on-a-timer-instead` (2/2). Pin each original recipe hash against that commit's blob and **its own full I-column base** from R19; independent oracle 11 matches/5 absences, no sidecars. Each must reproduce R24 before publication, then preview/publish privately and reach an **evaluated, non-skipped typed V10 pass at its own B**, with byte-identical recipe, unknown time and unchanged independent failures. A newly introduced V2/parent/lifecycle skip fails this row. Missing fixture custody or failed isolated proof is a reported gap, not four claimed successes; synthetic fixtures alone do not close this row. |
 | Newer controls; remediation/reader compatibility | At separate N pin `4e4531910a913af52bda2a693a2ea17a437f8035`, first-add sidecars remain origin-unverified, matching ones coexist without edits; K's two actual mismatches refuse even when parent failure hides V10. Absent sidecar ≠ measured mismatch; discriminate R24 adoption vs bad binding/history. No receipt + weak hashless/generated sidecar: D15 unchanged. No-gate old recipe absent sidecar: no anchor requirement. Malformed landing, missing intent, V7/V8, coverage warning, apply live safety still independent. Landed/parent/skipped and A6 option/nested cases never silently consume a receipt. |
 | Public format, old binaries and supported platforms | Cross-platform A3 canonical byte/ID vectors incl. escaping, unpaired surrogate, wrong LF/mode, null/unknown fact; wrong patch kind rejected. Released default/option and aggregate JSON/text/exit comparators apart from enumerated deltas, no schema/status mirror change, no partial persisted `--all` record. Native Linux/macOS qualification and Windows reader/refusal/qualification gates above. Simulate an older CLI ignoring receipt/journal: document exclusion, do not claim prevention. |
+
+**Required rev-2 regression controls (OL-D52).**
+
+| Finding | Required discriminating control |
+|---|---|
+| R1: route selection | Same subject through manual, its alias, manual assessment and historical adoption: committed `applied` at B, no manifest/sidecar, live `defined` with base removed, gate fails at B but matches H. All refuse the conflicting route; none may mint H provenance. Also delete a committed manifest/provenance locally, conceal a pending-unapply state, remove committed status locally, and test an actually new namespace absent at H versus partial tracked namespace. Positive pre-apply `requested` → `defined` progression remains eligible with no recording evidence. |
+| R2: lost repair path | Pin D17.3's old and proposed messages for applied/non-applied recorded work with missing, undecodable and newly re-authored recipe. Missing/bad bytes never imply an adoptable recipe. Valid re-authored bytes may get historical assessment at B, but publication must not change state/index/E/C or claim coverage repair. Fresh work still reaches its checkpoint. Test unsupported writer guidance and the stated “no supported in-place acceptance” disposition. |
+| R3: transaction-private validation | Kill after all finals sync but before commit, and after each install rename before acknowledgement. Resume must recognize saved staged identity and reach the private complete-set check; a same-byte foreign inode refuses. Kill after durable commit and during each cleanup step: cleanup only, no reinstall or rollback. Public verify/no-op stays blocked in every pending prefix; the private entrypoint rejects a wrong/missing nonce, token, journal or hold. |
+| R4: stale marker | Present (including empty) and absent marker yield their respective exact P6 E/C bytes. Preview then add/remove/replace/change marker refuses stale plan before publication; change it during publish or precommit resume refuses/rolls back only owned outputs. Unsafe/unreadable marker refuses with no fallback. Terminal no-op rechecks the current P6 presence fact. Later marker changes do not invalidate typed V10 lifetime proof. |
+| R6: slot protection | Ordinary edit via direct path, artifacts fallback and aliases cannot launch an editor or mutate either receipt; direct artifact writer refuses too. Include an independent same-name decoy and whole-feature removal with and without pending work. External corruption is detected, never “repaired” by overwriting. |
+| R7: persistence | Exercise every A7.5 report/persistence row, including one ungated slot stopping all of `verify --all`, a landed receipt-bearing member of a receipt-free target, skip/early-terminal members, and A6 with/without `--no-write`. Assert exact schema or **no report**, exit, diagnostic and zero persisted rows, not just lack of receipt selection. No-slot golden D15/R24 behavior remains unchanged. |
+| R8: ordered proof | With `nested/` absent in B, op 1 empty-gated writes `nested/new.txt` with `one`, op 2 replaces `one` with `two`: literal gates and ordered execution pass, creating the parent in the overlay. Delete op 1 and replacement fails; add a later write whose nonempty gate matches only `two` and literal initial-B proof fails. No dry-run warning may stand for execution success. All four pinned adoption fixtures must satisfy the non-skipped V10 row above. |
 
 **Operator guidance is a tested deliverable.** Before cutover update
 `SPEC.md`, CLI help, `CHANGELOG.md` (including the release parity pin),
@@ -8897,6 +9066,9 @@ with reviewed before/after projections, **not** by regenerating historical
 oracles. Preserve `TestVerifyAnchoredCiteLedger`, A6 option/default golden
 pairs, S0 legacy/R24 controls and AVP unaffected manual rows; pin deliberate
 changes such as the strict implement fixture and new eligible R24 branch.
+Also update ADR-036 D17.3 and its exact message/parity fixtures at cutover:
+this amendment proposes that compatibility change, but does not silently
+edit the previously accepted guidance while still PROPOSED.
 Parent owns dispatch of focused tests, independent review and integration;
 no host or downstream validation is implied by this proposal.
 
@@ -8905,19 +9077,35 @@ no host or downstream validation is implied by this proposal.
 1. **Approve the two v1 recipe payloads, one immutable binding per slug,
    and the narrow proof?** Recommend yes: checkpoint at captured H or
    adoption only at the independently read committed/live status assertion,
-   literal gates plus ordered operation proof. Reject facts-only receipts,
+   with committed/live route classification before B selection, literal
+   gates plus ordered operation proof. Reject facts-only receipts,
    alternate bases, invented `generated_at` and automatic replacement. Cost:
    uncommitted-only evidence and future competing/stale bindings need human
-   review or a later version, not an override.
-2. **Approve the manual publication and platform cutover boundary?**
+   review or a later version, not an override. Committed/live agreement
+   cannot authenticate a consistently forged history.
+2. **Approve the manual publication, repair and platform cutover boundary?**
    Recommend the five-role journal with explicit recovery, full workspace
    exclusion and stated bounds; ship read-only assessment first, qualify
    each native writer and defer general manual cutover rather than silently
-   dropping Windows or retaining an unsafe alternate writer. Qualification,
-   native failure tests and complete command interlocking remain unproved.
-3. **Approve read-only typed verify and its report delta?** Recommend yes:
-   report the exact typed source, preserve A6/default schemas elsewhere and
-   refuse to persist results whose evidentiary basis old consumers cannot
-   distinguish. Reconsider persistence only with a separately accepted
-   freshness/old-reader policy. None of these answers authorizes #20/#29
+   dropping Windows or retaining an unsafe alternate writer. This proposal
+   **removes D17.3's applied/recorded `implement --manual` repair route at
+   cutover**; historical acceptance preserves incomplete E/C and is not a
+   replacement P6 repair. If that capability must be preserved, revise the
+   design before acceptance to add a separately proven re-authoring route.
+   Assessment-only builds retain the legacy checkpoint for receipt-free,
+   nonpending work on all platforms; cutover builds refuse new publication
+   on every unqualified filesystem, including Linux/Darwin ones. Windows
+   cutover waits for qualification unless separately authorized otherwise.
+   Older binaries cannot enforce the workspace barrier; operator exclusion
+   is required. Qualification and native failure tests remain unproved.
+3. **Approve conservative slot-presence-based read-only verify and its
+   report delta?** Recommend the explicit A7.5 matrix: **any slot** in the
+   participation set forbids a write-capable run, even on an ungated/landed
+   subject or a landed member of a receipt-free target. One such subject
+   stops all `--all` persistence (exit 2, no report, zero stored rows);
+   rerun explicitly `--no-write`. This is broader than “typed selection
+   cannot persist”. The alternative is a new all-or-none staged persistence
+   design based on actual typed dependence, not accepted by this draft.
+   No-slot behavior stays released; receipt selection/refusal is reported
+   as 1.6/1.2 in no-write runs. None of these answers authorizes #20/#29
    migration, downstream writes or a release.

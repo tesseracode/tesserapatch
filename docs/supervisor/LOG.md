@@ -46461,3 +46461,42 @@ Session ended pending supervisor approval.
 ### Action Taken
 Archived M10 handoff to HISTORY.md, wrote new M11 CURRENT, marked
 M11 ✅ in ROADMAP.
+## Review and decision — GH #19 Amendment 7 needs revision — 2026-12-12T05:59Z
+
+**OL-D52.** The independent review of `5819d20b` returned **NEEDS
+REVISION**: five HIGH and three MEDIUM findings. ADR SHA-256
+`0d77df800373afbe0e98b06f26919b044286d5f071abe2b8aa60dd00408f8aac`.
+This was static review, not publication, recovery, platform or V10 proof.
+Number the findings in the review's order:
+
+1. HIGH: fresh-manual admission must inspect committed as well as live
+   history before selecting HEAD; local status removal must not evade B.
+2. HIGH: define the fate of the released applied-feature P6 repair route.
+3. HIGH: distinguish transaction-private post-state checking from public
+   receipt validation, including recovery around unacknowledged renames.
+4. HIGH: bind `recipe-stale.json` as a manual read role, not an output.
+5. HIGH: owner errors must escape default apply-auto before prepare writes.
+6. MEDIUM: protect immutable receipt slots from ordinary edit and aliases.
+7. MEDIUM: disclose the full persistence refusal scope or narrow it.
+8. MEDIUM: require evaluated V10 passes for all four issue-pin fixtures,
+   and ordered positive/negative proof controls.
+
+The supervisor accepts these as revision requirements, not policy
+acceptance. Revise the proposed amendment, preserve the accepted text,
+run the unchanged document guards and obtain a fresh independent review.
+A7.7 is not ready for an operator acceptance vote. No production changes.
+## Decision — Amendment 7 rev-2 ready for independent review — 2026-12-12
+
+**OL-D53.** Rev-2 addresses OL-D52's eight findings in the proposed A7
+only. The accepted 8,337-line ADR prefix remains byte-identical (SHA-256
+`9c43a253809d2b5060f33e41fb4874daee546c09b8ba7d5cc1117ac6ef908608`).
+The same A6 parity, ACL135, anchored-citation and contract-anchor guards
+pass under the shared Go lock; `git diff --check` passes. These are document
+checks, not recovery/platform/V10 qualification.
+
+The draft retains the conservative slot-presence persistence rule and
+proposes removal of D17.3's recorded manual repair route at cutover, now
+explicitly disclosed as operator choices rather than hidden compatibility
+changes. The operator may reject either and require a different design.
+No acceptance, code, downstream write, release or old-Mac gate. Obtain a
+fresh independent review before presenting A7.7 for acceptance.
