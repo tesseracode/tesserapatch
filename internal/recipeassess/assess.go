@@ -1,7 +1,6 @@
 package recipeassess
 
 import (
-	"github.com/tesseracode/tesserapatch/internal/intent"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 	"github.com/tesseracode/tesserapatch/internal/workflow"
@@ -93,7 +92,7 @@ func checkRequest(opts Options) error {
 		return &recipereceipt.Refusal{Code: recipereceipt.CodeUsage, Exit: recipereceipt.ExitIO,
 			Detail: "expected exactly one feature slug and the mode the action requires"}
 	}
-	if _, err := intent.CanonicalSlug(opts.Slug); err != nil {
+	if _, err := recipereceipt.CanonicalSlug(opts.Slug); err != nil {
 		return &recipereceipt.Refusal{Code: recipereceipt.CodeSlugInvalid, Exit: recipereceipt.ExitPolicy,
 			Detail: "the feature argument is not a canonical slug"}
 	}

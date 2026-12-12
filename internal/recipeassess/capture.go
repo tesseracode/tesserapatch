@@ -7,7 +7,6 @@ import (
 	"sort"
 	"strings"
 
-	"github.com/tesseracode/tesserapatch/internal/intent"
 	"github.com/tesseracode/tesserapatch/internal/recipeinventory"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
@@ -293,7 +292,7 @@ func (c *capture) probeLanes(slug string, allPrepare bool) error {
 	}
 	for _, name := range names {
 		rel := receipts + "/" + name
-		if _, err := intent.CanonicalSlug(name); err != nil || !canonicalName(name) {
+		if _, err := recipereceipt.CanonicalSlug(name); err != nil || !canonicalName(name) {
 			add(CodeRecoveryConflict, "%s is not a feature lane", rel)
 			continue
 		}
