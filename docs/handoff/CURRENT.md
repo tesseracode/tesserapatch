@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D75: slice 1b accepted at `0d103b56`; slice 2a is next.**
+Both recipe assessment commands are on `main`, read-only and unreleased.
+All four review notes are addressed. The old CI failure is closed:
+baseline `48989410792` and candidate `48992510051` passed the blocking
+jobs. The Windows refusal ran natively; Windows snapshots and writers
+are not qualified. Slice 2 does not enable publication.
+
 **2026-12-12, OL-D73/D74: slice 1b approved with notes; main CI repaired.**
 The independent review approved `52d195f7` with four LOW notes (L1
 static no-write guard, L2 transitive S5 pin, L3 SPEC/help rows, L4
@@ -176,7 +183,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: In Progress — Amendment 7 accepted (OL-D59); slice 1b approved with notes, integration pending hosted CI (OL-D73/D74)
+- **Status**: In Progress — slice 1b accepted (OL-D75); slice 2a implementation
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -206,8 +213,9 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 ## Current State
 
 `main` carries v0.23.1 plus the accepted contract, host snapshot reader,
-recipe/receipt codec and literal proof library. The #19
-implementation is active; no receipt writer or typed verifier is shipped.
+recipe/receipt codec, literal proof and the two read-only assessments.
+`recipe adopt` assesses against the recorded base; it does not install a
+receipt. No new release, receipt writer or typed verifier.
 Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
@@ -218,18 +226,27 @@ hygiene; restarting them is the operator's call.
 `docs/handoff/CURRENT.md`, `docs/supervisor/LOG.md` and `docs/ROADMAP.md`.
 The host prerequisite adds `internal/recipeinventory` (snapshot,
 native-open adapters and tests).
-Slice 1a adds `internal/recipereceipt` and the simulator/executor parity
-test in `internal/workflow`; no existing CLI or writer is wired to it.
+Slice 1a adds `internal/recipereceipt` and simulator/executor parity.
+Slice 1b adds `internal/recipeassess`, the CLI commands, pinned committed
+reads and pure store/workflow staging helpers; see SPEC's “Recipe
+identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+Slice 1b: the local targeted package, CLI, guard, parity and build
+checks passed. All six previously surviving non-equivalent mutations
+are now detected. Hosted candidate PR #35 (`48992510051`) passed every
+required job, including Linux/macOS test shards and the native Windows
+blocking steps. The nonblocking Windows full suite exited 1 (#17);
+`internal/recipeassess` passed there, exercising refusal only.
 
 Slice 1a: integrated package tests, simulator/executor parity, package vet
 (macOS plus Linux/Windows cross-vet), CLI build and formatting pass. Neither
 the short-name enumeration nor cross-vet substitutes for native NTFS tests.
 Hosted CI failed on `3d4e5c11` and `cb7bcffd` at AVP-134 (OL-D74); the
 repair `cfbba1fd` passes `./internal/intent`, `./internal/recipereceipt`
-and five slug-drift mutants locally. Its first hosted run is the first
-to reach the S6, S7, A5 and S7AR shards on slice 1a code.
+and five slug-drift mutants locally. Its hosted run `48989410792` passed
+all five jobs, including the previously unreached shards.
 
 Host snapshot prerequisite: `go test -p=1 -count=1
 ./internal/recipeinventory`, package vet, and `go build ./cmd/tpatch` pass
@@ -256,31 +273,22 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-1. Legacy-migration PRD status updated after the release boundary.
-2. Implement A7.6 slice 1: strict recipe/receipt codec, immutable
-   reader and plan, literal-plus-ordered proof, and read-only
-   `recipe assess --manual` / `recipe adopt` assessment, with no writer.
-   Split (OL-D60): 1a is integrated through `4bf8ccfb` (OL-D71), with
-   the AVP-134 repair `cfbba1fd` (OL-D74). 1b (`52d195f7`) is approved
-   with notes (OL-D73); integrate it without its CURRENT.md edit, move
-   `internal/recipeassess` to `recipereceipt.CanonicalSlug`, dispose of
-   L1–L4, and land it only after a `[DO NOT MERGE]` candidate PR passes
-   hosted CI on every shard.
-   1b must implement the immutable inventory and deterministic plan,
-   committed/live classification and full terminal recheck, and both
-   read-only assessment commands. The separate host snapshot
-   prerequisite is reviewed at `2cfb33c5` (OL-D65), with Windows reader
-   qualification still outstanding. Use its native descriptor opens; do
-   not reintroduce the rejected `os.Root.OpenFile/OpenRoot` wrappers.
-   Slice 1b obligation (OL-D69 N5): before any target is reported
-   compatible, check the captured absolute root against host path limits
-   (`len(root)+1+len(path)`, for example macOS `PATH_MAX` 1024 including
-   the NUL); 1a's 1024-byte relative bound alone is not sufficient.
-   Independent code review before slice 2 (selector, owner guards,
-   barriers, recovery inspection, 1.6/1.2 reports).
-   Acceptance precedes production changes.
-   #20 and #29 follow #19; #18 follows them.
-3. Backlog: #30 and #28 (see ROADMAP).
+1. **2a — owner checks and internal selector.** Enforce the requested
+   owner before recipe use by implement/apply/verify and their direct
+   callers; preserve no-slot, absent-recipe and canonical-patch-only
+   behavior. Build the read-only lifetime selector on captured H/live
+   evidence, not manual checkpoint state. Keep typed outcomes off the
+   public verify path until 2b can enforce persistence. Independent
+   review before integration.
+2. **2b — admission, inspection and reporting.** Cover workspace-wide
+   pending barriers at dispatch and direct consumer boundaries, slot
+   protection, and read-only `recipe recover` inspection. Wire A7.5
+   participation preflight and typed selection together. Pin
+   R7/R11/R12, 1.6/1.2 reports, released no-use shapes, A6 precedence,
+   no partial persistence and exact old `VerifyRecord`/schema mirrors.
+3. Keep slice 3 (writers, journals, recovery mutation and R13) separate.
+   Native platform qualification, offline downstream fixtures and cutover
+   remain outstanding. #20/#29 and #18 retain their order.
 
 ## Blockers
 

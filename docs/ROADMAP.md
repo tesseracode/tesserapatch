@@ -22,11 +22,12 @@ Amendment 7 was ACCEPTED at rev-4 (OL-D59); implementation proceeds in
 its slice order, read-only assessment first. The host snapshot prerequisite
 is reviewed (`2cfb33c5`, OL-D65); the codec/proof library is integrated
 through `4bf8ccfb` (OL-D71), with the AVP-134 CI repair `cfbba1fd`
-(OL-D74). The immutable assessment plan and read-only CLI (slice 1b) are
-approved with notes (OL-D73) and land after hosted CI passes.
-No assessment command, typed verify or receipt writer is shipped.
-#20/#29
-and #18 retain their order.
+(OL-D74). **✅ Slice 1b accepted** at `0d103b56` (OL-D75): the immutable
+plan and read-only assessment CLI are on `main`, not in a release.
+**Next: slice 2.** Implement owner checks and the shared read-only
+selector (2a), then dispatch barriers, recovery inspection and typed
+verify reporting/persistence rules (2b). No receipt writer or Windows
+cutover is enabled. #20/#29 and #18 retain their order.
 
 **✅ v0.23.1 SHIPPED (2026-12-12, OL-D50):** #25 A6 historical-closure
 options for a human-requested investigation (ADR-013 Amendment 6):

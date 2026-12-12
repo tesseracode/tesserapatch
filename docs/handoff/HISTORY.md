@@ -24071,3 +24071,21 @@ and `4bf8ccfb` addresses the two remaining diagnostic notes. The host
 snapshot layer (`2cfb33c5`) and this library are inputs to slice 1b,
 not shipped assessment, typed verification or publication. Native
 Linux/Windows coverage, including real NTFS names, remains outstanding.
+
+## 2026-12-12 — #19 slice 1b: read-only assessments integrated (OL-D75)
+
+The independent review of `3d4e5c11..52d195f7` approved the immutable
+plan and both assessment commands with four LOW notes and no P1/P2.
+The six reviewed changes landed without the delegate's handoff edit.
+`9dc4f94a` preserves AVP-134's four importers; `f8460f70`, `36819794`,
+`9a94a15c` and `0d103b56` address L3, L4, L1 and L2 respectively. The
+four read-only and two store-helper probes now fail as intended; both
+controls pass. Main CI `48989410792` and candidate PR #35 CI
+`48992510051` passed the blocking jobs. The nonblocking Windows suite
+was not green, but its assessment refusal test ran and passed.
+
+`recipe assess --manual` and `recipe adopt` write nothing. Manual
+assessment refuses a patch with effects rather than assume uncaptured
+postimages. No typed verify, publisher, platform cutover or release was
+part of this integration. Next: slice 2a owner checks and selection
+core, followed by independent review.

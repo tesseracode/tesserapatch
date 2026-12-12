@@ -1,3 +1,45 @@
+## Decision — GH #19 slice 1b accepted; start slice 2 — 2026-12-12
+
+**OL-D75.** The read-only `recipe assess <slug> --manual` and `recipe
+adopt <slug>` commands are accepted at `0d103b56`. The six commits
+reviewed through `52d195f7` landed as `e7aeed27..612355f2` (inclusive),
+without the implementer's handoff edit. The independent verdict was
+APPROVED WITH NOTES, no P1/P2 (OL-D73; local report
+`bin/gh19-slice1b-review/report.md`). After the AVP-134 fix on `main`
+(`cfbba1fd`), `9dc4f94a` makes both new call sites use the parity-tested
+slug validator. The four-importer guard is unchanged.
+
+| Review note | Resolution and evidence |
+|---|---|
+| L1 — read-only boundary | `9a94a15c` checks production files under `internal/recipeassess/` and the three designated staging functions. The source guard now rejects G03, G04, G13 and B20, including a write outside the fixture. The stager check covers its named bodies; deeper S3 helpers retain their own selector and import rules (which permit `patchobs`, `gitutil` and `store`). This is not a blanket no-I/O rule: `recipereceipt` legitimately runs Git readers and `recipeinventory` has a separate snapshot role. |
+| L2 — store helpers | `0d103b56` follows local function calls from the PIB-214 roots and pins each reached helper's callees. It catches G10 and G11; methods are pinned by spelling, not traversed. Both unmodified controls in the L1/L2 rerun passed. |
+| L3 — user contract | `f8460f70` adds the commands to SPEC and documents the manual `proof-unsupported` refusal for a patch with effects, the host refusal and the exit codes. CLI help tests distinguish assess from adopt. |
+| L4 — unsupported hosts | `36819794` tests the early refusal on macOS and the actual host gate in the Windows build. The Windows `recipeassess` package passed on the hosted runner; this does not qualify Windows snapshots, publication or recovery. |
+
+Retained observations: a changed snapshot invalidates an earlier result
+(O1). In the reviewer's measurements the 8 MiB recipe cost about 124 MB
+RSS and the combined at-cap fixture about 218 MB; attribution is open
+(O2). B07/B11 return equivalent refusals at a later check (O3).
+`created_by` with undecodable status fails the prerequisite first (O4);
+missing lossless status fields refuse instead of being silently filled
+(O5). Manual staging still refuses `post-apply.patch` with effects;
+revisit the required postimages before qualifying a manual writer.
+
+Locked local validation passed: the assessment, receipt, asset and
+intent packages, targeted CLI/workflow/store/Git tests, doc parity,
+native and cross-vet, build and formatting. Hosted baseline
+`48989410792` (`68d1b595`) and candidate `48992510051` (PR #35,
+`0d103b56`) passed all five blocking jobs; release skipped. The
+separate Windows full-suite step remained nonblocking and exited 1
+(#17); it is not a full-suite pass. No old-Mac gate, tag or release.
+
+Split slice 2 at the public reporting boundary. **2a**: enforce the
+requested recipe owner at consumption and build the read-only selection
+core, without exposing typed verification. **2b**: dispatch/pending
+barriers, read-only recovery inspection and public selector/reporting
+with the complete A7.5 persistence matrix (R7/R11/R12). Review 2a
+before integrating or wiring 2b. No publication or default cutover.
+
 ## Decision — main CI red since slice 1a integration; AVP-134 importer repair — 2026-12-12
 
 **OL-D74.** Main CI has failed since `3d4e5c11` (runs `48958996858`
