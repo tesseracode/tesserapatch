@@ -32,7 +32,8 @@ discovery directories' identities and membership, not just the feature.
 
 Assessment writes nothing: no receipt, status, index, derived artifact,
 lock, Git object or metadata. This build has no qualified publisher, so
-publication_supported is always false.
+publication_supported is always false. Hosts other than macOS and Linux
+refuse (workspace-unsafe, exit 2) before reading anything.
 
 Exit 0 for eligible, already-accepted or not-needed; 1 for usage or I/O;
 2 for a policy refusal.`,
@@ -47,7 +48,11 @@ func recipeAssessCmd() *cobra.Command {
 		Short: "Assess a fresh manual recipe checkpoint at HEAD (read-only)",
 		Long: `Assess whether the feature's hand-authored apply recipe is eligible for a
 manual recipe acceptance receipt at the current HEAD, or whether an
-existing one is still valid. --manual is required. Nothing is written.`,
+existing one is still valid. --manual is required. Nothing is written.
+
+A current post-apply.patch with effects is refused (proof-unsupported,
+exit 2): the working-tree postimages of those effects are outside the
+frozen inventory.`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return runRecipeAssessment(cmd, args, recipeassess.ActionAssess)

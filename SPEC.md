@@ -78,6 +78,8 @@ of scope; see `docs/adrs/ADR-031-rejected-feature-state-data-model.md` D6.
 | `tpatch define <slug> [--path]` | Generate acceptance criteria + implementation plan |
 | `tpatch explore <slug> [--path]` | Read codebase, find minimal changeset |
 | `tpatch implement <slug> [--path]` | Generate deterministic apply recipe |
+| `tpatch recipe assess <slug> --manual [--json] [--path]` | Read-only assessment of a manual recipe acceptance at HEAD; writes nothing (GH #19) |
+| `tpatch recipe adopt <slug> [--json] [--path]` | Read-only assessment of historical recipe adoption at the recorded apply base; writes nothing (GH #19) |
 | `tpatch apply <slug> [--mode auto\|prepare\|started\|execute\|done] [--dry-run] [--path]` | Execute recipe or record session |
 | `tpatch prepare <slug> [mode and report flags] [--path]` | Complete, adopt, regenerate, inspect, or abandon an intent-bundle transaction; unrelated to `apply --mode prepare` |
 | `tpatch feature intent-archive list <slug> [--json] [--quiet] [--path]` | Inspect retained prior intent bytes and archive repair state |
@@ -376,6 +378,39 @@ anchor C) uses the commit captured when the run starts.
 See `docs/prds/PRD-verify-freshness.md` §3.6,
 `docs/prds/PRD-tpatch-land.md` §3.8 and `docs/adrs/ADR-013-verify-freshness-overlay.md`
 Amendment 1 (D8–D19).
+
+#### Recipe identity assessment (GH #19)
+
+```text
+tpatch recipe assess <slug> --manual [--json] [--path <dir>]
+tpatch recipe adopt <slug>           [--json] [--path <dir>]
+```
+
+Both commands are read-only previews of the recipe acceptance receipts in
+ADR-013 Amendment 7. They write nothing: no receipt, status, index,
+derived artifact, lock, Git object or Git metadata.
+
+- **assess** (`--manual` is required) assesses a manual recipe acceptance
+  at the current HEAD.
+- **adopt** assesses historical adoption at the apply base recorded in the
+  feature's committed status. It searches no other base and never falls
+  back to HEAD.
+
+Each run decides from one captured snapshot of the workspace and of HEAD,
+and refuses with `stale-plan` if HEAD or that snapshot changes before it
+finishes. It reports a result (`eligible`, `already-accepted`,
+`not-needed` or `blocked`), the validated base, the ordered proof scope,
+the proposed receipt ID and a plan ID; `--json` emits the schema-v1
+report on stdout. Validating against a base is not evidence that the
+recipe was generated there or that applying it now is safe. This build
+has no receipt writer, so `publication_supported` is always `false`.
+
+The manual assessment refuses with `proof-unsupported` (exit 2) when the
+feature's current `post-apply.patch` has effects: their working-tree
+postimages are outside the frozen inventory. Hosts other than macOS and
+Linux refuse with `workspace-unsafe` (exit 2) before reading anything.
+Exit 0 means `eligible`, `already-accepted` or `not-needed`; exit 1 is a
+usage or I/O error; exit 2 is a policy refusal.
 
 #### Overlap assessment (GH #25, schema 1.2–1.3)
 

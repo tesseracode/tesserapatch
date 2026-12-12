@@ -329,7 +329,8 @@ func TestRecipeAssessCLIGitEnvironment(t *testing.T) {
 
 func TestRecipeAssessCLIHelp(t *testing.T) {
 	out, _, code := runCmdExit("recipe", "--help")
-	if code != 0 || !strings.Contains(out, "assess") || !strings.Contains(out, "adopt") || !strings.Contains(out, "publication_supported is always false") {
+	if code != 0 || !strings.Contains(out, "assess") || !strings.Contains(out, "adopt") || !strings.Contains(out, "publication_supported is always false") ||
+		!strings.Contains(out, "Hosts other than macOS and Linux") {
 		t.Fatalf("recipe help (exit %d):\n%s", code, out)
 	}
 	for _, sub := range []string{"assess", "adopt"} {
@@ -339,6 +340,9 @@ func TestRecipeAssessCLIHelp(t *testing.T) {
 		}
 		if sub == "assess" != strings.Contains(out, "--manual") {
 			t.Fatalf("recipe %s help --manual surface:\n%s", sub, out)
+		}
+		if sub == "assess" != strings.Contains(out, "post-apply.patch with effects is refused (proof-unsupported") {
+			t.Fatalf("recipe %s help effects refusal:\n%s", sub, out)
 		}
 	}
 	root, _, _ := runCmdExit("--help")
