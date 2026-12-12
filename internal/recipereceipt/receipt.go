@@ -7,8 +7,6 @@ import (
 	"fmt"
 	"slices"
 	"unicode/utf8"
-
-	"github.com/tesseracode/tesserapatch/internal/intent"
 )
 
 // ReceiptKind is the sole receipt discriminator (ADR-024 A2).
@@ -135,7 +133,7 @@ func (r Receipt) validate() error {
 	default:
 		return bad("unknown receipt kind %q", r.Kind)
 	}
-	if _, err := intent.CanonicalSlug(r.Feature); err != nil {
+	if _, err := CanonicalSlug(r.Feature); err != nil {
 		return bad("feature %q is not a canonical slug", r.Feature)
 	}
 	oidLen, ok := oidHexLen(r.ObjectFormat)

@@ -8,8 +8,6 @@ import (
 	"sort"
 	"strings"
 	"unicode/utf8"
-
-	"github.com/tesseracode/tesserapatch/internal/intent"
 )
 
 // A7.4 proposal limits.
@@ -103,11 +101,11 @@ func (v *ValidatedRecipe) Budget() *Budget { return v.budget }
 // Ladder order: OpenRepo (row 2) → ValidateRecipe (rows 3a–4) →
 // [slice 1b: binding, row 5] → ValidateBase (row 6) → Prove (row 7).
 // Row 1 precedes all of them: slice 1b must reject a non-canonical slug
-// (intent.CanonicalSlug) before OpenRepo or any store read. The slug
-// check here repeats it so that no recipe is ever validated under an
-// unsafe slug.
+// (CanonicalSlug, the intent.CanonicalSlug grammar) before OpenRepo or
+// any store read. The slug check here repeats it so that no recipe is
+// ever validated under an unsafe slug.
 func ValidateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) (*ValidatedRecipe, error) {
-	if _, err := intent.CanonicalSlug(slug); err != nil {
+	if _, err := CanonicalSlug(slug); err != nil {
 		return nil, refuse(CodeSlugInvalid, "%q is not a canonical slug", slug)
 	}
 	if len(raw) > MaxRecipeBytes {
@@ -482,7 +480,7 @@ func (d *recipeDecoder) opField(n int, op *Operation, key strToken, i int) error
 // CheckOwner validates the argv slug (row 1) and then compares it with
 // recipe.feature byte for byte (row 3b). A step of ValidateRecipe.
 func (r *Recipe) CheckOwner(slug string) error {
-	if _, err := intent.CanonicalSlug(slug); err != nil {
+	if _, err := CanonicalSlug(slug); err != nil {
 		return refuse(CodeSlugInvalid, "%q is not a canonical slug", slug)
 	}
 	if r.Feature != slug {
@@ -624,7 +622,7 @@ func projectPrerequisites(r *Recipe, pre Prerequisites) (PrerequisiteProjection,
 		if op.CreatedBy == "" {
 			continue
 		}
-		if _, err := intent.CanonicalSlug(op.CreatedBy); err != nil || op.CreatedBy == r.Feature {
+		if _, err := CanonicalSlug(op.CreatedBy); err != nil || op.CreatedBy == r.Feature {
 			return PrerequisiteProjection{}, refuseOp(CodePrerequisiteInvalid, i+1, "created_by", "%q is not a canonical parent slug", op.CreatedBy)
 		}
 		kind, ok := edges[op.CreatedBy]
