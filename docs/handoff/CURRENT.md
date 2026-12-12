@@ -2,7 +2,17 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+**2026-12-12, OL-D87: slice 2b dispatched.** The operator authorized
+slice 2b. One implementer works in an isolated worktree on branch
+`gh19-slice2b` from `a3bda795`, with no push, PR or release. Order: P0 R2
+bounded gate decoding (own commit, differential and allocation evidence),
+then P1 pending barriers, P2 slot protection (R6), P3 read-only `recipe
+recover` inspection, P4 A7.5 participation preflight with typed selection
+(R7/R11/R12). It may stop at a fully tested phase boundary after P0.
+Writers, journals, recovery mutation, R13 and cutover stay in slice 3.
+Independent review follows before any integration.
 
 **2026-12-12, OL-D86: slice 2a accepted at `b796d1b7`.** Independent
 review and candidate CI are complete. All five test/observer jobs in
@@ -292,7 +302,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). #19 remains open; slice 2b has not started.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b dispatched (OL-D87); not reviewed or integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary

@@ -1,3 +1,20 @@
+## Decision — GH #19 slice 2b dispatched — 2026-12-12
+
+**OL-D87.** The operator chose to start slice 2b rather than investigate
+the nonblocking Windows #17 full-suite failures, which match baseline.
+A single implementer works in an isolated worktree on `gh19-slice2b`
+from `a3bda795`; no push, PR, tag or release. P0 is R2: bound the
+lifetime selector's gate detection, as its own commit. Gate
+classification must stay equivalent to the legacy decoder, with no
+restored scanner or strict legacy grammar, shown by differential and
+allocation evidence that is red on the old code. Then pending barriers,
+R6 slot protection, read-only `recipe recover` inspection and A7.5
+participation preflight with typed selection (R7/R11/R12), wired
+through an adapter or dependency-neutral extraction. The implementer may
+stop at a fully tested phase boundary after P0. No new store method, no
+writer, journal writer, recovery mutation, R13 or cutover. Shared Go
+mutex discipline applies. An independent review precedes integration.
+
 ## Decision — GH #19 slice 2a accepted for main — 2026-12-12
 
 **OL-D86.** The operator authorized fast-forward publication of candidate
