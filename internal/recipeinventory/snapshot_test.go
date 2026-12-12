@@ -341,7 +341,12 @@ func TestSnapshotRefusesLinkInstalledBeforeOpen(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	opened := false
+	d.afterFileOpen = func() { opened = true }
 	if _, _, err := s.ReadFile("dir/file", 4); err == nil {
 		t.Fatal("followed a link installed after the pre-open inspection")
+	}
+	if opened {
+		t.Fatal("no-follow refusal must happen at open, not after reading")
 	}
 }

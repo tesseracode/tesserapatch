@@ -47,8 +47,8 @@ type Binding struct {
 }
 
 type directory struct {
-	root   *os.Root
-	parent *os.Root
+	root   *os.File
+	parent *os.File
 	name   string
 	info   fs.FileInfo
 	id     Identity
@@ -58,6 +58,7 @@ type directory struct {
 	// process-global pathname observer. Production leaves them nil.
 	beforeFileOpen func()
 	afterFileOpen  func()
+	afterDirOpen   func()
 }
 
 type file struct {
@@ -98,13 +99,13 @@ func Open(absolute string) (_ *Snapshot, err error) {
 			err = errors.Join(err, s.Close())
 		}
 	}()
-	root, err := os.OpenRoot(string(filepath.Separator))
+	root, err := os.OpenFile(string(filepath.Separator), directoryFlags(), 0)
 	if err != nil {
 		return nil, err
 	}
 	d := &directory{root: root}
 	s.anchors = append(s.anchors, d)
-	d.info, err = root.Stat(".")
+	d.info, err = root.Stat()
 	if err != nil {
 		return nil, err
 	}
@@ -133,7 +134,7 @@ func openDirectory(parent *directory, name string, sameDevice bool) (_ *director
 	if err := checkSpelling(parent.root, name); err != nil {
 		return nil, err
 	}
-	before, err := parent.root.Lstat(name)
+	before, err := statAt(parent.root, name)
 	if err != nil {
 		return nil, err
 	}
@@ -147,12 +148,12 @@ func openDirectory(parent *directory, name string, sameDevice bool) (_ *director
 	if sameDevice && id.Device != parent.id.Device {
 		return nil, fmt.Errorf("%w: filesystem boundary at %s", ErrUnsafe, name)
 	}
-	f, err := parent.root.OpenFile(name, directoryFlags(), 0)
+	f, err := openAt(parent.root, name, directoryFlags())
 	if err != nil {
 		return nil, err
 	}
 	defer func() {
-		if f != nil {
+		if err != nil {
 			err = errors.Join(err, f.Close())
 		}
 	}()
@@ -163,32 +164,17 @@ func openDirectory(parent *directory, name string, sameDevice bool) (_ *director
 	if !sameIdentity(before, held) {
 		return nil, fmt.Errorf("%w: directory %s", ErrChanged, name)
 	}
-	r, err := parent.root.OpenRoot(name)
+	if parent.afterDirOpen != nil {
+		parent.afterDirOpen()
+	}
+	after, err := statAt(parent.root, name)
 	if err != nil {
 		return nil, err
 	}
-	defer func() {
-		if err != nil {
-			err = errors.Join(err, r.Close())
-		}
-	}()
-	got, err := r.Stat(".")
-	if err != nil {
-		return nil, err
-	}
-	after, err := parent.root.Lstat(name)
-	if err != nil {
-		return nil, err
-	}
-	if !sameIdentity(held, got) || !sameIdentity(got, after) {
+	if !sameIdentity(held, after) {
 		return nil, fmt.Errorf("%w: directory %s", ErrChanged, name)
 	}
-	closeErr := f.Close()
-	f = nil
-	if closeErr != nil {
-		return nil, closeErr
-	}
-	return &directory{root: r, parent: parent.root, name: name, info: held, id: id}, nil
+	return &directory{root: f, parent: parent.root, name: name, info: held, id: id}, nil
 }
 
 func canonicalRelative(name string) bool {
@@ -208,8 +194,8 @@ func canonicalRelative(name string) bool {
 	return true
 }
 
-func namesAt(root *os.Root) (names []string, err error) {
-	f, err := root.OpenFile(".", directoryFlags(), 0)
+func namesAt(root *os.File) (names []string, err error) {
+	f, err := openAt(root, ".", directoryFlags())
 	if err != nil {
 		return nil, err
 	}
@@ -225,7 +211,7 @@ func namesAt(root *os.Root) (names []string, err error) {
 	return names, nil
 }
 
-func checkSpelling(root *os.Root, name string) error {
+func checkSpelling(root *os.File, name string) error {
 	names, err := namesAt(root)
 	if err != nil {
 		return err
@@ -298,7 +284,7 @@ func (s *Snapshot) directoryAt(name string) (*directory, error) {
 	if err := checkSpelling(parent.root, path.Base(name)); err != nil {
 		return nil, err
 	}
-	_, err = parent.root.Lstat(path.Base(name))
+	_, err = statAt(parent.root, path.Base(name))
 	if errors.Is(err, fs.ErrNotExist) {
 		s.missing[name] = parent
 		return nil, nil
@@ -371,7 +357,7 @@ func readRegular(parent *directory, name string, limit int64) (result file, err 
 	if err := checkSpelling(parent.root, name); err != nil {
 		return file{}, err
 	}
-	before, err := parent.root.Lstat(name)
+	before, err := statAt(parent.root, name)
 	if errors.Is(err, fs.ErrNotExist) {
 		result.bind.Kind = "absent"
 		return result, nil
@@ -392,7 +378,7 @@ func readRegular(parent *directory, name string, limit int64) (result file, err 
 	if parent.beforeFileOpen != nil {
 		parent.beforeFileOpen()
 	}
-	f, err := parent.root.OpenFile(name, regularFlags(), 0)
+	f, err := openAt(parent.root, name, regularFlags())
 	if err != nil {
 		return file{}, err
 	}
@@ -421,7 +407,7 @@ func readRegular(parent *directory, name string, limit int64) (result file, err 
 	if err != nil {
 		return file{}, err
 	}
-	entry, err := parent.root.Lstat(name)
+	entry, err := statAt(parent.root, name)
 	if err != nil {
 		return file{}, err
 	}
@@ -477,7 +463,7 @@ func (s *Snapshot) recheckDirectories() error {
 		all = append(all, s.dirs[name])
 	}
 	for _, d := range all {
-		held, err := d.root.Stat(".")
+		held, err := d.root.Stat()
 		if err != nil {
 			return err
 		}
@@ -485,7 +471,7 @@ func (s *Snapshot) recheckDirectories() error {
 			return ErrChanged
 		}
 		if d.parent != nil {
-			got, err := d.parent.Lstat(d.name)
+			got, err := statAt(d.parent, d.name)
 			if err != nil {
 				return err
 			}
@@ -512,7 +498,7 @@ func (s *Snapshot) recheckDirectories() error {
 		if err := checkSpelling(parent.root, path.Base(name)); err != nil {
 			return err
 		}
-		if _, err := parent.root.Lstat(path.Base(name)); !errors.Is(err, fs.ErrNotExist) {
+		if _, err := statAt(parent.root, path.Base(name)); !errors.Is(err, fs.ErrNotExist) {
 			if err != nil {
 				return err
 			}

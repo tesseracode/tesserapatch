@@ -4,6 +4,20 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-12, OL-D64: native-open revision ready for closure review.**
+The snapshot now retains plain directory descriptors and uses native
+held-parent `openat` with no-follow/nonblocking flags, not `os.Root` opens.
+The two review counterexamples have explicit controls: a FIFO installed
+after directory acquisition must not block, and a leaf symlink must refuse
+before the post-open hook or a content read. Targeted tests, vet, build and
+cross-compilation pass again. No caller or writer has been enabled.
+
+**2026-12-12, OL-D63: host snapshot review needs revision.** Go's rooted
+wrappers do not preserve the exact no-follow/nonblocking semantics assumed
+by the candidate. A directory replaced with a FIFO can block reacquisition;
+a final symlink can be followed before later checks refuse. Replacing the
+wrappers with native held-parent opens; no assessment/writer uses this code.
+
 **2026-12-12, OL-D62: host snapshot prerequisite ready for review.**
 `internal/recipeinventory` now captures bounded regular-file bytes and
 absence, holds directory identities, and rechecks file identities, modes,
@@ -135,8 +149,8 @@ hygiene; restarting them is the operator's call.
 `docs/prds/PRD-legacy-migration-adoption.md`,
 `docs/adrs/ADR-013-verify-freshness-overlay.md`,
 `docs/handoff/CURRENT.md`, `docs/supervisor/LOG.md` and `docs/ROADMAP.md`.
-The host prerequisite adds `internal/recipeinventory/{snapshot.go,
-native_unix.go,native_unsupported.go,snapshot_test.go,snapshot_unix_test.go}`.
+The host prerequisite adds `internal/recipeinventory` (snapshot,
+native-open adapters and tests).
 
 ## Test Results
 
@@ -146,7 +160,9 @@ under the shared Go lock. The same package compiles for Linux/amd64 and
 Windows/amd64; Windows currently exercises an explicit unsupported-reader
 path, not a qualified reader. `gofmt` and `git diff --check` pass. The
 fault controls distinguish a replaced open inode even when its pathname
-is restored, and refuse a link installed between inspection and open.
+is restored, refuse a link installed between inspection and open **at**
+the native open, and reject directory-to-FIFO replacement without blocking.
+These were rerun after replacing the stdlib rooted wrappers (OL-D63/64).
 No full suite, native Linux/Windows run or writer qualification is claimed.
 
 For the PRD and proposed amendment, A6-T48 public parity, the

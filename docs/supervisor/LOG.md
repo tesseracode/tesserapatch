@@ -1,3 +1,27 @@
+## Revision — GH #19 host snapshot native opens — 2026-12-12
+
+**OL-D64.** Addressed both OL-D63 findings without weakening the contract.
+Directory handles are retained directly. Linux uses `syscall.Openat`;
+Darwin uses the BSD openat syscall through the stdlib `Syscall6` boundary
+(the frozen syscall package has no exported Darwin Openat). No `os.Root`
+method can resolve a symlink or reopen the captured directory name.
+All component opens preserve no-follow/nonblocking flags; directories
+add `O_DIRECTORY`. The post-open leaf hook is unreachable for a substituted
+symlink, and the directory-to-FIFO control returns refusal without waiting
+for a writer. Targeted package tests, vet, CLI build and Linux/Windows
+compilation passed again. Request focused closure before integration.
+
+## Review — GH #19 host snapshot prerequisite needs revision — 2026-12-12
+
+**OL-D63.** Independent code review of `39a51d67` returned **NEEDS
+REVISION**. Two real stdlib-wrapper gaps: `Root.OpenRoot` reopens a
+directory name without directory/nonblocking flags, so a FIFO substitution
+can block; `Root.OpenFile` retries symlink resolution despite the supplied
+`O_NOFOLLOW`. An eventual post-read refusal does not meet A7's no-follow
+open contract. Replace those wrappers with native held-parent opens,
+retain the verified directory descriptor, and pin the two race windows.
+The candidate remains local/unintegrated and has no consumer.
+
 ## Review dispatch — GH #19 host snapshot prerequisite — 2026-12-12
 
 **OL-D62.** The independent host snapshot layer is ready for code review.
