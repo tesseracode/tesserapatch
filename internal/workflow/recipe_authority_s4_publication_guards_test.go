@@ -728,6 +728,29 @@ var rgaS4StageHelpers = map[string][]string{
 	"stageCoverageImages": {"EncodeRecipeCoverage", "BuildRecipeCaptureEvent", "EncodeRecipeCaptureEvent"},
 }
 
+// rgaS4ReadOnlyStagers are StageCoveragePair and the two staging steps it
+// shares with PublishCoverage. Read-only recipe assessment calls them, so
+// each body holds the readonly role (GH #19 slice 1b review L1): no write,
+// emit, command, lock or writable-open capability, by any name. The
+// ordering check only sees writes that PublishCoverage reaches.
+var rgaS4ReadOnlyStagers = []string{"StageCoveragePair", "stageCoverageCore", "stageCoverageImages"}
+
+func rgaS4ImportNames(file *ast.File) (map[string]string, error) {
+	imports := map[string]string{}
+	for _, imp := range file.Imports {
+		path, err := strconv.Unquote(imp.Path.Value)
+		if err != nil {
+			return nil, err
+		}
+		name := filepath.Base(path)
+		if imp.Name != nil {
+			name = imp.Name.Name
+		}
+		imports[name] = path
+	}
+	return imports, nil
+}
+
 // Registered producer files are not exempt files: only their named event
 // chains may reference publication, and none may encode or write coverage.
 func rgaS4PublicationSource(rel, src string) error {
@@ -816,6 +839,19 @@ func rgaS4PublicationSource(rel, src string) error {
 			return rgaS4AcceptPublicationErrorBoundary(src)
 		}
 		return nil
+	}
+	imports, err := rgaS4ImportNames(file)
+	if err != nil {
+		return err
+	}
+	for _, name := range rgaS4ReadOnlyStagers {
+		stager := rgaS0FuncBody(file, name)
+		if stager == nil {
+			return fmt.Errorf("designated publisher lacks the readonly stager %s", name)
+		}
+		if err := rgaS5ReadFunction(rel, stager, imports); err != nil {
+			return fmt.Errorf("stager %s: %w", name, err)
+		}
 	}
 	fn := rgaS0FuncBody(file, "PublishCoverage")
 	if fn == nil {
@@ -910,6 +946,41 @@ func TestRGAS4PublicationBoundaryAndSensitivity(t *testing.T) {
 			}
 		})
 	}
+	// GH #19 slice 1b review L1: read-only assessment calls the stagers, so
+	// each refuses any write, emit, command or writable open, and the
+	// refusal comes from the readonly role rather than publication ordering.
+	t.Run("readonly-stagers", func(t *testing.T) {
+		const (
+			pair   = "func StageCoveragePair(in RecipeCoverageInput) (coverage RecipeCoverage, coverageData, eventData []byte, err error) {"
+			core   = "func stageCoverageCore(in RecipeCoverageInput) (RecipeCoverageInput, RecipeCoverage, error) {"
+			images = "func stageCoverageImages(core RecipeCoverageInput, c RecipeCoverage) (coverage, event []byte, err error) {"
+		)
+		for _, anchor := range []string{pair, core, images} {
+			if strings.Count(src, anchor) != 1 {
+				t.Fatalf("stager mutation anchor missing: %s", anchor)
+			}
+		}
+		for _, tc := range []struct{ name, source string }{
+			{"pair-generic-write", strings.Replace(src, pair, pair+"\n\t_ = os.WriteFile(\"x\", nil, 0o600)", 1)},
+			{"pair-emit", strings.Replace(src, pair, pair+"\n\t_ = patchobs.Emit(in.Observation)", 1)},
+			{"pair-command", strings.Replace(src, pair, pair+"\n\t_ = exec.Command(\"git\", \"gc\")", 1)},
+			{"pair-writable-open", strings.Replace(src, pair, pair+"\n\t_, _ = os.OpenFile(\"x\", os.O_RDWR, 0)", 1)},
+			{"pair-writer-value", strings.Replace(src, pair, pair+"\n\twrite := os.WriteFile\n\t_ = write", 1)},
+			{"core-generic-write", strings.Replace(src, core, core+"\n\t_ = os.WriteFile(\"x\", nil, 0o600)", 1)},
+			{"images-emit", strings.Replace(src, images, images+"\n\t_ = patchobs.Emit(core.Observation)", 1)},
+			{"renamed-stage-pair", strings.ReplaceAll(src, "StageCoveragePair", "StageCoveragePairCopy")},
+		} {
+			t.Run(tc.name, func(t *testing.T) {
+				if tc.source == src {
+					t.Fatal("stager mutation not applied")
+				}
+				err := rgaS0CoveragePhaseSource(rel, tc.source)
+				if err == nil || !strings.Contains(err.Error(), "readonly") {
+					t.Fatalf("readonly stager boundary missed %s: %v", tc.name, err)
+				}
+			})
+		}
+	})
 	for _, mutation := range []struct{ name, artifact, replacement string }{
 		{"capture-evidence-omitted", `"recipe-capture-event.json"`, `"unrelated.json"`},
 		{"final-coverage-omitted", `"recipe-coverage.json"`, `"recipe-capture-event.json"`},

@@ -477,7 +477,16 @@ func rgaS0CoveragePhaseSource(rel, src string) error {
 		if hits := rgaS0ScanForbiddenTokens(src, rgaS0CoverageTokens); len(hits) > 0 {
 			return fmt.Errorf("coverage surface outside S3 pure-core allowlist: %v", hits)
 		}
-		return rgaS0UnregisteredEvidenceLiteral(rel, src)
+		if err := rgaS0UnregisteredEvidenceLiteral(rel, src); err != nil {
+			return err
+		}
+		// GH #19 slice 1b review L1: recipe assessment writes nothing, so
+		// every declaration in every file under internal/recipeassess/,
+		// existing or new and at any depth, holds the readonly role.
+		if strings.HasPrefix(rel, "internal/recipeassess/") {
+			return rgaS5ReadSource(rel, src)
+		}
+		return nil
 	}
 	file, err := rgaS0Parse(rel, src)
 	if err != nil {
@@ -608,6 +617,54 @@ func TestRGAS0CoveragePhaseBoundaryIsSensitive(t *testing.T) {
 		if (mutation.path == rel && mutation.source == src) ||
 			rgaS0CoveragePhaseSource(mutation.path, mutation.source) == nil {
 			t.Fatalf("same phase validator accepted planted mutation in %s", mutation.path)
+		}
+	}
+}
+
+// TestRGAS0ReadOnlyAssessmentBoundaryIsSensitive pins GH #19 slice 1b review
+// L1: every declaration of every file under internal/recipeassess holds the
+// readonly role, so a planted write, emit, command, file lock or writable
+// open fails the coverage phase boundary, in an existing file or a new one.
+func TestRGAS0ReadOnlyAssessmentBoundaryIsSensitive(t *testing.T) {
+	const rel = "internal/recipeassess/plan.go"
+	var files int
+	for _, path := range rgaS0ProductionGoFiles(t) {
+		if strings.HasPrefix(path, "internal/recipeassess/") {
+			files++
+			if err := rgaS0CoveragePhaseSource(path, rgaS0ReadRepoFile(t, path)); err != nil {
+				t.Fatalf("clean assessment source refused: %v", err)
+			}
+		}
+	}
+	if files == 0 {
+		t.Fatal("assessment source inventory is empty")
+	}
+	src := rgaS0ReadRepoFile(t, rel)
+	const writer = "package recipeassess\n\nimport \"os\"\n\nfunc plantedWrite() { _ = os.WriteFile(\"x\", nil, 0o600) }\n"
+	for _, tc := range []struct{ name, path, source string }{
+		{"generic-write", rel, src + "\nfunc plantedWrite() { _ = os.WriteFile(\"x\", nil, 0o600) }\n"},
+		{"observation-emit", rel, src + "\nfunc plantedEmit(o patchobs.Observation) { _ = patchobs.Emit(o) }\n"},
+		{"command", rel, src + "\nfunc plantedCommand() { _ = exec.Command(\"git\", \"gc\") }\n"},
+		{"writable-open", rel, src + "\nfunc plantedOpen() { _, _ = os.OpenFile(\"x\", os.O_RDWR, 0) }\n"},
+		{"rename", rel, src + "\nfunc plantedRename() { _ = os.Rename(\"a\", \"b\") }\n"},
+		{"file-lock", rel, src + "\nfunc plantedLock(fd int) { _ = unix.Flock(fd, unix.LOCK_EX) }\n"},
+		{"method-writer", rel, src + "\nfunc (p *plan) plantedWrite() { _ = os.WriteFile(\"x\", nil, 0o600) }\n"},
+		{"writer-value", rel, src + "\nvar plantedWriter = os.WriteFile\n"},
+		{"new-file", "internal/recipeassess/planted_writer.go", writer},
+		{"nested-directory", "internal/recipeassess/planted/writer.go", writer},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := rgaS0CoveragePhaseSource(tc.path, tc.source)
+			if err == nil || !strings.Contains(err.Error(), "readonly") {
+				t.Fatalf("readonly assessment boundary missed %s: %v", tc.name, err)
+			}
+		})
+	}
+	// The role is bound to the package path: the same writer elsewhere, or
+	// under a lookalike prefix, is outside it.
+	for _, path := range []string{"internal/planted/writer.go", "internal/recipeassessx/writer.go"} {
+		if err := rgaS0CoveragePhaseSource(path, writer); err != nil {
+			t.Fatalf("readonly assessment role leaked to %s: %v", path, err)
 		}
 	}
 }
