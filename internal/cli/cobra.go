@@ -102,6 +102,7 @@ func buildRootCmd() *cobra.Command {
 		rejectCmd(),
 		reopenCmd(),
 		prepareCmd(),
+		recipeCmd(),
 	)
 
 	return root
