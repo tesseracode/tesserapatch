@@ -1,3 +1,24 @@
+## Decision — GH #19 slice 2b candidate CI registry fix — 2026-12-13
+
+**OL-D93.** Hosted run `49095471975`, job `151021506399` (test,
+ubuntu-latest) on `f37808c1` failed one test:
+`internal/gitutil` `TestRGAS0PatchParserCallsiteInventory`. OL-D92's
+accept preflight adds a deliberate `PathsAffectedByPatchStrict` consumer
+in `AcceptShadow`, and the registry requires every production call site
+to be registered. All other bulk-shard packages passed; `set -e` skipped
+the AVP, S6, S7 and A5 shards, which no slice 2b head has yet completed.
+
+- **Fix:** `76afc9a216a564c817981a5097e8c8db01daa114` registers that one site (expected total 11 to 12)
+  with its rationale. No other expectation changed; any unregistered or
+  missing site still fails the guard.
+- **Evidence:** `bin/gh19-slice2b-ci-fix/` (CI excerpt, local `gitutil`
+  package run, vet, checksums verified). gofmt is clean.
+
+**Next action.** Push to draft PR #37 and keep the watch. Require a
+complete hosted run, then compare the nonblocking Windows inventory with
+main's. Operator authorization remains required before main
+integration; no tag, release, P4 or cutover.
+
 ## Decision — GH #19 slice 2b accept repair ready for candidate CI — 2026-12-13
 
 **OL-D92.** Direct repair `f41534088ab8d85c7447ac7df4f2569aa6a0888a`

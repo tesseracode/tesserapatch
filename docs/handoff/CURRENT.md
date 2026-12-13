@@ -4,6 +4,17 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-13, OL-D93: candidate CI registry fix; CI rerun next.**
+Hosted run `49095471975` on `f37808c1` failed only `internal/gitutil`
+`TestRGAS0PatchParserCallsiteInventory`, because the accept preflight's
+deliberate `PathsAffectedByPatchStrict` call in `AcceptShadow` was not
+registered. Every other bulk-shard package passed; `set -e` skipped the
+AVP, S6, S7 and A5 shards. `76afc9a2` registers that one site (11 to 12)
+with its rationale and changes no other expectation. The `gitutil`
+package, gofmt and vet pass locally. Evidence:
+`bin/gh19-slice2b-ci-fix/`. Push to draft PR #37 and keep its watch; the
+skipped shards still need a complete hosted run.
+
 **2026-12-13, OL-D92: narrow accept repair complete; candidate CI next.**
 `f4153408` addresses N1/N2 from closure review `a9b50720`: accept now
 strictly enumerates patch paths (including rename sources) and preflights
@@ -366,7 +377,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). The narrow slice 2b repair is complete at `f4153408` (OL-D92), pending hosted CI and operator review/authorization. P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). The narrow slice 2b repair is complete at `f4153408` (OL-D92), with its parser-registry CI fix at `76afc9a2` (OL-D93), pending hosted CI and operator review/authorization. P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -450,7 +461,7 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 `main` is `a3bda795` and contains none of slice 2b. The repaired
 candidate is on `gh19/slice2b-candidate` (draft PR #37), with the
-`f4153408` repair and OL-D92 tracking in `bin/v023-gate/tracking` of the
+`f4153408` repair, `76afc9a2` registry fix and OL-D93 tracking in `bin/v023-gate/tracking` of the
 primary checkout. It enables no receipt writer and adds no `--json`
 schema. The CLI's only new command is `recipe recover`.
 
@@ -466,6 +477,11 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D93's `76afc9a2` changes only
+`internal/gitutil/recipe_authority_s0_pi12_test.go`, registering the
+accept preflight call site; its tracking commit changes CURRENT, LOG and
+ROADMAP.
 
 OL-D91/92 record the review and repair in CURRENT, LOG and ROADMAP.
 Product repair `f4153408` changes only `internal/workflow/accept.go`,
@@ -518,6 +534,11 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D93: hosted run `49095471975` (ubuntu, `f37808c1`) failed only
+`TestRGAS0PatchParserCallsiteInventory`; its later shards did not run.
+After `76afc9a2`, `go test ./internal/gitutil -count=1`, gofmt and vet
+pass locally under the shared lock (`bin/gh19-slice2b-ci-fix/`).
 
 OL-D91 narrow-repair evidence is in `bin/gh19-slice2b-accept-repair/`.
 Before the product fix, 25 of the 28 new leaf cases failed and three
@@ -662,9 +683,10 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3: narrow closure repair complete (OL-D92).**
-   - Push `f4153408` and tracking to draft `[DO NOT MERGE]` PR #37;
-     retain the watch and wait for hosted CI on that head.
+2. **2b P0–P3: narrow closure repair complete (OL-D92/93).**
+   - Push `76afc9a2` and tracking to draft `[DO NOT MERGE]` PR #37;
+     retain the watch and wait for a complete hosted CI run, including
+     the AVP, S6, S7 and A5 shards skipped on `f37808c1`.
    - Compare the Windows job's nonblocking inventory with main's (#17).
    - Fast-forward `main` only with operator authorization. No tag or
      release.

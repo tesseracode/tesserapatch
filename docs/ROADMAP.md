@@ -26,14 +26,15 @@ through `4bf8ccfb` (OL-D71), with the AVP-134 CI repair `cfbba1fd`
 plan and read-only assessment CLI are on `main`, not in a release.
 **✅ Slice 2a accepted** at `b796d1b7` (OL-D86): enforce recipe ownership
 before consumption and provide an internal read-only lifetime selector.
-**🚧 Slice 2b P0–P3 narrow closure repair complete; candidate CI pending (OL-D92).**
-Candidate `a3bda795..f4153408` (`gh19/slice2b-candidate`, draft PR #37) adds
+**🚧 Slice 2b P0–P3 narrow closure repair complete; candidate CI pending (OL-D92/93).**
+Candidate `a3bda795..76afc9a2` (`gh19/slice2b-candidate`, draft PR #37) adds
 bounded gate decoding (R2), pending barriers at dispatch and every
 library boundary, workspace-wide slot protection (R6) and read-only
 recovery inspection. Closure review confirms eleven of review
 `8d830752`'s thirteen findings closed; direct repair `f4153408` adds
 accept's missing receipt-slot preflight and corrects recover's bounded
-observation wording. New tests and retained review probes pass. Hosted
+observation wording; `76afc9a2` registers that preflight in the parser
+call-site guard after the first candidate CI run. New tests and retained review probes pass. Hosted
 candidate CI and operator review/authorization remain before integration.
 P4 (typed selection, participation
 preflight and reporting/persistence) remains unimplemented. Nothing from
