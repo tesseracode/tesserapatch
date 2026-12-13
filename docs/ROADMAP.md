@@ -26,8 +26,8 @@ through `4bf8ccfb` (OL-D71), with the AVP-134 CI repair `cfbba1fd`
 plan and read-only assessment CLI are on `main`, not in a release.
 **✅ Slice 2a accepted** at `b796d1b7` (OL-D86): enforce recipe ownership
 before consumption and provide an internal read-only lifetime selector.
-**🚧 Slice 2b P0–P3: F1/F2 repaired, awaiting CI and closure review (OL-D97).**
-Candidate `a3bda795..2af990c7` (`gh19/slice2b-candidate`, draft PR #37) adds
+**🚧 Slice 2b P0–P3: F1/F2 repaired, exact-head CI and closure review in progress (OL-D98).**
+Candidate `a3bda795..a69e681d` (`gh19/slice2b-candidate`, draft PR #37) adds
 bounded gate decoding (R2), pending barriers at dispatch and every
 library boundary, workspace-wide slot protection (R6) and read-only
 recovery inspection. Closure review confirms eleven of review
@@ -40,7 +40,8 @@ nonblocking suite still timed out in workflow. Focused review `b86db5d6`
 returned NEEDS REVISION at `2af990c7` (OL-D96): accept missed records
 outside the strict grammar, and reconcile folded typed refusals into
 blocked results. `a85d0b9e`, `a3ef3b53` and `0f5e48f2` repair both
-(OL-D97); hosted CI and a fresh closure review are pending, and
+(OL-D97); run `49165583073` and a fresh closure review target exactly
+`a69e681d` (OL-D98). Both gates are pending, and
 operator authorization remains required.
 P4 (typed selection, participation
 preflight and reporting/persistence) remains unimplemented. Nothing from

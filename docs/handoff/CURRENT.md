@@ -4,6 +4,17 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-13, OL-D98: exact-head closure review and hosted CI in progress.**
+Draft PR #37 is pushed at `a69e681db6b556a28797252447fe705fc26eac63`;
+run `49165583073` is still running. One fresh independent reviewer is
+assigned the F1/F2 repair delta `2af990c7..a69e681d`, including the
+documented subdirectory-store limitation. The repair evidence checksums
+were verified, not treated as an independent verdict. This handoff is
+local on `gh19/slice2b-f1f2-review-handoff` so neither the reviewed
+candidate nor its CI head moves. Keep PR #37 watched while these gates
+finish. Return for operator authorization only after adjudicating the
+review and the exact-head CI, including the raw Windows comparison.
+
 **2026-12-13, OL-D97: F1/F2 repaired; hosted CI and closure review next.**
 Focused review `b86db5d6` (OL-D96) found two P2 gaps at `2af990c7`.
 `a85d0b9e` makes accept check every record `git apply` itself reads
@@ -405,10 +416,15 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: focused review NEEDS REVISION at `2af990c7` (OL-D96); F1/F2 repaired at `0f5e48f2` (OL-D97), awaiting hosted CI and closure review. P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: F1/F2 repairs are pushed at `a69e681d`; exact-head CI and fresh independent closure review are pending (OL-D98). P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
+
+OL-D98 verifies the pushed head, clean candidate and the OL-D97 evidence
+manifest. CI and a fresh focused review can proceed independently.
+The earlier NEEDS REVISION verdict is unchanged until the reviewer
+decides whether these repairs close both findings.
 
 OL-D95 verifies the OL-D94 corrections against the hosted Windows log.
 The PR head is unchanged; the local handoff on `gh19/slice2b-ci-handoff`
@@ -501,8 +517,9 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 candidate is on `gh19/slice2b-candidate` (draft PR #37), with the
 `f4153408` repair, `76afc9a2` registry fix, `64243538` Windows test
 corrections and the OL-D97 repairs (`a85d0b9e` accept record check,
-`a3ef3b53` reconcile refusal stop, `0f5e48f2` SPEC) in
-`bin/v023-gate/tracking` of the primary checkout. It enables no receipt writer and adds no `--json`
+`a3ef3b53` reconcile refusal stop, `0f5e48f2` SPEC). The checkout at
+`bin/v023-gate/tracking` now holds the local-only OL-D98 review handoff;
+the candidate branch and PR stay at `a69e681d`. It enables no receipt writer and adds no `--json`
 schema. The CLI's only new command is `recipe recover`.
 
 `main` carries v0.23.1 plus the accepted contract, host snapshot reader,
@@ -517,6 +534,9 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D98 changes only CURRENT, LOG and ROADMAP. No repair source, prior
+evidence, CI configuration or remote ref changes in this transition.
 
 OL-D95 changes only CURRENT, LOG and ROADMAP. Raw evidence is retained
 under `bin/gh19-slice2b-ci-close/2af990c7/`.
@@ -750,12 +770,13 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3: F1/F2 repaired (OL-D97).**
-   - Hosted CI on draft PR #37 at the new head; compare the Windows raw
-     log with `main`.
-   - Then a fresh focused independent closure review of
-     `2af990c7..` the new head (accept record check, reconcile refusal
-     stop, SPEC). Supervisor evidence is not an independent approval.
+2. **2b P0–P3: F1/F2 repairs under exact-head review (OL-D98).**
+   - Require complete hosted CI run `49165583073` at `a69e681d`;
+     compare the Windows raw log with `main` and retain timeout caveats.
+   - Adjudicate the fresh independent closure review of
+     `2af990c7..a69e681d` (accept record check, reconcile refusal
+     stop, SPEC and compatibility). Neither prior green CI nor the
+     supervisor's evidence is a substitute for this verdict.
    - Fast-forward `main` only with operator authorization. No tag or
      release.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight

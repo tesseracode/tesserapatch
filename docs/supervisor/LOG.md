@@ -1,3 +1,24 @@
+## Decision — GH #19 slice 2b exact-head repair closure dispatch — 2026-12-13
+
+**OL-D98.** Draft PR #37 is at
+`a69e681db6b556a28797252447fe705fc26eac63`; hosted run `49165583073`
+is in progress. The supervisor verified the clean candidate, remote
+head and all entries of the OL-D97 evidence checksum manifest.
+
+One fresh independent reviewer is assigned `2af990c7..a69e681d`:
+verify F1's complete target enumeration and refusal before apply,
+F2's typed error propagation through workflow and CLI without forbidden
+persistence, related tests and SPEC. Explicitly assess the recorded
+subdirectory-store limitation and ordinary supported-patch compatibility.
+Use focused serial checks, not another broad review or a Windows backlog
+investigation. The prior verdict remains NEEDS REVISION on `2af990c7`.
+
+Keep the PR watch active; when CI completes, inspect the raw nonblocking
+Windows step against baseline `a3bda795` (run `49030551995`), rather than
+its success-shaped job conclusion. Any timeout remains a coverage limit.
+This tracking record is local so the candidate under review does not
+move. No main integration, P4, tag, release or cutover is authorized.
+
 ## Decision — GH #19 slice 2b F1/F2 repair returned for closure — 2026-12-13
 
 **OL-D97.** The supervisor repaired both OL-D96 findings directly on
