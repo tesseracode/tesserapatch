@@ -4,6 +4,15 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-13, OL-D94: blocking CI passed; Windows test corrections pending hosted confirmation.**
+`11911bed` passed all five blocking jobs in run `49096543558`. The
+nonblocking Windows comparison with `main` (`a3bda795`, run `49030551995`)
+found ten new failing slice 2b leaf cases. Test-only `64243538` corrects
+their portability assumptions; no product behavior or gate changed.
+The Windows workflow package also reached its 40-minute timeout, so
+absence of a later baseline failure is not a pass. Inspect the next
+run before requesting main authorization.
+
 **2026-12-13, OL-D93: candidate CI registry fix; CI rerun next.**
 Hosted run `49095471975` on `f37808c1` failed only `internal/gitutil`
 `TestRGAS0PatchParserCallsiteInventory`, because the accept preflight's
@@ -377,10 +386,16 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). The narrow slice 2b repair is complete at `f4153408` (OL-D92), with its parser-registry CI fix at `76afc9a2` (OL-D93), pending hosted CI and operator review/authorization. P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3 passed blocking CI at `11911bed`; its Windows test corrections at `64243538` await a hosted rerun, then operator review/authorization (OL-D94). P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
+
+OL-D94 compares the actual Windows full-suite logs rather than job
+conclusions. Two new fixtures failed during setup and eight positive
+controls failed after the slot protection assertions had passed. The
+remaining candidate-only leaves are two Git attribute cases already
+seen before 2a. Results are incomplete past the workflow package timeout.
 
 OL-D91 records the independent closure verdict on `e2d22a76`: eleven
 original findings closed, P1-3 and LOW-1 partly open. OL-D92 repairs the
@@ -461,7 +476,7 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 `main` is `a3bda795` and contains none of slice 2b. The repaired
 candidate is on `gh19/slice2b-candidate` (draft PR #37), with the
-`f4153408` repair, `76afc9a2` registry fix and OL-D93 tracking in `bin/v023-gate/tracking` of the
+`f4153408` repair, `76afc9a2` registry fix and `64243538` Windows test corrections in `bin/v023-gate/tracking` of the
 primary checkout. It enables no receipt writer and adds no `--json`
 schema. The CLI's only new command is `recipe recover`.
 
@@ -477,6 +492,9 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D94: `internal/recipereceipt/pending_test.go` and
+`internal/store/slot_protection_test.go`, plus CURRENT, LOG and ROADMAP.
 
 OL-D93's `76afc9a2` changes only
 `internal/gitutil/recipe_authority_s0_pi12_test.go`, registering the
@@ -534,6 +552,12 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D94: all five blocking jobs passed on `11911bed` (release skipped).
+For `64243538`, focused native receipt/store tests, native and Windows
+vet, Windows test cross-compilation, native build and gofmt pass. A
+cross-build does not execute the Windows cases. See
+`bin/gh19-slice2b-ci-close/` for exact inventories and local test output.
 
 OL-D93: hosted run `49095471975` (ubuntu, `f37808c1`) failed only
 `TestRGAS0PatchParserCallsiteInventory`; its later shards did not run.
@@ -683,11 +707,11 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3: narrow closure repair complete (OL-D92/93).**
-   - Push `76afc9a2` and tracking to draft `[DO NOT MERGE]` PR #37;
-     retain the watch and wait for a complete hosted CI run, including
-     the AVP, S6, S7 and A5 shards skipped on `f37808c1`.
-   - Compare the Windows job's nonblocking inventory with main's (#17).
+2. **2b P0–P3: verify Windows test corrections (OL-D94).**
+   - On draft `[DO NOT MERGE]` PR #37, require green blocking jobs on
+     the updated head. Compare the raw #17 Windows inventory to main;
+     confirm the affected packages ran and the ten new leaf failures are
+     gone. Report any package timeout separately.
    - Fast-forward `main` only with operator authorization. No tag or
      release.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight

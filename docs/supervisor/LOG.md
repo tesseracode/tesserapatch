@@ -1,3 +1,33 @@
+## Decision — GH #19 slice 2b Windows comparison and test corrections — 2026-12-13
+
+**OL-D94.** [Candidate CI](https://github.com/tesseracode/tesserapatch/actions/runs/49096543558)
+on `11911bed` passed all five blocking jobs, including the full Linux
+and macOS shards and the native Windows gates. Release was skipped.
+The allowed-failure Windows suite still exited 1. Comparing its raw
+log with [main `a3bda795`](https://github.com/tesseracode/tesserapatch/actions/runs/49030551995):
+
+- The candidate has 14 additional package-qualified failure names,
+  including parent rows. Ten leaves are new 2b test assumptions:
+  two portable lane fixtures used Win32-invalid filenames, and eight
+  unaliased pointer controls got `sync ...: Access is denied` after
+  the rename. All eight preceding alias refusals and no-write checks
+  passed. The two other leaves, both RGAS5 Git attribute cases, also
+  failed on the pre-2a baseline `e66df3e0` (run `49000051432`).
+- The candidate workflow package hit its **package** 40-minute timeout.
+  Its 36 missing baseline failure names are not evidence of fixes.
+- `64243538` changes two test files only: Windows uses representable
+  control characters; after removing a pointer alias the test checks
+  publication, temp removal and the host's exact directory-sync result.
+  Neither the refusal assertions nor production durability change.
+- Focused native tests, formatting, native and Windows vet, Windows test
+  cross-builds and the native CLI build passed. Raw logs, package/name
+  inventories, deltas and checksums: `bin/gh19-slice2b-ci-close/`.
+
+**Hold.** The ten affected leaves need a new hosted Windows run; inspect
+the raw nonblocking step, including any timeout, not the check badge.
+Main integration still needs operator authorization; no new independent
+approval, Windows qualification, P4 or release is claimed.
+
 ## Decision — GH #19 slice 2b candidate CI registry fix — 2026-12-13
 
 **OL-D93.** Hosted run `49095471975`, job `151021506399` (test,
