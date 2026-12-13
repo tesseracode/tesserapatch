@@ -559,9 +559,9 @@ func TestRGAS0PatchHeaderReaderScannerIsSensitive(t *testing.T) {
 // After GH #15 S1 the shape is: PI-12's five shipped b-side callers plus
 // the one registered adapter that projects the same b-side list for PI-3
 // and PI-4; the strict both-side union's callers (PI-7's three call sites,
-// PI-13, and GH #25's overlap assessment, a direct consumer of the
-// authority rather than a migrated parser); the
-// small set of functions allowed to touch the normalizer directly; and
+// PI-13, GH #25's overlap assessment, and GH #19 slice 2b's accept
+// receipt-slot preflight, both direct consumers of the authority rather
+// than migrated parsers); the small set of functions allowed to touch the normalizer directly; and
 // the two functions allowed to call the unexported shared parse.
 // `FilesInPatch` and `PathsAffectedByPatch` have ZERO production callers
 // because both are demoted to test-only helpers.
@@ -601,6 +601,10 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 			"internal/workflow/verify_closure_history.go|a3BuildEnvelope": 3,
 			"internal/workflow/verify_closure_history.go|a3Footprint":     1,
 			"internal/workflow/verify_closure_history.go|a3ExplainCommit": 1,
+			// GH #19 slice 2b (OL-D92): accept enumerates both sides of
+			// post-apply.patch and refuses any receipt-slot target before
+			// its forward apply. A parse failure refuses accept outright.
+			"internal/workflow/accept.go|AcceptShadow": 1,
 		},
 		"NormalizePatchEffects": {
 			"internal/candidate/derivation.go|derive":                                    1,
@@ -639,7 +643,7 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 	}
 	wantTotals := map[string]int{
 		"FilesInPatchStrict":         8,
-		"PathsAffectedByPatchStrict": 11,
+		"PathsAffectedByPatchStrict": 12,
 		"NormalizePatchEffects":      15,
 		"normalizePatchEffects":      2,
 		"FilesInPatch":               0,
