@@ -1,3 +1,31 @@
+## Decision — GH #19 slice 2b P0–P3 returned for independent review — 2026-12-12
+
+**OL-D88.** The implementer returned four product commits on
+`gh19-slice2b`, based on `a3bda795`: P0 `32598822` (R2 bounded gate
+classification), P1 `8ae24d4b` (pending barriers), P2 `b2dd3327` (R6 slot
+protection) and P3 `ae436452` (read-only recovery inspection and SPEC).
+The handoff-only `984ed68e` is excluded from the product review range.
+The checkout is clean. The authorized stopping rule leaves all of P4
+(A7.5 participation, typed selection, reports and persistence) unimplemented.
+
+A fresh independent review is requested for `a3bda795..ae436452`.
+It must verify the bounded legacy-decoder equivalence, complete barrier
+and slot-writer coverage, refusal ordering and zero-write behavior,
+platform compatibility, recovery inspection's limited claims, and source
+guard sensitivity. In particular, the implementer's evidence acknowledges
+an unbounded barrier enumeration and a possible FIFO swap blocking
+inspection; neither is accepted by this tracking entry. The review must
+distinguish contract decisions from defects or genuine operator choices,
+including A6 precedence, same-name decoys, alias writes through fixed-name
+APIs, dispatch exemptions and the proposed 4,096-entry limit.
+
+The implementer reports targeted validation and 16/28/26/38 killed
+mutants across P0/P1/P2/P3, retained under `bin/gh19-slice2b/`; these are
+not yet independent evidence. No slice 2b hosted CI, integration or
+release is claimed. Main run `49030551995` on accepted slice 2a
+`a3bda795` has now completed successfully. OL-D87 and this review
+transition remain local tracking; no new push is authorized here.
+
 ## Decision — GH #19 slice 2b dispatched — 2026-12-12
 
 **OL-D87.** The operator chose to start slice 2b rather than investigate

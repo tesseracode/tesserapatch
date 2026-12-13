@@ -2,7 +2,17 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**2026-12-12, OL-D88: slice 2b P0–P3 returned for review.** Product range
+`a3bda795..ae436452` contains P0 `32598822`, P1 `8ae24d4b`, P2
+`b2dd3327` and P3 `ae436452`. Handoff-only `984ed68e` is not product.
+P4 remains unimplemented under the authorized stopping rule. Independent
+review is requested before acceptance; no product is integrated or
+pushed. The implementer's unbounded barrier scan and acknowledged FIFO
+swap risk, along with refusal order and slot-alias coverage, need review;
+they are not accepted exceptions. Main CI `49030551995` on `a3bda795`
+has completed successfully. No slice 2b hosted CI exists yet.
 
 **2026-12-12, OL-D87: slice 2b dispatched.** The operator authorized
 slice 2b. One implementer works in an isolated worktree on branch
@@ -302,10 +312,16 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b dispatched (OL-D87); not reviewed or integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3 awaiting independent review (OL-D88); P4 unimplemented; nothing integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
+
+Slice 2b returned at a coherent pre-P4 boundary. The supervisor verified
+the commit inventory, clean implementation checkout and handoff-only
+delta, read the four evidence summaries, and requested a fresh review.
+The implementation remains in the isolated `gh19-slice2b` worktree;
+this tracking checkout contains none of its product changes.
 
 Slice 2a now has independent closure approval (`bc252b41`). The
 supervisor addressed the review findings as follows:
@@ -369,6 +385,13 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D88 changes only `docs/handoff/CURRENT.md`, `docs/supervisor/LOG.md`
+and `docs/ROADMAP.md` in this tracking checkout. The separate P0–P3
+candidate changes 35 files across `SPEC.md`, `internal/recipeassess/`,
+`internal/recipereceipt/`, `internal/store/`, `internal/workflow/` and
+`internal/cli/`; its exact inventory is `git diff --name-only
+a3bda795 ae436452`. Review must not mistake that candidate for main.
+
 After OL-D81, the remaining changes were the owner field in the workflow
 reconcile evidence fixture (OL-D83), final-set admission in
 `internal/workflow/reconcile.go` and its workflow/CLI regressions (OL-D84),
@@ -393,6 +416,15 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+Main CI `49030551995` completed successfully on `a3bda795`, confirmed
+after the P0–P3 return. Slice 2b has no hosted CI yet. Its implementer
+reports targeted tests, native/Linux/Windows vet, build and formatting
+passing, with 16/28/26/38 mutants killed across P0/P1/P2/P3 and
+red-before-green evidence. Summaries and raw logs are under
+`bin/gh19-slice2b/p{0,1,2,3}/` in the primary checkout. Those claims
+await independent review; no full local suite or platform qualification
+is implied.
 
 The exact final candidate `b796d1b7` passed all required hosted jobs
 (run `49018744248`). As on baseline `e66df3e0`, the Windows job's
@@ -488,16 +520,15 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b — admission, inspection and reporting.** First repair R2: bound
-   the lifetime selector's gate detection so it cannot allocate an
-   unbounded operations slice within the 8 MiB cap, without restoring
-   the old scanner or imposing strict grammar on legacy recipes. Cover workspace-wide
-   pending barriers at dispatch and direct consumer boundaries, slot
-   protection, and read-only `recipe recover` inspection. Wire A7.5
-   participation preflight and typed selection together. Pin
+2. **2b P0–P3 — independent review first (OL-D88).** Review the bounded
+   decoder, workspace pending barriers, slot protection and read-only
+   inspection at `ae436452`; resolve findings and obtain hosted CI before
+   integration. No permission to push or publish is implied.
+3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight
+   and typed selection together, retaining snapshot rechecks. Pin
    R7/R11/R12, 1.6/1.2 reports, released no-use shapes, A6 precedence,
    no partial persistence and exact old `VerifyRecord`/schema mirrors.
-3. Keep slice 3 (writers, journals, recovery mutation and R13) separate.
+4. Keep slice 3 (writers, journals, recovery mutation and R13) separate.
    Native platform qualification, offline downstream fixtures and cutover
    remain outstanding. #20/#29 and #18 retain their order.
 

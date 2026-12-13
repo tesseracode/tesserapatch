@@ -26,9 +26,11 @@ through `4bf8ccfb` (OL-D71), with the AVP-134 CI repair `cfbba1fd`
 plan and read-only assessment CLI are on `main`, not in a release.
 **✅ Slice 2a accepted** at `b796d1b7` (OL-D86): enforce recipe ownership
 before consumption and provide an internal read-only lifetime selector.
-**🚧 Slice 2b dispatched (OL-D87).** Bound the selector's gate decoding first (R2), then
-add dispatch barriers, recovery inspection and typed verification
-reporting/persistence rules. No receipt writer or Windows
+**🚧 Slice 2b P0–P3 awaiting review (OL-D88).** Candidate
+`a3bda795..ae436452` adds bounded gate decoding (R2), pending barriers,
+slot protection (R6) and read-only recovery inspection. P4 (typed
+selection, participation preflight and reporting/persistence) remains
+unimplemented. Nothing from 2b is integrated. No receipt writer or Windows
 cutover is enabled. #20/#29 and #18 retain their order.
 
 **✅ v0.23.1 SHIPPED (2026-12-12, OL-D50):** #25 A6 historical-closure
