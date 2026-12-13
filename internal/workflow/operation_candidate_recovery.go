@@ -98,6 +98,9 @@ func operationCandidateJournalPreflightHeld(s *store.Store, slug string, lock *c
 // dirty-tree checks and provider probing. Only explicit recovery may bypass it.
 // This read-only probe grants no mutation authority; held actions recheck.
 func RefuseReconcileCandidateRecovery(s *store.Store, slugs []string) error {
+	if err := checkRecipeBarrier(s); err != nil {
+		return err
+	}
 	return refuseReconcileCandidateRecovery(s, slugs)
 }
 

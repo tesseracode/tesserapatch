@@ -25,6 +25,7 @@ import (
 	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/receiptslot"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
 
@@ -293,6 +294,9 @@ func LoadClaims(s *Store, slug string) (ClaimsManifest, error) {
 // over claims.json. The rename is atomic on POSIX filesystems, which
 // is what every supported tpatch host uses today.
 func SaveClaims(s *Store, m ClaimsManifest) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	if m.Version == 0 {
 		m.Version = ClaimsManifestVersion
 	}

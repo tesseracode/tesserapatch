@@ -145,6 +145,9 @@ func RetirementAuditLines(report RetirementAuditReport) []string {
 }
 
 func AppendRetirementCleanupRevisions(s *store.Store, report RetirementAuditReport) ([]store.ReconcileRevision, error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return nil, err
+	}
 	status, err := s.LoadFeatureStatus(report.Slug)
 	if err != nil {
 		return nil, err

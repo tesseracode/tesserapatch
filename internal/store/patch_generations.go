@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/receiptslot"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
 // Patch generation manifest constants (ADR-024 / PRD-feature-patch-identity-metadata v1).
@@ -198,6 +199,9 @@ func validatePatchGeneration(g PatchGeneration) error {
 }
 
 func SavePatchGenerations(s *Store, m PatchGenerationsManifest) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	if m.Version == 0 {
 		m.Version = PatchGenerationsManifestVersion
 	}

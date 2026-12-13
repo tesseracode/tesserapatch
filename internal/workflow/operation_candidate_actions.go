@@ -7,6 +7,7 @@ import (
 
 	"github.com/tesseracode/tesserapatch/internal/candidate"
 	"github.com/tesseracode/tesserapatch/internal/candidatelock"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -60,6 +61,11 @@ func candidateActionError(err error) error {
 	if err == nil {
 		return nil
 	}
+	// A workspace barrier refusal keeps its own type even though its
+	// recovery-required code matches a candidate code below.
+	if _, ok := recipereceipt.AsBarrierError(err); ok {
+		return err
+	}
 	if _, ok := OperationCandidateActionCode(err); ok {
 		return err
 	}
@@ -100,6 +106,9 @@ func candidateActionErrorForSlug(err error, slug string) error {
 
 // DiffOperationCandidate returns the persisted review diff without mutation.
 func DiffOperationCandidate(s *store.Store, slug string) ([]byte, error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return nil, err
+	}
 	lock, refusal, err := acquireOperationCandidateFeatureLock(s.Root, slug)
 	if err != nil {
 		return nil, candidateActionError(err)
@@ -140,6 +149,9 @@ func DiffOperationCandidate(s *store.Store, slug string) ([]byte, error) {
 // RejectOperationCandidate records the rejection, prunes the worktree and
 // clears the live pointer.
 func RejectOperationCandidate(s *store.Store, slug string) (string, error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return "", err
+	}
 	if err := refuseOperationCandidateJournal(s, slug); err != nil {
 		return "", err
 	}
@@ -170,12 +182,18 @@ func RejectOperationCandidate(s *store.Store, slug string) (string, error) {
 
 // ClearOperationCandidateRejections truncates only the slug's rejection log.
 func ClearOperationCandidateRejections(s *store.Store, slug string) error {
+	if err := checkRecipeBarrier(s); err != nil {
+		return err
+	}
 	return candidateActionErrorForSlug(clearOperationCandidateRejectionsLocked(s, slug), slug)
 }
 
 // RefuseResolverActionWhenCandidatePending preserves resolver-only terminal
 // actions instead of silently routing them to an operation candidate.
 func RefuseResolverActionWhenCandidatePending(s *store.Store, slug string) error {
+	if err := checkRecipeBarrier(s); err != nil {
+		return err
+	}
 	if err := refuseReconcileCandidateRecovery(s, []string{slug}); err != nil {
 		return candidateActionError(err)
 	}
@@ -194,10 +212,16 @@ func RefuseResolverActionWhenCandidatePending(s *store.Store, slug string) error
 
 // AcceptOperationCandidate runs the explicit, journaled acceptance transaction.
 func AcceptOperationCandidate(s *store.Store, slug string) error {
+	if err := checkRecipeBarrier(s); err != nil {
+		return err
+	}
 	return candidateActionErrorForSlug(acceptOperationCandidate(s, slug), slug)
 }
 
 // ResumeOperationCandidateRecovery is the only marker-driven recovery entry.
 func ResumeOperationCandidateRecovery(s *store.Store, slug string) error {
+	if err := checkRecipeBarrier(s); err != nil {
+		return err
+	}
 	return candidateActionError(resumeOperationCandidateRecovery(s, slug))
 }

@@ -84,6 +84,9 @@ type recordRecipePlan struct {
 // Exact canonical equality, not the action or file set, licenses provenance.
 // Explicit regeneration may replace a recipe only with a complete derivation.
 func AutogenRecipeForRecord(s *store.Store, obs patchobs.Observation, autogen, regenerate bool, captured ...CoveragePublicationInput) (outcome AutogenOutcome, retErr error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return AutogenOutcome{}, err
+	}
 	if s.Root != obs.RepoRoot {
 		return AutogenOutcome{}, fmt.Errorf("recipe observation belongs to a different repository")
 	}

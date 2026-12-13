@@ -60,6 +60,9 @@ func Init(root string) (*Store, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := recipereceipt.CheckPendingRecipeLanes(absRoot); err != nil {
+		return nil, err
+	}
 
 	store := &Store{Root: absRoot}
 	if fileExists(store.tpatchDir()) {
@@ -160,6 +163,9 @@ func Open(root string) (*Store, error) {
 
 // AddFeature creates a new feature directory with request.md and status.json.
 func (s *Store) AddFeature(input AddFeatureInput) (FeatureStatus, error) {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return FeatureStatus{}, err
+	}
 	title := strings.TrimSpace(input.Title)
 	request := strings.TrimSpace(input.Request)
 	if title == "" {
@@ -223,6 +229,9 @@ func (s *Store) AddFeature(input AddFeatureInput) (FeatureStatus, error) {
 
 // ListFeatures returns all tracked features sorted by slug.
 func (s *Store) ListFeatures() ([]FeatureStatus, error) {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return nil, err
+	}
 	entries, err := os.ReadDir(s.featuresDir())
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -288,6 +297,9 @@ type FeatureEntry struct {
 // call sites (FEATURES.md rendering, dependency walkers) rely on
 // silent skip-on-broken.
 func (s *Store) ListFeatureEntries() ([]FeatureEntry, error) {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return nil, err
+	}
 	entries, err := os.ReadDir(s.featuresDir())
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -382,6 +394,9 @@ func (s *Store) LoadFeatureStatus(slug string) (FeatureStatus, error) {
 // truth and must land even if the derived index can't be rewritten (e.g.
 // read-only FS, concurrent writer). The next SaveFeatureStatus call retries.
 func (s *Store) SaveFeatureStatus(status FeatureStatus) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	if status.UpdatedAt == "" {
 		status.UpdatedAt = nowStamp()
 	}
@@ -404,6 +419,9 @@ func (s *Store) SaveFeatureStatus(status FeatureStatus) error {
 
 // MarkFeatureState updates a feature's state and metadata.
 func (s *Store) MarkFeatureState(slug string, state FeatureState, command, notes string) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	status, err := s.LoadFeatureStatus(slug)
 	if err != nil {
 		return err
@@ -429,6 +447,9 @@ func (s *Store) MarkFeatureState(slug string, state FeatureState, command, notes
 // `FeatureState` is left untouched — verify is a freshness overlay, not a
 // lifecycle transition (ADR-013 D1).
 func (s *Store) WriteVerifyRecord(slug string, record VerifyRecord) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	status, err := s.LoadFeatureStatus(slug)
 	if err != nil {
 		return err
@@ -446,6 +467,9 @@ func (s *Store) WriteVerifyRecord(slug string, record VerifyRecord) error {
 // forbids, and it also made the in-memory capture diverge from disk
 // (`last_command` / `updated_at` are set by this writer).
 func (s *Store) WriteVerifyRecordFrom(status FeatureStatus, record VerifyRecord) (FeatureStatus, error) {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return FeatureStatus{}, err
+	}
 	rec := record
 	status.Verify = &rec
 	status.LastCommand = "verify"
@@ -467,6 +491,9 @@ func (s *Store) ReadFeatureFile(slug, name string) (string, error) {
 
 // WriteFeatureFile writes a named file to the feature directory.
 func (s *Store) WriteFeatureFile(slug, name, content string) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	target := filepath.Join(s.featureDir(slug), name)
 	if err := safety.EnsureSafeRepoPath(s.Root, target); err != nil {
 		return fmt.Errorf("unsafe path in WriteFeatureFile: %w", err)
@@ -485,6 +512,9 @@ func (s *Store) WriteFeatureFile(slug, name, content string) error {
 // future upstream patch producer regressing the D4 diff-boundary
 // exclusion. INV-3/INV-6 of the PRD.
 func (s *Store) WriteArtifact(slug, name, content string) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	target := s.featureArtifactPath(slug, name)
 	if err := safety.EnsureSafeRepoPath(s.Root, target); err != nil {
 		return fmt.Errorf("unsafe path in WriteArtifact: %w", err)
@@ -625,6 +655,9 @@ func (s *Store) LoadConfig() (Config, error) {
 
 // SaveConfig writes the YAML config.
 func (s *Store) SaveConfig(cfg Config) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	mergeStrat := cfg.MergeStrategy
 	if mergeStrat == "" {
 		mergeStrat = "3way"
@@ -710,6 +743,9 @@ prefix_move_min_files: %d
 // patches, reconciliation, status.json) and refreshes FEATURES.md.
 // Returns an error when the slug does not exist.
 func (s *Store) RemoveFeature(slug string) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	dir := s.featureDir(slug)
 	if _, err := os.Stat(dir); err != nil {
 		return fmt.Errorf("feature %s does not exist", slug)
@@ -733,6 +769,9 @@ func (s *Store) HasPatchingInstructions() bool {
 // mirroring `tpatch status`'s default exclusion. All views are sourced
 // from the same feature slice.
 func (s *Store) RefreshFeaturesIndex() error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	features, err := s.ListFeatures()
 	if err != nil {
 		return err
@@ -874,6 +913,9 @@ func (s *Store) NextPatchNumber(slug string) int {
 
 // WritePatch writes a patch to the sequential patches/ directory.
 func (s *Store) WritePatch(slug, label, content string) (string, error) {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return "", err
+	}
 	num := s.NextPatchNumber(slug)
 	filename := fmt.Sprintf("%03d-%s.patch", num, label)
 	patchDir := filepath.Join(s.featureDir(slug), "patches")
@@ -892,6 +934,9 @@ func (s *Store) WritePatch(slug, label, content string) (string, error) {
 
 // SaveApplySession writes the apply-session.json artifact.
 func (s *Store) SaveApplySession(slug string, session ApplySession) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	data, err := json.MarshalIndent(session, "", "  ")
 	if err != nil {
 		return err

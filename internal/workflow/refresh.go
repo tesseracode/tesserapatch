@@ -46,6 +46,9 @@ import (
 // already reflected in the new state. The safe recovery path is to
 // re-run `tpatch record` which uses the same plumbing.
 func RefreshAfterAccept(s *store.Store, slug, upstreamCommit, originalPatch string) (retErr error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return err
+	}
 	// GH #7 rev-2/rev-3: the ORIGINAL patch may carry stale
 	// nested-worktree gitlink entries recorded by a pre-fix tpatch, and
 	// Git C-quotes any of those whose path contains a space plus a

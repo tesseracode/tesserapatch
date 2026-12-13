@@ -416,19 +416,51 @@ usage or I/O error; exit 2 is a policy refusal.
 
 **Pending recipe transactions.** A recipe transaction lane is
 `.tpatch/local/identity-receipts/<slug>/recipe-txn/`. While any lane in
-the workspace holds a journal (`recovery-required`), anything else this
-build does not recognize, or more than one pending journal
-(`recovery-conflict`), every ordinary command refuses with exit 2 before
-it reads or writes, for every feature alike. The barrier also applies
-inside `implement`, recipe-consuming `apply`, `verify` (including
-`--all`), `reconcile` and `doctor`, and `remove`, cascade removal and
-reconcile auto-drop recheck it immediately before deleting a feature. A
-lane root or `.tpatch/local` that is not a plain directory refuses with
-`workspace-unsafe` (exit 2); an unreadable lane path is an I/O refusal
-(exit 1). Help, version, completion, `recipe assess`, `recipe adopt` and
-`recipe recover` are not gated: assessment reports the same state as its
-own blocker. The barrier only reads lane membership and takes no lock. No
-command in this build creates, resumes, rolls back or removes a lane.
+the workspace holds a regular `journal.json` (`recovery-required`), or
+anything this build does not recognize — a non-canonical lane name, a
+lane entry other than `recipe-txn`, a journal that is not a regular file,
+or more than one pending journal (`recovery-conflict`) — every ordinary
+command refuses with exit 2 before it reads or writes, for every feature
+alike. Cobra's flag and argument checks, including `verify`'s invocation
+rules (slug shape, `--start` with `--all`, closure options without
+`--no-write`), run first, so an invocation that could not read the
+workspace keeps its released diagnostic (ADR-013 Amendment 6 D63).
+
+The same barrier guards every library boundary a direct caller reaches
+without the CLI (ADR-013 A7.4): each exported store and workflow function
+that writes, removes or lists features, or runs a phase, refuses with the
+same typed refusal before it reads feature state or changes anything.
+That covers the store's status, index, config, artifact, patch, session,
+evidence and resource-batch writers and feature listing, `init` on an
+existing workspace (before "already initialized"), the `.gitignore` rule
+writer, and analyze, define, explore, implement, recipe dry-run and
+execution, verify, reconcile, conflict resolution, candidate actions,
+accept and refresh, coverage publication and doctor. Recipe dry-run and
+execution report the refusal as their first error entry, and the
+temporary-artifact sweep as its first diagnostic. Read-only getters are
+not gated; a reader that lists features receives the refusal from the
+listing and handles it as it handles any listing error. Library `verify`
+and `doctor` report their own invocation errors (verify's slug and
+closure options; doctor's conflicting modes and unknown checks) first.
+`remove`, cascade removal and reconcile auto-drop recheck the barrier
+immediately before deleting a feature. A source-level guard test pins
+which exported functions are gated, delegate to a gated function or only
+read.
+
+On macOS and Linux each directory below the workspace is opened relative
+to its parent without following links and each lane is listed whole. A
+`.tpatch`, `.tpatch/local` or lane root that is not a plain directory
+(including a symbolic link) refuses with `workspace-unsafe` (exit 2); an
+unreadable path, or a workspace whose discovery fails for any reason other
+than absence, is an I/O refusal (exit 1). Other hosts refuse with
+`workspace-unsafe` (exit 2) whenever the lane root exists, without
+reading it. Help, version, completion, `copilot login` and `copilot
+logout` (global state only), `recipe assess`, `recipe adopt` and `recipe
+recover` are not gated: assessment reports the same state as its own
+blocker. The barrier only reads lane membership and takes no lock; it is
+a probe, not exclusion. No command in this build creates, resumes, rolls
+back or removes a lane; a future lane writer or recovery must carry its
+own admission rather than pass this barrier.
 
 `recipe recover` (`--inspect` is the default and only mode) reports the
 lane's state (`clean`, `pending` or `conflict`), each entry in the lane

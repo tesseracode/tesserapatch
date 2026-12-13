@@ -3,6 +3,7 @@ package workflow
 import (
 	"context"
 	"fmt"
+	"go/ast"
 	"go/build/constraint"
 	"io/fs"
 	"os"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tesseracode/tesserapatch/internal/patchobs"
 	"github.com/tesseracode/tesserapatch/internal/provider"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
@@ -78,19 +80,23 @@ func recipeBarrierImage(t *testing.T, root string) string {
 	return strings.Join(rows, "\n")
 }
 
-// Each listed exported consumer, reached by a direct caller without CLI
-// dispatch, refuses a pending or unrecognized #19 lane on any slug
-// before any rule that reads the workspace and before any side effect
-// (ADR-013 A7.3). Invocation rules that read no workspace state keep
-// their released diagnostics first (TestRecipeBarrierLibraryInvocationFirst).
+// Every gated library boundary and delegate the static guard pins
+// (TestRecipeBarrierLibraryBoundaryGuard), reached by a direct caller
+// without CLI dispatch, refuses a pending or unrecognized #19 lane on any
+// slug before any rule that reads the workspace and before any side
+// effect (ADR-013 A7.4: dispatch and library boundaries). Error-returning
+// boundaries keep the typed refusal. Invocation rules that read no
+// workspace state keep their released diagnostics first
+// (TestRecipeBarrierLibraryInvocationFirst).
 func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 	recipe := ApplyRecipe{Feature: "demo", Operations: []RecipeOperation{{Type: "write-file", Path: "barrier.txt", Content: "x\n"}}}
+	ctx := context.Background()
 	consumers := []struct {
 		name string
 		run  func(*store.Store) error
 	}{
 		{"RunImplement", func(s *store.Store) error {
-			return RunImplement(context.Background(), s, "demo", nil, provider.Config{})
+			return RunImplement(ctx, s, "demo", nil, provider.Config{})
 		}},
 		{"DryRunRecipe", func(s *store.Store) error { return recipeResultError(DryRunRecipe(s, "demo", recipe)) }},
 		{"ExecuteRecipe", func(s *store.Store) error { return recipeResultError(ExecuteRecipe(s, "demo", recipe)) }},
@@ -107,13 +113,126 @@ func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 			return err
 		}},
 		{"RunReconcile", func(s *store.Store) error {
-			_, err := RunReconcile(context.Background(), s, []string{"demo"}, "HEAD", nil, provider.Config{}, ReconcileOptions{})
+			_, err := RunReconcile(ctx, s, []string{"demo"}, "HEAD", nil, provider.Config{}, ReconcileOptions{})
 			return err
 		}},
 		{"RunDoctor", func(s *store.Store) error {
 			_, err := RunDoctor(s, DoctorOptions{DryRun: true})
 			return err
 		}},
+		{"LoadRecipe", func(s *store.Store) error { return recipeBarrierErr(LoadRecipe(s, "demo")) }},
+		{"CheckAppliedOnly", func(s *store.Store) error { return recipeBarrierErr(CheckAppliedOnly(s, "demo", "HEAD", false)) }},
+		{"RunAnalysis", func(s *store.Store) error {
+			return recipeBarrierErr(RunAnalysis(ctx, s, "demo", nil, provider.Config{}))
+		}},
+		{"RunDefine", func(s *store.Store) error { return RunDefine(ctx, s, "demo", nil, provider.Config{}) }},
+		{"RunExplore", func(s *store.Store) error { return RunExplore(ctx, s, "demo", nil, provider.Config{}) }},
+		{"AcceptShadow", func(s *store.Store) error {
+			return recipeBarrierErr(AcceptShadow(s, "demo", []string{"barrier.txt"}, "", AcceptOptions{}))
+		}},
+		{"RefreshAfterAccept", func(s *store.Store) error { return RefreshAfterAccept(s, "demo", "", "") }},
+		{"PublishCoverage", func(s *store.Store) error { return recipeBarrierErr(PublishCoverage(s, CoveragePublicationInput{})) }},
+		{"DiffOperationCandidate", func(s *store.Store) error { return recipeBarrierErr(DiffOperationCandidate(s, "demo")) }},
+		{"RejectOperationCandidate", func(s *store.Store) error { return recipeBarrierErr(RejectOperationCandidate(s, "demo")) }},
+		{"ClearOperationCandidateRejections", func(s *store.Store) error { return ClearOperationCandidateRejections(s, "demo") }},
+		{"RefuseResolverActionWhenCandidatePending", func(s *store.Store) error {
+			return RefuseResolverActionWhenCandidatePending(s, "demo")
+		}},
+		{"AcceptOperationCandidate", func(s *store.Store) error { return AcceptOperationCandidate(s, "demo") }},
+		{"ResumeOperationCandidateRecovery", func(s *store.Store) error { return ResumeOperationCandidateRecovery(s, "demo") }},
+		{"RefuseReconcileCandidateRecovery", func(s *store.Store) error {
+			return RefuseReconcileCandidateRecovery(s, []string{"demo"})
+		}},
+		{"AppendPatchGenerationForFeature", func(s *store.Store) error {
+			return recipeBarrierErr(AppendPatchGenerationForFeature(s, "demo", PatchGenerationInput{}))
+		}},
+		{"AutogenRecipeForRecord", func(s *store.Store) error {
+			return recipeBarrierErr(AutogenRecipeForRecord(s, patchobs.Observation{RepoRoot: s.Root, Slug: "demo"}, true, false))
+		}},
+		{"AppendRetirementCleanupRevisions", func(s *store.Store) error {
+			return recipeBarrierErr(AppendRetirementCleanupRevisions(s, RetirementAuditReport{Slug: "demo"}))
+		}},
+		{"RunConflictResolve", func(s *store.Store) error {
+			return recipeBarrierErr(RunConflictResolve(ctx, s, "demo", nil, provider.Config{}, nil, "", ResolveOptions{}))
+		}},
+		{"EnsureLocalGitignoreRuleStatus", func(s *store.Store) error { return recipeBarrierErr(EnsureLocalGitignoreRuleStatus(s.Root)) }},
+		{"EnsureLocalGitignoreRule", func(s *store.Store) error { return EnsureLocalGitignoreRule(s.Root) }},
+
+		{"store.Init", func(s *store.Store) error { return recipeBarrierErr(store.Init(s.Root)) }},
+		{"store.SaveClaims", func(s *store.Store) error { return store.SaveClaims(s, store.ClaimsManifest{}) }},
+		{"store.SavePatchGenerations", func(s *store.Store) error { return store.SavePatchGenerations(s, store.PatchGenerationsManifest{}) }},
+		{"store.SaveResources", func(s *store.Store) error { return store.SaveResources(s, store.ResourcesManifest{}) }},
+		{"store.AppendReconcileEvidence", func(s *store.Store) error {
+			return store.AppendReconcileEvidence(s, "demo", store.ReconcileEvidence{})
+		}},
+		{"store.AppendReconcileRevision", func(s *store.Store) error {
+			return store.AppendReconcileRevision(s, "demo", store.ReconcileRevision{})
+		}},
+		{"store.Store.AddFeature", func(s *store.Store) error {
+			return recipeBarrierErr(s.AddFeature(store.AddFeatureInput{Title: "next", Slug: "next", Request: "next"}))
+		}},
+		{"store.Store.ListFeatures", func(s *store.Store) error { return recipeBarrierErr(s.ListFeatures()) }},
+		{"store.Store.ListFeatureEntries", func(s *store.Store) error { return recipeBarrierErr(s.ListFeatureEntries()) }},
+		{"store.Store.SaveFeatureStatus", func(s *store.Store) error {
+			st, err := s.LoadFeatureStatus("demo")
+			if err != nil {
+				return fmt.Errorf("ungated getter: %w", err)
+			}
+			return s.SaveFeatureStatus(st)
+		}},
+		{"store.Store.MarkFeatureState", func(s *store.Store) error { return s.MarkFeatureState("demo", store.StateDefined, "define", "") }},
+		{"store.Store.WriteVerifyRecord", func(s *store.Store) error { return s.WriteVerifyRecord("demo", store.VerifyRecord{}) }},
+		{"store.Store.WriteVerifyRecordFrom", func(s *store.Store) error {
+			st, err := s.LoadFeatureStatus("demo")
+			if err != nil {
+				return fmt.Errorf("ungated getter: %w", err)
+			}
+			return recipeBarrierErr(s.WriteVerifyRecordFrom(st, store.VerifyRecord{}))
+		}},
+		{"store.Store.WriteFeatureFile", func(s *store.Store) error { return s.WriteFeatureFile("demo", "spec.md", "x\n") }},
+		{"store.Store.WriteArtifact", func(s *store.Store) error { return s.WriteArtifact("demo", "barrier.md", "x\n") }},
+		{"store.Store.WriteArtifactAtomic", func(s *store.Store) error { return s.WriteArtifactAtomic("demo", "barrier.md", "x\n") }},
+		{"store.Store.SaveConfig", func(s *store.Store) error {
+			cfg, err := s.LoadConfig()
+			if err != nil {
+				return fmt.Errorf("ungated getter: %w", err)
+			}
+			return s.SaveConfig(cfg)
+		}},
+		{"store.Store.RemoveFeature", func(s *store.Store) error { return s.RemoveFeature("demo") }},
+		{"store.Store.RefreshFeaturesIndex", func(s *store.Store) error { return s.RefreshFeaturesIndex() }},
+		{"store.Store.WritePatch", func(s *store.Store) error { return recipeBarrierErr(s.WritePatch("demo", "barrier", "x\n")) }},
+		{"store.Store.SaveApplySession", func(s *store.Store) error { return s.SaveApplySession("demo", store.ApplySession{}) }},
+		{"store.Store.AdvanceStateManually", func(s *store.Store) error { return s.AdvanceStateManually("demo", "define") }},
+		{"store.Store.AdvanceStateManuallyWithCheckpoint", func(s *store.Store) error {
+			return s.AdvanceStateManuallyWithCheckpoint("demo", "define", nil)
+		}},
+		{"store.Store.EnsureResourceCaptureTree", func(s *store.Store) error { return s.EnsureResourceCaptureTree("demo") }},
+		{"store.Store.PublishBatch", func(s *store.Store) error { return recipeBarrierErr(s.PublishBatch("demo", store.Batch{}, nil)) }},
+		{"store.Store.SweepTrackedTempArtifacts", func(s *store.Store) error {
+			if d := s.SweepTrackedTempArtifacts("demo"); len(d) != 0 {
+				return fmt.Errorf("%s", d[0])
+			}
+			return nil
+		}},
+		{"store.Store.SaveSession", func(s *store.Store) error { return s.SaveSession(store.Session{}) }},
+		{"store.Store.PurgeSession", func(s *store.Store) error { return s.PurgeSession("demo", "barrier") }},
+		{"store.Store.SaveContextSummary", func(s *store.Store) error { return s.SaveContextSummary(store.ContextSummary{}) }},
+	}
+	// These report the refusal as text, not as an error value.
+	untyped := map[string]bool{"DryRunRecipe": true, "ExecuteRecipe": true, "store.Store.SweepTrackedTempArtifacts": true}
+	covered := map[string]bool{}
+	for _, c := range consumers {
+		name, _, _ := strings.Cut(c.name, " ")
+		if !strings.HasPrefix(name, "store.") {
+			name = "workflow." + name
+		}
+		covered[name] = true
+	}
+	for _, name := range append(rbgSorted(rbgShipped.gated), rbgSorted(rbgShipped.delegates)...) {
+		if ast.IsExported(name[strings.LastIndex(name, ".")+1:]) && !covered[name] {
+			t.Errorf("%s is gated or delegates but has no runtime consumer case", name)
+		}
 	}
 	for _, c := range consumers {
 		for _, tc := range []struct {
@@ -134,6 +253,9 @@ func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 				}
 				if !strings.HasPrefix(fmt.Sprint(err), string(code)+": ") {
 					t.Fatalf("want %s refusal first, got %v", code, err)
+				}
+				if b, ok := recipereceipt.AsBarrierError(err); !untyped[c.name] && (!ok || b.Refusal.Code != code) {
+					t.Fatalf("want typed %s barrier, got %T %v", code, err, err)
 				}
 				if after := recipeBarrierImage(t, s.Root); after != before {
 					t.Fatalf("refused consumer changed the workspace:\nbefore:\n%s\nafter:\n%s", before, after)
@@ -215,6 +337,8 @@ func recipeResultError(r RecipeExecResult) error {
 	}
 	return fmt.Errorf("%s", r.Errors[0])
 }
+
+func recipeBarrierErr[T any](_ T, err error) error { return err }
 
 // A verify invocation that could not read the workspace keeps its
 // released diagnostic ahead of the barrier on a pending or unrecognized

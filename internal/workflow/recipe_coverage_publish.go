@@ -147,6 +147,9 @@ func ReconstructEditedCoverage(s *store.Store, in CoveragePublicationInput) Cove
 // uses the private staging/journaled variant. Outputs are planned from immutable
 // inputs, with E before C and coverage last. Atomicity is single-file.
 func PublishCoverage(s *store.Store, in CoveragePublicationInput) (coverage RecipeCoverage, retErr error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return RecipeCoverage{}, err
+	}
 	defer func() {
 		if retErr != nil {
 			retErr = fmt.Errorf("%w: %w", ErrCoveragePublication, retErr)

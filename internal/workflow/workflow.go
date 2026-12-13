@@ -37,6 +37,9 @@ func (p *legacyPhaseRecordingProvider) Generate(ctx context.Context, cfg provide
 
 // RunAnalysis executes the analysis phase for a feature.
 func RunAnalysis(ctx context.Context, s *store.Store, slug string, prov provider.Provider, cfg provider.Config) (*AnalysisResult, error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return nil, err
+	}
 	request, err := s.ReadFeatureFile(slug, "request.md")
 	if err != nil {
 		return nil, fmt.Errorf("cannot read feature request: %w", err)
@@ -99,6 +102,9 @@ func RunAnalysis(ctx context.Context, s *store.Store, slug string, prov provider
 
 // RunDefine generates acceptance criteria and implementation plan.
 func RunDefine(ctx context.Context, s *store.Store, slug string, prov provider.Provider, cfg provider.Config) error {
+	if err := checkRecipeBarrier(s); err != nil {
+		return err
+	}
 	request, err := s.ReadFeatureFile(slug, "request.md")
 	if err != nil {
 		return fmt.Errorf("cannot read feature request: %w", err)
@@ -144,6 +150,9 @@ func RunDefine(ctx context.Context, s *store.Store, slug string, prov provider.P
 
 // RunExplore reads relevant codebase files and produces an exploration log.
 func RunExplore(ctx context.Context, s *store.Store, slug string, prov provider.Provider, cfg provider.Config) error {
+	if err := checkRecipeBarrier(s); err != nil {
+		return err
+	}
 	request, err := s.ReadFeatureFile(slug, "request.md")
 	if err != nil {
 		return fmt.Errorf("cannot read feature request: %w", err)

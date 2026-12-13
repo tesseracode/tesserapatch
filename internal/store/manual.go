@@ -83,6 +83,9 @@ func (s *Store) AdvanceStateManually(slug, phase string) error {
 // checkpoint leaves the feature exactly where it was. A nil hook makes
 // this identical to AdvanceStateManually.
 func (s *Store) AdvanceStateManuallyWithCheckpoint(slug, phase string, checkpoint func(ManualCheckpoint) error) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	m, ok := ManualPhase(phase)
 	if !ok {
 		return fmt.Errorf("--manual is not supported for phase %q", phase)

@@ -12,6 +12,9 @@ import (
 // using the existing single-file replacement machinery. It is not a transaction
 // across artifacts.
 func (s *Store) WriteArtifactAtomic(slug, name, content string) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	target := s.featureArtifactPath(slug, name)
 	if err := safety.EnsureSafeRepoPath(s.Root, target); err != nil {
 		return fmt.Errorf("unsafe path in WriteArtifactAtomic: %w", err)

@@ -140,6 +140,9 @@ func RunConflictResolve(
 	upstreamCommit string,
 	opts ResolveOptions,
 ) (*ResolveResult, error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return nil, err
+	}
 	applyDefaults(&opts)
 
 	start := time.Now().UTC()

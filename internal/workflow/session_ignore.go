@@ -243,6 +243,9 @@ func EnsureLocalGitignoreRule(repoRoot string) error {
 // EnsureLocalGitignoreRuleStatus is the status-returning form. See
 // EnsureLocalGitignoreRule for the mandate-1+2 semantics.
 func EnsureLocalGitignoreRuleStatus(repoRoot string) (LocalIgnoreStatus, error) {
+	if err := recipereceipt.CheckPendingRecipeLanes(repoRoot); err != nil {
+		return LocalIgnoreAlreadyPresent, err
+	}
 	gitignorePath := filepath.Join(repoRoot, ".gitignore")
 	existing, err := os.ReadFile(gitignorePath)
 	switch {

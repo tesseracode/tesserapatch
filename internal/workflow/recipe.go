@@ -187,6 +187,9 @@ func executeRecipeWithOperation(s *store.Store, slug string, recipe ApplyRecipe,
 
 // LoadRecipe reads and parses apply-recipe.json for a feature.
 func LoadRecipe(s *store.Store, slug string) (ApplyRecipe, error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return ApplyRecipe{}, err
+	}
 	data, err := s.ReadFeatureFile(slug, filepath.Join("artifacts", "apply-recipe.json"))
 	recipe, err := LoadRecipeBytes(slug, []byte(data), err)
 	if err != nil {

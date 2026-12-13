@@ -84,6 +84,9 @@ func AcceptShadow(s *store.Store, slug string, files []string, upstreamCommit st
 	if len(files) == 0 {
 		return nil, fmt.Errorf("accept: no resolved files to copy for %q", slug)
 	}
+	if err := checkRecipeBarrier(s); err != nil {
+		return nil, err
+	}
 
 	originalPatch, err := s.ReadFeatureFile(slug, "artifacts/post-apply.patch")
 	if err != nil {

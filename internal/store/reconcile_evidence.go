@@ -12,6 +12,7 @@ import (
 	"sort"
 
 	"github.com/tesseracode/tesserapatch/internal/receiptslot"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
 const (
@@ -139,6 +140,9 @@ func PatchIDMatchEvidenceFields(entry ReconcileEvidence, match PatchIDMatch) Rec
 }
 
 func AppendReconcileEvidence(s *Store, slug string, entry ReconcileEvidence) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	path := s.ReconcileEvidencePath(slug)
 	// The fixed temporary name is opened with O_TRUNC, so it is checked
 	// too: a link planted there must not truncate a receipt slot. Both

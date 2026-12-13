@@ -26,6 +26,7 @@ import (
 	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/receiptslot"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
 // ResourcesManifestVersion is the on-disk schema version of
@@ -308,6 +309,9 @@ func ValidateLoadedResources(feature string, resources []Resource) error {
 // directory, fsync, rename, directory fsync) with entries sorted by
 // resource_id so the tracked bytes are deterministic.
 func SaveResources(s *Store, m ResourcesManifest) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	if m.Version == 0 {
 		m.Version = ResourcesManifestVersion
 	}

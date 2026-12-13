@@ -34,6 +34,9 @@ import (
 // preflight has already guaranteed tree state — that behaviour is
 // unchanged.
 func CheckAppliedOnly(s *store.Store, slug, upstreamRef string, forceDetector bool) (*ReconcileResult, error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return nil, err
+	}
 	upstreamCommit, err := gitutil.ResolveRef(s.Root, upstreamRef)
 	if err != nil {
 		return nil, err

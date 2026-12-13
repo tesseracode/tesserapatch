@@ -44,6 +44,9 @@ type operationCandidateGenerationStage struct {
 // same-byte captures are no-ops except the operator-approved ADR-051 candidate
 // acceptance variant when its complete normalized binding tuple changes.
 func AppendPatchGenerationForFeature(s *store.Store, slug string, in PatchGenerationInput) (bool, error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return false, err
+	}
 	if in.candidateStage != nil && (in.Kind != "reconcile" || in.Intent != "") {
 		return false, fmt.Errorf("candidate generation staging requires the reconcile acceptance kind")
 	}

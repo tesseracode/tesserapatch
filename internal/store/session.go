@@ -13,6 +13,7 @@ import (
 	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/receiptslot"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
 
@@ -251,6 +252,9 @@ func GetSessionIgnoreVerifier() SessionIgnoreVerifier { return sessionIgnoreVeri
 // writer surface — routes through the same bottleneck check. The
 // manifest is validated via ValidateSession before the D6 check.
 func (s *Store) SaveSession(sess Session) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	if err := ValidateSession(sess); err != nil {
 		return err
 	}
@@ -406,6 +410,9 @@ func (s *Store) ListSessions(slugFilter string) ([]SessionEntry, error) {
 // after verifying the resolved path stays inside .tpatch/local/capture/.
 // Idempotent per PRD §8.11 — a missing directory returns nil.
 func (s *Store) PurgeSession(slug, sessionID string) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	if !IsValidSessionID(sessionID) {
 		return fmt.Errorf("purge: %q is not a cs_<12hex> id", sessionID)
 	}
@@ -463,6 +470,9 @@ func (s *Store) LoadContextSummary(slug, ctxID string) (ContextSummary, error) {
 // not re-run redaction. Determinism: JSON is marshalled with sorted
 // keys via the struct definition order.
 func (s *Store) SaveContextSummary(cs ContextSummary) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	if !IsValidContextSummaryID(cs.ID) {
 		return fmt.Errorf("context summary id %q not ctx_<12hex>", cs.ID)
 	}

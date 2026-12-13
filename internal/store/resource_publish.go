@@ -22,6 +22,7 @@ import (
 	"sort"
 
 	"github.com/tesseracode/tesserapatch/internal/receiptslot"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
 // ToolIdentity is the static file-fact identity of an adapter binary.
@@ -219,6 +220,9 @@ type PublishOutcome struct {
 // Stat-visible directory is already crash-durable (§7.1 step 4, §7.3's
 // first-publication crash row).
 func (s *Store) EnsureResourceCaptureTree(slug string) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	if err := receiptslot.CheckWrite(s.Root, s.ResourceBatchesDir(slug)); err != nil {
 		return err
 	}
@@ -234,6 +238,9 @@ func (s *Store) EnsureResourceCaptureTree(slug string) error {
 // forward unchanged.
 func (s *Store) PublishBatch(slug string, batch Batch, canonical []byte) (PublishOutcome, error) {
 	outcome := PublishOutcome{BatchID: batch.BatchID}
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return outcome, err
+	}
 	if err := s.EnsureResourceCaptureTree(slug); err != nil {
 		return outcome, err
 	}
@@ -556,6 +563,9 @@ func (s *Store) LoadBatch(slug, batchID string) (Batch, error) {
 // crashed prior invocation. Removal is best-effort; the returned
 // diagnostics list names anything that could not be removed.
 func (s *Store) SweepTrackedTempArtifacts(slug string) []string {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return []string{err.Error()}
+	}
 	var diags []string
 	matches, err := filepath.Glob(filepath.Join(s.ResourceBatchesDir(slug), "*.tmp-*.json"))
 	if err == nil {
