@@ -106,6 +106,11 @@ var gateTable = []struct {
 	{"case-mismatch", gateOpsDoc(`[{"type":"write-filE","preimage_hash":""}]`), false, false},
 	{"long-type", gateOpsDoc(`[{"type":"write-file` + strings.Repeat(`\u0020`, 20) + `","preimage_hash":""}]`), false, false},
 	{"invalid-utf8-type", gateOpsDoc("[{\"type\":\"write-file\xff\",\"preimage_hash\":\"\"}]"), false, false},
+	{"space-in-type", gateOpsDoc(`[{"type":"write-file ","preimage_hash":""}]`), false, false},
+	{"space-in-key", gateOpsDoc(`[{"type ":"write-file","preimage_hash":""}]`), false, false},
+	{"escaped-quote-then-space", gateOpsDoc(`[{"content":"\"","type":"write-file ","preimage_hash":""}]`), false, false},
+	{"escaped-backslash-then-space", gateOpsDoc(`[{"content":"\\","type":"write-file ","preimage_hash":""}]`), false, false},
+	{"whitespace-everywhere", " \t\r\n{ \"operations\" :\t[ \r\n{ \"type\"\t:\n\"write-file\" , \"preimage_hash\" : \"\" }\t] }\n", true, false},
 	{"unknown-fields", `{"x":[1,{"y":2}],"operations":[{"x":{"type":1},"type":"write-file","preimage_hash":""}]}`, true, false},
 	{"feature-null", `{"feature":null,"operations":[` + gW + `]}`, true, false},
 	{"top-null", `null`, false, false},
@@ -304,7 +309,7 @@ func TestLifetimeGateAllocationBound(t *testing.T) {
 
 	// Duplicate operations keys need per-index state: two bits per index,
 	// at most doubled by growth (half a byte per operation), plus the fixed
-	// per-occurrence decoder cost.
+	// decoder cost.
 	dup := []byte(gateOpsDoc(gateRepeat("{}", large, gT), gateRepeat("{}", large, gH)))
 	d := gateAllocBytes(t, dup, true)
 	t.Logf("duplicate occurrences: %d ops each -> %d B", large, d)
