@@ -15,7 +15,7 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
-const rbBarrierTail = "; ordinary commands refuse while a recipe transaction lane is pending or unrecognized, and no command cleans it up"
+const rbBarrierTail = "; ordinary commands refuse while a recipe transaction lane is pending or unrecognized, and no command cleans it up; inspect it read-only with tpatch recipe recover <slug>"
 
 // rbWorkspace is a tpatch workspace with feature demo and, when lane is
 // non-empty, a #19 lane for laneSlug: "pending" holds a journal and
@@ -199,7 +199,8 @@ func TestRecipeBarrierCLIExempt(t *testing.T) {
 
 // Every command inherits the root dispatch hook (Cobra runs only the
 // nearest persistent pre-run), and the exempt set is exactly the two
-// read-only assessments that probe every lane themselves.
+// read-only assessments that probe every lane themselves plus the
+// read-only recovery inspection the barrier points at.
 func TestRecipeBarrierCLIDispatchCoversTree(t *testing.T) {
 	root := buildRootCmd()
 	if root.PersistentPreRunE == nil || root.PersistentPreRun != nil ||
@@ -224,7 +225,7 @@ func TestRecipeBarrierCLIDispatchCoversTree(t *testing.T) {
 	}
 	walk(root)
 	sort.Strings(exempt)
-	if want := []string{"tpatch recipe adopt", "tpatch recipe assess"}; !reflect.DeepEqual(exempt, want) {
+	if want := []string{"tpatch recipe adopt", "tpatch recipe assess", "tpatch recipe recover"}; !reflect.DeepEqual(exempt, want) {
 		t.Fatalf("exempt commands %v, want %v", exempt, want)
 	}
 }

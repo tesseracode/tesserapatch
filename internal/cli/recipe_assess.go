@@ -9,15 +9,18 @@ import (
 )
 
 // recipeCmd groups the read-only recipe identity assessments (ADR-013
-// Amendment 7, GH #19 slice 1b). Neither subcommand writes anything.
+// Amendment 7, GH #19 slice 1b) and read-only lane inspection (slice
+// 2b). No subcommand writes anything.
 func recipeCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "recipe",
-		Short: "Assess recipe identity receipts (read-only)",
-		Long: `Read-only assessment of a feature's apply-recipe identity.
+		Short: "Assess recipe identity receipts and inspect transaction lanes (read-only)",
+		Long: `Read-only assessment of a feature's apply-recipe identity, and read-only
+inspection of its recipe transaction lane.
 
   recipe assess <slug> --manual   assess a fresh manual recipe checkpoint at HEAD
   recipe adopt <slug>             assess historical adoption at the recorded base
+  recipe recover <slug>           inspect the feature's transaction lane
 
 Each command captures one stable inventory of the workspace and of the
 feature's committed evidence at the current HEAD, proves the recipe's
@@ -35,10 +38,16 @@ lock, Git object or metadata. This build has no qualified publisher, so
 publication_supported is always false. Hosts other than macOS and Linux
 refuse (workspace-unsafe, exit 2) before reading anything.
 
+While any feature's transaction lane is pending or unrecognized, every
+ordinary command in the workspace refuses before it reads or writes
+(recovery-required or recovery-conflict, exit 2). Assessment reports the
+same state as its own blocker; recover only inspects it and changes
+nothing. No command in this build resumes, rolls back or removes a lane.
+
 Exit 0 for eligible, already-accepted or not-needed; 1 for usage or I/O;
 2 for a policy refusal.`,
 	}
-	cmd.AddCommand(recipeAssessCmd(), recipeAdoptCmd())
+	cmd.AddCommand(recipeAssessCmd(), recipeAdoptCmd(), recipeRecoverCmd())
 	return cmd
 }
 

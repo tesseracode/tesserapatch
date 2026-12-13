@@ -80,6 +80,7 @@ of scope; see `docs/adrs/ADR-031-rejected-feature-state-data-model.md` D6.
 | `tpatch implement <slug> [--path]` | Generate deterministic apply recipe |
 | `tpatch recipe assess <slug> --manual [--json] [--path]` | Read-only assessment of a manual recipe acceptance at HEAD; writes nothing (GH #19) |
 | `tpatch recipe adopt <slug> [--json] [--path]` | Read-only assessment of historical recipe adoption at the recorded apply base; writes nothing (GH #19) |
+| `tpatch recipe recover <slug> [--inspect] [--path]` | Read-only inspection of a feature's recipe transaction lane; changes nothing (GH #19) |
 | `tpatch apply <slug> [--mode auto\|prepare\|started\|execute\|done] [--dry-run] [--path]` | Execute recipe or record session |
 | `tpatch prepare <slug> [mode and report flags] [--path]` | Complete, adopt, regenerate, inspect, or abandon an intent-bundle transaction; unrelated to `apply --mode prepare` |
 | `tpatch feature intent-archive list <slug> [--json] [--quiet] [--path]` | Inspect retained prior intent bytes and archive repair state |
@@ -384,9 +385,10 @@ Amendment 1 (D8–D19).
 ```text
 tpatch recipe assess <slug> --manual [--json] [--path <dir>]
 tpatch recipe adopt <slug>           [--json] [--path <dir>]
+tpatch recipe recover <slug>         [--inspect] [--path <dir>]
 ```
 
-Both commands are read-only previews of the recipe acceptance receipts in
+The assess and adopt commands are read-only previews of the recipe acceptance receipts in
 ADR-013 Amendment 7. They write nothing: no receipt, status, index,
 derived artifact, lock, Git object or Git metadata.
 
@@ -411,6 +413,48 @@ postimages are outside the frozen inventory. Hosts other than macOS and
 Linux refuse with `workspace-unsafe` (exit 2) before reading anything.
 Exit 0 means `eligible`, `already-accepted` or `not-needed`; exit 1 is a
 usage or I/O error; exit 2 is a policy refusal.
+
+**Pending recipe transactions.** A recipe transaction lane is
+`.tpatch/local/identity-receipts/<slug>/recipe-txn/`. While any lane in
+the workspace holds a journal (`recovery-required`), anything else this
+build does not recognize, or more than one pending journal
+(`recovery-conflict`), every ordinary command refuses with exit 2 before
+it reads or writes, for every feature alike. The barrier also applies
+inside `implement`, recipe-consuming `apply`, `verify` (including
+`--all`), `reconcile` and `doctor`, and `remove`, cascade removal and
+reconcile auto-drop recheck it immediately before deleting a feature. A
+lane root or `.tpatch/local` that is not a plain directory refuses with
+`workspace-unsafe` (exit 2); an unreadable lane path is an I/O refusal
+(exit 1). Help, version, completion, `recipe assess`, `recipe adopt` and
+`recipe recover` are not gated: assessment reports the same state as its
+own blocker. The barrier only reads lane membership and takes no lock. No
+command in this build creates, resumes, rolls back or removes a lane.
+
+`recipe recover` (`--inspect` is the default and only mode) reports the
+lane's state (`clean`, `pending` or `conflict`), each entry in the lane
+and its `recipe-txn` directory by no-follow type, mode and size (listings
+are capped at 4096 entries per directory), whether the feature directory
+exists, every pending or unrecognized lane in the workspace and whether
+ordinary commands are admitted now. It opens no journal, so the journal
+phase is reported as not decoded, and it changes nothing and takes no
+lock. It refuses a usage error with exit 1 and a non-canonical slug with
+`slug-invalid` (exit 2) before reading anything, then a missing or unsafe
+workspace with `workspace-unsafe` (exit 2; an unreadable path is exit 1).
+It exits 0 when the workspace admits ordinary
+commands and 2 when any lane is pending or unrecognized, with
+`recipe recover: <state> (<code>)` on stderr.
+
+**Receipt slot protection.** `edit`, through a direct path, the
+artifacts fallback or any alias, and the generic artifact writers never
+create, modify or replace a recipe receipt slot
+(`artifacts/identity-receipts/manual-recipe-acceptance/current.json` or
+`artifacts/identity-receipts/legacy-recipe-adoption/current.json` under
+the feature directory). A target that is a slot, resolves to
+one through case, symlink, hard-link or directory aliasing, or (for
+`edit`) is a directory on a slot's path refuses with
+`receipt-slot-protected` (exit 2) before an editor starts; a target whose
+identity cannot be established refuses with exit 1. Corrupt slot bytes
+are reported by assessment and are never repaired by overwrite.
 
 **Recipe consumption owner check.** `implement` (including `--manual` and
 `--skip-llm`), `cycle`, recipe-consuming `apply` (including default auto and dry-run),

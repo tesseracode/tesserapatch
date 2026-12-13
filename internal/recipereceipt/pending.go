@@ -134,7 +134,7 @@ type BarrierError struct {
 }
 
 func (e *BarrierError) Error() string {
-	return e.Refusal.Error() + "; ordinary commands refuse while a recipe transaction lane is pending or unrecognized, and no command cleans it up"
+	return e.Refusal.Error() + "; ordinary commands refuse while a recipe transaction lane is pending or unrecognized, and no command cleans it up; inspect it read-only with tpatch recipe recover <slug>"
 }
 
 func (e *BarrierError) Unwrap() error { return e.Refusal }
@@ -155,16 +155,29 @@ func AsBarrierError(err error) (*BarrierError, bool) {
 // takes a lock; with no lane present it returns nil. It is a probe, not
 // exclusion: a later writer must still hold the workspace authority.
 func CheckPendingRecipeLanes(root string) error {
-	read := portableLaneReader(root)
+	findings, refusal := scanRecipeLanes(root)
+	if refusal == nil {
+		refusal = LaneRefusal(findings)
+	}
+	if refusal != nil {
+		return &BarrierError{Refusal: refusal}
+	}
+	return nil
+}
+
+// scanRecipeLanes classifies every lane under root with portable
+// no-follow reads. A refusal means the lane root itself could not be
+// read safely; findings are then nil.
+func scanRecipeLanes(root string) ([]LaneFinding, *Refusal) {
 	switch info, err := os.Lstat(filepath.Join(root, ".tpatch", "local")); {
 	case errors.Is(err, fs.ErrNotExist):
-		return nil
+		return nil, nil
 	case err != nil:
-		return &BarrierError{Refusal: laneRootRefusal(".tpatch/local", err)}
+		return nil, laneRootRefusal(".tpatch/local", err)
 	case !info.IsDir():
-		return &BarrierError{Refusal: laneRootRefusal(".tpatch/local", ErrLaneShape)}
+		return nil, laneRootRefusal(".tpatch/local", ErrLaneShape)
 	}
-	findings, err := ClassifyRecipeLanes(read)
+	findings, err := ClassifyRecipeLanes(portableLaneReader(root))
 	if err != nil {
 		where := RecipeLaneRoot
 		var pe *fs.PathError
@@ -173,12 +186,9 @@ func CheckPendingRecipeLanes(root string) error {
 				where = filepath.ToSlash(rel)
 			}
 		}
-		return &BarrierError{Refusal: laneRootRefusal(where, err)}
+		return nil, laneRootRefusal(where, err)
 	}
-	if r := LaneRefusal(findings); r != nil {
-		return &BarrierError{Refusal: r}
-	}
-	return nil
+	return findings, nil
 }
 
 // laneRootRefusal maps a lane-root read failure the way assessment's
