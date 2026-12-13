@@ -9,6 +9,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -66,6 +67,11 @@ func reconcileAutoDropMerged(cmd *cobra.Command, s *store.Store, results []resul
 		trailers := buildAutoDropTrailers(r.Slug)
 		subject := fmt.Sprintf("tpatch: drop %s (upstreamed in %s)", r.Slug, abbrevSHA(r.UpstreamCommit))
 
+		// Reconcile ran for a while after dispatch; refuse the whole
+		// drop rather than remove a feature beside pending recipe work.
+		if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+			return err
+		}
 		if err := s.RemoveFeature(r.Slug); err != nil {
 			fmt.Fprintf(errOut, "auto-drop-merged: remove %s: %v\n", r.Slug, err)
 			errs = append(errs, fmt.Sprintf("%s: remove: %v", r.Slug, err))

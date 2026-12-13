@@ -15,6 +15,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/tesseracode/tesserapatch/internal/patchobs"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 	"github.com/tesseracode/tesserapatch/internal/workflow"
 )
@@ -90,6 +91,12 @@ func editCmd() *cobra.Command {
 			path, exists := resolveArtifactPath(s, slug, artifact)
 			if !exists {
 				return fmt.Errorf("artifact %q does not exist for feature %s", artifact, slug)
+			}
+			// Receipt slots are not editable artifacts: refuse on the
+			// resolved target and its aliases before any editor starts
+			// (ADR-013 A7.3, ADR-024 slot protection).
+			if err := recipereceipt.CheckSlotWrite(featureDirPath(s, slug), path); err != nil {
+				return err
 			}
 			return runEditWithObservation(cmd, s, slug, path)
 		},
@@ -556,6 +563,11 @@ func removeCmd() *cobra.Command {
 				}
 			}
 
+			// The prompt can wait arbitrarily long after dispatch, so
+			// recheck pending recipe work immediately before mutation.
+			if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+				return err
+			}
 			if err := s.RemoveFeature(slug); err != nil {
 				return err
 			}

@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
 
@@ -446,6 +447,9 @@ func (s *Store) WriteFeatureFile(slug, name, content string) error {
 	if err := safety.EnsureSafeRepoPath(s.Root, target); err != nil {
 		return fmt.Errorf("unsafe path in WriteFeatureFile: %w", err)
 	}
+	if err := recipereceipt.CheckSlotWrite(s.featureDir(slug), target); err != nil {
+		return err
+	}
 	return writeFile(target, content)
 }
 
@@ -463,6 +467,9 @@ func (s *Store) WriteArtifact(slug, name, content string) error {
 	target := s.featureArtifactPath(slug, name)
 	if err := safety.EnsureSafeRepoPath(s.Root, target); err != nil {
 		return fmt.Errorf("unsafe path in WriteArtifact: %w", err)
+	}
+	if err := recipereceipt.CheckSlotWrite(s.featureDir(slug), target); err != nil {
+		return err
 	}
 	if strings.HasSuffix(name, ".patch") {
 		if offending, ok := patchReferencesGitInternal(content); ok {

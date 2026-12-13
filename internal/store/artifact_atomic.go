@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
 
@@ -14,6 +15,9 @@ func (s *Store) WriteArtifactAtomic(slug, name, content string) error {
 	target := s.featureArtifactPath(slug, name)
 	if err := safety.EnsureSafeRepoPath(s.Root, target); err != nil {
 		return fmt.Errorf("unsafe path in WriteArtifactAtomic: %w", err)
+	}
+	if err := recipereceipt.CheckSlotWrite(s.featureDir(slug), target); err != nil {
+		return err
 	}
 	if strings.HasSuffix(name, ".patch") {
 		if offending, ok := patchReferencesGitInternal(content); ok {

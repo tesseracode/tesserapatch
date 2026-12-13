@@ -65,6 +65,9 @@ func exitCodeFor(err error) int {
 	if b, ok := recipereceipt.AsBarrierError(err); ok {
 		return b.Refusal.Exit
 	}
+	if p, ok := recipereceipt.AsSlotProtectedError(err); ok {
+		return p.Exit()
+	}
 	return 1
 }
 

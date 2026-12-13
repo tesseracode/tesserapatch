@@ -32,6 +32,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -385,6 +386,11 @@ func runRemoveWithCascade(cmd *cobra.Command, s *store.Store, slug string, force
 		}
 	}
 
+	// Check pending recipe work for the complete removal set before the
+	// first mutation; the confirmation above can wait arbitrarily long.
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
 	for _, sl := range plan {
 		if err := s.RemoveFeature(sl); err != nil {
 			return fmt.Errorf("remove %s: %w", sl, err)
@@ -440,6 +446,9 @@ func removeSingle(cmd *cobra.Command, s *store.Store, slug string, force bool) e
 			fmt.Fprintln(cmd.OutOrStdout(), "aborted")
 			return nil
 		}
+	}
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
 	}
 	if err := s.RemoveFeature(slug); err != nil {
 		return err
