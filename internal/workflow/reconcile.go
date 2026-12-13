@@ -339,6 +339,13 @@ func RunReconcile(ctx context.Context, s *store.Store, slugs []string, upstreamR
 		if errors.Is(err, ErrOperationCandidateRecoveryRequired) {
 			return nil, err
 		}
+		if isRecipeAdmissionRefusal(err) {
+			// A slot or barrier refusal ends the run with its own exit
+			// code: no result for this feature, no later feature and
+			// no upstream.lock update. Earlier publication failures
+			// stay in the returned error.
+			return nil, errors.Join(append(publicationErrors, fmt.Errorf("reconcile %q: %w", slug, err))...)
+		}
 		if errors.Is(err, ErrCoveragePublication) || errors.Is(err, ErrOperationCandidatePersistence) {
 			publicationErrors = append(publicationErrors, fmt.Errorf("reconcile %q: %w", slug, err))
 			// Keep the existing blocked outcome and recovery shadow instead
@@ -404,6 +411,21 @@ func RunReconcile(ctx context.Context, s *store.Store, slugs []string, upstreamR
 	updateUpstreamLock(s, upstreamRef, upstreamCommit)
 
 	return results, errors.Join(publicationErrors...)
+}
+
+// isRecipeAdmissionRefusal reports whether err carries a receipt slot
+// refusal or a recipe transaction barrier refusal. Either one means a
+// writer refused before its first change, so reconcile must surface it
+// with its own exit code instead of folding it into a blocked result.
+func isRecipeAdmissionRefusal(err error) bool {
+	if err == nil {
+		return false
+	}
+	if _, ok := recipereceipt.AsSlotProtectedError(err); ok {
+		return true
+	}
+	_, ok := recipereceipt.AsBarrierError(err)
+	return ok
 }
 
 func reconcileFeature(ctx context.Context, s *store.Store, slug, upstreamRef, upstreamCommit string, prov provider.Provider, cfg provider.Config, opts ReconcileOptions, invocation operationCandidateInvocation, preflight operationCandidatePreflightResult, operationEnabled bool) (*ReconcileResult, error) {
@@ -685,6 +707,9 @@ func reconcileFeature(ctx context.Context, s *store.Store, slug, upstreamRef, up
 				}
 			}
 			phase35, phase35Err := tryPhase35(ctx, s, slug, upstreamCommit, prov, cfg, opts, preview.ConflictFiles, result)
+			if isRecipeAdmissionRefusal(phase35Err) {
+				return nil, phase35Err
+			}
 			saveReconcileArtifacts(s, slug, phase35, nil)
 			updateFeatureState(s, slug, phase35)
 			return phase35, phase35Err
@@ -1636,6 +1661,9 @@ func tryPhase35(
 	}
 
 	rr, err := RunConflictResolve(ctx, s, slug, prov, cfgForCall, inputs, upstreamCommit, resolveOpts)
+	if isRecipeAdmissionRefusal(err) {
+		return nil, err
+	}
 	if err != nil {
 		result.Outcome = store.ReconcileBlockedRequiresHuman
 		result.Notes = append(result.Notes, fmt.Sprintf("phase 3.5 failed: %v", err))
@@ -1673,6 +1701,11 @@ func tryPhase35(
 			ResolveSessionID: rr.SessionID,
 		}
 		acceptRes, aerr := AcceptShadow(s, slug, result.ResolvedFiles, upstreamCommit, acceptOpts)
+		if isRecipeAdmissionRefusal(aerr) {
+			// A typed admission refusal stops the run before any
+			// write. The caller persists nothing for this feature.
+			return nil, aerr
+		}
 		if aerr != nil {
 			// Preserve shadow for manual follow-up. Do NOT prune.
 			result.Outcome = store.ReconcileBlockedRequiresHuman
