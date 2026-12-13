@@ -69,6 +69,11 @@ type AcceptResult struct {
 	RefreshWarning string
 }
 
+// ErrAcceptAfterWrite marks a slot or barrier refusal that auto-apply
+// met after accept had already written to the working tree. It is not
+// a pre-write admission refusal.
+var ErrAcceptAfterWrite = errors.New("accept refused after writing the working tree")
+
 // AcceptShadow runs the full "shadow → real tree" accept transition
 // for a feature. See the package doc comment for the sequence.
 //

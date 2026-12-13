@@ -205,7 +205,7 @@ func TestRecipeAdmissionRefusalPreservesPublicationClassification(t *testing.T) 
 			if !isRecipeAdmissionRefusal(fmt.Errorf("pre-write: %w", cause)) {
 				t.Fatal("ordinary admission refusal was lost")
 			}
-			for _, publication := range []error{ErrCoveragePublication, ErrOperationCandidatePersistence} {
+			for _, publication := range []error{ErrCoveragePublication, ErrOperationCandidatePersistence, ErrAcceptAfterWrite} {
 				for _, wrapped := range []error{
 					fmt.Errorf("post-write: %w: %w", publication, cause),
 					errors.Join(publication, cause),
@@ -295,5 +295,82 @@ func TestReconcileAutoApplyPublicationSlotRefusalKeepsRecovery(t *testing.T) {
 				t.Fatalf("receipt changed during publication: %q", got)
 			}
 		})
+	}
+}
+
+// A refusal raised after accept has written (here, the final status
+// write) keeps the blocked result and later features, and still reaches
+// the caller with its typed exit instead of a silent blocked success.
+func TestReconcileAutoApplyPartialAcceptSlotRefusalKeepsExit(t *testing.T) {
+	s, slug := buildConflictFixture(t)
+	t.Cleanup(func() { _ = gitutil.PruneAllShadows(s.Root, slug) })
+	writeFile(t, filepath.Join(s.Root, "later.txt"), []byte("adopted\n"))
+	mustGit(t, s.Root, "add", "--", "later.txt")
+	mustGit(t, s.Root, "commit", "-m", "upstream adopts later")
+	laterPatch := mustGit(t, s.Root, "diff", "HEAD~1", "HEAD") + "\n"
+	if _, err := s.AddFeature(store.AddFeatureInput{Title: "Later", Request: "r"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.MarkFeatureState("later", store.StateApplied, "apply", ""); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.WriteArtifact("later", "post-apply.patch", laterPatch); err != nil {
+		t.Fatal(err)
+	}
+	mustGit(t, s.Root, "update-ref", "refs/remotes/origin/main", "HEAD")
+	statusPath := filepath.Join(s.TpatchDir(), "features", slug, "status.json")
+	statusBefore := readFile(t, statusPath)
+	slot := filepath.Join(s.TpatchDir(), "features", slug, filepath.FromSlash(receiptslot.FeatureRelPath(receiptslot.ManualKind)))
+	if err := os.MkdirAll(filepath.Dir(slot), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(statusPath, slot); err != nil {
+		t.Skipf("hard links unavailable: %v", err)
+	}
+	prov := &scriptedProvider{
+		responses: []string{`{"verdict":"unclear"}`},
+		keyed:     map[string]string{"shared.txt": "a\nB-merged\nc\n"},
+	}
+	cfg := provider.Config{Type: "openai-compatible", BaseURL: "http://x", Model: "m", AuthEnv: "X"}
+	results, err := RunReconcile(context.Background(), s, []string{slug, "later"}, "origin/main", prov, cfg, ReconcileOptions{Resolve: true, Apply: true})
+	refusal, typed := recipereceipt.AsSlotProtectedError(err)
+	if !errors.Is(err, ErrAcceptAfterWrite) || errors.Is(err, ErrCoveragePublication) || !typed || !refusal.Alias || refusal.Exit() != 2 {
+		t.Fatalf("lost typed post-write accept refusal: %v", err)
+	}
+	if got := readFile(t, filepath.Join(s.Root, "shared.txt")); string(got) != "a\nB-merged\nc\n" {
+		t.Fatalf("fixture did not accept files before the status write: %q", got)
+	}
+	patch, readErr := s.ReadFeatureFile(slug, "artifacts/post-apply.patch")
+	if readErr != nil || !strings.Contains(patch, "+B-merged") {
+		t.Fatalf("fixture did not refresh canonical patch: %q %v", patch, readErr)
+	}
+	if len(results) != 2 || results[0].Slug != slug || results[0].Outcome != store.ReconcileBlockedRequiresHuman ||
+		results[0].ShadowPath == "" || results[1].Slug != "later" || results[1].Outcome != store.ReconcileUpstreamed {
+		t.Fatalf("post-write refusal lost structured results or later feature: %+v", results)
+	}
+	if _, err := os.Stat(results[0].ShadowPath); err != nil {
+		t.Fatalf("recovery shadow is missing: %v", err)
+	}
+	report, err := s.ReadFeatureFile(slug, "artifacts/reconcile-session.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var persisted ReconcileResult
+	if err := json.Unmarshal([]byte(report), &persisted); err != nil ||
+		persisted.ShadowPath != results[0].ShadowPath || persisted.Outcome != store.ReconcileBlockedRequiresHuman {
+		t.Fatalf("persisted reconcile result lost recovery shadow: %q %v", report, err)
+	}
+	later, err := s.LoadFeatureStatus("later")
+	if err != nil || later.State != store.StateUpstreamMerged || later.LastCommand != "reconcile" {
+		t.Fatalf("later feature did not reconcile: %+v %v", later, err)
+	}
+	lock := readFile(t, filepath.Join(s.TpatchDir(), "upstream.lock"))
+	if !strings.Contains(string(lock), gitHeadOf(t, s.Root)) {
+		t.Fatalf("upstream.lock was not updated: %q", lock)
+	}
+	// The protected status target refuses every write, so it and its
+	// slot alias keep their bytes.
+	if got := readFile(t, slot); string(got) != string(statusBefore) {
+		t.Fatalf("receipt slot changed: %q", got)
 	}
 }

@@ -346,7 +346,8 @@ func RunReconcile(ctx context.Context, s *store.Store, slugs []string, upstreamR
 			// stay in the returned error.
 			return nil, errors.Join(append(publicationErrors, fmt.Errorf("reconcile %q: %w", slug, err))...)
 		}
-		if errors.Is(err, ErrCoveragePublication) || errors.Is(err, ErrOperationCandidatePersistence) {
+		if errors.Is(err, ErrCoveragePublication) || errors.Is(err, ErrOperationCandidatePersistence) ||
+			errors.Is(err, ErrAcceptAfterWrite) {
 			publicationErrors = append(publicationErrors, fmt.Errorf("reconcile %q: %w", slug, err))
 			// Keep the existing blocked outcome and recovery shadow instead
 			// of replacing them with the generic per-feature error record.
@@ -413,12 +414,18 @@ func RunReconcile(ctx context.Context, s *store.Store, slugs []string, upstreamR
 	return results, errors.Join(publicationErrors...)
 }
 
-// Publication errors retain their recovery contract even when the cause
-// is a slot or barrier refusal: an earlier producer may already have written.
+// Publication and post-write accept errors retain their recovery contract
+// even when the cause is a slot or barrier refusal: an earlier step has
+// already written.
 func isRecipeAdmissionRefusal(err error) bool {
-	if err == nil || errors.Is(err, ErrCoveragePublication) || errors.Is(err, ErrOperationCandidatePersistence) {
+	if err == nil || errors.Is(err, ErrCoveragePublication) || errors.Is(err, ErrOperationCandidatePersistence) ||
+		errors.Is(err, ErrAcceptAfterWrite) {
 		return false
 	}
+	return hasRecipeRefusalCause(err)
+}
+
+func hasRecipeRefusalCause(err error) bool {
 	if _, ok := recipereceipt.AsSlotProtectedError(err); ok {
 		return true
 	}
@@ -1712,6 +1719,11 @@ func tryPhase35(
 					len(result.ResolvedFiles), aerr, slug, slug))
 			if errors.Is(aerr, ErrCoveragePublication) {
 				return result, aerr
+			}
+			if hasRecipeRefusalCause(aerr) {
+				// Accept wrote before this refusal: keep the blocked
+				// result and the refusal's exit code.
+				return result, fmt.Errorf("%w: %w", ErrAcceptAfterWrite, aerr)
 			}
 			return result, nil
 		}

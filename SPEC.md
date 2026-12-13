@@ -520,7 +520,11 @@ Post-write coverage publication failures retain their existing behavior,
 even when their cause is a slot or barrier refusal: a blocked reconcile
 result and recovery shadow pointer are persisted when those writes are
 admitted, later features continue, and the run returns the publication
-error rather than success. The recipe executor still
+error rather than success. A slot or barrier refusal that accept meets
+after its first write, such as a refused feature-status update, is
+handled the same way and keeps the refusal's exit code; when the status
+target itself refuses, no shadow pointer is recorded and the preserved
+shadow needs manual cleanup. The recipe executor still
 reports its own read-only preimage and path-safety refusals before this
 check; `apply` and `cycle`
 check the slots before recording progress, so there a slot refusal comes

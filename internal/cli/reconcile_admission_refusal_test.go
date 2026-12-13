@@ -46,9 +46,10 @@ func reconcileRefusalBytes(t *testing.T, root, slug string) map[string]string {
 }
 
 // Pre-write refusals preserve the outcome; post-write publication
-// failures persist blocked recovery. Both reach the CLI with exit 2.
+// failures persist blocked recovery; a refused status write after accept
+// keeps its result internal. All reach the CLI with exit 2.
 func TestReconcileAutoApplyAdmissionRefusalReachesCLI(t *testing.T) {
-	for _, scenario := range []string{"accept-slot-alias", "resolver-barrier", "publication-capture-alias", "publication-coverage-alias"} {
+	for _, scenario := range []string{"accept-slot-alias", "resolver-barrier", "publication-capture-alias", "publication-coverage-alias", "partial-state-alias"} {
 		for _, format := range []string{"human", "json"} {
 			t.Run(scenario+"/"+format, func(t *testing.T) {
 				slug := "admission-refusal"
@@ -102,6 +103,20 @@ func TestReconcileAutoApplyAdmissionRefusalReachesCLI(t *testing.T) {
 						t.Fatal(err)
 					}
 					if err := os.Link(filepath.Join(root, "shared.txt"), slot); err != nil {
+						t.Skipf("hard links unavailable: %v", err)
+					}
+				}
+				var statusBefore []byte
+				if scenario == "partial-state-alias" {
+					statusPath := filepath.Join(featureDirPath(s, slug), "status.json")
+					if statusBefore, err = os.ReadFile(statusPath); err != nil {
+						t.Fatal(err)
+					}
+					slot := filepath.Join(featureDirPath(s, slug), filepath.FromSlash(receiptslot.FeatureRelPath(receiptslot.ManualKind)))
+					if err := os.MkdirAll(filepath.Dir(slot), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Link(statusPath, slot); err != nil {
 						t.Skipf("hard links unavailable: %v", err)
 					}
 				}
@@ -175,7 +190,7 @@ func TestReconcileAutoApplyAdmissionRefusalReachesCLI(t *testing.T) {
 					t.Fatalf("fixture did not reach the resolver once: calls=%d err=%v", resolveCalls, err)
 				}
 				switch scenario {
-				case "accept-slot-alias", "publication-capture-alias", "publication-coverage-alias":
+				case "accept-slot-alias", "publication-capture-alias", "publication-coverage-alias", "partial-state-alias":
 					if refusal, ok := recipereceipt.AsSlotProtectedError(err); !ok || !refusal.Alias || refusal.Feature != slug {
 						t.Fatalf("want typed slot alias refusal, got %v", err)
 					}
@@ -189,6 +204,24 @@ func TestReconcileAutoApplyAdmissionRefusalReachesCLI(t *testing.T) {
 				}
 				if strings.Contains(stdout.String(), "Reconciled") || strings.Contains(stdout.String(), `"outcome"`) {
 					t.Fatalf("%s route reported a reconcile result: %q", format, stdout.String())
+				}
+				if scenario == "partial-state-alias" {
+					if !errors.Is(err, workflow.ErrAcceptAfterWrite) || errors.Is(err, workflow.ErrCoveragePublication) {
+						t.Fatalf("lost post-write accept classification: %v", err)
+					}
+					if got, err := os.ReadFile(filepath.Join(root, "shared.txt")); err != nil || string(got) != "a\nB-merged\nc" {
+						t.Fatalf("fixture did not accept files before the status write: %q %v", got, err)
+					}
+					patch, patchErr := s.ReadFeatureFile(slug, "artifacts/post-apply.patch")
+					if patchErr != nil || !strings.Contains(patch, "+B-merged") {
+						t.Fatalf("fixture did not refresh canonical patch: %q %v", patch, patchErr)
+					}
+					// The protected status target refuses every write.
+					got, err := os.ReadFile(filepath.Join(featureDirPath(s, slug), "status.json"))
+					if err != nil || !bytes.Equal(got, statusBefore) {
+						t.Fatalf("protected status target changed: %q %v", got, err)
+					}
+					return
 				}
 				if publication {
 					if !errors.Is(err, workflow.ErrCoveragePublication) {
