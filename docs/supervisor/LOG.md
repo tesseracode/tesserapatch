@@ -1,3 +1,100 @@
+## Decision — GH #19 slice 2b repair returned for closure review — 2026-12-13
+
+**OL-D90.** The supervisor repaired review `8d830752`'s findings
+(OL-D89) on local branch `gh19/slice2b-candidate`. It carries the
+reviewed P0–P3 unchanged as `9d391d3d`, `54d56e48`, `404a6508` and
+`c321e159` (product tree byte-identical to `ae436452`), then four
+repairs:
+
+- `6deea623` closes P1-4, P1-5, P2-1 to P2-5 and both LOWs.
+  - **Lane scan:** the barrier and `recipe recover` share one
+    descriptor-relative native lane scanner. Its reads are bounded, never
+    reopen a path in a way that can block, and return typed kinds.
+  - **Conflicts:** a non-regular journal or several journals are
+    conflicts. A host not qualified for native reads refuses when the
+    lane root exists.
+  - **Recover:** reports exactly what the barrier sees.
+  - **Verify:** its released invocation grammar (slug shape, D61, D63)
+    refuses before the barrier.
+  - **Resolution errors:** discovery and edit resolution errors are no
+    longer treated as absence. Discovery I/O exits 1.
+  - **Login/logout:** copilot login and logout are exempt from the
+    barrier.
+  - **Tests:** each test evaluates its own package's build line to
+    decide host qualification.
+  - **LOWs:** display names are escaped and the help text is corrected.
+- `4b3559ed` closes P1-2 and P1-3. The new `internal/receiptslot`
+  protects every feature's slots across the whole workspace, including
+  symbolic links, hard links, directory aliases, case variants and
+  missing parents. A protected target exits 2; an unresolved one exits 1.
+  The out-of-tree audit classifies 214 write sites in 93 functions.
+- `703a052f` closes P1-1. Every exported store and workflow writer,
+  listing and phase entry checks the barrier first. A source guard pins
+  this; all 12 of its mutants are killed. On the prior product, the
+  consumer test fails 150 cases across 50 boundaries.
+- `0a931746` closes P2-6. One decoder serves the whole document, type
+  literals decode in place and insignificant whitespace is stripped. A
+  test pins budgets for 21 input shapes. Of 21 mutants, 18 are killed
+  and 3 are equivalent.
+
+**Evidence** (`bin/gh19-slice2b-repair/`, `README.md` index,
+`SHA256SUMS` verified). On `0a931746`, the review's discriminators,
+probes and mutants were rerun as 32 driver runs; all 32 matched their
+expected result.
+- **Report size:** 4,113 and 16,384 residue names yield 328,304 and
+  328,305-byte reports, against 698,493 and 1,876,509 bytes on
+  `c321e159`.
+- **Windows simulation on darwin:** 75 slice tests compiled; 62 pass and
+  13 skip as intended. It does not replace hosted Windows CI.
+- **Allocation:** the review's escaped-type input drops from 6,556,504
+  to 3,088 bytes at n = 32,768.
+- **Static checks:** three-OS vet, the Windows cross-build and gofmt are
+  clean.
+- **Whole-package runs:** `./assets` and eight `internal` packages
+  outside `cli`/`workflow` pass whole.
+- **Not run locally:** no whole `cli` or `workflow` package or
+  wave-close gate was run.
+
+**Changed existing tests.** One assertion changed. In
+`TestVerifyAll_TpatchDirUnstattable_ExitsTwo`, the dispatch barrier now
+refuses a linked `.tpatch` as `workspace-unsafe` before verify runs.
+Exit 2 is still asserted, now through `exitCodeFor`, the mapping the
+process uses, with empty stdout added. Stderr carries the barrier
+message. The workflow-level twins are unchanged and pass. Five other
+tests changed only for new signatures (`resolveArtifactPath`'s error,
+root arguments). The first pass's two RGAS5 failures were fixed in
+product; their test file is unchanged.
+
+**Compatibility.**
+- Getters are not gated. The barrier is a probe, not exclusion: a
+  future lane writer must carry its own admission.
+- Executor refusals keep the existing `RecipeExecResult.Errors` string
+  shape.
+- If a lane becomes pending after `AcceptShadow`'s entry check, the
+  refresh reports a warning, because `PublishCoverage`'s barrier error is
+  not an `ErrCoveragePublication`. The state write that follows then
+  refuses.
+
+**Decisions.**
+- **Changed:**
+  - A6 invocation errors now precede the barrier, per D63.
+  - Login and logout are exempt.
+- **Kept:**
+  - multiple journals are a conflict;
+  - the slot check fails closed;
+  - there is no `recover --json`;
+  - the 4,096 cap bounds memory and display, not workspace size.
+
+**Corrected P0 claims.** The flat 3,104 B held only for the normal shape
+and covers only the classifier. The differential table had 73 rows, not
+75; it now has 78. The superseded claims remain in `9d391d3d`'s message
+and the implementer's P0 summary.
+
+**Next.** Push the candidate and open a draft `[DO NOT MERGE]` PR for
+hosted CI. Then request a fresh closure review of `a3bda795..0a931746`,
+plus this tracking commit. Integration needs operator authorization.
+P4 stays deferred.
+
 ## Review — GH #19 slice 2b P0–P3 needs revision — 2026-12-12
 
 **OL-D89.** The independent review of `a3bda795..ae436452` returned

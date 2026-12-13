@@ -2,7 +2,24 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**2026-12-13, OL-D90: slice 2b repair returned for closure review.**
+Local branch `gh19/slice2b-candidate` carries the reviewed P0–P3
+unchanged, then four repairs:
+
+- `6deea623`: native lane scan, recover and D63 order; P1-4, P1-5,
+  P2-1 to P2-5 and both LOWs.
+- `4b3559ed`: workspace-wide slot protection; P1-2 and P1-3.
+- `703a052f`: library-boundary barrier; P1-1.
+- `0a931746`: bounded gate resource use; P2-6.
+
+On `0a931746` all 32 runs of the review's discriminators gave their
+expected result. Evidence is in local `bin/gh19-slice2b-repair/`, with
+`README.md` and verified `SHA256SUMS`. One existing assertion changed:
+verify `--all` on a linked `.tpatch` now gets the barrier refusal, still
+exit 2. Next come hosted CI on a draft `[DO NOT MERGE]` PR and a fresh
+closure review. Nothing is integrated, and P4 stays deferred.
 
 **2026-12-12, OL-D89: slice 2b P0–P3 needs revision; supervisor repair.**
 Independent review of `a3bda795..ae436452` found 5 P1, 6 P2 and 2 LOW
@@ -322,10 +339,26 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3 needs revision (OL-D89); supervisor repair in progress; P4 unimplemented; nothing integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). The slice 2b P0–P3 repair awaits closure review and hosted CI (OL-D90). P4 is unimplemented, and nothing is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
+
+OL-D90 repaired all thirteen OL-D89 findings in four commits on
+`gh19/slice2b-candidate`; the LOG entry maps each finding to its repair.
+The main changes:
+
+- Barrier and recover now share one bounded native lane scanner.
+- Receipt-slot protection now covers every ordinary writer across the
+  workspace.
+- Every exported store and workflow writer, listing and phase entry checks
+  the barrier first.
+- Lifetime gate classification has flat costs for the reviewed shapes.
+
+The supervisor reran the review's own probes and mutants (32/32 as
+expected), with a Windows simulation and whole-package runs outside
+`cli`/`workflow`. Six returned decisions are settled in the LOG entry;
+none needs an operator choice.
 
 Slice 2b returned at a coherent pre-P4 boundary. The supervisor verified
 the commit inventory, clean implementation checkout and handoff-only
@@ -382,6 +415,12 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
+`main` is `a3bda795` and contains none of slice 2b. The repaired
+candidate exists only on local branch `gh19/slice2b-candidate` (head
+after this tracking commit), worktree `bin/v023-gate/tracking` of the
+primary checkout. It enables no receipt writer and adds no `--json`
+schema. The CLI's only new command is `recipe recover`.
+
 `main` carries v0.23.1 plus the accepted contract, host snapshot reader,
 recipe/receipt codec, literal proof and the two read-only assessments.
 `recipe adopt` assesses against the recorded base; it does not install a
@@ -394,6 +433,22 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D90 changes 86 files in the four repairs (`c321e159..0a931746`):
+`SPEC.md`, `internal/{candidate,cli,gitutil,recipeassess,recipeinventory,recipereceipt,store,workflow}/`
+and the new `internal/receiptslot/`. Over `a3bda795..0a931746` the
+docs (outside tracking), Makefile, CI, scripts, assets, intent, cmd and
+module files are unchanged. Existing-test changes:
+
+- One assertion changed, in
+  `internal/cli/verify_all_test.go` `TestVerifyAll_TpatchDirUnstattable_ExitsTwo`.
+- Signature-only updates in candidate `execute_test.go`, store
+  `features_index_render_test.go`, `manual_test.go` and `unapply_test.go`,
+  workflow `recipe_owner_test.go` and the frozen
+  `TestRGAS0EditResolvedPathPrecedence`.
+
+The OL-D90 tracking commit changes only this file, `docs/supervisor/LOG.md`
+and `docs/ROADMAP.md`.
 
 OL-D88 changes only `docs/handoff/CURRENT.md`, `docs/supervisor/LOG.md`
 and `docs/ROADMAP.md` in this tracking checkout. The separate P0–P3
@@ -426,6 +481,35 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D90, on `0a931746`, ran serially under the shared lock. Evidence is in
+local `bin/gh19-slice2b-repair/`.
+
+- **Discriminator driver:** all 32 runs gave their expected result
+  (`verify/results.json`); the tree was clean before and after.
+  - Probes: 11 top-level tests, 31 subtests.
+  - Public CLI, decoder parity and guards; host-flag-only red.
+  - Windows simulation: 75 tests, 62 pass and 13 skip as intended.
+  - Write sinks and open deadline.
+  - Legacy-allocation red and eight killed review mutants. `m-drop`
+    survives by design, because P1-1 gates `RemoveFeature`.
+  - Phase selectors: 68 top-level tests, 657 subtests.
+  - Frozen CLI, PIB, AVP and workflow controls.
+  - gofmt, darwin/Linux/Windows vet, build and the Windows cross-build.
+- **Report size:** 4,113 and 16,384 residue names give 328,304 and
+  328,305-byte reports, against 698,493 and 1,876,509 B on `c321e159`.
+- **Repair evidence:**
+  - `p1-1/`: 12/12 guard mutants killed; 150 consumer cases red before
+    the repair.
+  - `r2/`: the first guard pass failed, then the rerun passed after a
+    product fix.
+  - `p0/`: 18/21 resource mutants killed and 3 equivalent.
+- **Whole-package runs (`packages/`):** all pass.
+  - `./assets` and `./internal/{intent,receiptslot,recipereceipt,recipeinventory,recipeassess,gitutil,candidate,store}`,
+    with the shard-1 skip, in 135 s.
+  - Their 44 AVP/S6/S7/A5 tests that compile on darwin.
+- **Not run locally:** whole `cli`/`workflow` packages, the gate and
+  native Windows. Slice 2b has no hosted CI yet.
 
 Main CI `49030551995` completed successfully on `a3bda795`, confirmed
 after the P0–P3 return. Slice 2b has no hosted CI yet. Its implementer
@@ -530,11 +614,14 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3 — repair the review findings (OL-D89).** Close P1-1…P1-5,
-   P2-1…P2-6 and both LOWs from `bin/gh19-slice2b-review/report.md`,
-   rerun its discriminators on the repaired head, then obtain a fresh
-   closure review and hosted candidate CI before integration. No
-   permission to push or publish is implied.
+2. **2b P0–P3: repaired (OL-D90); closure pending.**
+   - Push `gh19/slice2b-candidate` and open a draft `[DO NOT MERGE]` PR
+     for hosted CI.
+   - Compare the Windows job's nonblocking inventory with main's (#17).
+   - Request a fresh closure review of `a3bda795..0a931746` against
+     `bin/gh19-slice2b-review/report.md`.
+   - Fast-forward `main` only with operator authorization. No tag or
+     release.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight
    and typed selection together, retaining snapshot rechecks. Pin
    R7/R11/R12, 1.6/1.2 reports, released no-use shapes, A6 precedence,
