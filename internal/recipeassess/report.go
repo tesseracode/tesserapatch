@@ -39,8 +39,8 @@ const (
 // A7.5 codes that the reviewed library does not define.
 const (
 	CodeFeatureAbsent          recipereceipt.Code = "feature-absent"
-	CodeRecoveryConflict       recipereceipt.Code = "recovery-conflict"
-	CodeRecoveryRequired       recipereceipt.Code = "recovery-required"
+	CodeRecoveryConflict                          = recipereceipt.CodeRecoveryConflict
+	CodeRecoveryRequired                          = recipereceipt.CodeRecoveryRequired
 	CodeCheckpointIneligible   recipereceipt.Code = "checkpoint-ineligible"
 	CodeAnchorNotNeeded        recipereceipt.Code = "anchor-not-needed"
 	CodeCheckpointAdvanced     recipereceipt.Code = "checkpoint-advanced"

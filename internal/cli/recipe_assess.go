@@ -46,6 +46,8 @@ func recipeAssessCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "assess <slug> --manual",
 		Short: "Assess a fresh manual recipe checkpoint at HEAD (read-only)",
+		// Probes every lane itself and reports pending work as row 2.
+		Annotations: map[string]string{barrierExemptAnnotation: "own lane probe"},
 		Long: `Assess whether the feature's hand-authored apply recipe is eligible for a
 manual recipe acceptance receipt at the current HEAD, or whether an
 existing one is still valid. --manual is required. Nothing is written.
@@ -67,6 +69,8 @@ func recipeAdoptCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "adopt <slug>",
 		Short: "Assess historical recipe adoption at the recorded base (read-only)",
+		// Probes every lane itself and reports pending work as row 2.
+		Annotations: map[string]string{barrierExemptAnnotation: "own lane probe"},
 		Long: `Assess whether the feature's apply recipe is eligible for a historical
 adoption receipt at the apply base recorded in the feature's committed
 status, or whether an existing one is still valid. No other base is

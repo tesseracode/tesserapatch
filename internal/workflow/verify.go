@@ -230,6 +230,11 @@ func RunVerify(s *store.Store, slug string, opts VerifyOptions) (*VerifyReport, 
 	if strings.TrimSpace(slug) == "" {
 		return nil, errors.New("verify requires a feature slug")
 	}
+	// ADR-013 A7.3: a pending recipe transaction refuses before any
+	// invocation rule, matching CLI dispatch.
+	if err := checkRecipeBarrier(s); err != nil {
+		return nil, err
+	}
 	// Amendment 6 D63: an option run must be --no-write; refused before
 	// the run context, so no Git process starts.
 	if err := opts.Closure.admit(opts.NoWrite, false); err != nil {

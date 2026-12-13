@@ -48,6 +48,10 @@ type RecipeExecResult struct {
 // route to a warning per ADR-029 D4.
 func DryRunRecipe(s *store.Store, slug string, recipe ApplyRecipe) RecipeExecResult {
 	result := RecipeExecResult{Operations: len(recipe.Operations)}
+	if err := checkRecipeBarrier(s); err != nil {
+		result.Errors = []string{err.Error()}
+		return result
+	}
 	if err := checkExecutionOwner(s, slug, recipe); err != nil {
 		result.Errors = []string{err.Error()}
 		return result
@@ -110,6 +114,10 @@ func ExecuteRecipe(s *store.Store, slug string, recipe ApplyRecipe) RecipeExecRe
 
 func executeRecipeWithOperation(s *store.Store, slug string, recipe ApplyRecipe, execute func(*store.Store, string, RecipeOperation) error) RecipeExecResult {
 	result := RecipeExecResult{Operations: len(recipe.Operations)}
+	if err := checkRecipeBarrier(s); err != nil {
+		result.Errors = []string{err.Error()}
+		return result
+	}
 	if err := checkExecutionOwner(s, slug, recipe); err != nil {
 		result.Errors = []string{err.Error()}
 		return result

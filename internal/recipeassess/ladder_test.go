@@ -142,6 +142,10 @@ func TestAssessRowTwoPendingLanes(t *testing.T) {
 		{name: "unknown receipt lane entry", setup: func(f *fixture) { f.write(receipts+"demo/other", "") }, code: CodeRecoveryConflict, exit: policy},
 		{name: "non-slug receipt lane", setup: func(f *fixture) { f.mkdir(receipts + "Bad Lane") }, code: CodeRecoveryConflict, exit: policy},
 		{name: "file receipt lane", setup: func(f *fixture) { f.write(receipts+"demo", "") }, code: CodeRecoveryConflict, exit: policy},
+		{name: "two receipt journals", setup: func(f *fixture) {
+			f.write(receipts+"alpha/recipe-txn/journal.json", "{}")
+			f.write(receipts+"demo/recipe-txn/journal.json", "{}")
+		}, code: CodeRecoveryConflict, exit: policy},
 		{name: "own prepare journal", setup: func(f *fixture) { f.write(prepare+"demo/journal.json", "{}") }, code: CodeRecoveryRequired, exit: policy},
 		{name: "own prepare journal adopt", action: ActionAdopt, adopt: true, setup: func(f *fixture) { f.write(prepare+"demo/status.preimage.json", "{}") }, code: CodeRecoveryRequired, exit: policy},
 		{name: "other prepare stage manual", setup: func(f *fixture) { f.mkdir(prepare + "other/stage-0123456789ab") }, code: CodeRecoveryRequired, exit: policy},

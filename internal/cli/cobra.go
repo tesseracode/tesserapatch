@@ -62,7 +62,65 @@ func exitCodeFor(err error) int {
 	if recipereceipt.IsOwnerError(err) {
 		return 2
 	}
+	if b, ok := recipereceipt.AsBarrierError(err); ok {
+		return b.Refusal.Exit
+	}
 	return 1
+}
+
+// barrierExemptAnnotation marks a command that the dispatch barrier
+// does not gate: it either never reads the store or performs its own
+// read-only lane probe with a typed report (ADR-013 A7.3).
+const barrierExemptAnnotation = "tpatch/recipe-barrier-exempt"
+
+// recipeDispatchBarrier is the CLI-dispatch half of the A7.3 workspace
+// barrier. Every ordinary command, on every slug, refuses while any #19
+// recipe transaction lane in the workspace it would open is pending or
+// unrecognized. It runs after Cobra's flag and argument validation and
+// before the command body, and it only reads lane membership.
+func recipeDispatchBarrier(cmd *cobra.Command, args []string) error {
+	for c := cmd; c != nil; c = c.Parent() {
+		if _, ok := c.Annotations[barrierExemptAnnotation]; ok {
+			return nil
+		}
+	}
+	switch cmd.Name() {
+	case "help", cobra.ShellCompRequestCmd, cobra.ShellCompNoDescRequestCmd:
+		return nil
+	}
+	if p := cmd.Parent(); cmd.Name() == "completion" || p != nil && p.Name() == "completion" {
+		return nil
+	}
+	root, ok := barrierWorkspace(cmd, args)
+	if !ok {
+		return nil
+	}
+	return recipereceipt.CheckPendingRecipeLanes(root)
+}
+
+// barrierWorkspace finds the workspace the command would open: init's
+// own target only (it never walks up), otherwise the same --path walk
+// as openStoreFromCmd. No workspace means nothing can be pending there.
+func barrierWorkspace(cmd *cobra.Command, args []string) (string, bool) {
+	if cmd.Name() == "init" && cmd.Parent() != nil && cmd.Parent().Parent() == nil {
+		root, err := resolveRoot(cmd, args)
+		if err != nil {
+			return "", false
+		}
+		if _, err := os.Lstat(filepath.Join(root, ".tpatch")); err != nil {
+			return "", false
+		}
+		return root, true
+	}
+	start, _ := cmd.Flags().GetString("path")
+	if start == "" {
+		start = "."
+	}
+	root, err := store.FindProjectRoot(start)
+	if err != nil {
+		return "", false
+	}
+	return root, true
 }
 
 func buildRootCmd() *cobra.Command {
@@ -72,6 +130,8 @@ func buildRootCmd() *cobra.Command {
 		Version:       buildinfo.String(),
 		SilenceUsage:  true,
 		SilenceErrors: true,
+		// ADR-013 A7.3 workspace barrier at CLI dispatch.
+		PersistentPreRunE: recipeDispatchBarrier,
 	}
 	root.SetVersionTemplate("tpatch {{.Version}}\n")
 

@@ -137,6 +137,9 @@ func DecodeApplyRecipeStrict(data []byte) (ApplyRecipe, error) {
 
 // RunImplement generates a deterministic apply recipe for a feature.
 func RunImplement(ctx context.Context, s *store.Store, slug string, prov provider.Provider, cfg provider.Config) error {
+	if err := checkRecipeBarrier(s); err != nil {
+		return err
+	}
 	if err := CheckImplementOwner(s, slug); err != nil {
 		return err
 	}

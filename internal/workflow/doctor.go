@@ -113,6 +113,9 @@ func RunDoctor(s *store.Store, options DoctorOptions) (DoctorReport, error) {
 	if err != nil {
 		return DoctorReport{}, err
 	}
+	if err := checkRecipeBarrier(s); err != nil {
+		return DoctorReport{}, err
+	}
 	var features []doctorFeature
 	if len(selected) == 1 && selected[0].id == "D9" {
 		if s == nil {

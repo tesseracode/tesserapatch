@@ -302,43 +302,26 @@ func (c *capture) probeLanes(slug string, allPrepare bool) error {
 		return names, present, nil
 	}
 
-	const receipts = ".tpatch/local/identity-receipts"
-	names, _, err := c.readDir(receipts)
+	// The #19 lanes use the same classifier as the workspace barrier, over
+	// the bound snapshot; the lane root keeps its workspace mapping.
+	receipts, err := recipereceipt.ClassifyRecipeLanes(func(rel string) ([]string, bool, error) {
+		if rel == recipereceipt.RecipeLaneRoot {
+			return c.readDir(rel)
+		}
+		names, present, err := c.ws.ReadDir(rel)
+		if err != nil {
+			if errors.Is(err, recipeinventory.ErrUnsafe) || isShapeRefusal(err) {
+				return nil, false, recipereceipt.ErrLaneShape
+			}
+			return nil, false, fsRefusal(rel, err)
+		}
+		return names, present, nil
+	})
 	if err != nil {
 		return err
 	}
-	for _, name := range names {
-		rel := receipts + "/" + name
-		if _, err := recipereceipt.CanonicalSlug(name); err != nil || !canonicalName(name) {
-			add(CodeRecoveryConflict, "%s is not a feature lane", rel)
-			continue
-		}
-		inner, present, err := entryDir(rel)
-		if err != nil {
-			return err
-		}
-		if !present {
-			continue
-		}
-		for _, n := range inner {
-			if n != "recipe-txn" {
-				add(CodeRecoveryConflict, "%s/%s is not a recognized lane entry", rel, n)
-			}
-		}
-		if !contains(inner, "recipe-txn") {
-			continue
-		}
-		txn, present, err := entryDir(rel + "/recipe-txn")
-		if err != nil {
-			return err
-		}
-		switch {
-		case !present || len(txn) == 0:
-		case len(txn) == 1 && txn[0] == "journal.json":
-			add(CodeRecoveryRequired, "%s/recipe-txn holds a pending recipe transaction", rel)
-		default:
-			add(CodeRecoveryConflict, "%s/recipe-txn holds unrecognized entries", rel)
-		}
+	if r := recipereceipt.LaneRefusal(receipts); r != nil {
+		add(r.Code, "%s", r.Detail)
 	}
 
 	const prepare = ".tpatch/local/intent-prepare"

@@ -119,6 +119,9 @@ func RunVerifyAll(s *store.Store, opts VerifyOptions) (*AggregateReport, error) 
 	if s == nil {
 		return nil, fmt.Errorf("verify --all: nil store")
 	}
+	if err := checkRecipeBarrier(s); err != nil {
+		return nil, err
+	}
 	// Amendment 6 D61/D63: no start with --all, and an option run must be
 	// --no-write; both refused before the run context.
 	if err := opts.Closure.admit(opts.NoWrite, true); err != nil {
