@@ -1,3 +1,52 @@
+## Decision — GH #19 slice 2b F1/F2 repair returned for closure — 2026-12-13
+
+**OL-D97.** The supervisor repaired both OL-D96 findings directly on
+`gh19/slice2b-candidate` (base `2af990c7`):
+
+- `a85d0b9e` (F1): `gitutil.ApplyRecordPaths` asks `git apply --numstat -z`,
+  forward and with `--reverse`, for both sides of every record Git reads
+  from the same bytes (whitespace action fixed). Accept slot-checks the
+  strict, Git and copy-back names together (typed exit 2), then refuses
+  (exit 1) any Git-read record the strict grammar does not describe. A
+  patch Git cannot read refuses before any step.
+- `a3ef3b53` (F2): a slot or barrier refusal from the resolver or accept
+  now stops `reconcile --resolve` (with or without `--apply`) with the
+  refusal's exit code: no result, artifacts or status for that feature,
+  no later feature, no `upstream.lock` update, shadow preserved. Earlier
+  features keep what they persisted. The resolver site is covered too:
+  its barrier refusal (at session persistence) was folded into a blocked
+  result the same way.
+- `0f5e48f2`: SPEC receipt-slot paragraph documents both.
+
+Red before green on `2af990c7` for all F1, F2 workflow and F2 CLI (human
+and JSON) regressions; 27 mutants, all killed (one survivor in the first
+run, swallowing Git's enumeration error, is killed by a new test).
+Targeted and wider reconcile/resolver families, parser inventory, S7
+central-executor, barrier, doc and asset guards, gofmt, three-OS vet and
+build pass. Evidence and checksums: `bin/gh19-slice2b-p2-repair/`. The
+residual subdirectory-store case fails closed. Next: hosted CI on draft
+PR #37 and a fresh focused closure review of `2af990c7..` the new head.
+No integration, P4, tag or release.
+
+## Review — GH #19 slice 2b focused closure of 2af990c7 — 2026-12-13
+
+**OL-D96.** Independent review `b86db5d6` of `e2d22a76..2af990c7`:
+**NEEDS REVISION**. N2 (recover SPEC wording) is closed; N1 (accept
+writes to receipt slots) is only partly closed.
+
+- **F1 (P2):** the strict parser starts records only at `diff --git`, so
+  a traditional `---`/`+++` record mixed into `post-apply.patch` escapes
+  the accept preflight while `git apply --3way` still executes it.
+- **F2 (P2):** `tryPhase35` turns accept's typed slot refusal into a
+  `blocked-requires-human` result with a nil error; reconcile persists
+  state, updates `upstream.lock` and the CLI can exit 0, contrary to the
+  SPEC preservation contract.
+
+Both findings are static analyses; 22 focused top-level tests passed.
+The parser-registration change and Windows test edits were found sound.
+Report: `bin/gh19-slice2b-focused-closure/strong-review-report.txt`.
+Action: supervisor repair (OL-D97); the verdict is not relabeled.
+
 ## Decision — GH #19 slice 2b candidate CI complete; integration held — 2026-12-13
 
 **OL-D95.** [Run 49107221428](https://github.com/tesseracode/tesserapatch/actions/runs/49107221428)

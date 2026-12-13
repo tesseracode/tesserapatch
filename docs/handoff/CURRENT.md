@@ -4,6 +4,18 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-13, OL-D97: F1/F2 repaired; hosted CI and closure review next.**
+Focused review `b86db5d6` (OL-D96) found two P2 gaps at `2af990c7`.
+`a85d0b9e` makes accept check every record `git apply` itself reads
+(forward and reverse `--numstat`) and refuse records the strict grammar
+misses. `a3ef3b53` makes a slot or barrier refusal from the resolver or
+accept stop `reconcile --resolve` with its own exit code, persisting
+nothing for that feature and skipping later features and
+`upstream.lock`. `0f5e48f2` updates SPEC. Red before green, 27 killed
+mutants and targeted guards pass; evidence in
+`bin/gh19-slice2b-p2-repair/`. Push to draft PR #37, then a fresh
+focused closure review. No integration is authorized.
+
 **2026-12-13, OL-D95: candidate CI complete; no integration authorized.**
 Draft PR #37 is unchanged at `2af990c7`. Run `49107221428` passed the
 blocking Linux, macOS and Windows jobs and both S7 observers; release was
@@ -393,7 +405,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3 completed candidate CI at `2af990c7` (OL-D95). Operator decision pending; P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: focused review NEEDS REVISION at `2af990c7` (OL-D96); F1/F2 repaired at `0f5e48f2` (OL-D97), awaiting hosted CI and closure review. P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -487,8 +499,10 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 `main` is `a3bda795` and contains none of slice 2b. The repaired
 candidate is on `gh19/slice2b-candidate` (draft PR #37), with the
-`f4153408` repair, `76afc9a2` registry fix and `64243538` Windows test corrections in `bin/v023-gate/tracking` of the
-primary checkout. It enables no receipt writer and adds no `--json`
+`f4153408` repair, `76afc9a2` registry fix, `64243538` Windows test
+corrections and the OL-D97 repairs (`a85d0b9e` accept record check,
+`a3ef3b53` reconcile refusal stop, `0f5e48f2` SPEC) in
+`bin/v023-gate/tracking` of the primary checkout. It enables no receipt writer and adds no `--json`
 schema. The CLI's only new command is `recipe recover`.
 
 `main` carries v0.23.1 plus the accepted contract, host snapshot reader,
@@ -566,6 +580,14 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D97 (local, `0f5e48f2`): new gitutil, accept, reconcile workflow and
+CLI route tests fail on `2af990c7` and pass on the repair; 27 mutants
+killed. Targeted and wider reconcile/resolver families, parser
+inventory, S7 central-executor, barrier, doc (ACL135, A6T48, ROCON) and
+asset guards, gofmt, `git diff --check`, native/Linux/Windows vet and
+build pass. Whole packages, S6/S7 suites and make gates were not run
+locally; hosted CI is pending.
 
 OL-D95: `internal/recipereceipt` passed on Windows; `internal/store`
 completed with only known failures. No recurrence of the ten corrected
@@ -728,10 +750,12 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3: candidate CI complete (OL-D95).**
-   - Recommend a focused independent closure review of `e2d22a76..2af990c7`
-     (accept preflight, SPEC, regression tests and parser registration).
-     Existing supervisor evidence is not an independent approval.
+2. **2b P0–P3: F1/F2 repaired (OL-D97).**
+   - Hosted CI on draft PR #37 at the new head; compare the Windows raw
+     log with `main`.
+   - Then a fresh focused independent closure review of
+     `2af990c7..` the new head (accept record check, reconcile refusal
+     stop, SPEC). Supervisor evidence is not an independent approval.
    - Fast-forward `main` only with operator authorization. No tag or
      release.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight
