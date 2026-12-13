@@ -504,17 +504,23 @@ of the original patch with the strict effect grammar and checks those
 paths together with every copy-back target before applying any hunk.
 It also asks `git apply --numstat`, forward and with `--reverse`, for
 both sides of every record Git itself reads from the same bytes, checks
-those names too, and refuses (exit 1) any record the strict grammar does
-not describe, such as a traditional `---`/`+++` record mixed into the
-stream. An unreadable patch, including one Git cannot read, refuses
-before any write; a slot refusal preserves
+those names too, and refuses (exit 1) any path absent from the strict
+grammar's path set, such as a new path in a traditional `---`/`+++`
+record mixed into the stream. An unreadable patch, including one Git
+cannot read, refuses before any write; a preflight slot refusal preserves
 the worktree, index, feature state and shadow. In `reconcile --resolve`,
-with or without `--apply`, a slot or barrier refusal returned by the
-resolver or by accept stops the run with that refusal's exit code: the
-feature gets no reconcile result, report or status change, no later
-feature is reconciled, `upstream.lock` is not updated and the shadow is
-preserved. Features reconciled earlier in the run keep what they
-persisted, but the run reports only the refusal. The recipe executor still
+with or without `--apply`, a slot or barrier refusal from the resolver,
+or raised before accept's first write, stops the run with that refusal's
+exit code: the feature gets no reconcile result, `reconcile.md` report
+or status change, no later feature is reconciled, `upstream.lock` is not
+updated and the shadow is preserved. Features reconciled earlier in the
+run keep what they persisted, but the run reports only the refusal. Resolver session/report
+artifacts already written before accept's refusal remain available.
+Post-write coverage publication failures retain their existing behavior,
+even when their cause is a slot or barrier refusal: a blocked reconcile
+result and recovery shadow pointer are persisted when those writes are
+admitted, later features continue, and the run returns the publication
+error rather than success. The recipe executor still
 reports its own read-only preimage and path-safety refusals before this
 check; `apply` and `cycle`
 check the slots before recording progress, so there a slot refusal comes

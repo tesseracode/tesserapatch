@@ -716,6 +716,18 @@ func TestRGAS4PublisherReachableCallChainsStayRegistered(t *testing.T) {
 			if err := rgaS0CoveragePhaseSource(path, src+"\nfunc unregistered(){ PublishCoverage(nil, CoveragePublicationInput{}) }\n"); err == nil {
 				t.Fatal("registered file must not exempt an unregistered function")
 			}
+			if path == "internal/workflow/reconcile.go" {
+				const signature = "func isRecipeAdmissionRefusal(err error) bool {"
+				for _, addition := range []string{
+					"PublishCoverage(nil, CoveragePublicationInput{})",
+					"_ = CoverageArtifact",
+				} {
+					mutated := strings.Replace(src, signature, signature+"\n"+addition, 1)
+					if mutated == src || rgaS0CoveragePhaseSource(path, mutated) == nil {
+						t.Fatalf("error classifier acquired a publication surface: %s", addition)
+					}
+				}
+			}
 		})
 	}
 }
@@ -799,7 +811,11 @@ func rgaS4PublicationSource(rel, src string) error {
 					// The shared outcome carries exact bytes; it defines no
 					// wire schema and performs no coverage policy itself.
 					outcomeField := !isFunc && rel == "internal/workflow/recipe_autogen.go" && id.Name == "CoverageArtifact"
-					if !outcomeField && !rgaS4ProducerFunctions[rel][owner] {
+					// This classifier may inspect the error, not publish or
+					// read coverage inputs.
+					errorClassifier := rel == "internal/workflow/reconcile.go" &&
+						owner == "isRecipeAdmissionRefusal" && id.Name == "ErrCoveragePublication"
+					if !outcomeField && !errorClassifier && !rgaS4ProducerFunctions[rel][owner] {
 						refusal = fmt.Errorf("unregistered coverage chain: %s:%s:%s", rel, owner, id.Name)
 					}
 					switch id.Name {

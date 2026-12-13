@@ -2,6 +2,9 @@ package workflow
 
 import (
 	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -187,4 +190,110 @@ func diffStates(before, after map[string]string) string {
 		}
 	}
 	return strings.Join(changes, ", ")
+}
+
+func TestRecipeAdmissionRefusalPreservesPublicationClassification(t *testing.T) {
+	causes := map[string]error{
+		"slot":    &recipereceipt.SlotProtectedError{Target: "coverage", Alias: true},
+		"slot-io": &recipereceipt.SlotProtectedError{Target: "coverage", Err: os.ErrPermission},
+		"barrier": &recipereceipt.BarrierError{Refusal: &recipereceipt.Refusal{
+			Code: recipereceipt.CodeRecoveryRequired, Exit: recipereceipt.ExitPolicy,
+		}},
+	}
+	for name, cause := range causes {
+		t.Run(name, func(t *testing.T) {
+			if !isRecipeAdmissionRefusal(fmt.Errorf("pre-write: %w", cause)) {
+				t.Fatal("ordinary admission refusal was lost")
+			}
+			for _, publication := range []error{ErrCoveragePublication, ErrOperationCandidatePersistence} {
+				for _, wrapped := range []error{
+					fmt.Errorf("post-write: %w: %w", publication, cause),
+					errors.Join(publication, cause),
+				} {
+					if isRecipeAdmissionRefusal(wrapped) {
+						t.Errorf("publication failure classified as pre-write admission: %v", wrapped)
+					}
+				}
+			}
+		})
+	}
+}
+
+func TestReconcileAutoApplyPublicationSlotRefusalKeepsRecovery(t *testing.T) {
+	for _, artifact := range []string{"recipe-capture-event.json", "recipe-coverage.json"} {
+		t.Run(artifact, func(t *testing.T) {
+			s, slug := buildConflictFixture(t)
+			t.Cleanup(func() { _ = gitutil.PruneAllShadows(s.Root, slug) })
+			writeFile(t, filepath.Join(s.Root, "later.txt"), []byte("adopted\n"))
+			mustGit(t, s.Root, "add", "--", "later.txt")
+			mustGit(t, s.Root, "commit", "-m", "upstream adopts later")
+			laterPatch := mustGit(t, s.Root, "diff", "HEAD~1", "HEAD") + "\n"
+			if _, err := s.AddFeature(store.AddFeatureInput{Title: "Later", Request: "r"}); err != nil {
+				t.Fatal(err)
+			}
+			if err := s.MarkFeatureState("later", store.StateApplied, "apply", ""); err != nil {
+				t.Fatal(err)
+			}
+			if err := s.WriteArtifact("later", "post-apply.patch", laterPatch); err != nil {
+				t.Fatal(err)
+			}
+			mustGit(t, s.Root, "update-ref", "refs/remotes/origin/main", "HEAD")
+			slot := filepath.Join(s.TpatchDir(), "features", slug, filepath.FromSlash(receiptslot.FeatureRelPath(receiptslot.ManualKind)))
+			writeFile(t, slot, []byte("receipt\n"))
+			alias := filepath.Join(s.TpatchDir(), "features", slug, "artifacts", artifact)
+			if err := os.Link(slot, alias); err != nil {
+				t.Skipf("hard links unavailable: %v", err)
+			}
+			prov := &scriptedProvider{
+				responses: []string{`{"verdict":"unclear"}`},
+				keyed:     map[string]string{"shared.txt": "a\nB-merged\nc\n"},
+			}
+			cfg := provider.Config{Type: "openai-compatible", BaseURL: "http://x", Model: "m", AuthEnv: "X"}
+			results, err := RunReconcile(context.Background(), s, []string{slug, "later"}, "origin/main", prov, cfg, ReconcileOptions{Resolve: true, Apply: true})
+			refusal, typed := recipereceipt.AsSlotProtectedError(err)
+			if !errors.Is(err, ErrCoveragePublication) || !typed || !refusal.Alias || refusal.Exit() != 2 {
+				t.Fatalf("lost typed publication failure: %v", err)
+			}
+			if got := readFile(t, filepath.Join(s.Root, "shared.txt")); string(got) != "a\nB-merged\nc\n" {
+				t.Fatalf("fixture did not accept files before publication: %q", got)
+			}
+			patch, readErr := s.ReadFeatureFile(slug, "artifacts/post-apply.patch")
+			if readErr != nil || !strings.Contains(patch, "+B-merged") {
+				t.Fatalf("fixture did not refresh canonical patch: %q %v", patch, readErr)
+			}
+			state, stateErr := s.LoadFeatureStatus(slug)
+			if stateErr != nil || state.State != store.StateBlocked || state.LastCommand != "reconcile" ||
+				state.Reconcile.ShadowPath == "" || state.Reconcile.ResolveSession == "" {
+				t.Fatalf("post-write failure lost blocked recovery state: %+v %v", state, stateErr)
+			}
+			if _, err := os.Stat(state.Reconcile.ShadowPath); err != nil {
+				t.Fatalf("recovery shadow is missing: %v", err)
+			}
+			if len(results) != 2 || results[0].Slug != slug || results[0].Outcome != store.ReconcileBlockedRequiresHuman ||
+				results[0].ShadowPath != state.Reconcile.ShadowPath || results[1].Slug != "later" ||
+				results[1].Outcome != store.ReconcileUpstreamed {
+				t.Fatalf("publication failure lost structured results or later feature: %+v", results)
+			}
+			later, err := s.LoadFeatureStatus("later")
+			if err != nil || later.State != store.StateUpstreamMerged || later.LastCommand != "reconcile" {
+				t.Fatalf("later feature did not reconcile: %+v %v", later, err)
+			}
+			lock := readFile(t, filepath.Join(s.TpatchDir(), "upstream.lock"))
+			if !strings.Contains(string(lock), gitHeadOf(t, s.Root)) {
+				t.Fatalf("upstream.lock was not updated: %q", lock)
+			}
+			report, err := s.ReadFeatureFile(slug, "artifacts/reconcile-session.json")
+			if err != nil {
+				t.Fatal(err)
+			}
+			var persisted ReconcileResult
+			if err := json.Unmarshal([]byte(report), &persisted); err != nil ||
+				persisted.ShadowPath != state.Reconcile.ShadowPath || persisted.Outcome != store.ReconcileBlockedRequiresHuman {
+				t.Fatalf("persisted reconcile result lost recovery shadow: %q %v", report, err)
+			}
+			if got := readFile(t, slot); string(got) != "receipt\n" {
+				t.Fatalf("receipt changed during publication: %q", got)
+			}
+		})
+	}
 }

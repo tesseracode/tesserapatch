@@ -102,7 +102,7 @@ func AcceptShadow(s *store.Store, slug string, files []string, upstreamCommit st
 	// The strict grammar can miss a record Git still executes, such as
 	// a traditional record mixed into a git-format stream. Ask Git for
 	// both sides of every record it reads from the same bytes, check
-	// those too, and refuse any the strict grammar does not describe.
+	// those too, and refuse any path the strict grammar does not describe.
 	var executed []string
 	if originalPatch != "" {
 		executed, err = gitutil.ApplyRecordPaths(s.Root, originalPatch)

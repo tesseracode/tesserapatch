@@ -413,12 +413,10 @@ func RunReconcile(ctx context.Context, s *store.Store, slugs []string, upstreamR
 	return results, errors.Join(publicationErrors...)
 }
 
-// isRecipeAdmissionRefusal reports whether err carries a receipt slot
-// refusal or a recipe transaction barrier refusal. Either one means a
-// writer refused before its first change, so reconcile must surface it
-// with its own exit code instead of folding it into a blocked result.
+// Publication errors retain their recovery contract even when the cause
+// is a slot or barrier refusal: an earlier producer may already have written.
 func isRecipeAdmissionRefusal(err error) bool {
-	if err == nil {
+	if err == nil || errors.Is(err, ErrCoveragePublication) || errors.Is(err, ErrOperationCandidatePersistence) {
 		return false
 	}
 	if _, ok := recipereceipt.AsSlotProtectedError(err); ok {
@@ -1701,7 +1699,7 @@ func tryPhase35(
 			ResolveSessionID: rr.SessionID,
 		}
 		acceptRes, aerr := AcceptShadow(s, slug, result.ResolvedFiles, upstreamCommit, acceptOpts)
-		if isRecipeAdmissionRefusal(aerr) {
+		if acceptRes == nil && isRecipeAdmissionRefusal(aerr) {
 			// A typed admission refusal stops the run before any
 			// write. The caller persists nothing for this feature.
 			return nil, aerr

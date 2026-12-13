@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -15,6 +16,7 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
+	"github.com/tesseracode/tesserapatch/internal/workflow"
 )
 
 // reconcileRefusalBytes is the persisted reconcile outcome a refused run
@@ -43,11 +45,10 @@ func reconcileRefusalBytes(t *testing.T, root, slug string) map[string]string {
 	return out
 }
 
-// A slot or barrier refusal met during `reconcile --resolve --apply`
-// reaches the CLI as the refusal's own exit code, with no reconcile
-// report and no persisted outcome, in both output formats.
+// Pre-write refusals preserve the outcome; post-write publication
+// failures persist blocked recovery. Both reach the CLI with exit 2.
 func TestReconcileAutoApplyAdmissionRefusalReachesCLI(t *testing.T) {
-	for _, scenario := range []string{"accept-slot-alias", "resolver-barrier"} {
+	for _, scenario := range []string{"accept-slot-alias", "resolver-barrier", "publication-capture-alias", "publication-coverage-alias"} {
 		for _, format := range []string{"human", "json"} {
 			t.Run(scenario+"/"+format, func(t *testing.T) {
 				slug := "admission-refusal"
@@ -104,6 +105,24 @@ func TestReconcileAutoApplyAdmissionRefusalReachesCLI(t *testing.T) {
 						t.Skipf("hard links unavailable: %v", err)
 					}
 				}
+				publication := strings.HasPrefix(scenario, "publication-")
+				var publicationSlot string
+				if publication {
+					publicationSlot = filepath.Join(featureDirPath(s, slug), filepath.FromSlash(receiptslot.FeatureRelPath(receiptslot.ManualKind)))
+					if err := os.MkdirAll(filepath.Dir(publicationSlot), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.WriteFile(publicationSlot, []byte("receipt\n"), 0o644); err != nil {
+						t.Fatal(err)
+					}
+					artifact := "recipe-coverage.json"
+					if scenario == "publication-capture-alias" {
+						artifact = "recipe-capture-event.json"
+					}
+					if err := os.Link(publicationSlot, filepath.Join(featureDirPath(s, slug), "artifacts", artifact)); err != nil {
+						t.Skipf("hard links unavailable: %v", err)
+					}
+				}
 				resolveCalls := 0
 				oldTransport := http.DefaultTransport
 				http.DefaultTransport = rgaS4OfflineTransport(func(req *http.Request) (*http.Response, error) {
@@ -156,7 +175,7 @@ func TestReconcileAutoApplyAdmissionRefusalReachesCLI(t *testing.T) {
 					t.Fatalf("fixture did not reach the resolver once: calls=%d err=%v", resolveCalls, err)
 				}
 				switch scenario {
-				case "accept-slot-alias":
+				case "accept-slot-alias", "publication-capture-alias", "publication-coverage-alias":
 					if refusal, ok := recipereceipt.AsSlotProtectedError(err); !ok || !refusal.Alias || refusal.Feature != slug {
 						t.Fatalf("want typed slot alias refusal, got %v", err)
 					}
@@ -170,6 +189,44 @@ func TestReconcileAutoApplyAdmissionRefusalReachesCLI(t *testing.T) {
 				}
 				if strings.Contains(stdout.String(), "Reconciled") || strings.Contains(stdout.String(), `"outcome"`) {
 					t.Fatalf("%s route reported a reconcile result: %q", format, stdout.String())
+				}
+				if publication {
+					if !errors.Is(err, workflow.ErrCoveragePublication) {
+						t.Fatalf("lost publication classification: %v", err)
+					}
+					state, stateErr := s.LoadFeatureStatus(slug)
+					if stateErr != nil || state.State != store.StateBlocked || state.Reconcile.ShadowPath == "" {
+						t.Fatalf("post-write failure lost blocked recovery state: %+v %v", state, stateErr)
+					}
+					patch, patchErr := s.ReadFeatureFile(slug, "artifacts/post-apply.patch")
+					if patchErr != nil || !strings.Contains(patch, "+B-merged") {
+						t.Fatalf("fixture did not refresh canonical patch: %q %v", patch, patchErr)
+					}
+					shadow := state.Reconcile.ShadowPath
+					if _, err := os.Stat(shadow); err != nil {
+						t.Fatalf("missing recovery shadow: %v", err)
+					}
+					reject := buildRootCmd()
+					reject.SetOut(&stdout)
+					reject.SetErr(&stderr)
+					reject.SetArgs([]string{"reconcile", "--path", root, "--reject", slug})
+					if err := reject.Execute(); err != nil {
+						t.Fatalf("recorded recovery cannot reject the shadow: %v", err)
+					}
+					state, stateErr = s.LoadFeatureStatus(slug)
+					if stateErr != nil || state.Reconcile.ShadowPath != "" {
+						t.Fatalf("reject did not clear shadow pointer: %+v %v", state, stateErr)
+					}
+					if _, err := os.Stat(shadow); !os.IsNotExist(err) {
+						t.Fatalf("reject did not prune shadow: %v", err)
+					}
+					if got, err := os.ReadFile(filepath.Join(root, "shared.txt")); err != nil || string(got) != "a\nB-merged\nc" {
+						t.Fatalf("accepted files were lost: %q %v", got, err)
+					}
+					if got, err := os.ReadFile(publicationSlot); err != nil || string(got) != "receipt\n" {
+						t.Fatalf("publication changed receipt: %q %v", got, err)
+					}
+					return
 				}
 				after := reconcileRefusalBytes(t, root, slug)
 				for key, value := range before {
