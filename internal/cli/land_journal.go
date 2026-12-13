@@ -51,6 +51,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
 // landJournalVersion is bumped whenever the on-disk shape changes.
@@ -228,6 +229,9 @@ func resolveJournalPath(repoRoot, rel, abs string) string {
 // has already built in place).
 func writeLandJournal(repoRoot, slug string, tx *gitutil.IndexTransaction, preHead string) error {
 	dir := landJournalDir(repoRoot)
+	if err := recipereceipt.CheckSlotWrite(repoRoot, landJournalPath(repoRoot, slug)); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("create land journal directory: %w", err)
 	}
@@ -314,6 +318,9 @@ func writeJournalStruct(repoRoot, slug string, j *landJournal) error {
 	}
 	body = append(body, '\n')
 	dir := landJournalDir(repoRoot)
+	if err := recipereceipt.CheckSlotWrite(repoRoot, landJournalPath(repoRoot, slug)); err != nil {
+		return err
+	}
 	if err := gitutil.DurableWriteFile(dir, landJournalPath(repoRoot, slug), body, 0o600); err != nil {
 		return fmt.Errorf("write land journal: %w", err)
 	}
@@ -597,6 +604,9 @@ func recoverUnderLock(repoRoot, slug string, j *landJournal, livePath string, wa
 		liveDir := filepath.Dir(livePath)
 		if resolved, eerr := filepath.EvalSymlinks(liveDir); eerr == nil {
 			liveDir = resolved
+		}
+		if perr := recipereceipt.CheckSlotWrite(repoRoot, livePath); perr != nil {
+			return fail(fmt.Sprintf("publishing the retained index refused: %v", perr))
 		}
 		if perr := gitutil.DurableWriteFile(liveDir, livePath, body, mode); perr != nil {
 			return fail(fmt.Sprintf("publishing the retained index failed: %v", perr))

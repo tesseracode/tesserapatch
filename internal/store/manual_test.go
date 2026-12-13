@@ -16,7 +16,7 @@ func TestRGAS4AtomicArtifactRenameFailureAndCleanup(t *testing.T) {
 		t.Fatal(err)
 	}
 	failure := errors.New("injected rename failure")
-	err := writeFileAtomicWithRename(target, []byte("{\"replacement\":true}\n"), 0o640,
+	err := writeFileAtomicWithRename(root, target, []byte("{\"replacement\":true}\n"), 0o640,
 		func(source, destination string) error {
 			if destination != target || filepath.Dir(source) != root {
 				t.Fatal("atomic replacement must stage in the destination directory")

@@ -16,7 +16,7 @@ func (s *Store) WriteArtifactAtomic(slug, name, content string) error {
 	if err := safety.EnsureSafeRepoPath(s.Root, target); err != nil {
 		return fmt.Errorf("unsafe path in WriteArtifactAtomic: %w", err)
 	}
-	if err := recipereceipt.CheckSlotWrite(s.featureDir(slug), target); err != nil {
+	if err := recipereceipt.CheckSlotWrite(s.Root, target); err != nil {
 		return err
 	}
 	if strings.HasSuffix(name, ".patch") {
@@ -24,5 +24,5 @@ func (s *Store) WriteArtifactAtomic(slug, name, content string) error {
 			return fmt.Errorf("WriteArtifactAtomic refused: %s/%s references repository-internal path %q", slug, name, offending)
 		}
 	}
-	return writeFileAtomic(target, []byte(content), 0o644)
+	return writeFileAtomic(s.Root, target, []byte(content), 0o644)
 }

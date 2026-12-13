@@ -10,6 +10,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+
+	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 )
 
 const (
@@ -82,6 +84,15 @@ func ComputeRevisionID(entry ReconcileRevision) string {
 
 func AppendReconcileRevision(s *Store, slug string, entry ReconcileRevision) error {
 	path := s.ReconcileRevisionsPath(slug)
+	// The fixed temporary name is opened with O_TRUNC, so it is checked
+	// too: a link planted there must not truncate a receipt slot. Both
+	// are checked before the log is read, so an aliased log refuses as a
+	// receipt slot rather than as a malformed revision.
+	for _, p := range []string{path, path + ".tmp"} {
+		if err := receiptslot.CheckWrite(s.Root, p); err != nil {
+			return err
+		}
+	}
 	if _, err := LoadReconcileRevisions(s, slug); err != nil {
 		return err
 	}

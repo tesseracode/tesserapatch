@@ -226,7 +226,9 @@ func initCmd() *cobra.Command {
 				return err
 			}
 
-			installSkills(cmd, root)
+			if err := installSkills(cmd, root); err != nil {
+				return err
+			}
 
 			// GAP 6: Auto-detect provider
 			autoDetectProvider(cmd, s)
@@ -1070,6 +1072,9 @@ func runApplyExecuteChecked(cmd *cobra.Command, s *store.Store, slug string, che
 		fmt.Fprintf(cmd.ErrOrStderr(), "warning: %s\n", warning)
 	}
 	warnRecipeStale(cmd.ErrOrStderr(), s, slug, coverageSnapshot.Recipe.Bytes)
+	if err := workflow.CheckRecipeSlotTargets(s.Root, recipe); err != nil {
+		return workflow.RecipeExecResult{}, err
+	}
 	if err := markApplyProgress(s, slug, "apply --mode execute", "Executing recipe"); err != nil {
 		return workflow.RecipeExecResult{}, err
 	}
@@ -4107,7 +4112,10 @@ func parsePositiveConfigInt(key, value string) (int, error) {
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
-func installSkills(cmd *cobra.Command, root string) {
+// installSkills writes the shipped skill formats. Write failures stay
+// best effort, but a destination that is or reaches a recipe receipt
+// slot refuses the whole install before any skill is written.
+func installSkills(cmd *cobra.Command, root string) error {
 	skillInstalls := []struct {
 		src, dst, name string
 	}{
@@ -4117,6 +4125,11 @@ func installSkills(cmd *cobra.Command, root string) {
 		{"skills/cursor/tessera-patch.mdc", filepath.Join(root, ".cursor", "rules", "tessera-patch.mdc"), "Cursor rules"},
 		{"skills/windsurf/windsurfrules", filepath.Join(root, ".windsurfrules"), "Windsurf rules"},
 		{"workflows/tessera-patch-generic.md", filepath.Join(root, ".tpatch", "workflows", "tessera-patch-generic.md"), "Generic workflow"},
+	}
+	for _, si := range skillInstalls {
+		if err := recipereceipt.CheckSlotWrite(root, si.dst); err != nil {
+			return err
+		}
 	}
 	for _, si := range skillInstalls {
 		data, err := assets.Skills.ReadFile(si.src)
@@ -4129,6 +4142,7 @@ func installSkills(cmd *cobra.Command, root string) {
 		}
 		fmt.Fprintf(cmd.OutOrStdout(), "  Installed %s\n", si.name)
 	}
+	return nil
 }
 
 func resolveRoot(cmd *cobra.Command, args []string) (string, error) {

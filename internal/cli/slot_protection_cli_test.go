@@ -148,9 +148,12 @@ func TestSlotProtectionEditDecoyAndOrdinary(t *testing.T) {
 	}
 }
 
-// TestSlotProtectionEditUnresolvedRefuses: when the slot's state cannot
-// be read, an edit that could reach it refuses with exit 1 rather than
-// opening.
+// TestSlotProtectionEditUnresolvedRefuses: when a slot's state cannot
+// be read, an edit whose target could still be that slot refuses with
+// exit 1 rather than opening. A hard link is such a target: only an
+// identity comparison with every slot tells it apart. A single-link
+// artifact whose name is not current.json is provably no slot, so the
+// unreadable slot does not veto editing it.
 func TestSlotProtectionEditUnresolvedRefuses(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("root bypasses directory permissions")
@@ -158,18 +161,32 @@ func TestSlotProtectionEditUnresolvedRefuses(t *testing.T) {
 	root := rbWorkspace(t, "", "")
 	fd := spFeature(root)
 	spWrite(t, filepath.Join(fd, filepath.FromSlash(spManualSlot)), spSlotBytes)
+	spWrite(t, filepath.Join(fd, "artifacts", "notes.md"), "notes")
+	if err := os.Link(filepath.Join(fd, "artifacts", "notes.md"), filepath.Join(fd, "artifacts", "hard.md")); err != nil {
+		t.Fatal(err)
+	}
 	receipts := filepath.Join(fd, "artifacts", "identity-receipts")
 	if err := os.Chmod(receipts, 0); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = os.Chmod(receipts, 0o755) })
 	marker := spEditor(t)
-	_, stderr, code := runCmdExit("edit", "--path", root, "demo", "request.md")
-	if code != recipereceipt.ExitIO || !strings.Contains(stderr, "error: "+recipereceipt.CodeSlotProtected+": cannot establish") {
-		t.Fatalf("edit exit = %d stderr = %q, want the unresolved refusal with exit 1", code, stderr)
+	_, stderr, code := runCmdExit("edit", "--path", root, "demo", "artifacts/hard.md")
+	want := "error: " + recipereceipt.CodeSlotProtected + ": cannot establish that .tpatch/features/demo/artifacts/hard.md is not a recipe identity receipt slot: "
+	if code != recipereceipt.ExitIO || !strings.HasPrefix(stderr, want) {
+		t.Fatalf("edit exit = %d stderr = %q, want the unresolved refusal %q with exit 1", code, stderr, want)
 	}
 	if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("edit launched the editor (%v)", err)
+	}
+	if got, _ := os.ReadFile(filepath.Join(fd, "artifacts", "notes.md")); string(got) != "notes" {
+		t.Fatalf("hard-linked artifact = %q, want its bytes unchanged", got)
+	}
+	if _, stderr, code := runCmdExit("edit", "--path", root, "demo", "request.md"); code != 0 {
+		t.Fatalf("single-link edit exit = %d stderr = %q, want the editor to open", code, stderr)
+	}
+	if launched, err := os.ReadFile(marker); err != nil || string(launched) != filepath.Join(fd, "request.md")+"\n" {
+		t.Fatalf("editor launches = %q (%v), want request.md", launched, err)
 	}
 }
 

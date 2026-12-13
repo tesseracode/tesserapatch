@@ -3,9 +3,8 @@ package recipereceipt
 import (
 	"errors"
 	"io/fs"
-	"strconv"
-	"strings"
-	"unicode/utf8"
+
+	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 )
 
 // Pending-transaction reason codes (ADR-013 A7.3/A7.4, A7.5 row 2).
@@ -25,14 +24,7 @@ const RecipeLaneRoot = ".tpatch/local/identity-receipts"
 // override or invalid byte in a planted name cannot forge, reorder or
 // hide part of a line, and a quoted path cannot be mistaken for a plain
 // one.
-func DisplayPath(p string) string {
-	if utf8.ValidString(p) && !strings.ContainsFunc(p, func(r rune) bool {
-		return r == ' ' || r == '"' || r == '\\' || !strconv.IsPrint(r)
-	}) {
-		return p
-	}
-	return strconv.Quote(p)
-}
+func DisplayPath(p string) string { return receiptslot.DisplayPath(p) }
 
 // ErrLaneShape is what a LaneReader returns for an entry that exists
 // but is not a plain directory (a link, regular file or other object).

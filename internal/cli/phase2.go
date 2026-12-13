@@ -17,6 +17,7 @@ import (
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
 	"github.com/tesseracode/tesserapatch/internal/patchobs"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 	"github.com/tesseracode/tesserapatch/internal/workflow"
 )
@@ -89,7 +90,13 @@ agent implements the code).`,
 			}
 			fmt.Fprintf(out, "  Spec written to .tpatch/features/%s/spec.md\n", slug)
 			if editor && interactive {
-				if err := openInEditor(out, filepath.Join(s.Root, ".tpatch", "features", slug, "spec.md")); err != nil {
+				specPath := filepath.Join(s.Root, ".tpatch", "features", slug, "spec.md")
+				// The editor writes the file itself, so the slot guard
+				// runs here, before it starts.
+				if err := recipereceipt.CheckSlotWrite(s.Root, specPath); err != nil {
+					return err
+				}
+				if err := openInEditor(out, specPath); err != nil {
 					// spec.md is not a bound artifact, so this is not a
 					// P7 event — but its error still reaches the caller.
 					return fmt.Errorf("editor failed: %w", err)
@@ -140,6 +147,9 @@ agent implements the code).`,
 			fmt.Fprintf(out, "[5/6] Executing recipe...\n")
 			if loadErr != nil {
 				return loadErr
+			}
+			if err := workflow.CheckRecipeSlotTargets(s.Root, recipe); err != nil {
+				return err
 			}
 			if err := s.MarkFeatureState(slug, store.StateImplementing, "cycle", "Executing recipe"); err != nil {
 				return err

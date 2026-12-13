@@ -10,6 +10,7 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
 
@@ -194,7 +195,9 @@ func ValidateWorktreePaths(repoRoot string, paths []string) error {
 
 // SnapshotWorktreePaths snapshots the requested repo-relative paths in sorted
 // order. Paths outside repoRoot and paths traversing a symlinked parent outside
-// repoRoot are rejected before any data is read.
+// repoRoot are rejected before any data is read. So is a path that is, or
+// resolves to, a recipe receipt slot (ADR-013 A7.3): the mutation the snapshot
+// guards and its Restore would both write it.
 func SnapshotWorktreePaths(repoRoot string, paths []string) (WorktreeSnapshot, error) {
 	sorted := append([]string(nil), paths...)
 	sort.Strings(sorted)
@@ -203,6 +206,9 @@ func SnapshotWorktreePaths(repoRoot string, paths []string) (WorktreeSnapshot, e
 		abs, clean, err := safeWorktreePath(repoRoot, rel)
 		if err != nil {
 			return WorktreeSnapshot{}, err
+		}
+		if err := receiptslot.CheckWrite(repoRoot, abs); err != nil {
+			return WorktreeSnapshot{}, fmt.Errorf("snapshot %s: %w", clean, err)
 		}
 		entry := WorktreeFileSnapshot{Path: clean}
 		info, err := os.Lstat(abs)
@@ -235,8 +241,22 @@ func SnapshotWorktreePaths(repoRoot string, paths []string) (WorktreeSnapshot, e
 
 // Restore restores every snapshot entry. It attempts all paths and returns the
 // joined errors so one failed path does not prevent restoration of its peers.
+// A path that now is, or resolves to, a recipe receipt slot refuses the whole
+// restore before anything is removed (ADR-013 A7.3).
 func (s WorktreeSnapshot) Restore(repoRoot string) error {
 	var errs []error
+	for _, entry := range s.Files {
+		abs, clean, err := safeWorktreePath(repoRoot, entry.Path)
+		if err != nil {
+			continue
+		}
+		if err := receiptslot.CheckWrite(repoRoot, abs); err != nil {
+			errs = append(errs, fmt.Errorf("restore %s: %w", clean, err))
+		}
+	}
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
 	entries := append([]WorktreeFileSnapshot(nil), s.Files...)
 	sort.Slice(entries, func(i, j int) bool {
 		di, dj := pathDepth(entries[i].Path), pathDepth(entries[j].Path)
@@ -294,6 +314,11 @@ func recreateSnapshotPath(repoRoot string, entry WorktreeFileSnapshot) error {
 	abs, clean, err := safeWorktreePath(repoRoot, entry.Path)
 	if err != nil {
 		return err
+	}
+	// A link recreated earlier in this restore can make the path reach a
+	// slot that the preflight saw as unrelated.
+	if err := receiptslot.CheckWrite(repoRoot, abs); err != nil {
+		return fmt.Errorf("restore %s: %w", clean, err)
 	}
 	if err := os.MkdirAll(filepath.Dir(abs), 0o755); err != nil {
 		return fmt.Errorf("restore %s parent: %w", clean, err)

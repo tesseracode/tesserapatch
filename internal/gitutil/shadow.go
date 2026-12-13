@@ -29,6 +29,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
 
@@ -202,12 +203,13 @@ func CopyShadowToReal(repoRoot, slug string, files []string) error {
 		return fmt.Errorf("shadow: abs repo root: %w", err)
 	}
 
+	// Check every destination before the first copy, so a refused
+	// path leaves the working tree untouched.
 	for _, rel := range files {
 		rel = filepath.ToSlash(rel)
 		if rel == "" || strings.HasPrefix(rel, "/") || strings.Contains(rel, "..") {
 			return fmt.Errorf("shadow: unsafe relative path %q", rel)
 		}
-		src := filepath.Join(sh.Path, filepath.FromSlash(rel))
 		dst := filepath.Join(absRoot, filepath.FromSlash(rel))
 
 		// Refuse to write into .git/ or any path outside the repo.
@@ -217,7 +219,17 @@ func CopyShadowToReal(repoRoot, slug string, files []string) error {
 		if insideGitDir(absRoot, dst) {
 			return fmt.Errorf("shadow: refusing to write into .git/: %s", rel)
 		}
+		// Recipe receipt slots are written only by their own
+		// transaction (ADR-013 A7.3).
+		if err := receiptslot.CheckWrite(absRoot, dst); err != nil {
+			return fmt.Errorf("shadow: copy %s: %w", rel, err)
+		}
+	}
 
+	for _, rel := range files {
+		rel = filepath.ToSlash(rel)
+		src := filepath.Join(sh.Path, filepath.FromSlash(rel))
+		dst := filepath.Join(absRoot, filepath.FromSlash(rel))
 		if err := copyFilePreservingMode(src, dst); err != nil {
 			return fmt.Errorf("shadow: copy %s: %w", rel, err)
 		}

@@ -24,6 +24,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
 
@@ -307,6 +308,13 @@ func SaveClaims(s *Store, m ClaimsManifest) error {
 	sortClaims(m.Claims)
 
 	target := s.ClaimsPath(m.Feature)
+	// The fixed temporary name is opened with O_TRUNC, so it is checked
+	// too: a link planted there must not truncate a receipt slot.
+	for _, p := range []string{target, target + ".tmp"} {
+		if err := receiptslot.CheckWrite(s.Root, p); err != nil {
+			return err
+		}
+	}
 	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 		return err
 	}

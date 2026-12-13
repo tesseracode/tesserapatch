@@ -20,6 +20,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+
+	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 )
 
 // ToolIdentity is the static file-fact identity of an adapter binary.
@@ -217,6 +219,9 @@ type PublishOutcome struct {
 // Stat-visible directory is already crash-durable (§7.1 step 4, §7.3's
 // first-publication crash row).
 func (s *Store) EnsureResourceCaptureTree(slug string) error {
+	if err := receiptslot.CheckWrite(s.Root, s.ResourceBatchesDir(slug)); err != nil {
+		return err
+	}
 	return MkdirAllAndSyncChain(s.ResourceBatchesDir(slug), s.Root, 0o755)
 }
 
@@ -251,6 +256,9 @@ func (s *Store) PublishBatch(slug string, batch Batch, canonical []byte) (Publis
 		// immutable file is never rewritten in place.
 		outcome.DriftIgnored = drift
 	case errors.Is(readErr, os.ErrNotExist):
+		if err := receiptslot.CheckWrite(s.Root, batchPath); err != nil {
+			return outcome, err
+		}
 		if err := writeBatchFile(batchPath, wire); err != nil {
 			return outcome, err
 		}
@@ -445,6 +453,11 @@ func (s *Store) writeCurrentPointer(slug string, pointer CurrentPointer) error {
 		return err
 	}
 	data = append(data, '\n')
+	for _, target := range []string{s.ResourceCurrentTempPath(slug), s.ResourceCurrentPath(slug)} {
+		if err := receiptslot.CheckWrite(s.Root, target); err != nil {
+			return err
+		}
+	}
 	tmpPath := s.ResourceCurrentTempPath(slug)
 	f, err := os.OpenFile(tmpPath, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o644)
 	if err != nil {

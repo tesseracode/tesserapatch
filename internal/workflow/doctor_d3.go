@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/tesseracode/tesserapatch/assets"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
 
@@ -120,6 +121,17 @@ func runDoctorD3(ctx *doctorContext) {
 			})
 			continue
 		}
+		if err := checkDoctorSlotWrites(ctx.root, backup, asset.Dst); err != nil {
+			ctx.addFinding(DoctorFinding{
+				CheckID:  "D3",
+				Code:     recipereceipt.CodeSlotProtected,
+				Severity: "error",
+				Path:     relOrAbs(ctx.root, asset.Dst),
+				Message:  err.Error(),
+				Fixable:  false,
+			})
+			continue
+		}
 		if backup != "" {
 			if err := os.WriteFile(backup, installed, 0o644); err != nil {
 				ctx.addFinding(DoctorFinding{
@@ -203,4 +215,18 @@ func minInt(a, b int) int {
 		return a
 	}
 	return b
+}
+
+// checkDoctorSlotWrites refuses a --fix whose backup or destination
+// would write a recipe receipt slot (ADR-013 A7.3), before either write.
+func checkDoctorSlotWrites(root string, paths ...string) error {
+	for _, path := range paths {
+		if path == "" {
+			continue
+		}
+		if err := recipereceipt.CheckSlotWrite(root, path); err != nil {
+			return err
+		}
+	}
+	return nil
 }

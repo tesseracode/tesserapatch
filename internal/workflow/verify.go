@@ -1141,9 +1141,17 @@ func depSlugsHard(deps []store.Dependency) []string {
 // `.tpatch/` of its own.
 //
 // Returns (opIndex, err) where opIndex is 1-based and 0 on success.
-func replayRecipeOpsInShadow(shadowRoot, slug string, recipe ApplyRecipe) (int, error) {
+// Before the first operation, every target is checked against the
+// receipt slots of the workspace rooted at workspaceRoot, which holds
+// the shadow: a link in the shadow checkout could otherwise reach a
+// live slot (ADR-013 A7.3).
+func replayRecipeOpsInShadow(workspaceRoot, shadowRoot, slug string, recipe ApplyRecipe) (int, error) {
 	if err := recipereceipt.CheckOwner(slug, recipe.Feature, "recipe.feature"); err != nil {
 		return 0, err
+	}
+	if i, err := recipeSlotRefusal(workspaceRoot, shadowRoot, recipe.Operations); err != nil {
+		op := recipe.Operations[i]
+		return i + 1, fmt.Errorf("[%s %s] %w", op.Type, op.Path, err)
 	}
 	for i, op := range recipe.Operations {
 		if err := replayOpInShadow(shadowRoot, op); err != nil {

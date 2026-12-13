@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
@@ -259,6 +260,10 @@ func fixDoctorD4Canonical(ctx *doctorContext, path string, data []byte, parsed d
 	backup, err := prepareDoctorD4Backup(ctx.root, path, data)
 	if err != nil {
 		ctx.addFinding(DoctorFinding{CheckID: "D4", Code: "lock-backup-collision", Severity: "error", Path: relOrAbs(ctx.root, path), Message: fmt.Sprintf("refusing to normalize upstream.lock because backup cannot be safely created: %v", err), Fixable: false, Remediation: "move or inspect the existing .orig backup manually before running tpatch doctor --fix --check D4", BackupPath: relOrAbs(ctx.root, BackupPathForOverwrite(path))})
+		return
+	}
+	if err := checkDoctorSlotWrites(ctx.root, backup, path); err != nil {
+		ctx.addFinding(DoctorFinding{CheckID: "D4", Code: recipereceipt.CodeSlotProtected, Severity: "error", Path: relOrAbs(ctx.root, path), Message: err.Error(), Fixable: false})
 		return
 	}
 	if backup != "" {

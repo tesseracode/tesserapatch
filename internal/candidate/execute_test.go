@@ -473,7 +473,7 @@ func TestS4ValidationRefusesPathSetModeAndConflictMarkers(t *testing.T) {
 		if err := originalCreate(root, op); err != nil {
 			return err
 		}
-		return writeRootedFile(root.worktree.root, "extra.txt", []byte("extra\n"))
+		return writeRootedFile(root, "extra.txt", []byte("extra\n"))
 	}
 	_, err = executeWithPlan(reference, upstream, "", nil, Plan{
 		operations: []operation{{kind: "create-file", path: "path.txt", payload: []byte("x\n"), effectOrdinal: 1}},
@@ -603,7 +603,7 @@ func TestS4ExecuteReportsUnmodeledChangeWhenPayloadsRemainIntact(t *testing.T) {
 			return nil
 		}
 		body[0] = body[0] ^ 0x1
-		return writeRootedFile(root.worktree.root, op.path, body)
+		return writeRootedFile(root, op.path, body)
 	}
 	t.Cleanup(func() { candidateWriterRegistry["insert-by-boundary"] = originalInsert })
 

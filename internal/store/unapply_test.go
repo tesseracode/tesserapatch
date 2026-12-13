@@ -50,7 +50,7 @@ func TestWriteFileAtomicRenameFailurePreservesTarget(t *testing.T) {
 	}
 
 	wantErr := errors.New("rename failed")
-	err := writeFileAtomicWithRename(target, []byte("{\"state\":\"unapplied\"}\n"), 0o644, func(_, _ string) error {
+	err := writeFileAtomicWithRename(dir, target, []byte("{\"state\":\"unapplied\"}\n"), 0o644, func(_, _ string) error {
 		return wantErr
 	})
 	if !errors.Is(err, wantErr) {
@@ -79,7 +79,7 @@ func TestWriteFileAtomicPreservesExistingMode(t *testing.T) {
 	if err := os.WriteFile(target, []byte("old\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := writeFileAtomic(target, []byte("new\n"), 0o644); err != nil {
+	if err := writeFileAtomic(filepath.Dir(target), target, []byte("new\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(target)

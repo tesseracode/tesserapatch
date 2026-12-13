@@ -61,6 +61,14 @@ func DryRunRecipe(s *store.Store, slug string, recipe ApplyRecipe) RecipeExecRes
 	// ADR-029 D3 all-or-nothing). Slice 4 will feed a supersession-aware
 	// severity flag here; for now every recipe is treated as effective.
 	pre := runWriteFilePreimagePrecheck(s, recipe)
+	// The read-only precheck keeps its own containment refusals; a recipe
+	// it admits is checked against the receipt slots before any operation.
+	if len(pre.Errors) == 0 {
+		if err := CheckRecipeSlotTargets(s.Root, recipe); err != nil {
+			result.Errors = []string{err.Error()}
+			return result
+		}
+	}
 	for _, w := range pre.Warnings {
 		result.Warnings = append(result.Warnings, w)
 	}
@@ -124,6 +132,13 @@ func executeRecipeWithOperation(s *store.Store, slug string, recipe ApplyRecipe,
 	}
 
 	pre := runWriteFilePreimagePrecheck(s, recipe)
+	// As in DryRunRecipe: precheck refusals first, then the slot check.
+	if len(pre.Errors) == 0 {
+		if err := CheckRecipeSlotTargets(s.Root, recipe); err != nil {
+			result.Errors = []string{err.Error()}
+			return result
+		}
+	}
 	for _, w := range pre.Warnings {
 		result.Warnings = append(result.Warnings, w)
 	}
@@ -203,6 +218,43 @@ func checkExecutionOwner(s *store.Store, slug string, recipe ApplyRecipe) error 
 		return err
 	}
 	return s.CheckRecipeStatusOwner(slug)
+}
+
+// CheckRecipeSlotTargets refuses a recipe, before any of its operations
+// runs, when an operation's target in the workspace rooted at root could
+// create, modify or replace a recipe receipt slot (ADR-013 A7.3). The
+// error names the first such operation and wraps the slot refusal.
+// Targets outside the workspace are left to each operation's own path
+// safety refusal.
+func CheckRecipeSlotTargets(root string, recipe ApplyRecipe) error {
+	if i, err := recipeSlotRefusal(root, root, recipe.Operations); err != nil {
+		op := recipe.Operations[i]
+		return fmt.Errorf("[%s] %s: %w", op.Type, op.Path, err)
+	}
+	return nil
+}
+
+// recipeSlotRefusal checks every operation target in base, the tree the
+// operations are applied to, against the receipt slots of the workspace
+// rooted at root; base is root itself or a shadow worktree inside it.
+// ensure-directory leaves an existing directory unchanged, so an
+// existing directory on a slot's path is no write for it.
+func recipeSlotRefusal(root, base string, ops []RecipeOperation) (int, error) {
+	for i, op := range ops {
+		target := filepath.Join(base, op.Path)
+		if safety.EnsureSafeRepoPath(base, target) != nil {
+			continue
+		}
+		err := recipereceipt.CheckSlotWrite(root, target)
+		if err == nil {
+			continue
+		}
+		if p, ok := recipereceipt.AsSlotProtectedError(err); ok && op.Type == "ensure-directory" && p.Dir && p.Err == nil {
+			continue
+		}
+		return i, err
+	}
+	return -1, nil
 }
 
 func dryRunOperation(s *store.Store, slug string, op RecipeOperation) (string, string, error) {

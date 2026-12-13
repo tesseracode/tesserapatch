@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -264,6 +265,9 @@ func EnsureLocalGitignoreRuleStatus(repoRoot string) (LocalIgnoreStatus, error) 
 		}
 		out += "# tpatch: keep local capture buffers out of commits (PRD-active-feature-session §4 D6, ADR-027 D1)\n"
 		out += LocalIgnoreRule + "\n"
+		if slotErr := recipereceipt.CheckSlotWrite(repoRoot, gitignorePath); slotErr != nil {
+			return LocalIgnoreAlreadyPresent, slotErr
+		}
 		if writeErr := os.WriteFile(gitignorePath, []byte(out), 0o644); writeErr != nil {
 			return LocalIgnoreAlreadyPresent, &LocalIgnoreRefusal{
 				Reason: LocalIgnoreGitignoreUnwritable,
@@ -274,6 +278,9 @@ func EnsureLocalGitignoreRuleStatus(repoRoot string) (LocalIgnoreStatus, error) 
 		return LocalIgnoreAppended, nil
 	case os.IsNotExist(err):
 		content := "# tpatch: keep local capture buffers out of commits (PRD-active-feature-session §4 D6, ADR-027 D1)\n" + LocalIgnoreRule + "\n"
+		if slotErr := recipereceipt.CheckSlotWrite(repoRoot, gitignorePath); slotErr != nil {
+			return LocalIgnoreAlreadyPresent, slotErr
+		}
 		if writeErr := os.WriteFile(gitignorePath, []byte(content), 0o644); writeErr != nil {
 			return LocalIgnoreAlreadyPresent, &LocalIgnoreRefusal{
 				Reason: LocalIgnoreGitignoreUnwritable,

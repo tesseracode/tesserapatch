@@ -444,17 +444,38 @@ It exits 0 when the workspace admits ordinary
 commands and 2 when any lane is pending or unrecognized, with
 `recipe recover: <state> (<code>)` on stderr.
 
-**Receipt slot protection.** `edit`, through a direct path, the
-artifacts fallback or any alias, and the generic artifact writers never
-create, modify or replace a recipe receipt slot
-(`artifacts/identity-receipts/manual-recipe-acceptance/current.json` or
-`artifacts/identity-receipts/legacy-recipe-adoption/current.json` under
-the feature directory). A target that is a slot, resolves to
-one through case, symlink, hard-link or directory aliasing, or (for
-`edit`) is a directory on a slot's path refuses with
-`receipt-slot-protected` (exit 2) before an editor starts; a target whose
-identity cannot be established refuses with exit 1. Corrupt slot bytes
-are reported by assessment and are never repaired by overwrite.
+**Receipt slot protection.** A recipe receipt slot is
+`artifacts/identity-receipts/manual-recipe-acceptance/current.json` or
+`artifacts/identity-receipts/legacy-recipe-adoption/current.json` under a
+feature directory. No ordinary writer creates, modifies or replaces any
+slot in the workspace, whichever feature owns it. That covers `edit`
+(direct path, artifacts fallback or any alias), the store's artifact,
+status, index, config, patch, session and evidence writers, `init`'s
+skill install and `.gitignore` rule, the land journal, recipe execution
+in `implement`, `apply` and `cycle`, verify's shadow replay, reconcile's
+conflict resolver and candidate writers, `doctor --fix` (D3 and D4), the
+shadow copy-back and unapply's snapshot and restore. Before its first
+change (for `edit`, before an editor starts) a writer refuses, with
+`receipt-slot-protected` (exit 2), a target that is a slot; that reaches
+one, or would create one together with missing parents, through a
+symbolic link, a hard link, a directory alias or, on a case-insensitive
+filesystem, a case variant; or that is a directory on a slot's path. A
+target whose relation to the slots cannot be established, such as a
+dangling symbolic link, refuses with exit 1. On a case-sensitive
+filesystem a case variant is a distinct file that no reader selects, and
+is not refused. A writer with several targets (a recipe, skill install,
+shadow copy-back, unapply restore) checks them all first, so a refusal
+changes nothing. The recipe executor still reports its own read-only
+preimage and path-safety refusals before this check; `apply` and `cycle`
+check the slots before recording progress, so there a slot refusal comes
+first. `doctor --fix` reports such a target as an unfixable
+`receipt-slot-protected` finding, verify's V7 (or parent replay) fails,
+reconcile's resolver leaves the file unresolved, and reconcile skips
+updating `upstream.lock` with a warning. Removing a feature removes its
+slots and is not a write. This is an admission check immediately before
+the first change, not protection against a concurrent process or an
+external edit. Corrupt slot bytes are reported by assessment and are
+never repaired by overwrite.
 
 **Recipe consumption owner check.** `implement` (including `--manual` and
 `--skip-llm`), `cycle`, recipe-consuming `apply` (including default auto and dry-run),

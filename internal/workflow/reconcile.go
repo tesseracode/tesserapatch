@@ -1470,6 +1470,10 @@ commit: %q
 url: %q
 `, time.Now().UTC().Format(time.RFC3339), remote, branch, commit, url)
 	lockPath := filepath.Join(s.TpatchDir(), "upstream.lock")
+	if err := recipereceipt.CheckSlotWrite(s.Root, lockPath); err != nil {
+		fmt.Fprintf(os.Stderr, "warning: tpatch reconcile could not update upstream.lock: %v\n", err)
+		return
+	}
 	os.WriteFile(lockPath, []byte(content), 0o644)
 }
 

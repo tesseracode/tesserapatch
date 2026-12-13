@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/candidatelock"
+	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
 
@@ -184,7 +185,7 @@ func (r *ReferenceRoot) AppendRejectedRecord(slug string, record CandidateReject
 		return err
 	}
 	defer func() { _ = slugRoot.close() }()
-	return appendRootedRegularFile(slugRoot.root, CandidateRejectedName, body)
+	return appendRootedRegularFile(r.repo, slugRoot, CandidateRejectedName, body)
 }
 
 func (r *ReferenceRoot) ClearRejectedRecords(slug string, featureLock *candidatelock.Handle) error {
@@ -204,7 +205,7 @@ func (r *ReferenceRoot) ClearRejectedRecords(slug string, featureLock *candidate
 		return err
 	}
 	defer func() { _ = slugRoot.close() }()
-	return clearRootedRegularFile(slugRoot.root, CandidateRejectedName)
+	return clearRootedRegularFile(r.repo, slugRoot, CandidateRejectedName)
 }
 
 func (r *CandidateRoot) ReadArtifact() (CandidateArtifact, error) {
@@ -253,7 +254,7 @@ func (r *CandidateRoot) writeCandidateMetadata(artifact CandidateArtifact, featu
 	if err != nil {
 		return err
 	}
-	return rewriteRootedRegularFile(r.parent.root, CandidateMetadataName, body)
+	return rewriteRootedRegularFile(r.repo, r.parent, CandidateMetadataName, body)
 }
 
 func (r *CandidateRoot) WriteState(state CandidateState, featureLock *candidatelock.Handle) error {
@@ -269,7 +270,7 @@ func (r *CandidateRoot) WriteState(state CandidateState, featureLock *candidatel
 	if err != nil {
 		return err
 	}
-	return rewriteRootedRegularFile(r.parent.root, CandidateStateName, body)
+	return rewriteRootedRegularFile(r.repo, r.parent, CandidateStateName, body)
 }
 
 func (r *CandidateRoot) WritePatch(body []byte, featureLock *candidatelock.Handle) error {
@@ -281,7 +282,7 @@ func (r *CandidateRoot) WritePatch(body []byte, featureLock *candidatelock.Handl
 		return err
 	}
 	defer release()
-	return rewriteRootedRegularFile(r.parent.root, CandidatePatchName, body)
+	return rewriteRootedRegularFile(r.repo, r.parent, CandidatePatchName, body)
 }
 
 func WriteCandidateMetadata(root *CandidateRoot, artifact CandidateArtifact, featureLock *candidatelock.Handle) error {
@@ -625,17 +626,36 @@ func (r *ReferenceRoot) WriteCandidateState(slug, candidateID string, state Cand
 		return err
 	}
 	defer root.close()
-	return rewriteRootedRegularFile(root.root, CandidateStateName, body)
+	return rewriteRootedRegularFile(r.repo, root, CandidateStateName, body)
 }
 
-func rewriteRootedRegularFile(root *os.Root, name string, body []byte) error {
+// checkOpenedSlot refuses changing an opened candidate file that is
+// also a workspace recipe receipt slot (ADR-013 A7.3). No candidate
+// file is named as a slot, so only a second link to one could make it
+// one; the check reads the open handle, before the first change.
+func checkOpenedSlot(workspace, dir *heldRoot, name string, file *os.File) error {
+	if workspace == nil || dir == nil {
+		return fmt.Errorf("root handle is unavailable")
+	}
+	info, err := file.Stat()
+	if err != nil {
+		return err
+	}
+	return receiptslot.CheckOpened(workspace.path, filepath.Join(dir.path, filepath.FromSlash(name)), info)
+}
+
+func rewriteRootedRegularFile(workspace, dir *heldRoot, name string, body []byte) error {
+	if dir == nil || dir.root == nil || dir.closed {
+		return fmt.Errorf("root handle is unavailable")
+	}
+	root := dir.root
 	pre, err := root.Lstat(name)
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			file, createErr := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 			if createErr != nil {
 				if errors.Is(createErr, fs.ErrExist) {
-					return rewriteRootedRegularFile(root, name, body)
+					return rewriteRootedRegularFile(workspace, dir, name, body)
 				}
 				return createErr
 			}
@@ -673,6 +693,9 @@ func rewriteRootedRegularFile(root *os.Root, name string, body []byte) error {
 	if !os.SameFile(pre, post) {
 		return fmt.Errorf("file identity changed while opening %s", name)
 	}
+	if err := checkOpenedSlot(workspace, dir, name, file); err != nil {
+		return err
+	}
 	if err := file.Truncate(0); err != nil {
 		return err
 	}
@@ -686,7 +709,11 @@ func rewriteRootedRegularFile(root *os.Root, name string, body []byte) error {
 	return err
 }
 
-func appendRootedRegularFile(root *os.Root, name string, body []byte) error {
+func appendRootedRegularFile(workspace, dir *heldRoot, name string, body []byte) error {
+	if dir == nil || dir.root == nil || dir.closed {
+		return fmt.Errorf("root handle is unavailable")
+	}
+	root := dir.root
 	pre, err := root.Lstat(name)
 	switch {
 	case err == nil:
@@ -699,7 +726,7 @@ func appendRootedRegularFile(root *os.Root, name string, body []byte) error {
 			if !errors.Is(createErr, fs.ErrExist) {
 				return createErr
 			}
-			return appendRootedRegularFile(root, name, body)
+			return appendRootedRegularFile(workspace, dir, name, body)
 		}
 		defer file.Close()
 		post, statErr := file.Stat()
@@ -732,6 +759,9 @@ func appendRootedRegularFile(root *os.Root, name string, body []byte) error {
 	if !os.SameFile(pre, post) {
 		return fmt.Errorf("file identity changed while opening %s", name)
 	}
+	if err := checkOpenedSlot(workspace, dir, name, file); err != nil {
+		return err
+	}
 	if len(body) == 0 {
 		return nil
 	}
@@ -739,21 +769,25 @@ func appendRootedRegularFile(root *os.Root, name string, body []byte) error {
 	return err
 }
 
-func clearRootedRegularFile(root *os.Root, name string) error {
+func clearRootedRegularFile(workspace, dir *heldRoot, name string) error {
+	if dir == nil || dir.root == nil || dir.closed {
+		return fmt.Errorf("root handle is unavailable")
+	}
+	root := dir.root
 	pre, err := root.Lstat(name)
 	switch {
 	case err == nil:
 		if err := validateRegularFileMode(pre.Mode(), name); err != nil {
 			return err
 		}
-		return rewriteRootedRegularFile(root, name, nil)
+		return rewriteRootedRegularFile(workspace, dir, name, nil)
 	case errors.Is(err, fs.ErrNotExist):
 		file, createErr := root.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 		if createErr != nil {
 			if !errors.Is(createErr, fs.ErrExist) {
 				return createErr
 			}
-			return clearRootedRegularFile(root, name)
+			return clearRootedRegularFile(workspace, dir, name)
 		}
 		return file.Close()
 	default:

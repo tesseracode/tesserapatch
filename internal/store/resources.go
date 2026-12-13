@@ -24,6 +24,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 )
 
 // ResourcesManifestVersion is the on-disk schema version of
@@ -322,10 +324,13 @@ func SaveResources(s *Store, m ResourcesManifest) error {
 		sort.SliceStable(sorted[i].Args, func(a, b int) bool { return sorted[i].Args[a].Key < sorted[i].Args[b].Key })
 	}
 	m.Resources = sorted
+	if err := receiptslot.CheckWrite(s.Root, s.ResourcesPath(m.Feature)); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(s.ResourcesPath(m.Feature)), 0o755); err != nil {
 		return err
 	}
-	return writeJSONAtomic(s.ResourcesPath(m.Feature), m)
+	return writeJSONAtomic(s.Root, s.ResourcesPath(m.Feature), m)
 }
 
 // FindResource resolves an exact resource_id or an unambiguous

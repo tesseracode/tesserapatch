@@ -13,6 +13,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
@@ -108,13 +109,13 @@ prefix_split_min_files: 3
 prefix_split_min_prefixes: 2
 prefix_move_min_files: 5
 `
-	if err := writeFile(store.configPath(), configContent); err != nil {
+	if err := writeFile(store.Root, store.configPath(), configContent); err != nil {
 		return nil, err
 	}
 
 	// Write FEATURES.md
 	featuresContent := "# Tracked Features\n\n*No features yet. Run `tpatch add <description>` to add one.*\n"
-	if err := writeFile(store.featuresIndexPath(), featuresContent); err != nil {
+	if err := writeFile(store.Root, store.featuresIndexPath(), featuresContent); err != nil {
 		return nil, err
 	}
 
@@ -126,18 +127,18 @@ branch: ""
 commit: ""
 url: ""
 `
-	if err := writeFile(store.upstreamLockPath(), lockContent); err != nil {
+	if err := writeFile(store.Root, store.upstreamLockPath(), lockContent); err != nil {
 		return nil, err
 	}
 
 	// Write steering files
 	localSteering := "# Local Steering\n\n<!-- Add custom instructions for patching this project here. -->\n"
-	if err := writeFile(filepath.Join(store.steeringDir(), "local.md"), localSteering); err != nil {
+	if err := writeFile(store.Root, filepath.Join(store.steeringDir(), "local.md"), localSteering); err != nil {
 		return nil, err
 	}
 
 	upstreamSteering := "# Upstream Steering\n\n<!-- Cached PATCHING.md from upstream, if available. -->\n"
-	if err := writeFile(filepath.Join(store.steeringDir(), "upstream.md"), upstreamSteering); err != nil {
+	if err := writeFile(store.Root, filepath.Join(store.steeringDir(), "upstream.md"), upstreamSteering); err != nil {
 		return nil, err
 	}
 
@@ -203,7 +204,7 @@ func (s *Store) AddFeature(input AddFeatureInput) (FeatureStatus, error) {
 
 	// Write request.md
 	requestContent := fmt.Sprintf("# Feature Request: %s\n\n**Slug**: `%s`\n**Created**: %s\n\n## Description\n\n%s\n", title, slug, now, request)
-	if err := writeFile(s.featureRequestPath(slug), requestContent); err != nil {
+	if err := writeFile(s.Root, s.featureRequestPath(slug), requestContent); err != nil {
 		return FeatureStatus{}, err
 	}
 
@@ -384,10 +385,20 @@ func (s *Store) SaveFeatureStatus(status FeatureStatus) error {
 	if status.UpdatedAt == "" {
 		status.UpdatedAt = nowStamp()
 	}
-	if err := writeJSONAtomic(s.featureStatusPath(status.Slug), status); err != nil {
+	// The index refresh stays best effort, except that an index name
+	// reaching a recipe receipt slot refuses the save before the status
+	// is written, and a slot refusal from the refresh itself surfaces.
+	if err := receiptslot.CheckWrite(s.Root, s.featuresIndexPath()); err != nil {
 		return err
 	}
-	_ = s.RefreshFeaturesIndex()
+	if err := writeJSONAtomic(s.Root, s.featureStatusPath(status.Slug), status); err != nil {
+		return err
+	}
+	if err := s.RefreshFeaturesIndex(); err != nil {
+		if _, ok := receiptslot.AsProtectedError(err); ok {
+			return err
+		}
+	}
 	return nil
 }
 
@@ -460,10 +471,7 @@ func (s *Store) WriteFeatureFile(slug, name, content string) error {
 	if err := safety.EnsureSafeRepoPath(s.Root, target); err != nil {
 		return fmt.Errorf("unsafe path in WriteFeatureFile: %w", err)
 	}
-	if err := recipereceipt.CheckSlotWrite(s.featureDir(slug), target); err != nil {
-		return err
-	}
-	return writeFile(target, content)
+	return writeFile(s.Root, target, content)
 }
 
 // WriteArtifact writes a file to the feature's artifacts directory.
@@ -481,7 +489,7 @@ func (s *Store) WriteArtifact(slug, name, content string) error {
 	if err := safety.EnsureSafeRepoPath(s.Root, target); err != nil {
 		return fmt.Errorf("unsafe path in WriteArtifact: %w", err)
 	}
-	if err := recipereceipt.CheckSlotWrite(s.featureDir(slug), target); err != nil {
+	if err := recipereceipt.CheckSlotWrite(s.Root, target); err != nil {
 		return err
 	}
 	if strings.HasSuffix(name, ".patch") {
@@ -489,7 +497,7 @@ func (s *Store) WriteArtifact(slug, name, content string) error {
 			return fmt.Errorf("WriteArtifact refused: %s/%s references repository-internal path %q — canonical patches must not carry .git/** entries (PRD-multi-slug-reconcile-canonical-safety D5, ADR-030 D4)", slug, name, offending)
 		}
 	}
-	return writeFile(target, content)
+	return writeFile(s.Root, target, content)
 }
 
 // patchReferencesGitInternal scans `patch` for any header line that
@@ -695,7 +703,7 @@ prefix_move_min_files: %d
 	if cfg.OperationCandidateEnabled {
 		content += "operation_candidate_enabled: true\n"
 	}
-	return writeFile(s.configPath(), content)
+	return writeFile(s.Root, s.configPath(), content)
 }
 
 // RemoveFeature deletes the feature directory (including artifacts,
@@ -729,7 +737,7 @@ func (s *Store) RefreshFeaturesIndex() error {
 	if err != nil {
 		return err
 	}
-	return writeFile(s.featuresIndexPath(), RenderFeaturesIndex(features))
+	return writeFile(s.Root, s.featuresIndexPath(), RenderFeaturesIndex(features))
 }
 
 // SortFeatureStatuses applies ListFeatures' slug order in place. Callers
@@ -869,6 +877,9 @@ func (s *Store) WritePatch(slug, label, content string) (string, error) {
 	num := s.NextPatchNumber(slug)
 	filename := fmt.Sprintf("%03d-%s.patch", num, label)
 	patchDir := filepath.Join(s.featureDir(slug), "patches")
+	if err := receiptslot.CheckWrite(s.Root, filepath.Join(patchDir, filename)); err != nil {
+		return "", err
+	}
 	if err := os.MkdirAll(patchDir, 0o755); err != nil {
 		return "", err
 	}
@@ -876,7 +887,7 @@ func (s *Store) WritePatch(slug, label, content string) (string, error) {
 	if err := safety.EnsureSafeRepoPath(s.Root, target); err != nil {
 		return "", err
 	}
-	return filename, writeFile(target, content)
+	return filename, writeFile(s.Root, target, content)
 }
 
 // SaveApplySession writes the apply-session.json artifact.
@@ -890,30 +901,37 @@ func (s *Store) SaveApplySession(slug string, session ApplySession) error {
 
 // Helpers
 
-func writeJSON(path string, v any) error {
+// The writers below take the workspace root so that each refuses, before
+// creating anything, a target that is or would become a recipe identity
+// receipt slot of any feature (ADR-013 A7.3, ADR-024 slot protection).
+
+func writeJSON(root, path string, v any) error {
 	data, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return err
 	}
-	return writeFile(path, string(data)+"\n")
+	return writeFile(root, path, string(data)+"\n")
 }
 
-func writeJSONAtomic(path string, v any) error {
+func writeJSONAtomic(root, path string, v any) error {
 	data, err := json.MarshalIndent(v, "", "  ")
 	if err != nil {
 		return err
 	}
-	return writeFileAtomic(path, append(data, '\n'), 0o644)
+	return writeFileAtomic(root, path, append(data, '\n'), 0o644)
 }
 
-func writeFileAtomic(path string, content []byte, mode fs.FileMode) error {
+func writeFileAtomic(root, path string, content []byte, mode fs.FileMode) error {
 	if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
 		mode = info.Mode().Perm()
 	}
-	return writeFileAtomicWithRename(path, content, mode, os.Rename)
+	return writeFileAtomicWithRename(root, path, content, mode, os.Rename)
 }
 
-func writeFileAtomicWithRename(path string, content []byte, mode fs.FileMode, rename func(string, string) error) (retErr error) {
+func writeFileAtomicWithRename(root, path string, content []byte, mode fs.FileMode, rename func(string, string) error) (retErr error) {
+	if err := receiptslot.CheckWrite(root, path); err != nil {
+		return err
+	}
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -953,7 +971,10 @@ func writeFileAtomicWithRename(path string, content []byte, mode fs.FileMode, re
 	return nil
 }
 
-func writeFile(path, content string) error {
+func writeFile(root, path, content string) error {
+	if err := receiptslot.CheckWrite(root, path); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}

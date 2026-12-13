@@ -43,7 +43,7 @@ func TestRecipeOwnerDirectBoundaries(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(s.Root, "untouched.txt")); !os.IsNotExist(err) {
 		t.Fatal("owner refusal wrote product")
 	}
-	if _, err := replayRecipeOpsInShadow(s.Root, "target", recipe); !recipereceipt.IsOwnerError(err) {
+	if _, err := replayRecipeOpsInShadow(s.Root, s.Root, "target", recipe); !recipereceipt.IsOwnerError(err) {
 		t.Fatalf("direct shadow replay: %v", err)
 	}
 	snap := RecipeCoverageSnapshot{Recipe: RecipeArtifactRead{Exists: true, Bytes: raw}}

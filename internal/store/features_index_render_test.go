@@ -49,7 +49,7 @@ func TestRenderFeaturesIndexMatchesRefresh(t *testing.T) {
 	}
 	st.State = StateUnapplied
 	st.Notes = "line one\nline | two"
-	if err := writeJSONAtomic(s.featureStatusPath("mid"), st); err != nil {
+	if err := writeJSONAtomic(s.Root, s.featureStatusPath("mid"), st); err != nil {
 		t.Fatal(err)
 	}
 	st, err = s.LoadFeatureStatus("zeta")
@@ -58,7 +58,7 @@ func TestRenderFeaturesIndexMatchesRefresh(t *testing.T) {
 	}
 	st.State = StateRejected
 	st.Rejection = &RejectionStatus{Reason: "superseded", Note: "n\r\nx", Evidence: []EvidenceRef{{Path: "a"}, {Path: "b"}}}
-	if err := writeJSONAtomic(s.featureStatusPath("zeta"), st); err != nil {
+	if err := writeJSONAtomic(s.Root, s.featureStatusPath("zeta"), st); err != nil {
 		t.Fatal(err)
 	}
 	check("sections")
@@ -67,7 +67,7 @@ func TestRenderFeaturesIndexMatchesRefresh(t *testing.T) {
 		t.Fatal(err)
 	}
 	st.State = StateRejected
-	if err := writeJSONAtomic(s.featureStatusPath("alpha"), st); err != nil {
+	if err := writeJSONAtomic(s.Root, s.featureStatusPath("alpha"), st); err != nil {
 		t.Fatal(err)
 	}
 	check("no-active")

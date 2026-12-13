@@ -50,7 +50,7 @@ func writeCreateFile(root *CandidateRoot, op operation) error {
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return &refusal{code: "candidate-postcondition-failed", path: op.path, detail: fmt.Sprintf("inspect create-file target: %v", err)}
 	}
-	if err := writeRootedFile(root.worktree.root, normalized, op.payload); err != nil {
+	if err := writeRootedFile(root, normalized, op.payload); err != nil {
 		return &refusal{code: "candidate-postcondition-failed", path: op.path, detail: fmt.Sprintf("write create-file target: %v", err)}
 	}
 	return nil
@@ -72,7 +72,7 @@ func writeInsertByBoundary(root *CandidateRoot, op operation) error {
 	updated = append(updated, body[:op.byteOffset]...)
 	updated = append(updated, op.payload...)
 	updated = append(updated, body[op.byteOffset:]...)
-	if err := writeRootedFile(root.worktree.root, normalized, updated); err != nil {
+	if err := writeRootedFile(root, normalized, updated); err != nil {
 		return &refusal{code: "candidate-postcondition-failed", path: op.path, detail: fmt.Sprintf("write insertion target: %v", err)}
 	}
 	return nil
@@ -133,12 +133,20 @@ func ensureCandidateParentDirectories(root *CandidateRoot, relPath string, creat
 	return nil
 }
 
-func writeRootedFile(root *os.Root, name string, body []byte) error {
-	file, err := root.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
+// writeRootedFile opens without truncating so that the open handle can
+// be checked against workspace receipt slots before the first change.
+func writeRootedFile(root *CandidateRoot, name string, body []byte) error {
+	file, err := root.worktree.root.OpenFile(name, os.O_WRONLY|os.O_CREATE, 0o644)
 	if err != nil {
 		return err
 	}
 	defer file.Close()
+	if err := checkOpenedSlot(root.repo, root.worktree, name, file); err != nil {
+		return err
+	}
+	if err := file.Truncate(0); err != nil {
+		return err
+	}
 	if _, err := file.Write(body); err != nil {
 		return err
 	}

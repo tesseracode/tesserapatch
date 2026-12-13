@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 )
 
@@ -268,6 +269,9 @@ func (s *Store) SaveSession(sess Session) error {
 	if err := safety.EnsureSafeRepoPath(s.LocalCaptureDir(), dir); err != nil {
 		return fmt.Errorf("session directory escapes local capture root: %w", err)
 	}
+	if err := receiptslot.CheckWrite(s.Root, s.SessionManifestPath(sess.Feature, sess.ID)); err != nil {
+		return err
+	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
@@ -468,6 +472,9 @@ func (s *Store) SaveContextSummary(cs ContextSummary) error {
 	dir := s.FeatureContextDir(cs.Feature)
 	if err := safety.EnsureSafeRepoPath(s.featureArtifactsDir(cs.Feature), dir); err != nil {
 		return fmt.Errorf("context summary directory escapes feature artifacts: %w", err)
+	}
+	if err := receiptslot.CheckWrite(s.Root, s.FeatureContextSummaryPath(cs.Feature, cs.ID)); err != nil {
+		return err
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err

@@ -616,7 +616,7 @@ func runAnchoredClosure(in anchoredInput, anchorCommit string, baseline VerifyBa
 		v7 = store.VerifyCheckResult{ID: CheckRecipeReplayClean, Severity: SeverityBlock, Passed: true, Skipped: true,
 			Reason: "apply-recipe.json declares 0 op(s); nothing to replay — the canonical patch is the sole authority"}
 	case recipePresent:
-		if opIdx, rerr := replayRecipeOpsInShadow(shadowPath, slug, in.recipe); rerr != nil {
+		if opIdx, rerr := replayRecipeOpsInShadow(in.store.Root, shadowPath, slug, in.recipe); rerr != nil {
 			rem := fmt.Sprintf("recipe op #%d failed in shadow replay: %v; investigate or re-run tpatch implement %s", opIdx, rerr, slug)
 			failedAt := ""
 			if landed {
@@ -877,7 +877,7 @@ func arbitrateClosure(in anchoredInput, order []string, anchorTreeish, replayAnc
 			return fail(FailedAtParentReplay, member,
 				fmt.Sprintf("hard parent %s failed to replay in shadow: %v; re-run tpatch verify %s on the parent first", member, prerr, member))
 		}
-		if _, rerr := replayRecipeOpsInShadow(shadowPath, member, pr); rerr != nil {
+		if _, rerr := replayRecipeOpsInShadow(in.store.Root, shadowPath, member, pr); rerr != nil {
 			return fail(FailedAtParentReplay, member,
 				fmt.Sprintf("hard parent %s failed to replay in shadow: %v; re-run tpatch verify %s on the parent first", member, rerr, member))
 		}

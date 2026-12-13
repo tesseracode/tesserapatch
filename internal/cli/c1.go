@@ -119,9 +119,10 @@ func editCmd() *cobra.Command {
 				return fmt.Errorf("artifact %q does not exist for feature %s", artifact, slug)
 			}
 			// Receipt slots are not editable artifacts: refuse on the
-			// resolved target and its aliases before any editor starts
-			// (ADR-013 A7.3, ADR-024 slot protection).
-			if err := recipereceipt.CheckSlotWrite(featureDirPath(s, slug), path); err != nil {
+			// resolved target and its aliases, for every feature's slots,
+			// before any editor starts (ADR-013 A7.3, ADR-024 slot
+			// protection).
+			if err := recipereceipt.CheckSlotWrite(s.Root, path); err != nil {
 				return err
 			}
 			return runEditWithObservation(cmd, s, slug, path)

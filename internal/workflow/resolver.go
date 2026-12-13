@@ -46,6 +46,7 @@ import (
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
 	"github.com/tesseracode/tesserapatch/internal/provider"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/safety"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
@@ -195,7 +196,7 @@ func RunConflictResolve(
 
 	allResolved := true
 	for _, in := range inputs {
-		outcome := resolveOne(ctx, prov, callCfg, in, shadowPath, specExcerpt, explorationExcerpt, opts)
+		outcome := resolveOne(ctx, prov, callCfg, in, s.Root, shadowPath, specExcerpt, explorationExcerpt, opts)
 		res.Outcomes = append(res.Outcomes, outcome)
 		if outcome.Status != FileStatusResolved {
 			allResolved = false
@@ -231,7 +232,7 @@ func RunConflictResolve(
 
 	res.EndedAt = time.Now().UTC()
 
-	if err := writeResolutionReport(shadowPath, res); err != nil {
+	if err := writeResolutionReport(s.Root, shadowPath, res); err != nil {
 		return res, fmt.Errorf("write report: %w", err)
 	}
 	if err := persistSession(s, slug, res); err != nil {
@@ -247,7 +248,7 @@ func resolveOne(
 	prov provider.Provider,
 	cfg provider.Config,
 	in ConflictInput,
-	shadowPath, specExcerpt, explorationExcerpt string,
+	workspaceRoot, shadowPath, specExcerpt, explorationExcerpt string,
 	opts ResolveOptions,
 ) FileOutcome {
 	out := FileOutcome{Path: in.Path}
@@ -279,6 +280,13 @@ func resolveOne(
 	// Write into the shadow, creating parent dirs as needed.
 	abs := filepath.Join(shadowPath, filepath.FromSlash(in.Path))
 	if err := safety.EnsureSafeRepoPath(shadowPath, abs); err != nil {
+		out.Status = FileStatusProviderError
+		out.Error = "unsafe shadow path: " + err.Error()
+		return out
+	}
+	// The shadow is inside the workspace, and a link in it (even one
+	// checked out from upstream) could reach a receipt slot.
+	if err := recipereceipt.CheckSlotWrite(workspaceRoot, abs); err != nil {
 		out.Status = FileStatusProviderError
 		out.Error = "unsafe shadow path: " + err.Error()
 		return out
@@ -447,8 +455,12 @@ func persistSession(s *store.Store, slug string, res *ResolveResult) error {
 // writeResolutionReport emits a human-readable companion to the JSON
 // session record. Lives inside the shadow so `--shadow-diff` and the
 // accept flow can surface it.
-func writeResolutionReport(shadowPath string, res *ResolveResult) error {
-	if err := safety.EnsureSafeRepoPath(shadowPath, filepath.Join(shadowPath, "resolution-report.md")); err != nil {
+func writeResolutionReport(workspaceRoot, shadowPath string, res *ResolveResult) error {
+	reportPath := filepath.Join(shadowPath, "resolution-report.md")
+	if err := safety.EnsureSafeRepoPath(shadowPath, reportPath); err != nil {
+		return err
+	}
+	if err := recipereceipt.CheckSlotWrite(workspaceRoot, reportPath); err != nil {
 		return err
 	}
 	var b strings.Builder
@@ -476,5 +488,5 @@ func writeResolutionReport(shadowPath string, res *ResolveResult) error {
 			fmt.Fprintf(&b, "- **Timed out**\n")
 		}
 	}
-	return os.WriteFile(filepath.Join(shadowPath, "resolution-report.md"), []byte(b.String()), 0o644)
+	return os.WriteFile(reportPath, []byte(b.String()), 0o644)
 }
