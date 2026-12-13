@@ -99,11 +99,32 @@ func AcceptShadow(s *store.Store, slug string, files []string, upstreamCommit st
 	if err != nil {
 		return nil, fmt.Errorf("accept: enumerate post-apply.patch paths: %w", err)
 	}
+	// The strict grammar can miss a record Git still executes, such as
+	// a traditional record mixed into a git-format stream. Ask Git for
+	// both sides of every record it reads from the same bytes, check
+	// those too, and refuse any the strict grammar does not describe.
+	var executed []string
+	if originalPatch != "" {
+		executed, err = gitutil.ApplyRecordPaths(s.Root, originalPatch)
+		if err != nil {
+			return nil, fmt.Errorf("accept: enumerate post-apply.patch paths: %w", err)
+		}
+	}
 	// Git's forward apply can write both the worktree and index.
 	// Admit all patch and copy-back targets before either step starts.
-	for _, rel := range append(affected, files...) {
+	targets := append(append(append([]string{}, affected...), executed...), files...)
+	for _, rel := range targets {
 		if err := recipereceipt.CheckSlotWrite(s.Root, filepath.Join(s.Root, filepath.FromSlash(rel))); err != nil {
 			return nil, fmt.Errorf("accept: preflight targets: %w", err)
+		}
+	}
+	described := make(map[string]bool, len(affected))
+	for _, rel := range affected {
+		described[rel] = true
+	}
+	for _, rel := range executed {
+		if !described[rel] {
+			return nil, fmt.Errorf("accept: enumerate post-apply.patch paths: git apply reads a record for %q that the strict patch grammar does not describe", rel)
 		}
 	}
 
