@@ -1,3 +1,23 @@
+## Review — GH #19 slice 2b R2 closure approved with a wording note — 2026-12-13
+
+**OL-D103. APPROVED WITH NOTES** at `b52032f0`. Reviewer `1e3350e6`
+closes R2: the unchanged probe exits 0 with a result at `8a90ae00` and
+exits 2 with empty result output in both formats at `b52032f0`;
+accepted file and patch remain, protected bytes are unchanged. A non-nil
+`AcceptResult` exists only after copy-back, so no pre-write refusal is
+reclassified. Publication handling, the source guard and legacy exit 0
+for untyped mark-state failures are unchanged. Evidence:
+`bin/gh19-slice2b-partial-accept-closure/5dfcd4f9/`.
+
+LOW (documentation): SPEC said a refusal accept "meets" after writing;
+a refused `post-apply.patch` refresh before publication is still a
+warning (`reapplied`, identical at base and head). Supervisor applied
+the reviewer's suggested narrowing ("returns ... after writing resolved
+files") and states the warning case. SPEC-only, no further review
+required. Hosted run `49170091825` on `b52032f0` is superseded by the
+SPEC push; exact-head CI on the new head remains the last gate before
+returning to the operator for merge authorization.
+
 ## Decision — GH #19 slice 2b partial-accept refusal repaired — 2026-12-13
 
 **OL-D102.** Direct repair `21813ce9` addresses OL-D101 R2. A

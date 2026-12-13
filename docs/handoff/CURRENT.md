@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-13, OL-D103: R2 closure APPROVED WITH NOTES; exact-head CI pending.**
+Reviewer `1e3350e6` closes R2 at `b52032f0`. Its LOW SPEC wording note
+is applied (refusals accept *returns* after writing resolved files;
+pre-publication refresh refusals stay warnings). Remaining gate: hosted
+CI on the new head, with the Windows raw log compared to `main`; then
+return to the operator for merge authorization. No tag or release.
+
 **2026-12-13, OL-D102: partial-accept refusal repair ready for exact-head gates.**
 `21813ce9` returns typed refusals met after accept's first write under
 `ErrAcceptAfterWrite`, keeping the blocked result, later features,
@@ -451,7 +458,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: R1 closed (OL-D101); partial-accept refusal regression R2 repaired at `21813ce9`; exact-head CI and bounded closure remain pending (OL-D102). P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: R1 closed (OL-D101); partial-accept refusal regression R2 repaired at `21813ce9` and closed (OL-D103, LOW wording applied); exact-head CI remains pending before operator merge authorization. P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -825,9 +832,8 @@ v0.23.1 evidence.
 2. **2b P0–P3: partial-accept refusal repair gates (OL-D102).**
    - Require hosted CI on the new pushed head containing `21813ce9`;
      compare the Windows raw log with `main` and retain timeout caveats.
-   - Adjudicate a fresh bounded closure review of `21813ce9` (R2). F1,
-     targeted F2 routes (`6ee90ad0`) and R1 (`79fe614b`) are already
-     closed; review their preservation, not another whole-slice audit.
+   - R2 closure `1e3350e6` APPROVED WITH NOTES (OL-D103); its LOW SPEC
+     wording note is applied. F1, F2, R1 and R2 are closed.
    - Fast-forward `main` only with operator authorization. No tag or
      release.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight
