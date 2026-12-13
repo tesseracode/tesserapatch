@@ -1,3 +1,57 @@
+## Decision — GH #19 slice 2b partial-accept refusal repaired — 2026-12-13
+
+**OL-D102.** Direct repair `21813ce9` addresses OL-D101 R2. A
+non-publication accept error that carries a typed slot or barrier
+cause (only reachable with a partial result; nil-result refusals still
+stop the run as pre-write) is returned with the blocked result under
+the new `ErrAcceptAfterWrite` envelope. The admission classifier
+excludes it, `RunReconcile` accumulates it like publication errors
+(result, later features and `upstream.lock` kept) and the nested
+refusal keeps exit 2. Untyped mark-state failures keep their legacy
+blocked/exit-0 behaviour; R1's publication exclusions are unchanged.
+
+New unit, workflow and CLI (human/JSON) cases fail against the old
+`reconcile.go` with `nil` errors and pass after; existing scenarios
+pass in both runs. The reviewer's unchanged probe passes (typed error,
+exit 2, no result output). 112 focused top-level tests pass with no
+skips; gofmt, docs guards, three-OS vet, native build and Windows test
+cross-compiles pass. SPEC states that a refused status target cannot
+record the shadow pointer, leaving the shadow for manual cleanup, as
+at `a69e681d`. Evidence: `bin/gh19-slice2b-partial-accept-repair/`
+(summary, logs, SHA256SUMS). No native Windows execution is claimed.
+
+Next: push, keep PR #37 watched for exact-head CI and request one
+bounded independent closure of `8a90ae00..` this repair. Main
+integration remains an operator decision after the gates.
+
+## Review — GH #19 slice 2b R1 closure finds partial-result regression — 2026-12-13
+
+**OL-D101. NEEDS REVISION** at `8a90ae00`. Reviewer `79fe614b` closes
+R1: coverage/persistence envelopes keep the post-write recovery route
+through `tryPhase35`, `reconcileFeature`, `RunReconcile` and the CLI,
+for both coverage aliases and both output formats, including actual
+`--reject`. The narrow guard allowance and SPEC are confirmed.
+
+New R2 (MEDIUM), introduced by `df532b45`: the `acceptRes == nil`
+condition correctly stops calling a partial accept "pre-write", but the
+fallback then discards every non-publication error. With `status.json`
+hard-linked to its feature's receipt slot, accept writes the resolved
+file and patch, `MarkFeatureState` refuses the protected target, and
+the CLI now exits 0 with a blocked result instead of exit 2. An
+unchanged probe passes at `a69e681d` and fails at `8a90ae00` in human
+and JSON modes. Status persistence was already impossible at both
+revisions (the target is protected); the regression is the lost typed
+error. Evidence: `bin/gh19-slice2b-publication-closure/dbc46d09/`.
+
+Action: supervisor repairs directly. A partial accept failure whose
+cause is a typed slot or barrier refusal keeps its mid-flight blocked
+classification and recovery attempt, but is returned under a post-write
+envelope that admission classifiers exclude and the run accumulates,
+so the typed exit survives. Untyped mark-state failures keep their
+legacy blocked/exit-0 behaviour. Publication-sentinel exclusions that
+close R1 stay. CI `49168774723` is superseded by the next push; no
+integration is authorized.
+
 ## Decision — GH #19 slice 2b publication precedence repaired — 2026-12-13
 
 **OL-D100.** Direct repair `df532b45` addresses OL-D99 R1 without

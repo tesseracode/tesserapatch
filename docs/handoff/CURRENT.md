@@ -4,6 +4,23 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-13, OL-D102: partial-accept refusal repair ready for exact-head gates.**
+`21813ce9` returns typed refusals met after accept's first write under
+`ErrAcceptAfterWrite`, keeping the blocked result, later features,
+`upstream.lock` and exit 2. Red-then-green unit/workflow/CLI cases and
+the reviewer's unchanged probe pass; R1 behaviour is unchanged. Push,
+keep PR #37 watched and obtain one bounded independent closure.
+Evidence: `bin/gh19-slice2b-partial-accept-repair/`.
+
+**2026-12-13, OL-D101: R1 closed; partial-result regression under repair.**
+Reviewer `79fe614b` closes R1 at `8a90ae00` but finds R2 (MEDIUM): the
+new `acceptRes == nil` condition lets a partial accept failure with a
+typed status-write slot refusal fall through to a blocked result with
+exit 0 (exit 2 at `a69e681d`). The supervisor is repairing directly:
+typed refusals after accept writes keep blocked classification and a
+recovery attempt, under a post-write envelope that preserves the typed
+exit. Evidence: `bin/gh19-slice2b-publication-closure/dbc46d09/`.
+
 **2026-12-13, OL-D100: publication-error repair ready for exact-head gates.**
 `df532b45` restores the existing recovery behavior for post-write
 publication errors carrying typed refusals. The actual workflow and CLI
@@ -434,7 +451,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: publication-error regression repaired at `df532b45`; exact-head CI and R1 closure remain pending (OL-D100). P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: R1 closed (OL-D101); partial-accept refusal regression R2 repaired at `21813ce9`; exact-head CI and bounded closure remain pending (OL-D102). P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -805,12 +822,12 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3: publication-error repair gates (OL-D100).**
-   - Require hosted CI on the new pushed head containing `df532b45`;
+2. **2b P0–P3: partial-accept refusal repair gates (OL-D102).**
+   - Require hosted CI on the new pushed head containing `21813ce9`;
      compare the Windows raw log with `main` and retain timeout caveats.
-   - Adjudicate a fresh bounded R1 closure review of the repair. F1 and
-     the targeted F2 routes are already closed by `6ee90ad0`; review the
-     preservation of those paths, not another whole-slice audit.
+   - Adjudicate a fresh bounded closure review of `21813ce9` (R2). F1,
+     targeted F2 routes (`6ee90ad0`) and R1 (`79fe614b`) are already
+     closed; review their preservation, not another whole-slice audit.
    - Fast-forward `main` only with operator authorization. No tag or
      release.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight
