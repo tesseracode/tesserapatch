@@ -2,7 +2,21 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**2026-12-13, OL-D92: narrow accept repair complete; candidate CI next.**
+`f4153408` addresses N1/N2 from closure review `a9b50720`: accept now
+strictly enumerates patch paths (including rename sources) and preflights
+them together with copy-back targets before any Git write. Parse and
+slot refusals preserve the worktree, index, feature state and shadow.
+SPEC includes that path and corrects recover's observation-only,
+256-finding contract. All new regressions, retained review probes, five
+behavioral mutants, focused compatibility tests, guards, assets,
+three-OS vet and the Windows cross-build pass. Evidence:
+`bin/gh19-slice2b-accept-repair/`. The independent verdict on `e2d22a76`
+is not relabeled as approval; this narrow delta was verified directly.
+Push to draft PR #37 and retain its watch for hosted CI. Main integration
+still requires operator review and authorization; P4 remains deferred.
 
 **2026-12-13, OL-D91: closure review requires a narrow repair.**
 Review `a9b50720` of `e2d22a76` closed eleven original findings,
@@ -352,16 +366,18 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Closure review requires a narrow slice 2b repair (OL-D91); accept's forward-apply slot check and recover's SPEC wording are in progress. P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). The narrow slice 2b repair is complete at `f4153408` (OL-D92), pending hosted CI and operator review/authorization. P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
 
 OL-D91 records the independent closure verdict on `e2d22a76`: eleven
-original findings closed, P1-3 and LOW-1 partly open. The supervisor is
-adding accept's missing forward-apply/copy-target preflight and no-write
-regressions, and correcting recover's SPEC wording. All 32 evidence
-reruns matched; no regression or weakened test was found.
+original findings closed, P1-3 and LOW-1 partly open. OL-D92 repairs the
+two residual findings in `f4153408` with accept's missing
+forward-apply/copy-target preflight, no-write regressions and recover's
+SPEC wording. The retained review probes pass on the fix. The original
+review's 32 evidence reruns matched; it found no regression or weakened
+test. Hosted CI on the new candidate is next, not main integration.
 
 OL-D90's four repairs on `gh19/slice2b-candidate` remain in place:
 
@@ -433,8 +449,8 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 ## Current State
 
 `main` is `a3bda795` and contains none of slice 2b. The repaired
-candidate is pushed on `gh19/slice2b-candidate` at `e2d22a76` (draft
-PR #37), with OL-D91 changes in worktree `bin/v023-gate/tracking` of the
+candidate is on `gh19/slice2b-candidate` (draft PR #37), with the
+`f4153408` repair and OL-D92 tracking in `bin/v023-gate/tracking` of the
 primary checkout. It enables no receipt writer and adds no `--json`
 schema. The CLI's only new command is `recipe recover`.
 
@@ -451,8 +467,9 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
-OL-D91 starts with the review record in CURRENT, LOG and ROADMAP and
-new accept slot-preflight regressions in `internal/workflow/accept_slot_test.go`.
+OL-D91/92 record the review and repair in CURRENT, LOG and ROADMAP.
+Product repair `f4153408` changes only `internal/workflow/accept.go`,
+new `internal/workflow/accept_slot_test.go` and `SPEC.md`.
 
 OL-D90 changes 86 files in the four repairs (`c321e159..0a931746`):
 `SPEC.md`, `internal/{candidate,cli,gitutil,recipeassess,recipeinventory,recipereceipt,store,workflow}/`
@@ -645,11 +662,9 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3: narrow closure repair in progress (OL-D91).**
-   - Fix accept's initial forward apply and preflight copy-back targets;
-     correct recover's SPEC observation/cap wording.
-   - Run the new no-write regressions red/green and the independent N1
-     probes, then push the repair to draft `[DO NOT MERGE]` PR #37.
+2. **2b P0–P3: narrow closure repair complete (OL-D92).**
+   - Push `f4153408` and tracking to draft `[DO NOT MERGE]` PR #37;
+     retain the watch and wait for hosted CI on that head.
    - Compare the Windows job's nonblocking inventory with main's (#17).
    - Fast-forward `main` only with operator authorization. No tag or
      release.

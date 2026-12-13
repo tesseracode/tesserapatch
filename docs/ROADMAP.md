@@ -26,14 +26,15 @@ through `4bf8ccfb` (OL-D71), with the AVP-134 CI repair `cfbba1fd`
 plan and read-only assessment CLI are on `main`, not in a release.
 **✅ Slice 2a accepted** at `b796d1b7` (OL-D86): enforce recipe ownership
 before consumption and provide an internal read-only lifetime selector.
-**🚧 Slice 2b P0–P3 closure needs a narrow repair (OL-D91).**
-Candidate `a3bda795..e2d22a76` (`gh19/slice2b-candidate`, draft PR #37) adds
+**🚧 Slice 2b P0–P3 narrow closure repair complete; candidate CI pending (OL-D92).**
+Candidate `a3bda795..f4153408` (`gh19/slice2b-candidate`, draft PR #37) adds
 bounded gate decoding (R2), pending barriers at dispatch and every
 library boundary, workspace-wide slot protection (R6) and read-only
 recovery inspection. Closure review confirms eleven of review
-`8d830752`'s thirteen findings closed; accept's forward apply still
-needs receipt-slot preflight and SPEC must describe recover as a bounded
-observation, not admission. Hosted candidate CI is in progress.
+`8d830752`'s thirteen findings closed; direct repair `f4153408` adds
+accept's missing receipt-slot preflight and corrects recover's bounded
+observation wording. New tests and retained review probes pass. Hosted
+candidate CI and operator review/authorization remain before integration.
 P4 (typed selection, participation
 preflight and reporting/persistence) remains unimplemented. Nothing from
 2b is integrated. No receipt writer or Windows cutover is enabled.

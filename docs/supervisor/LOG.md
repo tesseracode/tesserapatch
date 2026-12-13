@@ -1,3 +1,43 @@
+## Decision — GH #19 slice 2b accept repair ready for candidate CI — 2026-12-13
+
+**OL-D92.** Direct repair `f41534088ab8d85c7447ac7df4f2569aa6a0888a`
+addresses closure review `a9b50720`'s N1 and N2, following review record
+`48ba707f` (OL-D91). Product changes are limited to `AcceptShadow`, its
+new regression tests and SPEC. No existing test or guard was weakened.
+
+- **N1:** accept strictly enumerates both sides of `post-apply.patch`,
+  including rename sources, and checks those paths and all resolved
+  copy-back destinations against workspace-wide slot identity before
+  invoking Git. Parse failures refuse before any write. Typed slot
+  errors retain their exit mapping; the copy-back's own guard remains.
+- **N2:** SPEC now describes recover's output as an observation, not
+  admission, with 256 detailed workspace findings plus an omitted count.
+  Accept's forward apply is explicitly included in the writer contract.
+- **Evidence:** `bin/gh19-slice2b-accept-repair/`. The new tests fail
+  25/28 leaf cases before the fix (three controls pass), then pass all
+  28. They cover both receipt kinds and own/other-feature slots under
+  create, modify, delete and rename effects, hard-link aliases,
+  copy-only targets, malformed patches and a successful ordinary accept.
+  No-write snapshots include directories, links, feature/shadow files
+  and the complete `.git` tree/index.
+- The independent review's unchanged N1 probes now pass (three tests,
+  four leaf cases). All five mutants are killed by behavioral assertions:
+  missing patch targets, missing copy targets, destination-only paths,
+  late preflight and ignored parse errors.
+- The focused compatibility run passes 42 top-level tests, including the
+  new ones and the accept/refresh, golden reconcile, CLI publication,
+  barrier, recover and shadow-copy checks. Source guards and assets
+  pass. Native build, three-OS vet, Windows workflow-test cross-build
+  and formatting pass under the shared serial Go lock.
+
+**Limitations and next action.** No whole CLI/workflow package or make
+gate ran locally. The independent verdict remains NEEDS REVISION on
+`e2d22a76`; the supervisor verified this narrow delta using its retained
+probes rather than claiming a new independent approval. Push the repair
+to draft PR #37 for hosted CI; compare its nonblocking Windows inventory
+against main. Keep the existing watch. Operator review and authorization
+remain required before main integration; no tag, release, P4 or cutover.
+
 ## Review — GH #19 slice 2b closure needs a narrow repair — 2026-12-13
 
 **OL-D91.** Closure review `a9b50720` of `e2d22a76` returned
