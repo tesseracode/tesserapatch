@@ -31,9 +31,11 @@ package workflow
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"time"
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -91,6 +93,18 @@ func AcceptShadow(s *store.Store, slug string, files []string, upstreamCommit st
 	originalPatch, err := s.ReadFeatureFile(slug, "artifacts/post-apply.patch")
 	if err != nil {
 		return nil, fmt.Errorf("accept: read post-apply.patch: %w", err)
+	}
+
+	affected, err := gitutil.PathsAffectedByPatchStrict(originalPatch)
+	if err != nil {
+		return nil, fmt.Errorf("accept: enumerate post-apply.patch paths: %w", err)
+	}
+	// Git's forward apply can write both the worktree and index.
+	// Admit all patch and copy-back targets before either step starts.
+	for _, rel := range append(affected, files...) {
+		if err := recipereceipt.CheckSlotWrite(s.Root, filepath.Join(s.Root, filepath.FromSlash(rel))); err != nil {
+			return nil, fmt.Errorf("accept: preflight targets: %w", err)
+		}
 	}
 
 	// Step 1: apply non-conflicted hunks while leaving resolved paths

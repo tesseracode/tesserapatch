@@ -466,14 +466,16 @@ own admission rather than pass this barrier.
 lane's state (`clean`, `pending` or `conflict`), each entry in the lane
 and its `recipe-txn` directory by no-follow type, mode and size (listings
 are capped at 4096 entries per directory), whether the feature directory
-exists, every pending or unrecognized lane in the workspace and whether
-ordinary commands are admitted now. It opens no journal, so the journal
-phase is reported as not decoded, and it changes nothing and takes no
-lock. It refuses a usage error with exit 1 and a non-canonical slug with
-`slug-invalid` (exit 2) before reading anything, then a missing or unsafe
-workspace with `workspace-unsafe` (exit 2; an unreadable path is exit 1).
-It exits 0 when the workspace admits ordinary
-commands and 2 when any lane is pending or unrecognized, with
+exists, and what the workspace barrier observed: the first 256 pending
+or unrecognized lane findings, with a count of the rest. A clean report
+is an observation, not admission; it grants no command authority. It
+opens no journal, so the journal phase is reported as not decoded, and
+it changes nothing and takes no lock. It refuses a usage error with
+exit 1 and a non-canonical slug with `slug-invalid` (exit 2) before
+reading anything, then a missing or unsafe workspace with
+`workspace-unsafe` (exit 2; an unreadable path is exit 1).
+It exits 0 when no pending or unrecognized lane name was observed and
+2 when any lane is pending or unrecognized, with
 `recipe recover: <state> (<code>)` on stderr.
 
 **Receipt slot protection.** A recipe receipt slot is
@@ -485,10 +487,10 @@ slot in the workspace, whichever feature owns it. That covers `edit`
 status, index, config, patch, session and evidence writers, `init`'s
 skill install and `.gitignore` rule, the land journal, recipe execution
 in `implement`, `apply` and `cycle`, verify's shadow replay, reconcile's
-conflict resolver and candidate writers, `doctor --fix` (D3 and D4), the
-shadow copy-back and unapply's snapshot and restore. Before its first
-change (for `edit`, before an editor starts) a writer refuses, with
-`receipt-slot-protected` (exit 2), a target that is a slot; that reaches
+conflict resolver and candidate writers, `doctor --fix` (D3 and D4),
+accept's forward apply and shadow copy-back, and unapply's snapshot and
+restore. Before its first change (for `edit`, before an editor starts) a
+writer refuses, with `receipt-slot-protected` (exit 2), a target that is a slot; that reaches
 one, or would create one together with missing parents, through a
 symbolic link, a hard link, a directory alias or, on a case-insensitive
 filesystem, a case variant; or that is a directory on a slot's path. A
@@ -496,9 +498,14 @@ target whose relation to the slots cannot be established, such as a
 dangling symbolic link, refuses with exit 1. On a case-sensitive
 filesystem a case variant is a distinct file that no reader selects, and
 is not refused. A writer with several targets (a recipe, skill install,
-shadow copy-back, unapply restore) checks them all first, so a refusal
-changes nothing. The recipe executor still reports its own read-only
-preimage and path-safety refusals before this check; `apply` and `cycle`
+accept's forward apply and shadow copy-back, unapply restore) checks them
+all first, so a refusal changes nothing. Accept enumerates both sides
+of the original patch with the strict effect grammar and checks those
+paths together with every copy-back target before applying any hunk.
+An unreadable patch refuses before any write; a slot refusal preserves
+the worktree, index, feature state and shadow. The recipe executor still
+reports its own read-only preimage and path-safety refusals before this
+check; `apply` and `cycle`
 check the slots before recording progress, so there a slot refusal comes
 first. `doctor --fix` reports such a target as an unfixable
 `receipt-slot-protected` finding, verify's V7 (or parent replay) fails,
