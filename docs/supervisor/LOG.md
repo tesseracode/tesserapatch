@@ -1,3 +1,33 @@
+## Review — GH #19 slice 2b closure needs a narrow repair — 2026-12-13
+
+**OL-D91.** Closure review `a9b50720` of `e2d22a76` returned
+**NEEDS REVISION** (0 P1, 1 P2, 1 LOW, 3 info). Report and verified
+checksums: `bin/gh19-slice2b-closure-review/`. Eleven of the original
+13 findings are closed; P1-3 and LOW-1 are only partly closed. This
+supersedes OL-D90's claim that all findings were repaired.
+
+- **N1 / P2:** `AcceptShadow` applies the non-conflicted hunks of
+  `post-apply.patch` before checking their receipt-slot targets. The
+  independent probes create, stage and modify own/other-feature slots.
+  This predates the slice and requires a hand-edited patch, but violates
+  the promised ordinary-writer invariant and blocks acceptance.
+- **N2 / LOW:** SPEC describes recover as command admission and as
+  listing every lane, unlike the help/output's observation-only report
+  and 256-finding cap.
+- The reviewer found no regression or weakened test, reproduced all
+  32 discriminator results and confirmed the three equivalent mutants.
+  The prior writer audit covered in-process filesystem calls, not
+  subprocess writers; accept's forward apply was the missed path.
+
+**Decision.** Repair N1 directly in the candidate checkout: strictly
+enumerate patch paths and preflight both those and the copy-back targets
+before forward apply. Retain typed slot refusals and fail on parse
+errors. Add no-write regressions and correct N2's SPEC wording. No new
+implementation delegate is needed for this narrow repair. Candidate
+PR #37 remains a draft CI vehicle; run `49090784050` on `e2d22a76`
+is still in progress. Main integration still needs operator approval.
+P4, receipt writers, releases and Windows cutover remain out of scope.
+
 ## Decision — GH #19 slice 2b repair returned for closure review — 2026-12-13
 
 **OL-D90.** The supervisor repaired review `8d830752`'s findings

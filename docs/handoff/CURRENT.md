@@ -2,7 +2,20 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**2026-12-13, OL-D91: closure review requires a narrow repair.**
+Review `a9b50720` of `e2d22a76` closed eleven original findings,
+but P1-3 and LOW-1 remain partly open: accept's initial forward apply
+can write receipt slots, and SPEC overstates recover's observation as
+admission and its bounded findings as an exhaustive list. The supervisor
+is repairing those directly with preflight of patch and copy-back
+targets, no-write regressions and corrected SPEC wording. The review
+reproduced all 32 discriminator results and found no regression or
+weakened test. Evidence: `bin/gh19-slice2b-closure-review/` (checksums
+verified). PR #37 is a draft CI vehicle at `e2d22a76`; hosted run
+`49090784050` is still in progress. Nothing is integrated, and P4 stays
+deferred. The OL-D90 closure claims below are superseded by this review.
 
 **2026-12-13, OL-D90: slice 2b repair returned for closure review.**
 Local branch `gh19/slice2b-candidate` carries the reviewed P0–P3
@@ -339,18 +352,22 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). The slice 2b P0–P3 repair awaits closure review and hosted CI (OL-D90). P4 is unimplemented, and nothing is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Closure review requires a narrow slice 2b repair (OL-D91); accept's forward-apply slot check and recover's SPEC wording are in progress. P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
 
-OL-D90 repaired all thirteen OL-D89 findings in four commits on
-`gh19/slice2b-candidate`; the LOG entry maps each finding to its repair.
-The main changes:
+OL-D91 records the independent closure verdict on `e2d22a76`: eleven
+original findings closed, P1-3 and LOW-1 partly open. The supervisor is
+adding accept's missing forward-apply/copy-target preflight and no-write
+regressions, and correcting recover's SPEC wording. All 32 evidence
+reruns matched; no regression or weakened test was found.
+
+OL-D90's four repairs on `gh19/slice2b-candidate` remain in place:
 
 - Barrier and recover now share one bounded native lane scanner.
-- Receipt-slot protection now covers every ordinary writer across the
-  workspace.
+- Receipt-slot protection spans the workspace; OL-D91 adds the missed
+  subprocess writer in accept's forward apply.
 - Every exported store and workflow writer, listing and phase entry checks
   the barrier first.
 - Lifetime gate classification has flat costs for the reviewed shapes.
@@ -364,7 +381,7 @@ Slice 2b returned at a coherent pre-P4 boundary. The supervisor verified
 the commit inventory, clean implementation checkout and handoff-only
 delta, read the four evidence summaries, and requested a fresh review.
 The implementation remains in the isolated `gh19-slice2b` worktree;
-this tracking checkout contains none of its product changes.
+this candidate checkout now carries its product and the supervisor repairs.
 
 Slice 2a now has independent closure approval (`bc252b41`). The
 supervisor addressed the review findings as follows:
@@ -416,8 +433,8 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 ## Current State
 
 `main` is `a3bda795` and contains none of slice 2b. The repaired
-candidate exists only on local branch `gh19/slice2b-candidate` (head
-after this tracking commit), worktree `bin/v023-gate/tracking` of the
+candidate is pushed on `gh19/slice2b-candidate` at `e2d22a76` (draft
+PR #37), with OL-D91 changes in worktree `bin/v023-gate/tracking` of the
 primary checkout. It enables no receipt writer and adds no `--json`
 schema. The CLI's only new command is `recipe recover`.
 
@@ -433,6 +450,9 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D91 starts with the review record in CURRENT, LOG and ROADMAP and
+new accept slot-preflight regressions in `internal/workflow/accept_slot_test.go`.
 
 OL-D90 changes 86 files in the four repairs (`c321e159..0a931746`):
 `SPEC.md`, `internal/{candidate,cli,gitutil,recipeassess,recipeinventory,recipereceipt,store,workflow}/`
@@ -481,6 +501,17 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D91 narrow-repair evidence is in `bin/gh19-slice2b-accept-repair/`.
+Before the product fix, 25 of the 28 new leaf cases failed and three
+controls passed. After it, the focused run passes all 42 top-level tests,
+including all 28 new leaf cases; the review's three N1 probe tests (four
+leaf cases), source guards and the assets package also pass. Five targeted mutants
+(omit patch targets, omit copy targets, omit rename sources, move
+preflight late, swallow parse errors) are killed behaviorally by the
+new shipped tests. Native build, darwin/Linux/Windows vet, Windows
+workflow-test cross-build and gofmt pass, serially under the shared
+lock. No whole CLI/workflow package or make gate was run locally.
 
 OL-D90, on `0a931746`, ran serially under the shared lock. Evidence is in
 local `bin/gh19-slice2b-repair/`.
@@ -614,12 +645,12 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3: repaired (OL-D90); closure pending.**
-   - Push `gh19/slice2b-candidate` and open a draft `[DO NOT MERGE]` PR
-     for hosted CI.
+2. **2b P0–P3: narrow closure repair in progress (OL-D91).**
+   - Fix accept's initial forward apply and preflight copy-back targets;
+     correct recover's SPEC observation/cap wording.
+   - Run the new no-write regressions red/green and the independent N1
+     probes, then push the repair to draft `[DO NOT MERGE]` PR #37.
    - Compare the Windows job's nonblocking inventory with main's (#17).
-   - Request a fresh closure review of `a3bda795..0a931746` against
-     `bin/gh19-slice2b-review/report.md`.
    - Fast-forward `main` only with operator authorization. No tag or
      release.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight
