@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-13, OL-D95: candidate CI complete; no integration authorized.**
+Draft PR #37 is unchanged at `2af990c7`. Run `49107221428` passed the
+blocking Linux, macOS and Windows jobs and both S7 observers; release was
+skipped. The ten OL-D94 Windows failures did not recur. The nonblocking
+#17 suite did not pass or finish all workflow tests. See Test Results.
+No independent reviewer has yet approved the repaired head.
+
 **2026-12-13, OL-D94: blocking CI passed; Windows test corrections pending hosted confirmation.**
 `11911bed` passed all five blocking jobs in run `49096543558`. The
 nonblocking Windows comparison with `main` (`a3bda795`, run `49030551995`)
@@ -386,10 +393,14 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3 passed blocking CI at `11911bed`; its Windows test corrections at `64243538` await a hosted rerun, then operator review/authorization (OL-D94). P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3 completed candidate CI at `2af990c7` (OL-D95). Operator decision pending; P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
+
+OL-D95 verifies the OL-D94 corrections against the hosted Windows log.
+The PR head is unchanged; the local handoff on `gh19/slice2b-ci-handoff`
+is not part of the CI evidence.
 
 OL-D94 compares the actual Windows full-suite logs rather than job
 conclusions. Two new fixtures failed during setup and eight positive
@@ -493,6 +504,9 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D95 changes only CURRENT, LOG and ROADMAP. Raw evidence is retained
+under `bin/gh19-slice2b-ci-close/2af990c7/`.
+
 OL-D94: `internal/recipereceipt/pending_test.go` and
 `internal/store/slot_protection_test.go`, plus CURRENT, LOG and ROADMAP.
 
@@ -552,6 +566,13 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D95: `internal/recipereceipt` passed on Windows; `internal/store`
+completed with only known failures. No recurrence of the ten corrected
+leaf failures. The same eight packages failed as on `main`; the only two
+extra names also failed before slice 2a. The workflow package again
+timed out at 40 minutes, so eleven absent baseline failures are not
+counted as fixes.
 
 OL-D94: all five blocking jobs passed on `11911bed` (release skipped).
 For `64243538`, focused native receipt/store tests, native and Windows
@@ -707,11 +728,10 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3: verify Windows test corrections (OL-D94).**
-   - On draft `[DO NOT MERGE]` PR #37, require green blocking jobs on
-     the updated head. Compare the raw #17 Windows inventory to main;
-     confirm the affected packages ran and the ten new leaf failures are
-     gone. Report any package timeout separately.
+2. **2b P0–P3: candidate CI complete (OL-D95).**
+   - Recommend a focused independent closure review of `e2d22a76..2af990c7`
+     (accept preflight, SPEC, regression tests and parser registration).
+     Existing supervisor evidence is not an independent approval.
    - Fast-forward `main` only with operator authorization. No tag or
      release.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight

@@ -1,3 +1,26 @@
+## Decision — GH #19 slice 2b candidate CI complete; integration held — 2026-12-13
+
+**OL-D95.** [Run 49107221428](https://github.com/tesseracode/tesserapatch/actions/runs/49107221428)
+on draft PR #37 at `2af990c7` passed all five blocking jobs. The release
+job was skipped. In the raw [Windows log](https://github.com/tesseracode/tesserapatch/actions/runs/49107221428/job/151058501793),
+`internal/recipereceipt` passed and `internal/store` finished with only
+baseline failure names. None of the ten OL-D94 leaf failures recurred.
+
+The #17 full-suite step still exited 1. The same eight packages failed as
+on `main` (`a3bda795`, run `49030551995`). Of 627 candidate failure names
+(including subtests), only two were absent from that baseline: the
+`diff=document` indexed-attribute case and the oversized indexed-attribute
+case. Both already failed in pre-2a run `49000051432`. The workflow package
+again reached its 40-minute timeout; the eleven baseline-only names, all
+in workflow, do not establish any fixes. This is not Windows qualification.
+Evidence and checksums: `bin/gh19-slice2b-ci-close/2af990c7/`.
+
+The tested candidate stays at `2af990c7`; this is a local tracking record.
+The last independent verdict was NEEDS REVISION on `e2d22a76`, not a verdict
+on the repaired head. Recommend an independent review of the changes since
+that commit before authorizing integration. Main is still `a3bda795`;
+no P4, Windows cutover, tag or release.
+
 ## Decision — GH #19 slice 2b Windows comparison and test corrections — 2026-12-13
 
 **OL-D94.** [Candidate CI](https://github.com/tesseracode/tesserapatch/actions/runs/49096543558)

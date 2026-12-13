@@ -26,17 +26,18 @@ through `4bf8ccfb` (OL-D71), with the AVP-134 CI repair `cfbba1fd`
 plan and read-only assessment CLI are on `main`, not in a release.
 **✅ Slice 2a accepted** at `b796d1b7` (OL-D86): enforce recipe ownership
 before consumption and provide an internal read-only lifetime selector.
-**🚧 Slice 2b P0–P3: blocking CI passed; Windows test corrections await rerun (OL-D94).**
-Candidate `a3bda795..64243538` (`gh19/slice2b-candidate`, draft PR #37) adds
+**🚧 Slice 2b P0–P3: candidate CI complete; integration held (OL-D95).**
+Candidate `a3bda795..2af990c7` (`gh19/slice2b-candidate`, draft PR #37) adds
 bounded gate decoding (R2), pending barriers at dispatch and every
 library boundary, workspace-wide slot protection (R6) and read-only
 recovery inspection. Closure review confirms eleven of review
 `8d830752`'s thirteen findings closed; direct repair `f4153408` adds
 accept's missing receipt-slot preflight and corrects recover's bounded
 observation wording; `76afc9a2` registers that preflight in the parser
-call-site guard. All blocking jobs passed on `11911bed`; `64243538`
-corrects two test assumptions found in the nonblocking Windows suite.
-Hosted confirmation and operator review/authorization remain before integration.
+call-site guard. All five blocking jobs passed at `2af990c7`; the ten
+Windows failures addressed by `64243538` did not recur. The #17
+nonblocking suite still timed out in workflow. The repaired head has no
+new independent verdict; operator authorization remains required.
 P4 (typed selection, participation
 preflight and reporting/persistence) remains unimplemented. Nothing from
 2b is integrated. No receipt writer or Windows cutover is enabled.
