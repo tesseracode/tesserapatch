@@ -1,3 +1,27 @@
+## Decision — GH #19 slice 2b S7 macOS AQ timeout adjudicated — 2026-12-13
+
+**OL-D104.** Hosted run `49170693414` on `ca346b18` failed one blocking
+job, `S7 observers (macos-latest)`:
+`TestS7ObservedAQRegistrationAuthority` (1021 s) reports missing
+out-of-band markers after the AQ child exhausted its 960 s inner budget
+while `TestS7AQPostRecoveryControlFlowGuard/PIB-487` was running (RUN=1,
+PASS=0; PIB-498 never started). There is no assertion failure.
+
+Adjudicated as hosted macOS timing variance, not a regression:
+PIB-487's inputs (`prepare_publish.go` and the AQ/registration test
+files) are byte-identical since green head `2af990c7`; locally under the
+Go lock it takes 51.56 s at `2af990c7` and 52.03 s at `ca346b18`; Ubuntu
+AQ at this head is 82.9 s against 82.3 s at `11911bed` on the same
+runner class; macOS AQ on earlier green heads took 493–677 s, and this
+run's other macOS shards were in range. The budget is unchanged.
+
+Action: the single job cannot be rerun while the run is in progress,
+and the workflow has no manual trigger, so this tracking-only push
+starts a fresh complete run on code identical to `ca346b18`. Every
+blocking job must pass there; a second macOS AQ timeout is investigated
+as real before merge. Evidence: `bin/gh19-slice2b-ci-ca346b18/`
+(`summary.txt`, raw logs, local PIB-487 timings, SHA256SUMS).
+
 ## Review — GH #19 slice 2b R2 closure approved with a wording note — 2026-12-13
 
 **OL-D103. APPROVED WITH NOTES** at `b52032f0`. Reviewer `1e3350e6`

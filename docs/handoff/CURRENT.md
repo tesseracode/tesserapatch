@@ -4,6 +4,15 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-13, OL-D104: S7 macOS AQ timeout adjudicated as runner variance; fresh CI required.**
+Run `49170693414` on `ca346b18` failed only `S7 observers (macos-latest)`:
+the AQ child spent its 960 s budget inside PIB-487 with no assertion
+failure. PIB-487's inputs are unchanged since green `2af990c7`; locally
+it takes 51.6 s (base) vs 52.0 s (head), and Ubuntu AQ is 82.9 s vs
+82.3 s. This tracking push starts a fresh complete run on code identical
+to `ca346b18`; a second macOS AQ timeout is treated as real. Evidence:
+`bin/gh19-slice2b-ci-ca346b18/`.
+
 **2026-12-13, OL-D103: R2 closure APPROVED WITH NOTES; exact-head CI pending.**
 Reviewer `1e3350e6` closes R2 at `b52032f0`. Its LOW SPEC wording note
 is applied (refusals accept *returns* after writing resolved files;
@@ -458,7 +467,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: R1 closed (OL-D101); partial-accept refusal regression R2 repaired at `21813ce9` and closed (OL-D103, LOW wording applied); exact-head CI remains pending before operator merge authorization. P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: R1 closed (OL-D101); partial-accept refusal regression R2 repaired at `21813ce9` and closed (OL-D103, LOW wording applied); exact-head CI remains pending before operator merge authorization (OL-D104: one hosted macOS AQ budget timeout adjudicated as runner variance; fresh run required). P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -834,6 +843,10 @@ v0.23.1 evidence.
      compare the Windows raw log with `main` and retain timeout caveats.
    - R2 closure `1e3350e6` APPROVED WITH NOTES (OL-D103); its LOW SPEC
      wording note is applied. F1, F2, R1 and R2 are closed.
+   - Run `49170693414` on `ca346b18`: S7 macOS AQ budget timeout
+     adjudicated as runner variance (OL-D104). The fresh run on the
+     OL-D104 tracking head must pass all blocking jobs; a repeat AQ
+     macOS timeout is investigated as real before merge.
    - Fast-forward `main` only with operator authorization. No tag or
      release.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight
