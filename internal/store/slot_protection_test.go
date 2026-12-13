@@ -6,6 +6,8 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
+	"runtime"
 	"testing"
 
 	"github.com/tesseracode/tesserapatch/internal/receiptslot"
@@ -113,7 +115,7 @@ func TestGenericWritersRefuseReceiptSlots(t *testing.T) {
 // opens with O_TRUNC, is a hard or symbolic link to a receipt slot. The
 // decision is the same whether the slot belongs to the caller's feature
 // or to another one. The whole workspace is left byte-for-byte as found,
-// and the same call succeeds once the alias is gone.
+// and the same call reaches the ordinary write once the alias is gone.
 func TestFixedWritersRefuseReceiptSlotAliases(t *testing.T) {
 	const caller, other = "demo", "owner"
 	const sessionID, summaryID = "cs_abcdef012345", "ctx_abcdef012345"
@@ -142,8 +144,9 @@ func TestFixedWritersRefuseReceiptSlotAliases(t *testing.T) {
 	revision := func(_ *testing.T, s *Store) func() error {
 		return func() error { return AppendReconcileRevision(s, caller, sampleRevision(caller)) }
 	}
+	const batchID = "slot-control"
 	pointer := func(_ *testing.T, s *Store) func() error {
-		return func() error { return s.writeCurrentPointer(caller, CurrentPointer{}) }
+		return func() error { return s.writeCurrentPointer(caller, CurrentPointer{CurrentBatchID: batchID}) }
 	}
 	writers := []struct {
 		name    string
@@ -270,7 +273,10 @@ func TestFixedWritersRefuseReceiptSlotAliases(t *testing.T) {
 					if err := os.Remove(target); err != nil {
 						t.Fatal(err)
 					}
-					if err := call(); err != nil {
+					err = call()
+					if w.name == "writeCurrentPointer" || w.name == "writeCurrentPointer/tmp" {
+						checkOrdinaryPointerWrite(t, s, caller, batchID, err)
+					} else if err != nil {
 						t.Fatalf("%s without the alias = %v, want success", w.name, err)
 					}
 					if got, err := os.ReadFile(slot); err != nil || string(got) != receipt {
@@ -279,6 +285,31 @@ func TestFixedWritersRefuseReceiptSlotAliases(t *testing.T) {
 				})
 			}
 		}
+	}
+}
+
+func checkOrdinaryPointerWrite(t *testing.T, s *Store, slug, batchID string, writeErr error) {
+	t.Helper()
+	var wantErr error
+	if runtime.GOOS == "windows" {
+		// The rename precedes the directory sync. Require the exact result
+		// of syncing that directory independently, not just any I/O error.
+		dir := s.ResourceCapturesDir(slug)
+		wantErr = SyncDir(dir)
+		var pe *fs.PathError
+		if wantErr != nil && (!errors.As(wantErr, &pe) || pe.Op != "sync" || pe.Path != dir || !errors.Is(pe.Err, fs.ErrPermission)) {
+			t.Fatalf("unexpected directory sync result: %v", wantErr)
+		}
+	}
+	if !reflect.DeepEqual(writeErr, wantErr) {
+		t.Fatalf("writeCurrentPointer without the alias = %v, want %v", writeErr, wantErr)
+	}
+	got, err := s.LoadCurrentPointer(slug)
+	if err != nil || got.CurrentBatchID != batchID || got.Resources == nil || len(got.Resources) != 0 {
+		t.Fatalf("ordinary pointer not published as written: %+v, %v", got, err)
+	}
+	if _, err := os.Lstat(s.ResourceCurrentTempPath(slug)); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("ordinary pointer temp remains after rename: %v", err)
 	}
 }
 

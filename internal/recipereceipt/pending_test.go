@@ -103,6 +103,12 @@ func withUnsupportedLaneHost(t *testing.T) {
 const unsupportedLaneRoot = RecipeLaneRoot + " cannot be inspected safely on this host"
 
 func TestPendingRecipeLaneBarrier(t *testing.T) {
+	badLane, badEntry := "bad\nlane\x1b[0m\u202e", "x\ny"
+	if runtime.GOOS == "windows" {
+		// Win32 rejects C0 characters in filenames; C1 controls and bidi
+		// overrides are representable and still unsafe to display verbatim.
+		badLane, badEntry = "bad\u0085lane\u202e", "x\u0085y"
+	}
 	cases := []struct {
 		name   string
 		setup  func(*laneTree)
@@ -167,10 +173,10 @@ func TestPendingRecipeLaneBarrier(t *testing.T) {
 			l.write(laneRoot + "alpha/recipe-txn/journal.json.tmp")
 			l.mkdir(laneRoot + "Bad Lane")
 		}, code: CodeRecoveryConflict, exit: ExitPolicy, detail: fmt.Sprintf("%q is not a feature lane", laneRoot+"Bad Lane")},
-		{name: "control characters in a lane name", setup: func(l *laneTree) { l.mkdir(laneRoot + "bad\nlane\x1b[0m\u202e") },
-			code: CodeRecoveryConflict, exit: ExitPolicy, detail: fmt.Sprintf("%q is not a feature lane", laneRoot+"bad\nlane\x1b[0m\u202e")},
-		{name: "control characters in a lane entry", setup: func(l *laneTree) { l.write(laneRoot + "demo/x\ny") },
-			code: CodeRecoveryConflict, exit: ExitPolicy, detail: fmt.Sprintf("%q is not a recognized lane entry", laneRoot+"demo/x\ny")},
+		{name: "control characters in a lane name", setup: func(l *laneTree) { l.mkdir(laneRoot + badLane) },
+			code: CodeRecoveryConflict, exit: ExitPolicy, detail: fmt.Sprintf("%q is not a feature lane", laneRoot+badLane)},
+		{name: "control characters in a lane entry", setup: func(l *laneTree) { l.write(laneRoot + "demo/" + badEntry) },
+			code: CodeRecoveryConflict, exit: ExitPolicy, detail: fmt.Sprintf("%q is not a recognized lane entry", laneRoot+"demo/"+badEntry)},
 		{name: "file lane root", setup: func(l *laneTree) { l.write(RecipeLaneRoot) },
 			code: CodeWorkspaceUnsafe, exit: ExitPolicy, detail: RecipeLaneRoot + " is not a plain directory"},
 		{name: "file local directory", setup: func(l *laneTree) { l.write(".tpatch/local") },
@@ -249,7 +255,7 @@ func TestPendingRecipeLaneBarrier(t *testing.T) {
 				if !strings.HasPrefix(err.Error(), string(code)+": ") {
 					t.Fatalf("message %q does not lead with %s", err, code)
 				}
-				if strings.ContainsAny(err.Error(), "\n\x1b\u202e") {
+				if strings.ContainsAny(err.Error(), "\n\x1b\u0085\u202e") {
 					t.Fatalf("message carries a raw control: %q", err)
 				}
 				if got := CodeOf(err); got != code {
@@ -270,6 +276,7 @@ func TestDisplayPath(t *testing.T) {
 		{"a b", `"a b"`},
 		{"x\ny", `"x\ny"`},
 		{"x\x1b[31my", `"x\x1b[31my"`},
+		{"x\u0085y", `"x\u0085y"`},
 		{"tab\there", `"tab\there"`},
 		{`say "hi"`, `"say \"hi\""`},
 		{`back\slash`, `"back\\slash"`},
