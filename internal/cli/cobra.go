@@ -7,11 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/spf13/cobra"
@@ -72,8 +74,9 @@ func exitCodeFor(err error) int {
 }
 
 // barrierExemptAnnotation marks a command that the dispatch barrier
-// does not gate: it either never reads the store or performs its own
-// read-only lane probe with a typed report (ADR-013 A7.3).
+// does not gate: it either touches only global state and never opens a
+// workspace (copilot login and logout), or performs its own read-only
+// lane probe with a typed report (ADR-013 A7.3).
 const barrierExemptAnnotation = "tpatch/recipe-barrier-exempt"
 
 // recipeDispatchBarrier is the CLI-dispatch half of the A7.3 workspace
@@ -94,7 +97,11 @@ func recipeDispatchBarrier(cmd *cobra.Command, args []string) error {
 	if p := cmd.Parent(); cmd.Name() == "completion" || p != nil && p.Name() == "completion" {
 		return nil
 	}
-	root, ok := barrierWorkspace(cmd, args)
+	root, ok, err := barrierWorkspace(cmd, args)
+	if err != nil {
+		return &recipereceipt.BarrierError{Refusal: &recipereceipt.Refusal{
+			Code: recipereceipt.CodeWorkspaceUnsafe, Exit: recipereceipt.ExitIO, Detail: "project path", Err: err}}
+	}
 	if !ok {
 		return nil
 	}
@@ -103,27 +110,38 @@ func recipeDispatchBarrier(cmd *cobra.Command, args []string) error {
 
 // barrierWorkspace finds the workspace the command would open: init's
 // own target only (it never walks up), otherwise the same --path walk
-// as openStoreFromCmd. No workspace means nothing can be pending there.
-func barrierWorkspace(cmd *cobra.Command, args []string) (string, bool) {
+// as openStoreFromCmd. Only proven absence means no workspace, and so
+// nothing pending; a candidate that cannot be examined is an error, so
+// the barrier never admits a command on an unreadable workspace path.
+// An init target that does not resolve is left to init itself, which
+// fails on the same resolution before it writes anything.
+func barrierWorkspace(cmd *cobra.Command, args []string) (string, bool, error) {
 	if cmd.Name() == "init" && cmd.Parent() != nil && cmd.Parent().Parent() == nil {
 		root, err := resolveRoot(cmd, args)
 		if err != nil {
-			return "", false
+			return "", false, nil
 		}
-		if _, err := os.Lstat(filepath.Join(root, ".tpatch")); err != nil {
-			return "", false
+		_, err = os.Lstat(filepath.Join(root, ".tpatch"))
+		switch {
+		case err == nil:
+			return root, true, nil
+		case errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR):
+			return "", false, nil
 		}
-		return root, true
+		return "", false, err
 	}
 	start, _ := cmd.Flags().GetString("path")
 	if start == "" {
 		start = "."
 	}
 	root, err := store.FindProjectRoot(start)
-	if err != nil {
-		return "", false
+	switch {
+	case err == nil:
+		return root, true, nil
+	case errors.Is(err, store.ErrNoProjectRoot):
+		return "", false, nil
 	}
-	return root, true
+	return "", false, err
 }
 
 func buildRootCmd() *cobra.Command {

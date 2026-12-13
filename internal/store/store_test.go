@@ -1,9 +1,13 @@
 package store
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
+	"syscall"
 	"testing"
 )
 
@@ -98,6 +102,74 @@ func TestFindProjectRoot(t *testing.T) {
 	}
 	if root != tmpDir {
 		t.Fatalf("FindProjectRoot = %q, want %q", root, tmpDir)
+	}
+}
+
+// The walk moves up only on proven absence. A missing or non-directory
+// start walks up; a nearer candidate that cannot be examined stops the
+// walk with its cause instead of yielding an outer workspace; a .tpatch
+// link is found by name, never followed or skipped.
+func TestFindProjectRootProvenAbsence(t *testing.T) {
+	outer, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Init(outer); err != nil {
+		t.Fatal(err)
+	}
+	file := filepath.Join(outer, "file")
+	if err := os.WriteFile(file, nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	for _, start := range []string{filepath.Join(outer, "gone", "deeper"), file, filepath.Join(file, "below")} {
+		if root, err := FindProjectRoot(start); err != nil || root != outer {
+			t.Fatalf("FindProjectRoot(%s) = %q, %v; want %q", start, root, err, outer)
+		}
+	}
+
+	dangling := filepath.Join(outer, "dangling")
+	if err := os.MkdirAll(dangling, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(filepath.Join(outer, "missing"), filepath.Join(dangling, ".tpatch")); err != nil {
+		t.Skipf("symlinks unavailable: %v", err)
+	}
+	if root, err := FindProjectRoot(filepath.Join(dangling, "sub")); err != nil || root != dangling {
+		t.Fatalf("dangling .tpatch link: %q, %v; want %q", root, err, dangling)
+	}
+
+	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
+		return
+	}
+	sealed := filepath.Join(outer, "sealed")
+	if err := os.MkdirAll(filepath.Join(sealed, "inner"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chmod(sealed, 0); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(sealed, 0o755) })
+	root, err := FindProjectRoot(filepath.Join(sealed, "inner"))
+	if root != "" || !errors.Is(err, fs.ErrPermission) || errors.Is(err, ErrNoProjectRoot) {
+		t.Fatalf("unexaminable candidate: %q, %v; want its permission error", root, err)
+	}
+	var pe *fs.PathError
+	if !errors.As(err, &pe) || pe.Path != filepath.Join(sealed, "inner", ".tpatch") || !errors.Is(pe.Err, syscall.EACCES) {
+		t.Fatalf("cause not preserved: %#v", err)
+	}
+}
+
+func TestFindProjectRootNone(t *testing.T) {
+	start, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := FindProjectRoot(start)
+	if err == nil {
+		t.Skipf("a workspace exists above the temporary directory: %s", root)
+	}
+	if !errors.Is(err, ErrNoProjectRoot) || err.Error() != "could not find .tpatch in this directory or any parent" {
+		t.Fatalf("FindProjectRoot without a workspace: %q, %v", root, err)
 	}
 }
 

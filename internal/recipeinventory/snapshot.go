@@ -59,6 +59,7 @@ type directory struct {
 	beforeFileOpen func()
 	afterFileOpen  func()
 	afterDirOpen   func()
+	beforeKindList func()
 }
 
 type file struct {
@@ -440,6 +441,68 @@ func (s *Snapshot) ReadDir(name string) ([]string, bool, error) {
 		return nil, false, err
 	}
 	return append([]string(nil), d.names...), true, nil
+}
+
+// kindChunk bounds each listing read Kind performs.
+const kindChunk = 256
+
+// Kind reports a name's own file type (fs.FileMode.Type) from its
+// parent's no-follow listing, without opening, reading or following the
+// entry, so a FIFO, device or link is classified without side effects.
+// present=false means the name is absent from the parent's frozen
+// membership. A name listed there but missing from the type listing is
+// ErrChanged; a parent beyond MaxEntries is ErrLimit.
+func (s *Snapshot) Kind(name string) (fs.FileMode, bool, error) {
+	if err := s.available(); err != nil {
+		return 0, false, err
+	}
+	if !canonicalRelative(name) {
+		return 0, false, fmt.Errorf("%w: noncanonical artifact name", ErrUnsafe)
+	}
+	parent, err := s.directoryAt(path.Dir(name))
+	if err != nil || parent == nil {
+		return 0, false, err
+	}
+	if err := s.rememberNames(parent); err != nil {
+		return 0, false, err
+	}
+	base := path.Base(name)
+	if i := sort.SearchStrings(parent.names, base); i == len(parent.names) || parent.names[i] != base {
+		return 0, false, nil
+	}
+	if parent.beforeKindList != nil {
+		parent.beforeKindList()
+	}
+	kind, err := kindAt(parent.root, base)
+	if err != nil {
+		return 0, false, err
+	}
+	return kind, true, nil
+}
+
+func kindAt(root *os.File, name string) (_ fs.FileMode, err error) {
+	f, err := openAt(root, ".", directoryFlags())
+	if err != nil {
+		return 0, err
+	}
+	defer func() { err = errors.Join(err, f.Close()) }()
+	for seen := 0; ; {
+		infos, err := f.Readdir(kindChunk)
+		for _, info := range infos {
+			if info.Name() == name {
+				return info.Mode().Type(), nil
+			}
+		}
+		if seen += len(infos); seen > MaxEntries {
+			return 0, ErrLimit
+		}
+		if errors.Is(err, io.EOF) {
+			return 0, fmt.Errorf("%w: %s vanished from its directory", ErrChanged, name)
+		}
+		if err != nil {
+			return 0, err
+		}
+	}
 }
 
 func sameIdentity(a, b fs.FileInfo) bool {

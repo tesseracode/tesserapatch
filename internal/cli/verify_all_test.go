@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
 // runVerifyAllForExitCode invokes `tpatch verify --all` through the
@@ -298,6 +300,11 @@ func TestVerifyAll_FeaturesDirMissing_ExitsTwo(t *testing.T) {
 //
 // See the matching workflow-level test for the empirical note about
 // which branch this exercises in practice.
+//
+// Since GH #19 slice 2b the dispatch barrier opens .tpatch without
+// following links and refuses a linked .tpatch before verify runs
+// (ADR-013 A7.3), so the refusal is a typed barrier error; the exit
+// is asserted where the process boundary maps it, through exitCodeFor.
 func TestVerifyAll_TpatchDirUnstattable_ExitsTwo(t *testing.T) {
 	if os.Geteuid() == 0 {
 		t.Skip("test requires non-root user")
@@ -325,16 +332,19 @@ func TestVerifyAll_TpatchDirUnstattable_ExitsTwo(t *testing.T) {
 
 	stdout, _, err := runVerifyAllForExitCode("--path", tmp, "--all")
 	if err == nil {
-		t.Fatalf("expected ExitCodeError; got stdout=%q", stdout)
+		t.Fatalf("expected a refusal; got stdout=%q", stdout)
 	}
-	var ec *ExitCodeError
-	if !errors.As(err, &ec) {
-		t.Fatalf("expected *ExitCodeError, got %T: %v", err, err)
+	if stdout != "" {
+		t.Errorf("a refused run printed an aggregate: %q", stdout)
 	}
-	if ec.Code != 2 {
-		t.Errorf("unstattable .tpatch must exit 2; got %d", ec.Code)
+	b, ok := recipereceipt.AsBarrierError(err)
+	if !ok || b.Refusal.Code != recipereceipt.CodeWorkspaceUnsafe {
+		t.Fatalf("expected the workspace-unsafe barrier refusal, got %T: %v", err, err)
 	}
-	msg := ec.Message
+	if code := exitCodeFor(err); code != 2 {
+		t.Errorf("unstattable .tpatch must exit 2; got %d", code)
+	}
+	msg := err.Error()
 	if !strings.Contains(msg, ".tpatch") && !strings.Contains(msg, "symbolic links") && !strings.Contains(msg, "workspace") {
 		t.Errorf("error message must reference workspace or underlying FS error; got %q", msg)
 	}

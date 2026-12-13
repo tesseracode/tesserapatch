@@ -58,6 +58,7 @@ that tpatch will use to authenticate against api.githubcopilot.com.
 
 Requires prior opt-in:
   tpatch config set provider.copilot_native_optin true`,
+		Annotations: map[string]string{barrierExemptAnnotation: "global auth only"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !store.CopilotNativeOptedIn() {
 				fmt.Fprint(cmd.OutOrStdout(), copilotNativeOptInPrompt())
@@ -119,8 +120,9 @@ Requires prior opt-in:
 
 func providerCopilotLogoutCmd() *cobra.Command {
 	return &cobra.Command{
-		Use:   "copilot-logout",
-		Short: "Delete the stored GitHub Copilot OAuth token",
+		Use:         "copilot-logout",
+		Short:       "Delete the stored GitHub Copilot OAuth token",
+		Annotations: map[string]string{barrierExemptAnnotation: "global auth only"},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if err := provider.DeleteCopilotAuth(); err != nil {
 				return err

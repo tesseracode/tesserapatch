@@ -173,6 +173,104 @@ func TestSlotProtectionEditUnresolvedRefuses(t *testing.T) {
 	}
 }
 
+// TestEditResolutionErrorsAreNotAbsence: edit moves to a lower-priority
+// target only on proven absence. An unreadable higher-priority candidate,
+// an unreadable or malformed status, or an unexaminable feature directory
+// is an error with its cause, and no editor starts; a missing status
+// still defaults to request.md.
+func TestEditResolutionErrorsAreNotAbsence(t *testing.T) {
+	if os.Geteuid() == 0 {
+		t.Skip("root bypasses directory permissions")
+	}
+	for _, tc := range []struct {
+		name   string
+		args   []string
+		setup  func(t *testing.T, fd string) (restore string)
+		stderr func(fd string) string
+	}{
+		{name: "unreadable higher-priority candidate", args: []string{"notes/x.md"},
+			setup: func(t *testing.T, fd string) string {
+				spWrite(t, filepath.Join(fd, "artifacts", "notes", "x.md"), "fallback")
+				if err := os.MkdirAll(filepath.Join(fd, "notes"), 0o755); err != nil {
+					t.Fatal(err)
+				}
+				return filepath.Join(fd, "notes")
+			},
+			stderr: func(fd string) string {
+				return "error: cannot resolve artifact \"notes/x.md\" for feature demo: stat " +
+					filepath.Join(fd, "notes", "x.md") + ": permission denied\n"
+			}},
+		{name: "unreadable status",
+			setup: func(t *testing.T, fd string) string { return filepath.Join(fd, "status.json") },
+			stderr: func(fd string) string {
+				return "error: cannot choose a default artifact for feature demo (name the artifact to edit): open " +
+					filepath.Join(fd, "status.json") + ": permission denied\n"
+			}},
+		{name: "malformed status",
+			setup: func(t *testing.T, fd string) string {
+				spWrite(t, filepath.Join(fd, "status.json"), "not json")
+				return ""
+			},
+			stderr: func(string) string {
+				return "error: cannot choose a default artifact for feature demo (name the artifact to edit): invalid character 'o' in literal null (expecting 'u')\n"
+			}},
+		{name: "unexaminable feature directory", args: []string{"request.md"},
+			setup: func(t *testing.T, fd string) string { return filepath.Dir(fd) },
+			stderr: func(fd string) string {
+				return "error: cannot examine feature demo: stat " + fd + ": permission denied\n"
+			}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := rbWorkspace(t, "", "")
+			fd := spFeature(root)
+			restore := tc.setup(t, fd)
+			before := rbImage(t, root)
+			var perm os.FileMode
+			if restore != "" {
+				info, err := os.Lstat(restore)
+				if err != nil {
+					t.Fatal(err)
+				}
+				perm = info.Mode().Perm()
+				if err := os.Chmod(restore, 0); err != nil {
+					t.Fatal(err)
+				}
+				t.Cleanup(func() { _ = os.Chmod(restore, perm) })
+			}
+			marker := spEditor(t)
+			stdout, stderr, code := runCmdExit(append([]string{"edit", "--path", root, "demo"}, tc.args...)...)
+			if code != recipereceipt.ExitIO || stdout != "" || stderr != tc.stderr(fd) {
+				t.Fatalf("exit %d\nstdout %q\nstderr %q\nwant   %q", code, stdout, stderr, tc.stderr(fd))
+			}
+			if _, err := os.Stat(marker); !errors.Is(err, os.ErrNotExist) {
+				t.Fatalf("edit launched the editor (%v)", err)
+			}
+			if restore != "" {
+				if err := os.Chmod(restore, perm); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if after := rbImage(t, root); after != before {
+				t.Fatalf("edit changed the workspace:\nbefore:\n%s\nafter:\n%s", before, after)
+			}
+		})
+	}
+	t.Run("missing status defaults to request.md", func(t *testing.T) {
+		root := rbWorkspace(t, "", "")
+		fd := spFeature(root)
+		if err := os.Remove(filepath.Join(fd, "status.json")); err != nil {
+			t.Fatal(err)
+		}
+		marker := spEditor(t)
+		if _, stderr, code := runCmdExit("edit", "--path", root, "demo"); code != 0 {
+			t.Fatalf("edit exit %d: %s", code, stderr)
+		}
+		if launched, err := os.ReadFile(marker); err != nil || string(launched) != filepath.Join(fd, "request.md")+"\n" {
+			t.Fatalf("editor launches = %q (%v), want request.md", launched, err)
+		}
+	})
+}
+
 // TestSlotProtectionCorruptionDetectedNotRepaired: externally corrupted
 // slot bytes are reported by assessment (binding-malformed), the
 // ordinary edit path refuses to open them, and a second assessment sees

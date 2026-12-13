@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
@@ -21,23 +22,35 @@ type Store struct {
 	Root string // absolute path to the project root
 }
 
-// FindProjectRoot walks up from start looking for a .tpatch/ directory.
+// ErrNoProjectRoot is FindProjectRoot's error when no directory from the
+// start up to the filesystem root holds a .tpatch entry.
+var ErrNoProjectRoot = errors.New("could not find .tpatch in this directory or any parent")
+
+// FindProjectRoot walks up from start looking for a .tpatch/ entry,
+// examined without following a link. It moves to a parent only on proven
+// absence (the name or a parent of it is missing or not a directory):
+// any other failure to examine a candidate is returned with its cause,
+// so an unreadable nearer workspace is never skipped for an outer one.
+// What the entry is, is the caller's concern.
 func FindProjectRoot(start string) (string, error) {
 	current, err := filepath.Abs(start)
 	if err != nil {
 		return "", err
 	}
 	for {
-		if fileExists(filepath.Join(current, ".tpatch")) {
+		_, err := os.Lstat(filepath.Join(current, ".tpatch"))
+		switch {
+		case err == nil:
 			return current, nil
+		case !errors.Is(err, fs.ErrNotExist) && !errors.Is(err, syscall.ENOTDIR):
+			return "", err
 		}
 		parent := filepath.Dir(current)
 		if parent == current {
-			break
+			return "", ErrNoProjectRoot
 		}
 		current = parent
 	}
-	return "", errors.New("could not find .tpatch in this directory or any parent")
 }
 
 // Init creates a new .tpatch/ workspace at root.

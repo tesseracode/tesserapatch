@@ -3,9 +3,11 @@ package workflow
 import (
 	"context"
 	"fmt"
+	"go/build/constraint"
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"testing"
@@ -76,9 +78,11 @@ func recipeBarrierImage(t *testing.T, root string) string {
 	return strings.Join(rows, "\n")
 }
 
-// Every exported consumer that a direct caller can reach without CLI
-// dispatch refuses a pending or unrecognized #19 lane, on any slug,
-// before any other rule and before any side effect (ADR-013 A7.3).
+// Each listed exported consumer, reached by a direct caller without CLI
+// dispatch, refuses a pending or unrecognized #19 lane on any slug
+// before any rule that reads the workspace and before any side effect
+// (ADR-013 A7.3). Invocation rules that read no workspace state keep
+// their released diagnostics first (TestRecipeBarrierLibraryInvocationFirst).
 func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 	recipe := ApplyRecipe{Feature: "demo", Operations: []RecipeOperation{{Type: "write-file", Path: "barrier.txt", Content: "x\n"}}}
 	consumers := []struct {
@@ -94,8 +98,8 @@ func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 			_, err := RunVerify(s, "demo", VerifyOptions{})
 			return err
 		}},
-		{"RunVerify A6 without no-write", func(s *store.Store) error {
-			_, err := RunVerify(s, "demo", VerifyOptions{Closure: ClosureOptions{WalkLimit: 3}})
+		{"RunVerify A6 option run", func(s *store.Store) error {
+			_, err := RunVerify(s, "demo", VerifyOptions{NoWrite: true, Closure: ClosureOptions{WalkLimit: 3}})
 			return err
 		}},
 		{"RunVerifyAll", func(s *store.Store) error {
@@ -124,8 +128,12 @@ func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 				s := recipeBarrierStore(t, tc.slug, tc.lane)
 				before := recipeBarrierImage(t, s.Root)
 				err := c.run(s)
-				if !strings.HasPrefix(fmt.Sprint(err), string(tc.code)+": ") {
-					t.Fatalf("want %s refusal first, got %v", tc.code, err)
+				code := tc.code
+				if !recipeBarrierNativeLanes(t) {
+					code = recipereceipt.CodeWorkspaceUnsafe
+				}
+				if !strings.HasPrefix(fmt.Sprint(err), string(code)+": ") {
+					t.Fatalf("want %s refusal first, got %v", code, err)
 				}
 				if after := recipeBarrierImage(t, s.Root); after != before {
 					t.Fatalf("refused consumer changed the workspace:\nbefore:\n%s\nafter:\n%s", before, after)
@@ -133,9 +141,17 @@ func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 			})
 		}
 	}
-	// A clean or absent lane is not a barrier.
+	// A clean or absent lane is not a barrier, except that an unqualified
+	// host refuses any present lane root unread.
 	for _, lane := range []string{"", "clean"} {
 		s := recipeBarrierStore(t, "demo", lane)
+		if lane == "clean" && !recipeBarrierNativeLanes(t) {
+			_, err := RunDoctor(s, DoctorOptions{DryRun: true})
+			if b, ok := recipereceipt.AsBarrierError(err); !ok || b.Refusal.Error() != recipeBarrierPortable {
+				t.Fatalf("lane %q: doctor %v", lane, err)
+			}
+			continue
+		}
 		if err := DryRunRecipe(s, "demo", recipe).Errors; len(err) != 0 && strings.Contains(err[0], "recovery-") {
 			t.Fatalf("lane %q refused: %v", lane, err)
 		}
@@ -150,8 +166,12 @@ func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 func TestRecipeBarrierLibraryTyped(t *testing.T) {
 	s := recipeBarrierStore(t, "demo", "pending")
 	_, err := RunVerify(s, "demo", VerifyOptions{})
+	code := recipereceipt.CodeRecoveryRequired
+	if !recipeBarrierNativeLanes(t) {
+		code = recipereceipt.CodeWorkspaceUnsafe
+	}
 	b, ok := recipereceipt.AsBarrierError(err)
-	if !ok || b.Refusal.Code != recipereceipt.CodeRecoveryRequired || b.Refusal.Exit != recipereceipt.ExitPolicy {
+	if !ok || b.Refusal.Code != code || b.Refusal.Exit != recipereceipt.ExitPolicy {
 		t.Fatalf("want typed barrier, got %T %v", err, err)
 	}
 	if checkRecipeBarrier(nil) != nil {
@@ -159,9 +179,96 @@ func TestRecipeBarrierLibraryTyped(t *testing.T) {
 	}
 }
 
+// recipeBarrierPortable is the refusal on a host whose lane reads are
+// not qualified: a present lane root refuses without being read.
+const recipeBarrierPortable = "workspace-unsafe: " + recipereceipt.RecipeLaneRoot + " cannot be inspected safely on this host"
+
+// recipeBarrierNativeLanes reports whether the running host satisfies
+// the //go:build line of the source that qualifies native lane reads,
+// so these tests assert recipereceipt's own platform contract.
+func recipeBarrierNativeLanes(t *testing.T) bool {
+	t.Helper()
+	const file = "../recipereceipt/lane_open_unix.go"
+	src, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	line, _, _ := strings.Cut(string(src), "\n")
+	line = strings.TrimRight(line, "\r")
+	if !constraint.IsGoBuild(line) {
+		t.Fatalf("%s: first line %q is not a //go:build line", file, line)
+	}
+	expr, err := constraint.Parse(line)
+	if err != nil {
+		t.Fatal(err)
+	}
+	goos := runtime.GOOS
+	return expr.Eval(func(tag string) bool {
+		return tag == goos || tag == runtime.GOARCH ||
+			tag == "linux" && goos == "android" || tag == "darwin" && goos == "ios"
+	})
+}
+
 func recipeResultError(r RecipeExecResult) error {
 	if len(r.Errors) == 0 {
 		return nil
 	}
 	return fmt.Errorf("%s", r.Errors[0])
+}
+
+// A verify invocation that could not read the workspace keeps its
+// released diagnostic ahead of the barrier on a pending or unrecognized
+// lane, returns no report and changes nothing (Amendment 6 D63; the
+// A7.3 barrier gates otherwise valid calls, pinned above).
+func TestRecipeBarrierLibraryInvocationFirst(t *testing.T) {
+	start := []ClosureWalkStart{{Member: "demo", Commit: strings.Repeat("a", 40)}}
+	cases := []struct {
+		name string
+		run  func(*store.Store) (any, error)
+		want string
+	}{
+		{"RunVerify empty slug", func(s *store.Store) (any, error) {
+			return RunVerify(s, " ", VerifyOptions{})
+		}, "verify requires a feature slug"},
+		{"RunVerify option without no-write", func(s *store.Store) (any, error) {
+			return RunVerify(s, "demo", VerifyOptions{Closure: ClosureOptions{WalkLimit: 3}})
+		}, ClosureNoWriteMessage},
+		{"RunVerify start without no-write", func(s *store.Store) (any, error) {
+			return RunVerify(s, "demo", VerifyOptions{Closure: ClosureOptions{WalkStarts: start}})
+		}, ClosureNoWriteMessage},
+		{"RunVerifyAll option without no-write", func(s *store.Store) (any, error) {
+			return RunVerifyAll(s, VerifyOptions{Closure: ClosureOptions{TouchingLimit: 3}})
+		}, ClosureNoWriteMessage},
+		{"RunVerifyAll start", func(s *store.Store) (any, error) {
+			return RunVerifyAll(s, VerifyOptions{NoWrite: true, Closure: ClosureOptions{WalkStarts: start}})
+		}, ClosureStartWithAllMessage},
+	}
+	for _, c := range cases {
+		for _, lane := range []string{"pending", "unrecognized"} {
+			t.Run(c.name+"/"+lane, func(t *testing.T) {
+				s := recipeBarrierStore(t, "other", lane)
+				before := recipeBarrierImage(t, s.Root)
+				report, err := c.run(s)
+				if fmt.Sprint(err) != c.want {
+					t.Fatalf("want %q first, got %v", c.want, err)
+				}
+				if _, ok := recipereceipt.AsBarrierError(err); ok {
+					t.Fatal("invocation refusal is typed as a barrier")
+				}
+				switch r := report.(type) {
+				case *VerifyReport:
+					if r != nil {
+						t.Fatal("refused invocation returned a report")
+					}
+				case *AggregateReport:
+					if r != nil {
+						t.Fatal("refused invocation returned a report")
+					}
+				}
+				if after := recipeBarrierImage(t, s.Root); after != before {
+					t.Fatalf("refused invocation changed the workspace:\nbefore:\n%s\nafter:\n%s", before, after)
+				}
+			})
+		}
+	}
 }

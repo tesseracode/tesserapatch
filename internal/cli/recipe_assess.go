@@ -22,13 +22,15 @@ inspection of its recipe transaction lane.
   recipe adopt <slug>             assess historical adoption at the recorded base
   recipe recover <slug>           inspect the feature's transaction lane
 
-Each command captures one stable inventory of the workspace and of the
-feature's committed evidence at the current HEAD, proves the recipe's
-preimage gates by literal object reads, and reports a result (eligible,
-already-accepted, not-needed or blocked), the base it validated against,
-the ordered proof scope, the proposed receipt ID and a plan ID. A base
-the recipe validates against is not evidence that it was generated there
-or that applying it now is safe.
+Assess and adopt each capture one stable inventory of the workspace and
+of the feature's committed evidence at the current HEAD, prove the
+recipe's preimage gates by literal object reads, and report a result
+(eligible, already-accepted, not-needed or blocked), the base it
+validated against, the ordered proof scope, the proposed receipt ID and
+a plan ID. A base the recipe validates against is not evidence that it
+was generated there or that applying it now is safe. Recover does
+neither: it is a preliminary namespace inspection of lane names and
+no-follow shapes, decodes no journal and proves nothing.
 
 When --path starts below the workspace root, the plan also binds the
 discovery directories' identities and membership, not just the feature.

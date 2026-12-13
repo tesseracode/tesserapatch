@@ -26,16 +26,16 @@ func TestRecipeRecoverInspectsPendingLane(t *testing.T) {
 	lane := recipereceipt.RecipeLaneRoot + "/demo"
 	want := "recipe recover demo: inspect (read-only; nothing was changed)\n" +
 		"lane: " + lane + "\n" +
-		"state: pending\n" +
-		"journal phase: not decoded (this build reads lane membership only)\n" +
+		"lane state: pending\n" +
+		"journal phase: not decoded (this build reads lane membership only; phase, owner and roles are unknown)\n" +
 		"feature directory: present\n" +
 		"entries:\n" +
 		"  " + lane + " directory mode " + rrMode(t, dir, lane) + "\n" +
 		"  " + lane + "/recipe-txn directory mode " + rrMode(t, dir, lane+"/recipe-txn") + "\n" +
 		"  " + lane + "/recipe-txn/journal.json file mode " + rrMode(t, dir, lane+"/recipe-txn/journal.json") + " size 2\n" +
 		"workspace lanes:\n" +
-		"  recovery-required: " + lane + "/recipe-txn holds a pending recipe transaction\n" +
-		"admission: ordinary commands refuse (recovery-required)\n" +
+		"  recovery-required: " + lane + "/recipe-txn holds journal.json, so a recipe transaction may be pending (not decoded)\n" +
+		"workspace barrier: ordinary commands refuse (recovery-required)\n" +
 		"direction: preserve the lane and every file in it; this build does not resume, roll back, repair or remove a recipe transaction\n"
 	for _, args := range [][]string{
 		{"recipe", "recover", "demo", "--path", dir},
@@ -45,8 +45,12 @@ func TestRecipeRecoverInspectsPendingLane(t *testing.T) {
 		t.Run(strings.Join(args[2:4], " "), func(t *testing.T) {
 			before := rbImage(t, dir)
 			stdout, stderr, code := runCmdExit(args...)
-			if code != recipereceipt.ExitPolicy || stdout != want || stderr != "error: recipe recover: pending (recovery-required)\n" {
-				t.Fatalf("exit %d\nstdout:\n%s\nwant:\n%s\nstderr %q", code, stdout, want, stderr)
+			wantOut, wantErr := want, "error: recipe recover: lane pending; ordinary commands refuse (recovery-required)\n"
+			if !rbNativeLanes(t) {
+				wantOut, wantErr = "", "error: recipe recover: "+rbPortableRefusal+"\n"
+			}
+			if code != recipereceipt.ExitPolicy || stdout != wantOut || stderr != wantErr {
+				t.Fatalf("exit %d\nstdout:\n%s\nwant:\n%s\nstderr %q", code, stdout, wantOut, stderr)
 			}
 			if after := rbImage(t, dir); after != before {
 				t.Fatalf("inspection changed the workspace:\nbefore:\n%s\nafter:\n%s", before, after)
@@ -66,25 +70,37 @@ func TestRecipeRecoverStates(t *testing.T) {
 		stderr               string
 	}{
 		{name: "clean workspace", code: 0, lines: []string{
-			"state: clean\n", "journal phase: none\n", "entries:\n  (none)\n", "workspace lanes:\n  (none)\n",
-			"admission: ordinary commands are admitted\n"}},
+			"lane state: clean\n", "journal phase: none (no journal name observed)\n", "entries:\n  (none)\n", "workspace lanes:\n  (none)\n",
+			"workspace barrier: no pending or unrecognized lane name observed (an observation, not an admission)\n"}},
+		// The requested lane is clean while another lane makes the
+		// workspace refuse: the report keeps the two apart.
 		{name: "pending on another slug", laneSlug: "other", lane: "pending", code: 2, lines: []string{
-			"state: clean\n", "journal phase: none\n", "entries:\n  (none)\n",
-			"  recovery-required: .tpatch/local/identity-receipts/other/recipe-txn holds a pending recipe transaction\n",
-			"admission: ordinary commands refuse (recovery-required)\n"},
-			stderr: "error: recipe recover: clean (recovery-required)\n"},
+			"lane state: clean\n", "journal phase: none (no journal name observed)\n", "entries:\n  (none)\n",
+			"  recovery-required: .tpatch/local/identity-receipts/other/recipe-txn holds journal.json, so a recipe transaction may be pending (not decoded)\n",
+			"workspace barrier: ordinary commands refuse (recovery-required)\n"},
+			stderr: "error: recipe recover: lane clean; ordinary commands refuse (recovery-required)\n"},
 		{name: "unrecognized entry", laneSlug: "demo", lane: "unrecognized", code: 2, lines: []string{
-			"state: conflict\n", "journal phase: not decoded",
+			"lane state: conflict\n", "journal phase: not decoded (this build reads lane membership only; phase, owner and roles are unknown)\n",
 			"/recipe-txn/journal.json.tmp file mode ",
 			"  recovery-conflict: .tpatch/local/identity-receipts/demo/recipe-txn holds unrecognized entries\n",
-			"admission: ordinary commands refuse (recovery-conflict)\n"},
-			stderr: "error: recipe recover: conflict (recovery-conflict)\n"},
+			"workspace barrier: ordinary commands refuse (recovery-conflict)\n"},
+			stderr: "error: recipe recover: lane conflict; ordinary commands refuse (recovery-conflict)\n"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := rbWorkspace(t, tc.laneSlug, tc.lane)
 			before := rbImage(t, dir)
 			stdout, stderr, code := runCmdExit("recipe", "recover", "demo", "--path", dir)
+			if tc.lane != "" && !rbNativeLanes(t) {
+				// An unqualified host refuses a present lane root unread.
+				if code != recipereceipt.ExitPolicy || stdout != "" || stderr != "error: recipe recover: "+rbPortableRefusal+"\n" {
+					t.Fatalf("exit %d stdout %q stderr %q", code, stdout, stderr)
+				}
+				if after := rbImage(t, dir); after != before {
+					t.Fatal("inspection changed the workspace")
+				}
+				return
+			}
 			if code != tc.code || stderr != tc.stderr {
 				t.Fatalf("exit %d stderr %q\n%s", code, stderr, stdout)
 			}
@@ -155,24 +171,28 @@ func TestRecipeRecoverReportRendering(t *testing.T) {
 			{Path: "L/link", Kind: "symlink", Mode: os.ModeSymlink | 0o777},
 			{Path: "L/pipe", Kind: "other", Mode: os.ModeNamedPipe | 0o600},
 			{Path: "L/f", Kind: "file", Mode: 0o600, Size: 7},
+			{Path: "L/x\n  L/forged directory mode drwxr-xr-x", Kind: "file", Mode: 0o600, Size: 1},
 		},
-		Findings:  []recipereceipt.LaneFinding{{Code: recipereceipt.CodeRecoveryConflict, Slug: "demo", Detail: "d"}},
-		Admission: &recipereceipt.Refusal{Code: recipereceipt.CodeRecoveryConflict, Exit: 2},
+		Findings:     []recipereceipt.LaneFinding{{Code: recipereceipt.CodeRecoveryConflict, Slug: "demo", Detail: "d"}},
+		FindingTotal: 3,
+		Admission:    &recipereceipt.Refusal{Code: recipereceipt.CodeRecoveryConflict, Exit: 2},
 	}
 	var b strings.Builder
 	if err := writeLaneInspection(&b, in); err != nil {
 		t.Fatal(err)
 	}
 	want := "recipe recover demo: inspect (read-only; nothing was changed)\n" +
-		"lane: L\nstate: conflict\njournal phase: not decoded (this build reads lane membership only)\n" +
+		"lane: L\nlane state: conflict\n" +
+		"journal phase: not decoded (this build reads lane membership only; phase, owner and roles are unknown)\n" +
 		"feature directory: absent\nentries:\n" +
 		"  L directory mode drwxr-xr-x\n" +
 		"  L/link symlink mode Lrwxrwxrwx\n" +
 		"  L/pipe other mode prw-------\n" +
 		"  L/f file mode -rw------- size 7\n" +
+		"  \"L/x\\n  L/forged directory mode drwxr-xr-x\" file mode -rw------- size 1\n" +
 		"  (listing stopped at 4096 entries in a directory)\n" +
-		"workspace lanes:\n  recovery-conflict: d\n" +
-		"admission: ordinary commands refuse (recovery-conflict)\n" +
+		"workspace lanes:\n  recovery-conflict: d\n  (2 more findings not listed)\n" +
+		"workspace barrier: ordinary commands refuse (recovery-conflict)\n" +
 		"direction: preserve the lane and every file in it; this build does not resume, roll back, repair or remove a recipe transaction\n"
 	if b.String() != want {
 		t.Fatalf("report:\n%s\nwant:\n%s", b.String(), want)
@@ -182,7 +202,10 @@ func TestRecipeRecoverReportRendering(t *testing.T) {
 func TestRecipeRecoverHelp(t *testing.T) {
 	out, _, code := runCmdExit("recipe", "recover", "--help")
 	if code != 0 || !strings.Contains(out, "--inspect") || !strings.Contains(out, "recover <slug> [--inspect]") ||
-		!strings.Contains(out, "Nothing is resumed, rolled back, repaired or") {
+		!strings.Contains(out, "Nothing is resumed, rolled back, repaired or") ||
+		!strings.Contains(out, "Preliminary, read-only namespace inspection") ||
+		!strings.Contains(out, "phase, owner and roles are not decoded") ||
+		!strings.Contains(out, "not an admission") {
 		t.Fatalf("recover help (exit %d):\n%s", code, out)
 	}
 	group, _, _ := runCmdExit("recipe", "--help")
@@ -194,7 +217,8 @@ func TestRecipeRecoverHelp(t *testing.T) {
 		}
 	}
 	if !strings.Contains(group, "recipe recover <slug>           inspect the feature's transaction lane") ||
-		!strings.Contains(group, "recover only inspects it and changes\nnothing") {
+		!strings.Contains(group, "recover only inspects it and changes\nnothing") ||
+		!strings.Contains(group, "Assess and adopt each capture") || strings.Contains(group, "Each command captures") {
 		t.Fatalf("recipe help:\n%s", group)
 	}
 }

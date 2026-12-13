@@ -8,9 +8,11 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/spf13/cobra"
 
@@ -34,16 +36,29 @@ func featureDirPath(s *store.Store, slug string) string {
 // apply-session.json, etc.) live under artifacts/. When neither exists,
 // the top-level path is returned with exists=false so callers can surface
 // a "does not exist" error that still points at the canonical location.
-func resolveArtifactPath(s *store.Store, slug, artifact string) (path string, exists bool) {
+// It moves to the next candidate only on proven absence (the path or a
+// parent of it is missing or not a directory); any other failure to
+// examine a candidate is returned, so an unreadable higher-priority
+// candidate never selects a lower one.
+func resolveArtifactPath(s *store.Store, slug, artifact string) (path string, exists bool, err error) {
 	topLevel := filepath.Join(featureDirPath(s, slug), artifact)
 	inArtifacts := filepath.Join(featureDirPath(s, slug), "artifacts", artifact)
-	if _, err := os.Stat(topLevel); err == nil {
-		return topLevel, true
+	for _, candidate := range []string{topLevel, inArtifacts} {
+		_, err := os.Stat(candidate)
+		switch {
+		case err == nil:
+			return candidate, true, nil
+		case !provenAbsent(err):
+			return "", false, err
+		}
 	}
-	if _, err := os.Stat(inArtifacts); err == nil {
-		return inArtifacts, true
-	}
-	return topLevel, false
+	return topLevel, false, nil
+}
+
+// provenAbsent reports a lookup failure that proves the name is absent:
+// it, or a parent of it, is missing or not a directory.
+func provenAbsent(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
 }
 
 // defaultEditArtifact picks the most relevant artifact for a given
@@ -77,18 +92,29 @@ func editCmd() *cobra.Command {
 				return err
 			}
 			if _, err := os.Stat(featureDirPath(s, slug)); err != nil {
-				return fmt.Errorf("feature %s does not exist", slug)
+				if provenAbsent(err) {
+					return fmt.Errorf("feature %s does not exist", slug)
+				}
+				return fmt.Errorf("cannot examine feature %s: %w", slug, err)
 			}
 
 			artifact := ""
 			if len(args) == 2 {
 				artifact = args[1]
 			} else {
-				status, _ := s.LoadFeatureStatus(slug)
+				// Only a missing status falls back to request.md; an
+				// unreadable or malformed one selects no editor target.
+				status, err := s.LoadFeatureStatus(slug)
+				if err != nil && !provenAbsent(err) {
+					return fmt.Errorf("cannot choose a default artifact for feature %s (name the artifact to edit): %w", slug, err)
+				}
 				artifact = defaultEditArtifact(status.State)
 			}
 
-			path, exists := resolveArtifactPath(s, slug, artifact)
+			path, exists, err := resolveArtifactPath(s, slug, artifact)
+			if err != nil {
+				return fmt.Errorf("cannot resolve artifact %q for feature %s: %w", artifact, slug, err)
+			}
 			if !exists {
 				return fmt.Errorf("artifact %q does not exist for feature %s", artifact, slug)
 			}

@@ -93,9 +93,15 @@ as a full object ID. --closure-allow-upstream-merged (use =false to turn
 it off explicitly) lets a feature in state upstream_merged with a
 confirmed retirement explain a commit. No option skips history: every
 commit is still proven or refused.`,
-		// Args validated inside RunE — `--all` flips the slug from
-		// required to forbidden. Cobra cannot express that natively.
-		Args: cobra.ArbitraryArgs,
+		// `--all` flips the slug from required to forbidden, which Cobra
+		// cannot express natively. The whole invocation grammar runs as
+		// argument validation, so Cobra applies it before the A7.3
+		// dispatch barrier: an invocation that could not read the
+		// workspace refuses under its released diagnostic, and the
+		// barrier gates only otherwise valid calls (Amendment 6 D63).
+		Args: func(cmd *cobra.Command, args []string) error {
+			return verifyInvocationError(cmd, args, closureFlags.options())
+		},
 		RunE: func(cmd *cobra.Command, args []string) error {
 			cmd.SilenceUsage = true
 			cmd.SilenceErrors = true
@@ -105,25 +111,9 @@ commit is still proven or refused.`,
 			quiet, _ := cmd.Flags().GetBool("quiet")
 			noWrite, _ := cmd.Flags().GetBool("no-write")
 
-			// Slice D arg-shape rules.
-			if all {
-				if len(args) != 0 {
-					return &ExitCodeError{Code: 2, Message: "verify --all takes no slug argument"}
-				}
-			} else {
-				if len(args) != 1 {
-					return &ExitCodeError{Code: 2, Message: "verify requires exactly one slug (or pass --all)"}
-				}
-			}
-
-			// Amendment 6 D61 combination checks: after the slug-shape
-			// rules, before the store opens and before any Git process.
 			closure := closureFlags.options()
-			if all && len(closure.WalkStarts) != 0 {
-				return &ExitCodeError{Code: 2, Message: workflow.ClosureStartWithAllMessage}
-			}
-			if closure.Given() && !noWrite {
-				return &ExitCodeError{Code: 2, Message: workflow.ClosureNoWriteMessage}
+			if err := verifyInvocationError(cmd, args, closure); err != nil {
+				return err
 			}
 
 			s, err := openStoreFromCmd(cmd)
@@ -255,6 +245,29 @@ func (f *closureFlagSet) options() workflow.ClosureOptions {
 		o.WalkStarts = append(o.WalkStarts, workflow.ClosureWalkStart{Member: m, Commit: f.starts.m[m]})
 	}
 	return o
+}
+
+// verifyInvocationError is verify's released invocation grammar: the
+// Slice D slug shape, then the Amendment 6 D61 start-with-all and D63
+// no-write checks. It reads only flags and arguments, so no store,
+// lane or Git process is involved.
+func verifyInvocationError(cmd *cobra.Command, args []string, closure workflow.ClosureOptions) error {
+	all, _ := cmd.Flags().GetBool("all")
+	noWrite, _ := cmd.Flags().GetBool("no-write")
+	if all {
+		if len(args) != 0 {
+			return &ExitCodeError{Code: 2, Message: "verify --all takes no slug argument"}
+		}
+	} else if len(args) != 1 {
+		return &ExitCodeError{Code: 2, Message: "verify requires exactly one slug (or pass --all)"}
+	}
+	if all && len(closure.WalkStarts) != 0 {
+		return &ExitCodeError{Code: 2, Message: workflow.ClosureStartWithAllMessage}
+	}
+	if closure.Given() && !noWrite {
+		return &ExitCodeError{Code: 2, Message: workflow.ClosureNoWriteMessage}
+	}
+	return nil
 }
 
 var errClosureRepeated = errors.New("may be given at most once")

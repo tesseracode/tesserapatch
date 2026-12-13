@@ -2,12 +2,10 @@ package recipereceipt
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
-	"os"
-	"path/filepath"
-	"sort"
+	"strconv"
 	"strings"
+	"unicode/utf8"
 )
 
 // Pending-transaction reason codes (ADR-013 A7.3/A7.4, A7.5 row 2).
@@ -20,14 +18,37 @@ const (
 // transaction lane, `<root>/<slug>/recipe-txn/` (A7.4).
 const RecipeLaneRoot = ".tpatch/local/identity-receipts"
 
+// DisplayPath renders a workspace-relative path for one line of a
+// diagnostic or report. A valid UTF-8 path of printable runes other
+// than space, '"' and '\\' is returned unchanged; any other path is
+// Go-quoted whole, so a newline, control character, bidirectional
+// override or invalid byte in a planted name cannot forge, reorder or
+// hide part of a line, and a quoted path cannot be mistaken for a plain
+// one.
+func DisplayPath(p string) string {
+	if utf8.ValidString(p) && !strings.ContainsFunc(p, func(r rune) bool {
+		return r == ' ' || r == '"' || r == '\\' || !strconv.IsPrint(r)
+	}) {
+		return p
+	}
+	return strconv.Quote(p)
+}
+
 // ErrLaneShape is what a LaneReader returns for an entry that exists
 // but is not a plain directory (a link, regular file or other object).
 var ErrLaneShape = errors.New("not a plain directory")
 
-// LaneReader returns one workspace-relative directory's sorted
-// membership without following a link at that name. An absent name is
-// present=false with no error; a non-directory is ErrLaneShape.
-type LaneReader func(rel string) (names []string, present bool, err error)
+// LaneReader is a bound, read-only view of a workspace.
+//
+// ReadDir returns one workspace-relative directory's sorted membership
+// without following a link at that name: an absent name is
+// present=false with no error, and a non-directory is ErrLaneShape.
+// Kind returns a listed name's own file type (fs.FileMode.Type) without
+// opening or following it.
+type LaneReader interface {
+	ReadDir(rel string) (names []string, present bool, err error)
+	Kind(rel string) (fs.FileMode, error)
+}
 
 // LaneFinding is one pending or unrecognized observation in a lane.
 type LaneFinding struct {
@@ -37,93 +58,94 @@ type LaneFinding struct {
 	Detail string
 }
 
-// ClassifyRecipeLanes inspects every #19 lane by membership only; no
-// journal body is read or interpreted. An empty or absent recipe-txn is
-// clean; exactly journal.json requires recovery; anything else, a
-// non-canonical lane name, a lane entry other than recipe-txn or a
-// non-directory lane object is a conflict. Findings are in name order.
-// An error reading RecipeLaneRoot itself is returned unchanged so the
-// caller applies its own workspace mapping; ErrLaneShape below the root
-// is a conflict and any other error is returned.
-func ClassifyRecipeLanes(read LaneReader) ([]LaneFinding, error) {
-	var findings []LaneFinding
-	add := func(code Code, slug, format string, args ...any) {
-		findings = append(findings, LaneFinding{Code: code, Slug: slug, Detail: fmt.Sprintf(format, args...)})
-	}
-	entryDir := func(slug, rel string) ([]string, bool, error) {
-		names, present, err := read(rel)
-		if errors.Is(err, ErrLaneShape) {
-			add(CodeRecoveryConflict, slug, "%s is not a plain lane directory", rel)
+// ClassifyRecipeLanes classifies every #19 lane in a bound view and
+// returns the one refusal the lanes require, or nil. No journal body is
+// read: an empty or absent recipe-txn is clean, exactly one regular
+// journal.json requires recovery, and anything else (a non-canonical
+// lane name, a lane entry other than recipe-txn, a journal.json that is
+// not a regular file, or a non-directory lane object) is a conflict. It
+// reduces exactly as the workspace barrier does. An error reading
+// RecipeLaneRoot itself is returned unchanged so the caller applies its
+// own workspace mapping; ErrLaneShape below the root is a conflict, a
+// listed lane or recipe-txn that then reads as absent is workspace I/O
+// (the view changed under the classifier), and any other error is
+// returned unchanged.
+func ClassifyRecipeLanes(read LaneReader) (*Refusal, error) {
+	red := newLaneReducer()
+	// dir lists a directory its parent listed; ok=false means its shape
+	// conflict is recorded and it is skipped.
+	dir := func(slug, rel string) (names []string, ok bool, err error) {
+		names, present, err := read.ReadDir(rel)
+		switch {
+		case errors.Is(err, ErrLaneShape):
+			red.add(LaneFinding{Code: CodeRecoveryConflict, Slug: slug, Detail: DisplayPath(rel) + " is not a plain lane directory"})
 			return nil, false, nil
+		case err != nil:
+			return nil, false, err
+		case !present:
+			return nil, false, laneIO(rel, errLaneChanged)
 		}
-		return names, present, err
+		return names, true, nil
 	}
-	names, _, err := read(RecipeLaneRoot)
+	names, _, err := read.ReadDir(RecipeLaneRoot)
 	if err != nil {
 		return nil, err
 	}
 	for _, name := range names {
 		rel := RecipeLaneRoot + "/" + name
 		if _, err := CanonicalSlug(name); err != nil {
-			add(CodeRecoveryConflict, "", "%s is not a feature lane", rel)
+			red.add(LaneFinding{Code: CodeRecoveryConflict, Detail: DisplayPath(rel) + " is not a feature lane"})
 			continue
 		}
-		inner, present, err := entryDir(name, rel)
+		inner, ok, err := dir(name, rel)
 		if err != nil {
 			return nil, err
 		}
-		if !present {
+		if !ok {
 			continue
 		}
+		hasTxn := false
 		for _, n := range inner {
-			if n != "recipe-txn" {
-				add(CodeRecoveryConflict, name, "%s/%s is not a recognized lane entry", rel, n)
+			if n == "recipe-txn" {
+				hasTxn = true
+				continue
+			}
+			red.add(LaneFinding{Code: CodeRecoveryConflict, Slug: name, Detail: DisplayPath(rel+"/"+n) + " is not a recognized lane entry"})
+		}
+		if !hasTxn {
+			continue
+		}
+		txn, ok, err := dir(name, rel+"/recipe-txn")
+		if err != nil {
+			return nil, err
+		}
+		if !ok {
+			continue
+		}
+		var kind fs.FileMode
+		if len(txn) == 1 && txn[0] == "journal.json" {
+			if kind, err = read.Kind(rel + "/recipe-txn/journal.json"); err != nil {
+				return nil, err
 			}
 		}
-		if !containsName(inner, "recipe-txn") {
-			continue
-		}
-		txn, present, err := entryDir(name, rel+"/recipe-txn")
-		if err != nil {
-			return nil, err
-		}
-		switch {
-		case !present || len(txn) == 0:
-		case len(txn) == 1 && txn[0] == "journal.json":
-			add(CodeRecoveryRequired, name, "%s/recipe-txn holds a pending recipe transaction", rel)
-		default:
-			add(CodeRecoveryConflict, name, "%s/recipe-txn holds unrecognized entries", rel)
+		if f, ok := txnFinding(name, rel, txn, kind); ok {
+			red.add(f)
 		}
 	}
-	return findings, nil
+	return red.refusal(), nil
 }
 
-// LaneRefusal reduces findings to the single refusal they require, or
-// nil when there are none. Any conflict outranks required recovery, and
-// more than one pending lane is a conflict: a workspace admits one #19
-// transaction (A7.3), so no lane may be picked as "the" pending one.
+// LaneRefusal reduces findings, in any order, to the single refusal they
+// require, or nil when there are none. Any conflict outranks required
+// recovery (the least conflict by detail is reported), and more than one
+// pending lane is a conflict: a workspace admits one #19 transaction
+// (A7.3), so no lane may be picked as "the" pending one.
 func LaneRefusal(findings []LaneFinding) *Refusal {
-	var required []LaneFinding
+	red := newLaneReducer()
 	for _, f := range findings {
-		if f.Code == CodeRecoveryConflict {
-			return &Refusal{Code: CodeRecoveryConflict, Exit: ExitPolicy, Detail: f.Detail}
-		}
-		if f.Code == CodeRecoveryRequired {
-			required = append(required, f)
-		}
+		red.add(f)
 	}
-	switch len(required) {
-	case 0:
-		return nil
-	case 1:
-		return &Refusal{Code: CodeRecoveryRequired, Exit: ExitPolicy, Detail: required[0].Detail}
-	}
-	slugs := make([]string, len(required))
-	for i, f := range required {
-		slugs[i] = f.Slug
-	}
-	return &Refusal{Code: CodeRecoveryConflict, Exit: ExitPolicy,
-		Detail: fmt.Sprintf("%s holds more than one pending recipe transaction (%s)", RecipeLaneRoot, strings.Join(slugs, ", "))}
+	return red.refusal()
 }
 
 // BarrierError is the workspace-wide pending-transaction refusal an
@@ -150,84 +172,20 @@ func AsBarrierError(err error) (*BarrierError, bool) {
 
 // CheckPendingRecipeLanes is the read-only workspace barrier: it refuses
 // when any #19 lane under root holds a pending or unrecognized
-// transaction, for every slug alike. It reads directory membership only
-// with portable no-follow primitives, so it runs on every host and never
-// takes a lock; with no lane present it returns nil. It is a probe, not
-// exclusion: a later writer must still hold the workspace authority.
+// transaction, for every slug alike, and when the workspace path to the
+// lanes cannot be read safely. On macOS and Linux every directory below
+// root is opened relative to its parent without following a link, and
+// every lane is listed whole in bounded chunks; on any other host it
+// refuses whenever the lane root exists. It never takes a lock; with no
+// lane present it returns nil. It is a probe, not exclusion: a later
+// writer must still hold the workspace authority.
 func CheckPendingRecipeLanes(root string) error {
-	findings, refusal := scanRecipeLanes(root)
-	if refusal == nil {
-		refusal = LaneRefusal(findings)
+	o, r := observeLanes(root, "")
+	if r == nil {
+		r = o.red.refusal()
 	}
-	if refusal != nil {
-		return &BarrierError{Refusal: refusal}
+	if r != nil {
+		return &BarrierError{Refusal: r}
 	}
 	return nil
-}
-
-// scanRecipeLanes classifies every lane under root with portable
-// no-follow reads. A refusal means the lane root itself could not be
-// read safely; findings are then nil.
-func scanRecipeLanes(root string) ([]LaneFinding, *Refusal) {
-	switch info, err := os.Lstat(filepath.Join(root, ".tpatch", "local")); {
-	case errors.Is(err, fs.ErrNotExist):
-		return nil, nil
-	case err != nil:
-		return nil, laneRootRefusal(".tpatch/local", err)
-	case !info.IsDir():
-		return nil, laneRootRefusal(".tpatch/local", ErrLaneShape)
-	}
-	findings, err := ClassifyRecipeLanes(portableLaneReader(root))
-	if err != nil {
-		where := RecipeLaneRoot
-		var pe *fs.PathError
-		if errors.As(err, &pe) {
-			if rel, rerr := filepath.Rel(root, pe.Path); rerr == nil {
-				where = filepath.ToSlash(rel)
-			}
-		}
-		return nil, laneRootRefusal(where, err)
-	}
-	return findings, nil
-}
-
-// laneRootRefusal maps a lane-root read failure the way assessment's
-// workspace inventory does: an unsafe shape is a policy refusal (2), an
-// actual unreadable path is I/O (1) with its cause; never "absent".
-func laneRootRefusal(where string, err error) *Refusal {
-	if errors.Is(err, ErrLaneShape) {
-		return &Refusal{Code: CodeWorkspaceUnsafe, Exit: ExitPolicy, Detail: where + " is not a plain directory"}
-	}
-	return &Refusal{Code: CodeWorkspaceUnsafe, Exit: ExitIO, Detail: where, Err: err}
-}
-
-func portableLaneReader(root string) LaneReader {
-	return func(rel string) ([]string, bool, error) {
-		path := filepath.Join(root, filepath.FromSlash(rel))
-		info, err := os.Lstat(path)
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil, false, nil
-		}
-		if err != nil {
-			return nil, false, err
-		}
-		if !info.IsDir() {
-			return nil, false, ErrLaneShape
-		}
-		entries, err := os.ReadDir(path)
-		if err != nil {
-			return nil, false, err
-		}
-		names := make([]string, len(entries))
-		for i, e := range entries {
-			names[i] = e.Name()
-		}
-		sort.Strings(names)
-		return names, true, nil
-	}
-}
-
-func containsName(names []string, name string) bool {
-	i := sort.SearchStrings(names, name)
-	return i < len(names) && names[i] == name
 }

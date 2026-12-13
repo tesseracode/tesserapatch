@@ -3,6 +3,7 @@ package recipeassess
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -273,6 +274,38 @@ func (c *capture) committed(role, slug, rel string, limit int64, read bool) (rec
 	return e, nil
 }
 
+// laneView binds the #19 lane classifier to the capture's snapshot.
+// Below the lane root an unsafe or non-directory entry is a lane shape,
+// and a name its parent listed that then reads as absent is drift.
+type laneView struct{ c *capture }
+
+func (v laneView) ReadDir(rel string) ([]string, bool, error) {
+	if rel == recipereceipt.RecipeLaneRoot {
+		return v.c.readDir(rel)
+	}
+	names, present, err := v.c.ws.ReadDir(rel)
+	switch {
+	case err != nil && (errors.Is(err, recipeinventory.ErrUnsafe) || isShapeRefusal(err)):
+		return nil, false, recipereceipt.ErrLaneShape
+	case err != nil:
+		return nil, false, fsRefusal(recipereceipt.DisplayPath(rel), err)
+	case !present:
+		return nil, false, fsRefusal(recipereceipt.DisplayPath(rel), recipeinventory.ErrChanged)
+	}
+	return names, true, nil
+}
+
+func (v laneView) Kind(rel string) (fs.FileMode, error) {
+	kind, present, err := v.c.ws.Kind(rel)
+	switch {
+	case err != nil:
+		return 0, fsRefusal(recipereceipt.DisplayPath(rel), err)
+	case !present:
+		return 0, fsRefusal(recipereceipt.DisplayPath(rel), recipeinventory.ErrChanged)
+	}
+	return kind, nil
+}
+
 // laneFinding is one pending-transaction observation (A7.5 row 2).
 type laneFinding struct {
 	code   recipereceipt.Code
@@ -304,24 +337,12 @@ func (c *capture) probeLanes(slug string, allPrepare bool) error {
 
 	// The #19 lanes use the same classifier as the workspace barrier, over
 	// the bound snapshot; the lane root keeps its workspace mapping.
-	receipts, err := recipereceipt.ClassifyRecipeLanes(func(rel string) ([]string, bool, error) {
-		if rel == recipereceipt.RecipeLaneRoot {
-			return c.readDir(rel)
-		}
-		names, present, err := c.ws.ReadDir(rel)
-		if err != nil {
-			if errors.Is(err, recipeinventory.ErrUnsafe) || isShapeRefusal(err) {
-				return nil, false, recipereceipt.ErrLaneShape
-			}
-			return nil, false, fsRefusal(rel, err)
-		}
-		return names, present, nil
-	})
+	receipts, err := recipereceipt.ClassifyRecipeLanes(laneView{c})
 	if err != nil {
 		return err
 	}
-	if r := recipereceipt.LaneRefusal(receipts); r != nil {
-		add(r.Code, "%s", r.Detail)
+	if receipts != nil {
+		add(receipts.Code, "%s", receipts.Detail)
 	}
 
 	const prepare = ".tpatch/local/intent-prepare"

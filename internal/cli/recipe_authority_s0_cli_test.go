@@ -688,16 +688,16 @@ func TestRGAS0EditResolvedPathPrecedence(t *testing.T) {
 	s := &store.Store{Root: tmp}
 
 	t.Run("bare-token-resolves-to-the-canonical-artifact", func(t *testing.T) {
-		got, exists := resolveArtifactPath(s, slug, "apply-recipe.json")
-		if !exists || got != canonical {
-			t.Fatalf("resolved %q (exists=%v), want %q", got, exists, canonical)
+		got, exists, err := resolveArtifactPath(s, slug, "apply-recipe.json")
+		if err != nil || !exists || got != canonical {
+			t.Fatalf("resolved %q (exists=%v, err=%v), want %q", got, exists, err, canonical)
 		}
 	})
 
 	t.Run("explicit-artifacts-spelling-resolves-on-the-first-probe", func(t *testing.T) {
-		got, exists := resolveArtifactPath(s, slug, filepath.Join("artifacts", "apply-recipe.json"))
-		if !exists || got != canonical {
-			t.Fatalf("resolved %q (exists=%v), want %q", got, exists, canonical)
+		got, exists, err := resolveArtifactPath(s, slug, filepath.Join("artifacts", "apply-recipe.json"))
+		if err != nil || !exists || got != canonical {
+			t.Fatalf("resolved %q (exists=%v, err=%v), want %q", got, exists, err, canonical)
 		}
 	})
 
@@ -707,9 +707,9 @@ func TestRGAS0EditResolvedPathPrecedence(t *testing.T) {
 			t.Fatal(err)
 		}
 		defer os.Remove(decoy)
-		got, exists := resolveArtifactPath(s, slug, "apply-recipe.json")
-		if !exists || got != decoy {
-			t.Fatalf("resolved %q, want the feature-root decoy %q (PRD §6.15 P7)", got, decoy)
+		got, exists, err := resolveArtifactPath(s, slug, "apply-recipe.json")
+		if err != nil || !exists || got != decoy {
+			t.Fatalf("resolved %q (err=%v), want the feature-root decoy %q (PRD §6.15 P7)", got, err, decoy)
 		}
 		if got == canonical {
 			t.Fatal("the decoy no longer takes precedence; the P7 trigger analysis is stale")
@@ -717,9 +717,9 @@ func TestRGAS0EditResolvedPathPrecedence(t *testing.T) {
 	})
 
 	t.Run("an-unrelated-artifact-is-not-bound", func(t *testing.T) {
-		got, exists := resolveArtifactPath(s, slug, "spec.md")
-		if !exists {
-			t.Fatalf("spec.md should resolve, got exists=false")
+		got, exists, err := resolveArtifactPath(s, slug, "spec.md")
+		if err != nil || !exists {
+			t.Fatalf("spec.md should resolve, got exists=%v err=%v", exists, err)
 		}
 		if strings.HasSuffix(filepath.ToSlash(got), "artifacts/post-apply.patch") ||
 			strings.HasSuffix(filepath.ToSlash(got), "artifacts/apply-recipe.json") {

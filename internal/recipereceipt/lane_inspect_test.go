@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path/filepath"
 	"reflect"
 	"runtime"
+	"sort"
 	"strings"
 	"testing"
 )
@@ -20,6 +22,40 @@ func (l *laneTree) entry(rel string) LaneEntry {
 		l.t.Fatal(err)
 	}
 	return laneEntry(rel, info)
+}
+
+// lstatLaneReader is a path-based LaneReader. Over a quiescent tree it
+// must classify exactly as the native scan does.
+type lstatLaneReader string
+
+func (root lstatLaneReader) ReadDir(rel string) ([]string, bool, error) {
+	p := filepath.Join(string(root), filepath.FromSlash(rel))
+	info, err := os.Lstat(p)
+	switch {
+	case errors.Is(err, fs.ErrNotExist):
+		return nil, false, nil
+	case err != nil:
+		return nil, false, err
+	case !info.IsDir():
+		return nil, false, ErrLaneShape
+	}
+	entries, err := os.ReadDir(p)
+	if err != nil {
+		return nil, false, err
+	}
+	names := make([]string, len(entries))
+	for i, e := range entries {
+		names[i] = e.Name()
+	}
+	return names, true, nil
+}
+
+func (root lstatLaneReader) Kind(rel string) (fs.FileMode, error) {
+	info, err := os.Lstat(filepath.Join(string(root), filepath.FromSlash(rel)))
+	if err != nil {
+		return 0, err
+	}
+	return info.Mode().Type(), nil
 }
 
 func TestInspectRecipeLane(t *testing.T) {
@@ -94,6 +130,7 @@ func TestInspectRecipeLane(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			requireNativeLanes(t)
 			l := newLaneTree(t)
 			if tc.setup != nil {
 				tc.setup(l)
@@ -116,9 +153,12 @@ func TestInspectRecipeLane(t *testing.T) {
 			if !reflect.DeepEqual(in.Entries, want) {
 				t.Fatalf("entries\n%+v\nwant\n%+v", in.Entries, want)
 			}
-			findings, err := ClassifyRecipeLanes(portableLaneReader(l.root))
-			if err != nil || len(findings) != tc.findings || !reflect.DeepEqual(in.Findings, findings) {
-				t.Fatalf("findings %+v, want %d matching %+v (%v)", in.Findings, tc.findings, findings, err)
+			if len(in.Findings) != tc.findings || in.FindingTotal != tc.findings ||
+				!sort.SliceIsSorted(in.Findings, func(i, j int) bool { return findingLess(in.Findings[i], in.Findings[j]) }) {
+				t.Fatalf("findings %+v (total %d), want %d sorted by detail", in.Findings, in.FindingTotal, tc.findings)
+			}
+			if ref, err := ClassifyRecipeLanes(lstatLaneReader(l.root)); err != nil || !reflect.DeepEqual(ref, in.Admission) {
+				t.Fatalf("classifier %v (%v), inspection admission %v", ref, err, in.Admission)
 			}
 			barrier := CheckPendingRecipeLanes(l.root)
 			if tc.admission == "" {
@@ -137,6 +177,7 @@ func TestInspectRecipeLane(t *testing.T) {
 }
 
 func TestInspectRecipeLaneFileKinds(t *testing.T) {
+	requireNativeLanes(t)
 	l := newLaneTree(t)
 	l.write(laneRoot + "demo/recipe-txn/journal.json")
 	l.symlink("journal.json", laneRoot+"demo/recipe-txn/link")
@@ -159,9 +200,11 @@ func TestInspectRecipeLaneFileKinds(t *testing.T) {
 	}
 }
 
-// Every directory listing is bounded: a lane with more entries than the
-// cap is reported as truncated rather than listed whole.
+// Every directory read is a bounded chunk, and a lane with more entries
+// than the cap reports its lexically first LaneEntryCap names, marked
+// truncated, from the whole listing rather than a prefix of it.
 func TestInspectRecipeLaneBounded(t *testing.T) {
+	requireNativeLanes(t)
 	l := newLaneTree(t)
 	l.write(laneRoot + "demo/recipe-txn/journal.json")
 	for i := 1; i < LaneEntryCap; i++ {
@@ -170,11 +213,11 @@ func TestInspectRecipeLaneBounded(t *testing.T) {
 		}
 	}
 	var limits []int
-	readLaneDir = func(f *os.File, n int) ([]os.DirEntry, error) {
+	laneReaddir = func(f *os.File, n int) ([]fs.FileInfo, error) {
 		limits = append(limits, n)
-		return f.ReadDir(n)
+		return f.Readdir(n)
 	}
-	t.Cleanup(func() { readLaneDir = (*os.File).ReadDir })
+	t.Cleanup(func() { laneReaddir = (*os.File).Readdir })
 	for _, extra := range []bool{false, true} {
 		if extra {
 			l.write(laneRoot + "demo/recipe-txn/e00000")
@@ -184,23 +227,34 @@ func TestInspectRecipeLaneBounded(t *testing.T) {
 		if r != nil {
 			t.Fatal(r)
 		}
-		if in.Truncated != extra || len(in.Entries) != 2+LaneEntryCap || in.State != LaneConflict {
-			t.Fatalf("extra %v: truncated %v, %d entries, state %s", extra, in.Truncated, len(in.Entries), in.State)
+		if in.Truncated != extra || len(in.Entries) != 2+LaneEntryCap || in.State != LaneConflict || in.FindingTotal != 1 {
+			t.Fatalf("extra %v: truncated %v, %d entries, state %s, %d findings", extra, in.Truncated, len(in.Entries), in.State, in.FindingTotal)
 		}
-		if len(limits) != 2 || limits[0] != LaneEntryCap+1 || limits[1] != LaneEntryCap+1 {
-			t.Fatalf("directory reads were not bounded: %v", limits)
+		if len(limits) == 0 {
+			t.Fatal("no directory reads observed")
+		}
+		for _, n := range limits {
+			if n < 1 || n > laneChunk {
+				t.Fatalf("directory read not bounded: %v", limits)
+			}
 		}
 		for i := 3; i < len(in.Entries); i++ {
 			if in.Entries[i-1].Path >= in.Entries[i].Path {
 				t.Fatalf("names not sorted: %s before %s", in.Entries[i-1].Path, in.Entries[i].Path)
 			}
 		}
+		last := in.Entries[len(in.Entries)-1].Path
+		if want := laneRoot + "demo/recipe-txn/journal.json"; extra == (last == want) {
+			t.Fatalf("extra %v: last entry %s", extra, last)
+		}
 	}
 }
 
-// A directory replaced between its Lstat and its open is refused as I/O
-// rather than listed under the original's description.
+// A directory replaced between its listing and its open is refused as
+// I/O naming that directory rather than listed under the original's
+// description.
 func TestInspectRecipeLaneReplacedDuringInspection(t *testing.T) {
+	requireNativeLanes(t)
 	l := newLaneTree(t)
 	l.write(laneRoot + "demo/recipe-txn/journal.json")
 	txn := l.path(laneRoot + "demo/recipe-txn")
@@ -217,8 +271,118 @@ func TestInspectRecipeLaneReplacedDuringInspection(t *testing.T) {
 	t.Cleanup(func() { beforeLaneOpen = func(string) {} })
 	in, r := InspectRecipeLane(l.root, "demo")
 	if !swapped || in != nil || r == nil || r.Code != CodeWorkspaceUnsafe || r.Exit != ExitIO ||
-		r.Detail != laneRoot+"demo" || r.Err == nil || !strings.Contains(r.Err.Error(), "changed during inspection") {
+		r.Detail != laneRoot+"demo/recipe-txn" || !errors.Is(r, errLaneChanged) {
 		t.Fatalf("got %+v %v", in, r)
+	}
+}
+
+// Inspection reports only what two complete reads agree on: a lane that
+// changes between them is I/O naming the lane, while a change both reads
+// observe is reported as found.
+func TestInspectRecipeLaneObservationCoherence(t *testing.T) {
+	requireNativeLanes(t)
+	for _, tc := range []struct {
+		name   string
+		at     string // the open whose hook makes the change
+		change func(l *laneTree, call int)
+		state  LaneState
+		detail string
+	}{
+		{name: "changed between reads", at: laneRoot + "demo", change: func(l *laneTree, call int) {
+			if call == 2 {
+				l.write(laneRoot + "demo/recipe-txn/journal.json.tmp")
+			}
+		}, detail: laneRoot + "demo"},
+		{name: "same change seen by both reads", at: laneRoot + "demo", change: func(l *laneTree, call int) {
+			l.write(laneRoot + "demo/recipe-txn/journal.json")
+		}, state: LanePending},
+		{name: "another lane changed between reads", at: RecipeLaneRoot, change: func(l *laneTree, call int) {
+			if call == 2 {
+				l.write(laneRoot + "other/recipe-txn/journal.json")
+			}
+		}, detail: RecipeLaneRoot},
+		{name: "feature changed between reads", at: ".tpatch/features/demo", change: func(l *laneTree, call int) {
+			if call == 2 {
+				l.mkdir(".tpatch/features/demo")
+			}
+		}, detail: ".tpatch/features/demo"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			l := newLaneTree(t)
+			l.write(laneRoot + "demo/recipe-txn/journal.json")
+			at := l.path(tc.at)
+			calls := 0
+			beforeLaneOpen = func(path string) {
+				if path == at {
+					calls++
+					tc.change(l, calls)
+				}
+			}
+			t.Cleanup(func() { beforeLaneOpen = func(string) {} })
+			in, r := InspectRecipeLane(l.root, "demo")
+			if calls != 2 {
+				t.Fatalf("%s opened %d times", tc.at, calls)
+			}
+			if tc.detail != "" {
+				if in != nil || r == nil || r.Code != CodeWorkspaceUnsafe || r.Exit != ExitIO || r.Detail != tc.detail || !errors.Is(r, errLaneChanged) {
+					t.Fatalf("got %+v %v", in, r)
+				}
+				return
+			}
+			if r != nil || in.State != tc.state || in.Admission == nil || in.Admission.Code != CodeRecoveryRequired {
+				t.Fatalf("got %+v %v", in, r)
+			}
+		})
+	}
+}
+
+// Findings are bounded and ordered by detail, with the total counted
+// and the admission computed from every finding.
+func TestInspectRecipeLaneFindingBound(t *testing.T) {
+	requireNativeLanes(t)
+	l := newLaneTree(t)
+	extra := 5
+	for i := 0; i < LaneFindingCap+extra; i++ {
+		l.write(fmt.Sprintf("%sdemo/stray-%04d", laneRoot, i))
+	}
+	l.write(laneRoot + "aaa/recipe-txn/journal.json")
+	in, r := InspectRecipeLane(l.root, "demo")
+	if r != nil {
+		t.Fatal(r)
+	}
+	if len(in.Findings) != LaneFindingCap || in.FindingTotal != LaneFindingCap+extra+1 {
+		t.Fatalf("%d findings of %d", len(in.Findings), in.FindingTotal)
+	}
+	if in.Findings[0].Detail != laneRoot+"aaa/recipe-txn holds journal.json, so a recipe transaction may be pending (not decoded)" ||
+		in.Findings[LaneFindingCap-1].Detail != fmt.Sprintf("%sdemo/stray-%04d is not a recognized lane entry", laneRoot, LaneFindingCap-2) {
+		t.Fatalf("first %q last %q", in.Findings[0].Detail, in.Findings[LaneFindingCap-1].Detail)
+	}
+	if in.Admission == nil || in.Admission.Detail != laneRoot+"demo/stray-0000 is not a recognized lane entry" {
+		t.Fatalf("admission %v", in.Admission)
+	}
+}
+
+// On a host without a qualified no-follow open, inspection proves the
+// workspace path by Lstat and refuses any present lane root unread.
+func TestInspectRecipeLaneUnsupportedHost(t *testing.T) {
+	withUnsupportedLaneHost(t)
+	l := newLaneTree(t)
+	l.mkdir(".tpatch/features/demo")
+	in, r := InspectRecipeLane(l.root, "demo")
+	if r != nil || in.State != LaneClean || in.Feature != "present" || in.Entries != nil || in.Admission != nil {
+		t.Fatalf("no lane root: %+v %v", in, r)
+	}
+	l.mkdir(".tpatch/local/sessions")
+	if in, r = InspectRecipeLane(l.root, "demo"); r != nil || in.State != LaneClean {
+		t.Fatalf("no lane root under local: %+v %v", in, r)
+	}
+	l.mkdir(RecipeLaneRoot)
+	in, r = InspectRecipeLane(l.root, "demo")
+	if in != nil || r == nil || r.Code != CodeWorkspaceUnsafe || r.Exit != ExitPolicy || r.Detail != unsupportedLaneRoot {
+		t.Fatalf("present lane root: %+v %v", in, r)
+	}
+	if err := CheckPendingRecipeLanes(l.root); err == nil || !strings.Contains(err.Error(), unsupportedLaneRoot) {
+		t.Fatalf("barrier: %v", err)
 	}
 }
 
@@ -261,33 +425,52 @@ func TestInspectRecipeLaneRefusals(t *testing.T) {
 		{name: "file lane root", setup: func(l *laneTree) { l.write(RecipeLaneRoot) },
 			exit: ExitPolicy, detail: RecipeLaneRoot + " is not a plain directory"},
 	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			l := newLaneTree(t)
-			tc.setup(l)
-			before := l.image()
-			in, r := InspectRecipeLane(l.root, "demo")
-			if after := l.image(); after != before {
-				t.Fatal("refused inspection changed the tree")
-			}
-			if in != nil || r == nil || r.Code != CodeWorkspaceUnsafe || r.Exit != tc.exit || r.Detail != tc.detail {
-				t.Fatalf("got %+v %v", in, r)
-			}
-		})
+	for _, native := range []bool{true, false} {
+		for _, tc := range cases {
+			t.Run(fmt.Sprintf("native=%v/%s", native, tc.name), func(t *testing.T) {
+				if native {
+					requireNativeLanes(t)
+				} else {
+					withUnsupportedLaneHost(t)
+				}
+				l := newLaneTree(t)
+				tc.setup(l)
+				detail := tc.detail
+				if !native && detail == RecipeLaneRoot+" is not a plain directory" {
+					detail = unsupportedLaneRoot
+				}
+				before := l.image()
+				in, r := InspectRecipeLane(l.root, "demo")
+				if after := l.image(); after != before {
+					t.Fatal("refused inspection changed the tree")
+				}
+				if in != nil || r == nil || r.Code != CodeWorkspaceUnsafe || r.Exit != tc.exit || r.Detail != detail {
+					t.Fatalf("got %+v %v", in, r)
+				}
+			})
+		}
 	}
 }
 
 // An actual unreadable path is I/O (exit 1) with its cause.
 func TestInspectRecipeLaneUnreadable(t *testing.T) {
+	requireNativeLanes(t)
 	if runtime.GOOS == "windows" || os.Geteuid() == 0 {
 		t.Skip("needs POSIX permission enforcement")
 	}
-	for _, rel := range []string{RecipeLaneRoot, laneRoot + "demo", laneRoot + "demo/recipe-txn", ".tpatch/features"} {
-		t.Run(rel, func(t *testing.T) {
+	for _, tc := range []struct {
+		rel  string
+		mode fs.FileMode
+	}{
+		{".tpatch", 0}, {".tpatch", 0o111}, {".tpatch/local", 0o111}, {RecipeLaneRoot, 0}, {RecipeLaneRoot, 0o111},
+		{laneRoot + "demo", 0}, {laneRoot + "demo/recipe-txn", 0}, {".tpatch/features", 0}, {".tpatch/features/demo", 0o111},
+	} {
+		rel := tc.rel
+		t.Run(fmt.Sprintf("%s %o", rel, tc.mode), func(t *testing.T) {
 			l := newLaneTree(t)
 			l.write(laneRoot + "demo/recipe-txn/journal.json")
 			l.mkdir(".tpatch/features/demo")
-			if err := os.Chmod(l.path(rel), 0); err != nil {
+			if err := os.Chmod(l.path(rel), tc.mode); err != nil {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() { _ = os.Chmod(l.path(rel), 0o755) })

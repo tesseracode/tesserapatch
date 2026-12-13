@@ -1,14 +1,6 @@
 package recipereceipt
 
-import (
-	"errors"
-	"fmt"
-	"io"
-	"io/fs"
-	"os"
-	"path/filepath"
-	"sort"
-)
+import "io/fs"
 
 // LaneState is a feature lane's state as read-only recovery inspection
 // observes it (ADR-013 A7.4 recovery table).
@@ -17,14 +9,15 @@ type LaneState string
 const (
 	// LaneClean: no lane, or an empty lane / empty recipe-txn.
 	LaneClean LaneState = "clean"
-	// LanePending: recipe-txn holds exactly journal.json.
+	// LanePending: recipe-txn holds exactly one regular journal.json.
 	LanePending LaneState = "pending"
 	// LaneConflict: anything else this build does not recognize.
 	LaneConflict LaneState = "conflict"
 )
 
-// LaneEntryCap bounds every directory listing inspection performs; a
-// listing with more entries is reported as truncated, never read whole.
+// LaneEntryCap bounds the entries inspection reports per directory: a
+// directory with more members reports its lexically first LaneEntryCap
+// and is marked truncated. Listings are read in bounded chunks.
 const LaneEntryCap = 4096
 
 // LaneEntry is one object under a feature lane, described by no-follow
@@ -38,7 +31,9 @@ type LaneEntry struct {
 
 // LaneInspection is the read-only recovery inspection of one feature's
 // lane together with the workspace admission every ordinary command
-// applies. It changes nothing and decodes no journal body.
+// applies. It changes nothing, reads lane membership only and decodes
+// no journal body. Every field comes from the same reads, and two
+// complete reads agreed on all of them.
 type LaneInspection struct {
 	Slug  string
 	Lane  string // RecipeLaneRoot + "/" + Slug
@@ -51,119 +46,48 @@ type LaneInspection struct {
 	// Feature is the feature directory's no-follow shape: present,
 	// absent or "not a plain directory".
 	Feature string
-	// Findings are every lane's findings in the workspace.
-	Findings []LaneFinding
+	// Findings are the workspace's lane findings ordered by detail, at
+	// most LaneFindingCap of FindingTotal.
+	Findings     []LaneFinding
+	FindingTotal int
 	// Admission is the barrier refusal ordinary commands apply now, or
 	// nil when the workspace admits them.
 	Admission *Refusal
 }
 
 // InspectRecipeLane inspects slug's lane under root without mutation.
-// slug must be canonical. A refusal is returned only when the lane root
-// itself cannot be read safely (the barrier's workspace-unsafe mapping)
-// or when listing the feature's own lane fails; lane contents never
-// refuse inspection, they are what it reports.
+// slug must be canonical. It reads the workspace twice and reports only
+// when both reads agree; a disagreement is I/O (exit 1). A refusal is
+// returned only when the workspace path to the lanes cannot be read
+// safely (the barrier's workspace-unsafe mapping), when a lane object
+// changes while it is read, or when the workspace has no .tpatch; lane
+// contents never refuse inspection, they are what it reports.
 func InspectRecipeLane(root, slug string) (*LaneInspection, *Refusal) {
 	if _, err := CanonicalSlug(slug); err != nil {
 		return nil, &Refusal{Code: CodeSlugInvalid, Exit: ExitPolicy, Detail: "the feature argument is not a canonical slug"}
 	}
-	switch info, err := os.Lstat(filepath.Join(root, ".tpatch")); {
-	case err != nil:
-		return nil, laneRootRefusal(".tpatch", err)
-	case !info.IsDir():
-		return nil, laneRootRefusal(".tpatch", ErrLaneShape)
+	first, r := observeLanes(root, slug)
+	if r != nil {
+		return nil, r
 	}
-	findings, refusal := scanRecipeLanes(root)
-	if refusal != nil {
-		return nil, refusal
+	second, r := observeLanes(root, slug)
+	if r != nil {
+		return nil, r
 	}
-	in := &LaneInspection{Slug: slug, Lane: RecipeLaneRoot + "/" + slug, State: LaneClean, Findings: findings, Admission: LaneRefusal(findings)}
-	for _, f := range findings {
-		switch {
-		case f.Slug != slug:
-		case f.Code == CodeRecoveryConflict:
-			in.State = LaneConflict
-		case in.State == LaneClean:
-			in.State = LanePending
-		}
+	if where := first.differs(second); where != "" {
+		return nil, laneIO(where, errLaneChanged)
 	}
-	feature, err := noFollowShape(filepath.Join(root, ".tpatch", "features", slug))
-	if err != nil {
-		return nil, laneRootRefusal(".tpatch/features/"+slug, err)
-	}
-	in.Feature = feature
-	if err := in.list(root, in.Lane, true); err != nil {
-		return nil, laneRootRefusal(in.Lane, err)
-	}
-	return in, nil
-}
-
-// list appends rel's own entry and, when it is a directory and descend
-// is set, its members; only recipe-txn is descended below the lane.
-func (in *LaneInspection) list(root, rel string, descend bool) error {
-	path := filepath.Join(root, filepath.FromSlash(rel))
-	info, err := os.Lstat(path)
-	if errors.Is(err, fs.ErrNotExist) {
-		return nil
-	}
-	if err != nil {
-		return err
-	}
-	in.Entries = append(in.Entries, laneEntry(rel, info))
-	if !info.IsDir() || !descend {
-		return nil
-	}
-	names, truncated, err := boundedNames(path, info)
-	if err != nil {
-		return err
-	}
-	in.Truncated = in.Truncated || truncated
-	for _, name := range names {
-		if err := in.list(root, rel+"/"+name, rel == in.Lane && name == "recipe-txn"); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// beforeLaneOpen runs between a directory's Lstat and its open; tests
-// use it to replace the directory in that window. readLaneDir lets tests
-// observe that a directory is read with its bound, not in full.
-var (
-	beforeLaneOpen = func(string) {}
-	readLaneDir    = (*os.File).ReadDir
-)
-
-// boundedNames reads at most LaneEntryCap+1 names of the directory that
-// Lstat described, refusing if a different object answers the open.
-func boundedNames(path string, want fs.FileInfo) ([]string, bool, error) {
-	beforeLaneOpen(path)
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, false, err
-	}
-	defer f.Close()
-	got, err := f.Stat()
-	if err != nil {
-		return nil, false, err
-	}
-	if !os.SameFile(want, got) {
-		return nil, false, fmt.Errorf("%s changed during inspection", path)
-	}
-	entries, err := readLaneDir(f, LaneEntryCap+1)
-	if err != nil && !errors.Is(err, io.EOF) {
-		return nil, false, err
-	}
-	truncated := len(entries) > LaneEntryCap
-	if truncated {
-		entries = entries[:LaneEntryCap]
-	}
-	names := make([]string, len(entries))
-	for i, e := range entries {
-		names[i] = e.Name()
-	}
-	sort.Strings(names)
-	return names, truncated, nil
+	return &LaneInspection{
+		Slug:         slug,
+		Lane:         RecipeLaneRoot + "/" + slug,
+		State:        second.state,
+		Entries:      second.entries,
+		Truncated:    second.truncated,
+		Feature:      second.feature,
+		Findings:     second.red.kept.sorted(),
+		FindingTotal: second.red.total,
+		Admission:    second.red.refusal(),
+	}, nil
 }
 
 func laneEntry(rel string, info fs.FileInfo) LaneEntry {
@@ -179,17 +103,4 @@ func laneEntry(rel string, info fs.FileInfo) LaneEntry {
 		e.Kind = "other"
 	}
 	return e
-}
-
-func noFollowShape(path string) (string, error) {
-	info, err := os.Lstat(path)
-	switch {
-	case errors.Is(err, fs.ErrNotExist):
-		return "absent", nil
-	case err != nil:
-		return "", err
-	case info.IsDir():
-		return "present", nil
-	}
-	return "not a plain directory", nil
 }

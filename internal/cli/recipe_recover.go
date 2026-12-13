@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"strings"
@@ -11,32 +12,46 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
-// recipeRecoverCmd is A7.4's recovery entry point in its read-only
-// form: inspection only. This build has no recipe writer, so it neither
+// recipeRecoverCmd is A7.4's recovery entry point in a preliminary,
+// read-only form: a namespace inspection that classifies lane names and
+// no-follow shapes. It decodes no journal, so it validates no phase,
+// owner or role, and this build has no recipe writer, so it neither
 // offers nor names resume, rollback or cleanup (A7.6 slice 2).
 func recipeRecoverCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "recover <slug> [--inspect]",
-		Short: "Inspect a feature's recipe transaction lane (read-only)",
+		Short: "Inspect a feature's recipe transaction lane names (read-only)",
 		// It is the inspection the barrier points at, so it must run
 		// while the barrier refuses every ordinary command.
 		Annotations: map[string]string{barrierExemptAnnotation: "read-only recovery inspection"},
-		Long: `Inspect the feature's recipe transaction lane under
-.tpatch/local/identity-receipts/<slug>/ without changing anything.
+		Long: `Preliminary, read-only namespace inspection of the feature's recipe
+transaction lane under .tpatch/local/identity-receipts/<slug>/.
 --inspect is the default and the only mode in this build.
 
-The report names the lane's state (clean, pending or conflict), every
-entry in the lane and its recipe-txn directory by no-follow type, mode
-and size, whether the feature directory exists, every pending or
-unrecognized lane in the workspace and whether ordinary commands are
-admitted now. No journal body is opened or decoded, so the journal phase
-is reported as not decoded. Nothing is resumed, rolled back, repaired or
-removed, and no lock is taken: the report is an observation, not proof
-that a transaction committed or that a cleanup was durable.
+It lists directories and reads each entry's no-follow type, mode and
+size. It never opens or decodes a journal or any other file, captures
+no evidence, proves no preimage and takes no lock. The lane state is a
+classification of names and shapes: clean (no lane, or empty lane
+directories), pending (the recipe-txn directory holds exactly one
+regular file named journal.json) or conflict (any other entry or
+shape). The journal's phase, owner and roles are not decoded and are
+reported as unknown, so a pending lane is not a validated transaction.
 
-Exit 0 when the workspace admits ordinary commands; 1 for usage or I/O;
-2 when a lane is pending or unrecognized anywhere in the workspace, the
-slug is not canonical or the workspace shape is unsafe.`,
+The report lists the lane and its recipe-txn directory (the lexically
+first 4096 entries of each), whether the feature directory exists, the
+workspace's pending or unrecognized lanes (the first 256 by detail,
+with a count of the rest) and what the workspace barrier observed. The
+lane state describes this feature only; the barrier covers every lane
+in the workspace. A report that observes no pending or unrecognized
+lane name records what was read, not an admission: it grants no command
+any authority. Names containing spaces, quotes, backslashes or
+non-printable characters are shown Go-quoted.
+Nothing is resumed, rolled back, repaired or removed.
+
+Exit 0 when no pending or unrecognized lane name was observed in the
+workspace; 1 for usage or I/O, including a workspace path that cannot
+be examined; 2 when a lane is pending or unrecognized anywhere in the
+workspace, the slug is not canonical or the workspace shape is unsafe.`,
 		Args: cobra.ArbitraryArgs,
 		RunE: runRecipeRecover,
 	}
@@ -62,9 +77,13 @@ func runRecipeRecover(cmd *cobra.Command, args []string) error {
 		start = "."
 	}
 	root, err := store.FindProjectRoot(start)
-	if err != nil {
+	switch {
+	case errors.Is(err, store.ErrNoProjectRoot):
 		return refuse(&recipereceipt.Refusal{Code: recipereceipt.CodeWorkspaceUnsafe, Exit: recipereceipt.ExitPolicy,
 			Detail: "no .tpatch workspace at or above the project path"})
+	case err != nil:
+		return refuse(&recipereceipt.Refusal{Code: recipereceipt.CodeWorkspaceUnsafe, Exit: recipereceipt.ExitIO,
+			Detail: "project path", Err: err})
 	}
 	in, r := recipereceipt.InspectRecipeLane(root, slug)
 	if r != nil {
@@ -77,17 +96,20 @@ func runRecipeRecover(cmd *cobra.Command, args []string) error {
 		return nil
 	}
 	return &ExitCodeError{Code: in.Admission.Exit,
-		Message: fmt.Sprintf("recipe recover: %s (%s)", in.State, in.Admission.Code)}
+		Message: fmt.Sprintf("recipe recover: lane %s; ordinary commands refuse (%s)", in.State, in.Admission.Code)}
 }
 
+// writeLaneInspection renders one inspection. Every row comes from the
+// same agreed observation; entry paths are escaped with DisplayPath and
+// finding details arrive escaped, so no name can forge another row.
 func writeLaneInspection(w io.Writer, in *recipereceipt.LaneInspection) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "recipe recover %s: inspect (read-only; nothing was changed)\n", in.Slug)
 	fmt.Fprintf(&b, "lane: %s\n", in.Lane)
-	fmt.Fprintf(&b, "state: %s\n", in.State)
-	phase := "none"
+	fmt.Fprintf(&b, "lane state: %s\n", in.State)
+	phase := "none (no journal name observed)"
 	if in.State != recipereceipt.LaneClean {
-		phase = "not decoded (this build reads lane membership only)"
+		phase = "not decoded (this build reads lane membership only; phase, owner and roles are unknown)"
 	}
 	fmt.Fprintf(&b, "journal phase: %s\n", phase)
 	fmt.Fprintf(&b, "feature directory: %s\n", in.Feature)
@@ -96,7 +118,7 @@ func writeLaneInspection(w io.Writer, in *recipereceipt.LaneInspection) error {
 		b.WriteString("  (none)\n")
 	}
 	for _, e := range in.Entries {
-		fmt.Fprintf(&b, "  %s %s mode %s", e.Path, e.Kind, e.Mode)
+		fmt.Fprintf(&b, "  %s %s mode %s", recipereceipt.DisplayPath(e.Path), e.Kind, e.Mode)
 		if e.Kind == "file" {
 			fmt.Fprintf(&b, " size %d", e.Size)
 		}
@@ -112,10 +134,13 @@ func writeLaneInspection(w io.Writer, in *recipereceipt.LaneInspection) error {
 	for _, f := range in.Findings {
 		fmt.Fprintf(&b, "  %s: %s\n", f.Code, f.Detail)
 	}
+	if more := in.FindingTotal - len(in.Findings); more > 0 {
+		fmt.Fprintf(&b, "  (%d more findings not listed)\n", more)
+	}
 	if in.Admission == nil {
-		b.WriteString("admission: ordinary commands are admitted\n")
+		b.WriteString("workspace barrier: no pending or unrecognized lane name observed (an observation, not an admission)\n")
 	} else {
-		fmt.Fprintf(&b, "admission: ordinary commands refuse (%s)\n", in.Admission.Code)
+		fmt.Fprintf(&b, "workspace barrier: ordinary commands refuse (%s)\n", in.Admission.Code)
 		b.WriteString("direction: preserve the lane and every file in it; this build does not resume, roll back, repair or remove a recipe transaction\n")
 	}
 	_, err := io.WriteString(w, b.String())
