@@ -4,6 +4,24 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**2026-12-13, OL-D100: publication-error repair ready for exact-head gates.**
+`df532b45` restores the existing recovery behavior for post-write
+publication errors carrying typed refusals. The actual workflow and CLI
+regressions cover both coverage artifact aliases; CLI `--reject` now
+finds the preserved shadow. Pre-write refusal behavior is retained.
+The narrow error-reference guard and SPEC wording are updated. Push
+the repair, keep PR #37 watched, and obtain a bounded independent R1
+closure verdict. Prior approval is not inferred from local passes.
+
+**2026-12-13, OL-D99: F1/F2 closure requires a publication-error repair.**
+Reviewer `6ee90ad0` closes the two targeted findings at `a69e681d`,
+but its R1 identifies a new MEDIUM regression: a typed refusal nested
+inside a post-write coverage publication error loses blocked recovery
+state. The supervisor is repairing the error classification directly
+with real workflow and CLI regressions. No approval or integration is
+claimed; `49165583073` is still running. Review evidence:
+`bin/gh19-slice2b-f1f2-closure/`.
+
 **2026-12-13, OL-D98: exact-head closure review and hosted CI in progress.**
 Draft PR #37 is pushed at `a69e681db6b556a28797252447fe705fc26eac63`;
 run `49165583073` is still running. One fresh independent reviewer is
@@ -416,10 +434,14 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: F1/F2 repairs are pushed at `a69e681d`; exact-head CI and fresh independent closure review are pending (OL-D98). P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3: publication-error regression repaired at `df532b45`; exact-head CI and R1 closure remain pending (OL-D100). P4 is unimplemented, and nothing from 2b is integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
+
+OL-D99 records the independent NEEDS REVISION verdict at `a69e681d`.
+OL-D100 repairs the sole new MEDIUM directly. The reviewer closed F1 and
+the targeted F2 routes; that does not approve the subsequent R1 repair.
 
 OL-D98 verifies the pushed head, clean candidate and the OL-D97 evidence
 manifest. CI and a fresh focused review can proceed independently.
@@ -518,8 +540,9 @@ candidate is on `gh19/slice2b-candidate` (draft PR #37), with the
 `f4153408` repair, `76afc9a2` registry fix, `64243538` Windows test
 corrections and the OL-D97 repairs (`a85d0b9e` accept record check,
 `a3ef3b53` reconcile refusal stop, `0f5e48f2` SPEC). The checkout at
-`bin/v023-gate/tracking` now holds the local-only OL-D98 review handoff;
-the candidate branch and PR stay at `a69e681d`. It enables no receipt writer and adds no `--json`
+`bin/v023-gate/tracking` is back on the candidate branch with the OL-D98
+handoff and OL-D100 publication repair, pending push and new gates.
+It enables no receipt writer and adds no `--json`
 schema. The CLI's only new command is `recipe recover`.
 
 `main` carries v0.23.1 plus the accepted contract, host snapshot reader,
@@ -534,6 +557,11 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D100 changes `SPEC.md`, the existing workflow accept/reconcile source,
+workflow/CLI admission-refusal tests and the publication source guard.
+OL-D99/100 tracking changes CURRENT, LOG and ROADMAP. Evidence is local
+under `bin/gh19-slice2b-publication-repair/`.
 
 OL-D98 changes only CURRENT, LOG and ROADMAP. No repair source, prior
 evidence, CI configuration or remote ref changes in this transition.
@@ -600,6 +628,13 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D100: new unit/workflow/CLI publication cases reproduce the regression
+on old production code, then pass. The 91-test focused run retains
+pre-write, publication, accept, golden, barrier and documentation coverage
+with no skips. Final portable JSON assertions and ROCS0 guards pass.
+Native/Linux/Windows vet, native build and Windows test cross-builds pass;
+no new native Windows runtime proof or full local suite is claimed.
 
 OL-D97 (local, `0f5e48f2`): new gitutil, accept, reconcile workflow and
 CLI route tests fail on `2af990c7` and pass on the repair; 27 mutants
@@ -770,13 +805,12 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3: F1/F2 repairs under exact-head review (OL-D98).**
-   - Require complete hosted CI run `49165583073` at `a69e681d`;
+2. **2b P0–P3: publication-error repair gates (OL-D100).**
+   - Require hosted CI on the new pushed head containing `df532b45`;
      compare the Windows raw log with `main` and retain timeout caveats.
-   - Adjudicate the fresh independent closure review of
-     `2af990c7..a69e681d` (accept record check, reconcile refusal
-     stop, SPEC and compatibility). Neither prior green CI nor the
-     supervisor's evidence is a substitute for this verdict.
+   - Adjudicate a fresh bounded R1 closure review of the repair. F1 and
+     the targeted F2 routes are already closed by `6ee90ad0`; review the
+     preservation of those paths, not another whole-slice audit.
    - Fast-forward `main` only with operator authorization. No tag or
      release.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight

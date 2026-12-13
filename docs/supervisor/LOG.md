@@ -1,3 +1,50 @@
+## Decision — GH #19 slice 2b publication precedence repaired — 2026-12-13
+
+**OL-D100.** Direct repair `df532b45` addresses OL-D99 R1 without
+changing the post-write publication policy. The refusal classifier
+excludes coverage/persistence error chains, and accept classification
+requires no partial result. The typed underlying cause and exit code
+are preserved. Coverage failures retain blocked recovery state,
+structured results and later-feature/upstream processing.
+
+The new workflow cases cover both coverage artifact aliases; CLI cases
+cover each in human and JSON modes and actually run `--reject` using the
+recorded shadow. All fail on the old code, then pass; existing pre-write
+refusal cases still pass. The publication source guard now permits only
+the classifier's error sentinel reference, with sensitivity cases denying
+publication and coverage input access there. It is not registered as a
+producer. SPEC narrows both wording notes and the pre-write guarantee.
+
+Evidence: `bin/gh19-slice2b-publication-repair/summary.txt` and logs.
+Focused suites, native/Linux/Windows vet, native build and Windows test
+cross-builds pass. No native Windows execution or new independent
+approval is claimed. The pre-existing subdirectory-store note is
+deferred to separate qualification, not addressed by this repair.
+
+Next: push the repaired candidate, keep PR #37 watched for exact-head CI,
+and request one bounded independent R1 closure review. No broad review
+or further implementation is delegated. Main integration remains an
+operator decision only after the gates are adjudicated.
+
+## Review — GH #19 slice 2b F1/F2 closure requires publication precedence repair — 2026-12-13
+
+**OL-D99. NEEDS REVISION** at `a69e681d`. Reviewer `6ee90ad0`
+closes F1 and the intended pre-write F2 routes, but finds R1 (MEDIUM):
+a typed slot refusal inside post-write coverage publication is treated
+as pre-write admission. Accepted files are already on disk, but blocked
+state and the recovery shadow pointer are not persisted. A real workflow
+probe passes on `2af990c7` and fails on `a69e681d` for both coverage
+artifact names. Report and unchanged evidence:
+`bin/gh19-slice2b-f1f2-closure/`.
+
+Action: supervisor repairs directly, preserving the existing publication
+error branch, adding workflow/CLI regression coverage and narrowing SPEC.
+The two wording notes (path-set rather than per-record comparison,
+reconcile report versus already-written resolver session) are addressed
+with that clarification. The pre-existing subdirectory-store slot-path
+note is recorded, not silently broadened into this repair. Hosted run
+`49165583073` is still in progress; no integration is authorized.
+
 ## Decision — GH #19 slice 2b exact-head repair closure dispatch — 2026-12-13
 
 **OL-D98.** Draft PR #37 is at
