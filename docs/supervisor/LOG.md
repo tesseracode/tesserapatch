@@ -1,3 +1,47 @@
+## Review — GH #19 slice 2b P0–P3 needs revision — 2026-12-12
+
+**OL-D89.** The independent review of `a3bda795..ae436452` returned
+**NEEDS REVISION**: 5 P1, 6 P2 and 2 LOW (local report
+`bin/gh19-slice2b-review/report.md`, `SHA256SUMS` verified). `ae436452`
+is not a safe stopping point, and no finding depends on deferred P4.
+
+- **P1-1:** direct library consumers bypass the pending barrier. Recipe
+  loading, applied-only checks, define, candidate actions and the store's
+  status save and feature removal ran or changed the tree while another
+  lane was pending.
+- **P1-2:** slot identity is compared only under the caller's own feature,
+  so a write reaching another feature's slot, or an alias outside the
+  caller's feature, is not refused.
+- **P1-3:** fixed-name writers (the features index, status save, `cycle`'s
+  editor) and recipe execution targets can reach a slot.
+- **P1-4:** the pending scan follows linked ancestors and lists by
+  pathname; the inspector's plain directory reopen blocked on a FIFO.
+- **P1-5:** one inspection report can list a journal yet report the lane
+  `clean` and admitted.
+- **P2:** the 4,096-entry cap is not end to end (4,113 residue names gave
+  a 690,284-byte report); name-only journal classification is presented
+  as recovery inspection; the barrier masks verify's released invocation
+  diagnostics (D63); resolution errors become absence (edit fallback,
+  workspace discovery); global login/logout is blocked by workspace state
+  and a CLI test ignores the host contract; the P0 allocation claim does
+  not hold for escaped, repeated-key or whitespace-heavy input.
+- **LOW:** `recipe` group help overstates `recover`; entry names print
+  unescaped.
+
+P0's decoder semantics and normal-case allocation gain are retained. The
+supervisor adopts the review's dispositions of the six returned
+decisions, none of which needs an operator choice: invocation errors that
+read no workspace state refuse first and pending refuses before any
+participation (CLI and library); multiple journals stay a conflict;
+store-independent global auth is outside the barrier; unresolvable slot
+identity still refuses with its cause; no `recover --json`; memory and
+display are bounded, with no workspace-size ceiling.
+
+Consistent with the operator's slice 2a direction, the supervisor repairs
+the findings directly on a candidate branch carrying the reviewed product
+commits. A fresh closure review and hosted candidate CI precede any
+integration. P4 stays deferred; nothing is integrated or pushed.
+
 ## Decision — GH #19 slice 2b P0–P3 returned for independent review — 2026-12-12
 
 **OL-D88.** The implementer returned four product commits on

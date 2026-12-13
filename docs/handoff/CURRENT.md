@@ -2,7 +2,17 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**2026-12-12, OL-D89: slice 2b P0–P3 needs revision; supervisor repair.**
+Independent review of `a3bda795..ae436452` found 5 P1, 6 P2 and 2 LOW
+issues (local `bin/gh19-slice2b-review/report.md`): direct library
+consumers and fixed-name or recipe-target writers bypass the barrier or
+slot protection; slot identity is feature-local; the lane scan follows
+linked ancestors, is unbounded and can block on a FIFO; inspection can
+contradict itself; and verify's invocation diagnostics are masked. P0's
+decoder is kept. The supervisor repairs directly on a candidate branch,
+then requests closure review and hosted CI. P4 stays deferred.
 
 **2026-12-12, OL-D88: slice 2b P0–P3 returned for review.** Product range
 `a3bda795..ae436452` contains P0 `32598822`, P1 `8ae24d4b`, P2
@@ -312,7 +322,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3 awaiting independent review (OL-D88); P4 unimplemented; nothing integrated.
+- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3 needs revision (OL-D89); supervisor repair in progress; P4 unimplemented; nothing integrated.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -520,10 +530,11 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3 — independent review first (OL-D88).** Review the bounded
-   decoder, workspace pending barriers, slot protection and read-only
-   inspection at `ae436452`; resolve findings and obtain hosted CI before
-   integration. No permission to push or publish is implied.
+2. **2b P0–P3 — repair the review findings (OL-D89).** Close P1-1…P1-5,
+   P2-1…P2-6 and both LOWs from `bin/gh19-slice2b-review/report.md`,
+   rerun its discriminators on the repaired head, then obtain a fresh
+   closure review and hosted candidate CI before integration. No
+   permission to push or publish is implied.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight
    and typed selection together, retaining snapshot rechecks. Pin
    R7/R11/R12, 1.6/1.2 reports, released no-use shapes, A6 precedence,

@@ -26,7 +26,7 @@ through `4bf8ccfb` (OL-D71), with the AVP-134 CI repair `cfbba1fd`
 plan and read-only assessment CLI are on `main`, not in a release.
 **✅ Slice 2a accepted** at `b796d1b7` (OL-D86): enforce recipe ownership
 before consumption and provide an internal read-only lifetime selector.
-**🚧 Slice 2b P0–P3 awaiting review (OL-D88).** Candidate
+**🚧 Slice 2b P0–P3 needs revision; supervisor repair in progress (OL-D89).** Candidate
 `a3bda795..ae436452` adds bounded gate decoding (R2), pending barriers,
 slot protection (R6) and read-only recovery inspection. P4 (typed
 selection, participation preflight and reporting/persistence) remains
