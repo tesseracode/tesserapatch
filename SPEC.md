@@ -502,8 +502,19 @@ accept's forward apply and shadow copy-back, unapply restore) checks them
 all first, so a refusal changes nothing. Accept enumerates both sides
 of the original patch with the strict effect grammar and checks those
 paths together with every copy-back target before applying any hunk.
-An unreadable patch refuses before any write; a slot refusal preserves
-the worktree, index, feature state and shadow. The recipe executor still
+It also asks `git apply --numstat`, forward and with `--reverse`, for
+both sides of every record Git itself reads from the same bytes, checks
+those names too, and refuses (exit 1) any record the strict grammar does
+not describe, such as a traditional `---`/`+++` record mixed into the
+stream. An unreadable patch, including one Git cannot read, refuses
+before any write; a slot refusal preserves
+the worktree, index, feature state and shadow. In `reconcile --resolve`,
+with or without `--apply`, a slot or barrier refusal returned by the
+resolver or by accept stops the run with that refusal's exit code: the
+feature gets no reconcile result, report or status change, no later
+feature is reconciled, `upstream.lock` is not updated and the shadow is
+preserved. Features reconciled earlier in the run keep what they
+persisted, but the run reports only the refusal. The recipe executor still
 reports its own read-only preimage and path-safety refusals before this
 check; `apply` and `cycle`
 check the slots before recording progress, so there a slot refusal comes
