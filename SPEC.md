@@ -573,6 +573,75 @@ manual checkpoint is not replaced by receipt publication. Public verify
 still uses its released anchor sources and report/storage schemas; this
 change does not enable typed receipt verification or any receipt writer.
 
+#### Same-byte binding correction assessment (GH #29)
+
+`tpatch feature patch correct-bindings <slug> [--json]` assesses, read-only,
+whether the feature's current patch generation is eligible for a same-byte
+binding correction receipt (ADR-024; implementation in ADR-053). The
+canonical patch bytes must be unchanged, but the recipe digest, the
+prerequisite rows or the graph context recorded by the generation no longer
+match the live evidence. The command captures one stable inventory of the
+workspace, the feature's evidence and its hard-prerequisite closure at
+HEAD. It proves four things: the exact landing commit by its trailers; the
+canonical patch against that landing (forward, reverse and stable
+patch-id); the live recipe's gates and postimage; and every hard parent's
+own landing.
+
+When a hard prerequisite is substituted, each added parent needs a reviewed
+statement at `artifacts/prerequisite-statements/<parent>.md` in the child's
+feature directory: a regular, nonempty, UTF-8 file of at most 64 KiB.
+
+The report has schema `tpatch.binding-correction-assessment`, version 1. It
+gives:
+
+- the result: `eligible`, `already-published`, `not-needed` or `blocked`
+- the old and proposed bindings
+- the landing and the ordered proof scope
+- the facts no correction can assert
+- every independently established blocker, with a code and remediation
+- a first-inconsistent-edge diagnostic
+- the affected dependents and the state of the final slot,
+  `artifacts/identity-receipts/same-byte-binding-correction/<generation>.json`
+- the proposed receipt ID, for `eligible` and `already-published`
+- for `eligible` only: a preview plan ID and the prospective write set
+  (that slot and the lane
+  `.tpatch/local/identity-receipts/<slug>/binding-correction/`)
+
+Reports carry identities (SHA-256, length, mode), never file bodies. The
+plan ID binds HEAD and every bound workspace identity and membership, with
+no clock or machine path. Identical state gives an identical ID. The ID is
+not persisted, and `publication_supported` is always `false`: this build
+has no publisher, `--accept` or `--discard-prepared`.
+
+Exit codes: 0 for `eligible`, `already-published` or `not-needed`; 1 for a
+usage error, or a blocked report with any I/O blocker; 2 for any other
+blocked report. A non-zero exit prints
+`correct-bindings: <result> (<code>[ and N more])` on stderr. A
+non-canonical slug refuses with `slug-invalid` (exit 2) before the
+assessment reads anything.
+Hosts other than macOS and Linux refuse with `workspace-unsafe` (exit 2).
+
+The subject's `binding-correction` lane:
+
+- **Holds any entry:** `recovery-required`, because this build does not
+  decode pending correction evidence.
+- **Empty and unjournaled:** neither evidence nor pending work. It is
+  reported as a non-blocking `lane_diagnostics` entry with code
+  `empty-lane`, and nothing removes it.
+
+The command is gated by the recipe dispatch barrier like any other. Both
+the barrier and the assessment use the GH #19 lane classifier, which
+currently reports every non-`recipe-txn` lane entry, an empty
+`binding-correction` lane included, as `recovery-conflict`. So while such
+a lane exists, the barrier refuses this command, and a direct assessment
+is blocked even though the lane itself only adds the diagnostic.
+
+The command writes nothing to the work tree, `.tpatch/`, the index or Git
+storage. Existing objects' timestamps are not refreshed: the postimage is
+computed in a private object store outside the repository, removed
+afterwards. Kernel access-time updates caused by reads, including Git's,
+are not writes and are excluded from this promise.
+
 #### Overlap assessment (GH #25, schema 1.2–1.3)
 
 When a landed feature's anchor-C check blocks, verify adds an

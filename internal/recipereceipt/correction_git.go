@@ -164,8 +164,12 @@ type LandingPatchCheck struct {
 }
 
 // scratch is a private Git index and object store outside the
-// repository: Git reads the repository's objects as an alternate and
-// writes every new object and index only into the scratch directory.
+// repository. Git never writes an object that already exists in an
+// object store it can see: it refreshes that object's timestamp
+// instead. So the repository's objects are an alternate only for
+// commands that write no object (read-tree and apply --check), and the
+// postimage is built in a second store with no alternate, seeded by
+// streaming the parent's blobs into it.
 type scratch struct {
 	repo    *Repo
 	dir     string
@@ -195,8 +199,10 @@ func (r *Repo) newScratch() (*scratch, error) {
 			}
 		}
 	}
-	if err == nil {
-		err = os.Mkdir(filepath.Join(dir, "objects"), 0o700)
+	for _, sub := range []string{"objects", "post-objects"} {
+		if err == nil {
+			err = os.Mkdir(filepath.Join(dir, sub), 0o700)
+		}
 	}
 	if err != nil {
 		s.close()
@@ -210,8 +216,10 @@ func (r *Repo) newScratch() (*scratch, error) {
 
 func (s *scratch) close() { _ = os.RemoveAll(s.dir) }
 
-// git runs with the scratch index name and object store.
-func (s *scratch) git(index string, stdin []byte, args ...string) (gitOutput, error) {
+// with returns the repository bound to a scratch index and object
+// store. Only the read-only store names the repository's objects as an
+// alternate.
+func (s *scratch) with(index string, readOnly bool) *Repo {
 	env := make([]string, 0, len(s.repo.env)+3)
 	for _, e := range s.repo.env {
 		name, _ := envName(e)
@@ -221,21 +229,36 @@ func (s *scratch) git(index string, stdin []byte, args ...string) (gitOutput, er
 		}
 		env = append(env, e)
 	}
-	env = append(env,
-		"GIT_INDEX_FILE="+filepath.Join(s.dir, index),
-		"GIT_OBJECT_DIRECTORY="+filepath.Join(s.dir, "objects"),
-		"GIT_ALTERNATE_OBJECT_DIRECTORIES="+s.objects,
-	)
+	env = append(env, "GIT_INDEX_FILE="+filepath.Join(s.dir, index))
+	if readOnly {
+		env = append(env,
+			"GIT_OBJECT_DIRECTORY="+filepath.Join(s.dir, "objects"),
+			"GIT_ALTERNATE_OBJECT_DIRECTORIES="+s.objects)
+	} else {
+		env = append(env, "GIT_OBJECT_DIRECTORY="+filepath.Join(s.dir, "post-objects"))
+	}
 	sr := *s.repo
 	sr.env = env
-	return sr.run(CodeHistoryUnavailable, stdin, MaxFileBytes, args...)
+	return &sr
+}
+
+// git runs a command that writes no object, with the repository's
+// objects readable as an alternate.
+func (s *scratch) git(index string, stdin []byte, args ...string) (gitOutput, error) {
+	return s.with(index, true).run(CodeHistoryUnavailable, stdin, MaxFileBytes, args...)
+}
+
+// post runs a command against the isolated postimage store.
+func (s *scratch) post(stdin []byte, args ...string) (gitOutput, error) {
+	return s.with("post", false).run(CodeHistoryUnavailable, stdin, MaxFileBytes, args...)
 }
 
 // CheckLandingPatch proves the canonical patch against a landing in
 // private scratch: forward apply at the parent tree, reverse apply at
 // the landing tree, and the forward result equal to the landing on
 // every path the patch names. Nothing is written to the repository's
-// index, object store or work tree; the scratch is removed on return.
+// index, object store or work tree, not even an object timestamp; the
+// scratch is removed on return.
 func (r *Repo) CheckLandingPatch(patch []byte, paths []string, parentTree, landingTree string) (LandingPatchCheck, error) {
 	var out LandingPatchCheck
 	s, err := r.newScratch()
@@ -243,14 +266,14 @@ func (r *Repo) CheckLandingPatch(patch []byte, paths []string, parentTree, landi
 		return out, err
 	}
 	defer s.close()
-	apply := []string{"apply", "--cached", "--whitespace=nowarn"}
+	check := []string{"apply", "--cached", "--check", "--whitespace=nowarn"}
 
 	if res, err := s.git("forward", nil, "read-tree", parentTree); err != nil {
 		return out, err
 	} else if res.exit != 0 {
 		return out, r.historyFailure("read-tree", res)
 	}
-	res, err := s.git("forward", patch, append(apply, "-")...)
+	res, err := s.git("forward", patch, append(check, "-")...)
 	if err != nil {
 		return out, err
 	}
@@ -264,7 +287,7 @@ func (r *Repo) CheckLandingPatch(patch []byte, paths []string, parentTree, landi
 	} else if res.exit != 0 {
 		return out, r.historyFailure("read-tree", res)
 	}
-	res, err = s.git("reverse", patch, append(apply, "--check", "--reverse", "-")...)
+	res, err = s.git("reverse", patch, append(check, "--reverse", "-")...)
 	if err != nil {
 		return out, err
 	}
@@ -276,28 +299,27 @@ func (r *Repo) CheckLandingPatch(patch []byte, paths []string, parentTree, landi
 		return out, nil
 	}
 
-	res, err = s.git("forward", nil, "write-tree")
+	parent, err := r.entriesAt(parentTree, paths)
 	if err != nil {
 		return out, err
 	}
-	tree, ok := strings.CutSuffix(string(res.out), "\n")
-	if res.exit != 0 || !ok || !isLowerHex(tree, r.oidLen) {
-		return out, ioFailure(CodeHistoryUnavailable, res.err, "scratch write-tree: %s", res.stderr)
-	}
-	diff, err := s.diffTrees(tree, landingTree)
+	landing, err := r.entriesAt(landingTree, paths)
 	if err != nil {
 		return out, err
 	}
-	want := map[string]bool{}
-	for _, p := range paths {
-		want[p] = true
+	patched, detail, err := s.patchedEntries(patch, parent)
+	if err != nil || detail != "" {
+		out.Detail = detail
+		return out, err
 	}
 	out.Postimage = true
-	for _, c := range diff {
-		if want[c] {
+	sorted := append([]string(nil), paths...)
+	sort.Strings(sorted)
+	for _, p := range sorted {
+		if patched[p] != landing[p] {
 			out.Postimage = false
 			if out.Detail == "" {
-				out.Detail = "landing differs from the patched parent at " + c
+				out.Detail = "landing differs from the patched parent at " + p
 			}
 			break
 		}
@@ -305,19 +327,155 @@ func (r *Repo) CheckLandingPatch(patch []byte, paths []string, parentTree, landi
 	return out, nil
 }
 
-func (s *scratch) diffTrees(a, b string) ([]string, error) {
-	res, err := s.git("forward", nil, "diff-tree", "-r", "-z", "--no-renames", "--name-only", "--no-ext-diff", "--no-textconv", a, b)
-	if err != nil {
-		return nil, err
+// pathEntry is one non-tree entry: mode, type and object ID.
+type pathEntry struct{ mode, kind, oid string }
+
+// entriesAt reads the entries of tree at exactly paths; a path that is
+// absent or names a directory has no entry.
+func (r *Repo) entriesAt(tree string, paths []string) (map[string]pathEntry, error) {
+	want := map[string]bool{}
+	for _, p := range paths {
+		want[p] = true
 	}
-	if res.exit != 0 {
-		return nil, s.repo.historyFailure("diff-tree", res)
-	}
-	var out []string
-	for _, p := range strings.Split(string(res.out), "\x00") {
-		if p != "" {
-			out = append(out, p)
+	out := map[string]pathEntry{}
+	for _, chunk := range pathChunks(paths) {
+		args := append([]string{"--literal-pathspecs", "ls-tree", "-r", "-z", "--full-tree", tree, "--"}, chunk...)
+		res, err := r.run(CodeHistoryUnavailable, nil, MaxFileBytes, args...)
+		if err != nil {
+			return nil, err
+		}
+		if res.exit != 0 {
+			return nil, r.historyFailure("ls-tree", res)
+		}
+		records := strings.Split(string(res.out), "\x00")
+		if records[len(records)-1] != "" {
+			return nil, ioFailure(CodeHistoryUnavailable, nil, "truncated ls-tree output")
+		}
+		for _, rec := range records[:len(records)-1] {
+			head, path, ok := strings.Cut(rec, "\t")
+			f := strings.Fields(head)
+			if !ok || len(f) != 3 || !isLowerHex(f[2], r.oidLen) {
+				return nil, ioFailure(CodeHistoryUnavailable, nil, "malformed ls-tree record %q", rec)
+			}
+			if want[path] {
+				out[path] = pathEntry{mode: f[0], kind: f[1], oid: f[2]}
+			}
 		}
 	}
 	return out, nil
+}
+
+// pathChunks bounds each ls-tree argument list well below ARG_MAX.
+func pathChunks(paths []string) [][]string {
+	const budget = 64 << 10
+	var out [][]string
+	var cur []string
+	size := 0
+	for _, p := range paths {
+		if len(cur) > 0 && size+len(p)+1 > budget {
+			out, cur, size = append(out, cur), nil, 0
+		}
+		cur, size = append(cur, p), size+len(p)+1
+	}
+	if len(cur) > 0 {
+		out = append(out, cur)
+	}
+	return out
+}
+
+// patchedEntries applies the patch to an index of the parent's patch
+// paths in the isolated store and returns the resulting entries. A
+// nonempty detail reports an apply that failed there.
+func (s *scratch) patchedEntries(patch []byte, parent map[string]pathEntry) (map[string]pathEntry, string, error) {
+	keys := make([]string, 0, len(parent))
+	for p := range parent {
+		keys = append(keys, p)
+	}
+	sort.Strings(keys)
+	var info bytes.Buffer
+	for _, p := range keys {
+		e := parent[p]
+		if e.kind == "blob" {
+			if err := s.importBlob(e.oid); err != nil {
+				return nil, "", err
+			}
+		}
+		info.WriteString(e.mode + " " + e.kind + " " + e.oid + "\t" + p + "\x00")
+	}
+	if res, err := s.post(info.Bytes(), "update-index", "-z", "--index-info"); err != nil {
+		return nil, "", err
+	} else if res.exit != 0 {
+		return nil, "", s.repo.historyFailure("update-index", res)
+	}
+	res, err := s.post(patch, "apply", "--cached", "--whitespace=nowarn", "-")
+	if err != nil {
+		return nil, "", err
+	}
+	if res.exit != 0 {
+		return nil, "forward apply at the patch paths of the landing parent: " + res.stderr, nil
+	}
+	res, err = s.post(nil, "ls-files", "-s", "-z")
+	if err != nil {
+		return nil, "", err
+	}
+	if res.exit != 0 {
+		return nil, "", s.repo.historyFailure("ls-files", res)
+	}
+	records := strings.Split(string(res.out), "\x00")
+	if records[len(records)-1] != "" {
+		return nil, "", ioFailure(CodeHistoryUnavailable, nil, "truncated ls-files output")
+	}
+	out := map[string]pathEntry{}
+	for _, rec := range records[:len(records)-1] {
+		head, path, ok := strings.Cut(rec, "\t")
+		f := strings.Fields(head)
+		if !ok || len(f) != 3 || f[2] != "0" || !isLowerHex(f[1], s.repo.oidLen) {
+			return nil, "", ioFailure(CodeHistoryUnavailable, nil, "malformed ls-files record %q", rec)
+		}
+		kind := "blob"
+		if f[0] == "160000" {
+			kind = "commit"
+		}
+		out[path] = pathEntry{mode: f[0], kind: kind, oid: f[1]}
+	}
+	return out, "", nil
+}
+
+// importBlob streams one repository blob into the isolated store and
+// verifies that it hashes to its object ID there.
+func (s *scratch) importBlob(oid string) error {
+	src := s.repo.command("cat-file", "blob", oid)
+	dst := s.with("post", false).command("hash-object", "-w", "--no-filters", "--stdin")
+	rd, wr, err := os.Pipe()
+	if err != nil {
+		return ioFailure(CodeHistoryUnavailable, err, "pipe blob %s", oid)
+	}
+	srcErr, dstErr := &capBuffer{limit: 4096}, &capBuffer{limit: 4096}
+	got := &capBuffer{limit: 256}
+	src.Stdout, src.Stderr = wr, srcErr
+	dst.Stdin, dst.Stdout, dst.Stderr = rd, got, dstErr
+	if err := src.Start(); err != nil {
+		rd.Close()
+		wr.Close()
+		return ioFailure(CodeHistoryUnavailable, err, "start git cat-file")
+	}
+	if err := dst.Start(); err != nil {
+		rd.Close()
+		wr.Close()
+		stop(src)
+		return ioFailure(CodeHistoryUnavailable, err, "start git hash-object")
+	}
+	rd.Close()
+	wr.Close()
+	serr, derr := src.Wait(), dst.Wait()
+	if serr != nil {
+		return ioFailure(CodeHistoryUnavailable, serr, "read blob %s: %s", oid, srcErr.String())
+	}
+	if derr != nil {
+		return ioFailure(CodeHistoryUnavailable, derr, "copy blob %s: %s", oid, dstErr.String())
+	}
+	if got.String() != oid {
+		return ioFailure(CodeHistoryUnavailable, nil, "blob %s copied as %q", oid, got.String())
+	}
+	return nil
 }

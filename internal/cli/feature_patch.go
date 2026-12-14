@@ -17,11 +17,12 @@ func featurePatchCmd() *cobra.Command {
 		Use:   "patch",
 		Short: "Refresh or fix up a feature's canonical patch",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return fmt.Errorf("unknown subverb; v1 supports refresh|fixup")
+			return fmt.Errorf("unknown subverb; v1 supports refresh|fixup|correct-bindings")
 		},
 	}
 	cmd.AddCommand(featurePatchRefreshCmd())
 	cmd.AddCommand(featurePatchFixupCmd())
+	cmd.AddCommand(featurePatchCorrectBindingsCmd())
 	return cmd
 }
 

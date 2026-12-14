@@ -1,0 +1,189 @@
+//go:build darwin || linux
+
+package cli
+
+import (
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/tesseracode/tesserapatch/internal/store"
+)
+
+func cbSHA(s string) string {
+	sum := sha256.Sum256([]byte(s))
+	return hex.EncodeToString(sum[:])
+}
+
+func cbGitOut(t *testing.T, dir string, stdin []byte, args ...string) string {
+	t.Helper()
+	cmd := exec.Command("git", args...)
+	cmd.Dir = dir
+	cmd.Env = append(os.Environ(), "GIT_CONFIG_GLOBAL="+os.DevNull, "GIT_CONFIG_NOSYSTEM=1")
+	if stdin != nil {
+		cmd.Stdin = strings.NewReader(string(stdin))
+	}
+	out, err := cmd.Output()
+	if err != nil {
+		t.Fatalf("git %v: %v", args, err)
+	}
+	return string(out)
+}
+
+// cbFixture lands feature "demo" whose recorded generation names an
+// older recipe digest than the live recipe the landing trailers bind:
+// research case A, eligible for a same-byte binding correction.
+func cbFixture(t *testing.T) (dir, root string) {
+	t.Helper()
+	dir, err := filepath.EvalSymlinks(t.TempDir())
+	if err != nil {
+		t.Fatal(err)
+	}
+	root = filepath.Join(dir, "repo")
+	write := func(rel, data string) {
+		p := filepath.Join(root, filepath.FromSlash(rel))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.Mkdir(root, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	raGit(t, root, "init", "-q", "--object-format=sha1")
+	write("README", "base\n")
+	write(".tpatch/config.yaml", "features_dependencies: true\n")
+	raGit(t, root, "add", "-A")
+	raGit(t, root, "commit", "-q", "-m", "base")
+	base := strings.TrimSpace(cbGitOut(t, root, nil, "rev-parse", "HEAD"))
+
+	const src = "src/demo.txt"
+	write(src, "SECRET-BODY\n")
+	raGit(t, root, "add", "--", src)
+	patch := cbGitOut(t, root, nil, "diff", "--cached", "--binary", "--full-index", "--no-ext-diff", "--no-textconv")
+	patchID := strings.Fields(cbGitOut(t, root, []byte(patch), "patch-id", "--stable"))[0]
+	recipe := `{"feature":"demo","operations":[{"type":"write-file","path":"src/demo.txt","content":"SECRET-BODY\n"}]}`
+	write(".tpatch/features/demo/artifacts/apply-recipe.json", recipe)
+	write(".tpatch/features/demo/artifacts/post-apply.patch", patch)
+
+	recorded := cbSHA(`{"feature":"demo","operations":[]}`)
+	upper := store.GenerationUpper{Kind: "working-tree"}
+	capture := store.GenerationCapture{Mode: "pathspec", Pathspecs: []string{src}, ClaimIDs: []string{}}
+	gen := store.PatchGeneration{
+		Generation: 1, GenerationID: store.ComputeGenerationID("demo", 1, cbSHA(patch), recorded, base, upper, capture),
+		Kind: "record", PatchSHA256: cbSHA(patch), GitPatchID: patchID, GitPatchIDAlgorithm: store.PatchIDAlgorithmStable,
+		RecipeSHA256: recorded, CanonicalPatch: "artifacts/post-apply.patch", BaseCommit: base, Upper: upper, Capture: capture,
+		TouchedPaths: []string{src}, Dependencies: []store.GenerationDependency{}, Refs: &store.GenerationRefs{},
+	}
+	manifest, err := json.MarshalIndent(store.PatchGenerationsManifest{Version: store.PatchGenerationsManifestVersion,
+		Feature: "demo", CurrentGeneration: 1, Generations: []store.PatchGeneration{gen}}, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(".tpatch/features/demo/artifacts/patch-generations.json", string(manifest)+"\n")
+	status, err := json.MarshalIndent(store.FeatureStatus{ID: "demo", Slug: "demo", Title: "demo", State: store.StateApplied,
+		Compatibility: store.CompatibilityUnknown, RequestedAt: "2020-01-01T00:00:00Z", UpdatedAt: "2020-01-01T00:00:00Z",
+		LastCommand: "apply"}, "", "  ")
+	if err != nil {
+		t.Fatal(err)
+	}
+	write(".tpatch/features/demo/status.json", string(status)+"\n")
+	raGit(t, root, "add", "-A")
+	raGit(t, root, "commit", "-q", "-m", "land demo\n\nTpatch-Feature: demo\nTpatch-Patch-SHA: "+cbSHA(patch)+
+		"\nTpatch-Recipe-SHA: "+cbSHA(recipe)+"\nTpatch-Base-Commit: "+base+"\n")
+	return dir, root
+}
+
+var cbPlanID = regexp.MustCompile(`^bc_[0-9a-f]{64}\.ir_[0-9a-f]{64}$`)
+
+func TestCorrectBindingsCLIEligible(t *testing.T) {
+	dir, root := cbFixture(t)
+	out, stderr, code := raRun(t, dir, "feature", "patch", "correct-bindings", "demo", "--json", "--path", root)
+	if code != 0 || stderr != "" {
+		t.Fatalf("exit %d stderr %q\n%s", code, stderr, out)
+	}
+	m := raJSON(t, out)
+	plan, _ := m["plan_id"].(string)
+	receipt, _ := m["receipt_id"].(string)
+	if m["result"] != "eligible" || m["schema_version"] != float64(1) || m["publication_supported"] != false ||
+		!cbPlanID.MatchString(plan) || !strings.HasSuffix(plan, "."+receipt) {
+		t.Fatalf("report: %v", m)
+	}
+	if strings.Contains(out, "SECRET-BODY") {
+		t.Fatal("JSON report carries file content")
+	}
+	again, _, _ := raRun(t, dir, "feature", "patch", "correct-bindings", "demo", "--json", "--path", root)
+	if raJSON(t, again)["plan_id"] != plan {
+		t.Fatal("plan ID is not deterministic")
+	}
+
+	human, stderr, code := raRun(t, dir, "feature", "patch", "correct-bindings", "demo", "--path", root)
+	if code != 0 || stderr != "" || !strings.Contains(human, "correct-bindings demo: eligible") ||
+		!strings.Contains(human, plan) || strings.Contains(human, "SECRET-BODY") {
+		t.Fatalf("human (exit %d, stderr %q):\n%s", code, stderr, human)
+	}
+}
+
+func TestCorrectBindingsCLIExitClasses(t *testing.T) {
+	dir, root := cbFixture(t)
+	for _, tc := range []struct {
+		name string
+		args []string
+		exit int
+		code string // first JSON blocker; "" means no JSON report (Cobra usage)
+	}{
+		{"without a slug", []string{"--json"}, 1, "usage"},
+		{"with two slugs", []string{"demo", "other", "--json"}, 1, "usage"},
+		{"non-canonical slug", []string{"Demo", "--json"}, 2, "slug-invalid"},
+		{"absent feature", []string{"other", "--json"}, 2, "feature-absent"},
+		{"no --accept", []string{"demo", "--accept"}, 1, ""},
+		{"no --discard-prepared", []string{"demo", "--discard-prepared"}, 1, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			args := append([]string{"feature", "patch", "correct-bindings"}, tc.args...)
+			out, stderr, code := raRun(t, dir, append(args, "--path", root)...)
+			if code != tc.exit {
+				t.Fatalf("exit %d, want %d\nstdout %s\nstderr %s", code, tc.exit, out, stderr)
+			}
+			if tc.code == "" {
+				if strings.Contains(out, "schema_version") {
+					t.Fatalf("flag error emitted a report:\n%s", out)
+				}
+				return
+			}
+			m := raJSON(t, out)
+			blockers, _ := m["blockers"].([]any)
+			var first map[string]any
+			if len(blockers) > 0 {
+				first, _ = blockers[0].(map[string]any)
+			}
+			if m["result"] != "blocked" || first["code"] != tc.code || first["remediation"] == "" || m["plan_id"] != nil {
+				t.Fatalf("report: %v", m)
+			}
+			if !strings.Contains(stderr, "("+tc.code+")") {
+				t.Fatalf("stderr %q does not name %s", stderr, tc.code)
+			}
+		})
+	}
+}
+
+func TestCorrectBindingsCLIHelp(t *testing.T) {
+	out, _, code := runCmdExit("feature", "patch", "--help")
+	if code != 0 || !strings.Contains(out, "correct-bindings") {
+		t.Fatalf("feature patch help (exit %d):\n%s", code, out)
+	}
+	out, _, code = runCmdExit("feature", "patch", "correct-bindings", "--help")
+	if code != 0 || !strings.Contains(out, "--json") || strings.Contains(out, "--accept") ||
+		strings.Contains(out, "--discard-prepared") || !strings.Contains(out, "publication_supported is always false") ||
+		!strings.Contains(out, "Hosts other than macOS and Linux") || !strings.Contains(out, "prerequisite-statements/<parent>.md") {
+		t.Fatalf("correct-bindings help (exit %d):\n%s", code, out)
+	}
+}

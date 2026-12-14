@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
 )
 
 // repoImage hashes every file, link and directory under dir, the work
@@ -26,7 +27,9 @@ func repoImage(t *testing.T, dir string) string {
 		if err != nil {
 			return err
 		}
-		row := rel + " " + info.Mode().String()
+		// mtime catches Git refreshing an existing object's timestamp,
+		// a write that leaves every byte unchanged.
+		row := rel + " " + info.Mode().String() + " " + info.ModTime().Format(time.RFC3339Nano)
 		switch {
 		case info.Mode().IsRegular():
 			data, err := os.ReadFile(p)
