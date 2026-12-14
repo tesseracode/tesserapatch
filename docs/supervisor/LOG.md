@@ -1,3 +1,41 @@
+## Dispatch — C1 assessment independent review — 2026-12-14
+
+**OL-D112.** C1 implementation is pushed on `v024/c1-assess` at
+`e28f0c1611676396615565c45ac3a46dcdd6942f` (preceded by library commit
+`a3c7ecad`). It adds the strict subject reader, correction codec/digests,
+read-only assessment and `feature patch correct-bindings` preview, plus
+ADR-053 and its SPEC subsection. It is not accepted or integrated.
+
+Dispatched fresh independent exact-head review `07c5cc3e` against base `722f6973`,
+using the original C1 brief and ADR-024 A1-A11 as the requirements, with
+OL-D107 and OL-D110/111 as explicit decisions. Review the disclosed
+omissions rather than accepting them as limitations: Superseder Rule 6,
+current closure validation, path-length checks, inventory/per-feature
+limits, lenient status reads and repository trailer configuration. Review
+the private-object-store change to `CheckLandingPatch` for zero writes
+and regressions to existing recipe proof consumers. Require adversarial
+proof and deterministic-plan tests, not only existing-suite passes.
+
+The empty binding-correction lane is non-blocking by OL-D110 policy, but
+the current dispatch barrier still refuses it. This is a known C2b
+integration obligation, not a reason to exempt the command from barriers
+or claim the user-visible empty-lane behavior already works. The reviewer
+must distinguish this scheduled integration gap from C1 proof omissions.
+Plan ID `bc_<hex>.ir_<hex>` is OL-D107's existing format, not a new
+decision. Other autonomous choices remain subject to review. The R5
+operator-confirmation item remains open.
+
+Implementer-reported validation (not an independent verdict): 58
+bindingcorrect, 693 recipereceipt, 258 targeted CLI, 1159 SPEC-reading CLI,
+75 workflow guards and 660 assets tests passed, with no failures or skips;
+formatting, native vet/build, Linux vet and Windows build passed.
+No new candidate CI or long gate is authorized at this phase. C2b waits
+for accepted C1 and C2a; C2a's closure review remains independent.
+
+Tracking validation: `git diff --check` passed. The four targeted
+documentation guards were deferred because `golock.sh` returned 75
+(lock busy); no guard test ran and the lock was not bypassed.
+
 ## Dispatch — C2a OL-D110 follow-up and closure review — 2026-12-14
 
 **OL-D111.** The implementer appended

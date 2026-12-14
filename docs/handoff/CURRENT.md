@@ -4,10 +4,16 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D112: C1 `e28f0c16` under independent review.**
+The read-only assessment, codec, CLI and ADR-053 are pushed, not accepted
+or integrated. Review must adjudicate disclosed proof omissions, including
+Superseder Rule 6, and the private Git object-store change. The empty-lane
+dispatch-barrier repair belongs to C2b; C2b still waits for both reviews.
+
 **2026-12-14, OL-D111: C2a follow-up `f53d786c` under closure review.**
 OL-D110 is implemented (`ValidateFinal`, sync-only `Cleanup`, full-attribute
 no-op test excluding atime). A fresh independent exact-head closure review
-is running. C1 still running.
+is running. C1 has since completed implementation (OL-D112).
 
 **2026-12-14, OL-D110: C2a repair decisions.** Repair `372933bd`
 closes R3/R4/R6/R7 and the codec notes in code. The supervisor decided
@@ -526,10 +532,15 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D111). C2a `f53d786c` under exact-head closure review; integration held. C1 running. C1 running. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D112). C1 `e28f0c16` under independent review; C2a `f53d786c` under exact-head closure review. Integration held. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D112 records C1's implementation and dispatches independent exact-head
+review, with its disclosed proof gaps explicitly unaccepted. OL-D111
+dispatched the C2a closure review at `f53d786c`; main CI `49233578041`
+passed all five blocking jobs on `722f6973`.
 
 OL-D110 records the C2a repair at `372933bd` and decides R1 (sync-only
 explicit cleanup), R2 (within A6 scope, full validation by consumers)
@@ -665,6 +676,11 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D112 changes CURRENT, LOG and ROADMAP only in this tracking checkout.
+Unintegrated C1 changes are on `v024/c1-assess`: `internal/bindingcorrect/`,
+subject/correction files in `internal/recipereceipt/`, the feature-patch
+CLI registration and new command/tests, SPEC, ADR-053 and the ADR index.
+
 OL-D109 changes CURRENT, LOG and ROADMAP only. The #25 comment text is
 the untracked `bin/v024/gh25-comment.md` in the primary checkout.
 
@@ -743,6 +759,16 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D112 tracking: `git diff --check` passed; targeted documentation
+guards deferred (Go lock busy, exit 75, no tests executed).
+
+OL-D112 (C1 implementer, `e28f0c16`): 58 bindingcorrect, 693 recipereceipt,
+258 targeted CLI, 1159 SPEC-reading CLI, 75 workflow guards and 660 assets
+tests passed, no skips/failures. Formatting, native vet/build, Linux vet
+and Windows build passed. Independent review remains required.
+OL-D111 (C2a implementer, `f53d786c`): native and race each 304 pass,
+1 expected skip. Main CI `49233578041` passed all five blocking jobs.
 
 OL-D110 (implementer, `372933bd`): native and race 271 pass, 0 fail,
 1 platform skip; vets, build and Android/iOS selection pass. Two
@@ -950,8 +976,9 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/108).** Repair C2a R1–R7 and obtain a
-   fresh exact-head closure review; C1 and #25 continue independently.
+0. **v0.24.0 window (OL-D107/112).** Obtain independent C1 review at
+   `e28f0c16` and C2a closure review at `f53d786c`; repair and re-review
+   findings. #25 rerun is recorded and commented (OL-D109).
    C2b waits for accepted C1/C2a, then C3; each slice gets an independent
    review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
@@ -973,6 +1000,10 @@ v0.23.1 evidence.
    remain outstanding. #20/#29 and #18 retain their order.
 
 ## Blockers
+
+C1 is not accepted pending independent review of its contract coverage,
+including Superseder Rule 6 and the other disclosed proof risks. The
+empty-lane barrier remains a required C2b integration repair.
 
 C2a is not qualified for integration until an exact-head closure review
 accepts the OL-D110 follow-up (R1/R2/R5 decided; R3/R4/R6/R7 reported

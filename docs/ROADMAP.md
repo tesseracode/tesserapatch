@@ -36,6 +36,9 @@ behalf (R5 atime clarification flagged for confirmation); follow-up and
 fresh closure review next.
 **OL-D111:** follow-up `f53d786c` implements OL-D110; exact-head closure
 review dispatched.
+**OL-D112:** C1 assessment `e28f0c16` pushed, independent review dispatched.
+Disclosed proof omissions are not accepted; empty-lane barrier repair
+remains C2b scope. Integration waits for accepted C1 and C2a.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
