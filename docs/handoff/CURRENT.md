@@ -2,7 +2,17 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+**2026-12-14, OL-D107: v0.24.0 unattended window dispatched.** Scope:
+the #19 slices already on `main` plus #29 same-byte binding correction
+(C1 assessment, C2a publisher, C2b publication, C3 readers), the
+operator's priority because it blocks another team. #19 P4/slice 3 and
+#20 wait for the next release. The twelve decisions taken on the
+operator's behalf are in LOG OL-D107. A read-only #25 rerun on public
+`t3code` runs in parallel. `WAVE_BASE` `722f6973`; window tracking on
+branch `ol/v024-window`. No tag until C1–C3, CI, the old-Mac gate and
+`make release-check` all pass.
 
 **2026-12-13, OL-D106: slice 2b P0–P3 accepted for `main`.** The
 operator authorized a fast-forward from `a3bda795` through candidate
@@ -475,13 +485,15 @@ OL-D25); its implementation needs a new dispatch.
 
 ## Active Task
 
-- **Task ID**: GH #19 — manual recipe acceptance and historical adoption
+- **Task ID**: v0.24.0 — GH #29 same-byte binding correction (plus #19 slices on `main`)
 - **Milestone**: Post-v0.23.1
-- **Description**: Define and review the recipe contract, obtain acceptance,
-  then implement and test the manual producer, adoption and verify paths.
-  WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slices 2a (OL-D86) and 2b P0–P3 (OL-D106) accepted for main. P4 is unimplemented; #19 remains open.
-- **Assigned**: 2026-12-12
+- **Description**: Implement the accepted ADR-024 A1–A11 correction
+  contract in slices C1 (read-only assessment), C2a (kind-generic A6
+  publisher), C2b (publication and recovery) and C3 (binding-only
+  readers), review each, then release v0.24.0 (OL-D107).
+  WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
+- **Status**: Dispatched (OL-D107). #19 P4 and slice 3 deferred to the next release; #19 remains open.
+- **Assigned**: 2026-12-14
 
 ## Session Summary
 
@@ -857,6 +869,11 @@ v0.23.1 evidence.
 
 ## Next Steps
 
+0. **v0.24.0 window (OL-D107).** C1 and C2a in parallel worktrees, then
+   C2b, then C3; each slice gets an independent review. Then the
+   release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
+   runner reviewed for this window, the old-Mac serial gate,
+   `make release-check`, tag. Items 3–4 below wait for the next release.
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
 2. **2b P0–P3 is complete (OL-D106).** Verify hosted CI on the pushed
@@ -873,7 +890,8 @@ v0.23.1 evidence.
 
 The #19 recipe contract is accepted (OL-D59). Writers stay disabled until
 their recovery, readers and runbook ship together.
-No downstream changes, old-Mac gate, tag or release are in this dispatch.
+The v0.24.0 window (OL-D107) authorizes the #29 receipt writer on
+Linux/macOS only after C2a/C2b review; no downstream writes.
 
 ## Context for Next Agent
 

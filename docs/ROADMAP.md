@@ -15,6 +15,14 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**🔨 In progress (2026-12-14, OL-D107): v0.24.0 window — #29 same-byte
+binding correction.** The operator moved #29 ahead of the rest of #19
+because it blocks another team. Slices: C1 read-only assessment, C2a
+kind-generic A6 publisher, C2b publication/recovery, C3 binding-only
+readers; release with the #19 slices already on `main`. #19 P4/slice 3
+and #20 follow in the next release. A read-only #25 rerun runs in
+parallel. `WAVE_BASE` `722f6973`.
+
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
 ADR-013 recipe amendment first; implement only after acceptance. Proposed

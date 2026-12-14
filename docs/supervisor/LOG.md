@@ -1,3 +1,85 @@
+## Decision — v0.24.0 unattended window dispatched (#29 first, #25 rerun in parallel) — 2026-12-14
+
+**OL-D107.** The operator opened an unattended release window on
+2026-12-14 for the next release: the #19 work already on `main`, plus
+#29 as the priority because it blocks another team, plus related issues
+that can run in parallel. The operator asked the supervisor to record the
+decisions it would otherwise have asked, implement through reviewed
+slices, iterate on targeted tests and keep hosted CI and the old-Mac gate
+for a ready candidate. `WAVE_BASE` is `722f6973` (`origin/main` at
+dispatch). Window tracking lives on branch `ol/v024-window` until a
+candidate is accepted, so `main` CI is not cancelled by tracking pushes.
+
+Decisions recorded on the operator's behalf (each may be overridden):
+
+1. **Release target `v0.24.0`.** Minor bump: new commands. Content: #19
+   slices 1a–2b P0–P3 already on `main` (assessment-only for #19, so
+   the old manual checkpoint stays on every platform, ADR-013 A7.6),
+   plus #29 slices C1–C3 below.
+2. **Order.** The operator's instruction moves #29 ahead of the rest of
+   #19, superseding ADR-024 A10 Q1's #19-before-#29 order for #29 only.
+   #19 P4 and slice 3 are not in this release: P4 shares verify and
+   assess surfaces, and splitting review capacity would put #29 at risk.
+   #20 adoption is deferred to the next release; the C2 publisher is
+   built kind-generic so #20 can reuse it. #18 stays later.
+3. **Authority stays as accepted (A10 Q4).** A correction is
+   prospective diagnostics only. It does not change any verify verdict,
+   anchor, V10, E4 or exit code. The 2026-12-11 downstream request is
+   met by a read-only diagnostic naming the first inconsistent
+   dependency edge and separating it from a failing patch in the newly
+   recorded child. Release notes and the #29 comment state plainly that
+   verify outcomes are unchanged. Verify authority would need a new
+   companion contract.
+4. **Slices.** C1: strict subject reader, correction payload codec,
+   per-generation slot, read-only assessment/preview with plan ID and
+   the inconsistent-edge diagnostic. C2a (parallel, new package only):
+   kind-generic A6 publisher. C2b: `--accept` publication, resume,
+   post-final cleanup, pending barrier and slot protection. C3:
+   binding-only readers (`doctor`, `feature deps`, `status`) reporting
+   `proof-not-rechecked`, and `edit`/`remove` refusals. Verify gains no
+   annotation in this release (report-schema review deferred, A5).
+5. **CLI spelling.** `tpatch feature patch correct-bindings <slug>`:
+   read-only preview by default (text or `--json`); `--accept <plan-id>`
+   is the only write path (publish, identical-plan resume, post-final
+   cleanup; identical rerun after cleanup is the zero-write no-op);
+   `--discard-prepared <plan-id>` clears proved-owned prepublication
+   residue only (A6 explicit clearing). Plan IDs are
+   `bc_<64hex>.<ir_ID>`. The proposal is the live state: current
+   recipe bytes and live `status.depends_on` (edited first with
+   `feature deps`); the command never edits the graph.
+6. **Prerequisite statement for A-to-B substitution.** An
+   operator-written file at
+   `.tpatch/features/<slug>/artifacts/prerequisite-statements/<parent>.md`
+   (regular, rooted no-follow, nonempty UTF-8, at most 64 KiB). The
+   command reads it and never writes it; its digest is bound in
+   `bindings`, so editing it stales the receipt.
+7. **Publication platforms.** Linux and macOS local filesystems on an
+   explicit `statfs` allowlist; every other filesystem and Windows
+   refuse publication with no fallback (A10 Q6). Assessment runs
+   everywhere. No-replace install is stdlib `os.Link` from the owned
+   stage, then removal of the stage link; no new dependency. The
+   qualification is native failure injection at every A6 boundary,
+   run locally on macOS and in hosted CI on Linux and macOS.
+8. **Lane.** Correction pending state lives under
+   `.tpatch/local/identity-receipts/<slug>/binding-correction/`, beside
+   #19's `recipe-txn/`; both barriers must recognise each other's lanes.
+9. **ADR.** Implementation allocations (spelling, plan ID, statement
+   path, lane, filesystem allowlist, primitive) go in a new ADR-053;
+   ADR-024 is not rewritten.
+10. **Validation.** Targeted package tests through the Go lock while
+    iterating; independent review per slice; hosted CI only on a
+    candidate; one old-Mac guarded serial gate on the final candidate,
+    through a runner prepared and independently reviewed for this
+    window. If the host is unreachable the gate is deferred and no tag
+    is cut.
+11. **Release rule.** Tag only after C1–C3 are approved, CI and the
+    old-Mac gate pass and `make release-check` passes. Otherwise land
+    approved slices on `main`, do not tag, and report. Post release
+    comments on #19 and #29; keep both open for reporter confirmation.
+12. **#25.** A read-only delegate reruns verify with the v0.23.1 options
+    on public `tesseracode/t3code` (pin `2e458960` and current `main`).
+    A comment is posted only after supervisor review of the evidence.
+
 ## Decision — GH #19 slice 2b P0–P3 accepted for main — 2026-12-13
 
 **OL-D106.** The operator authorized a fast-forward of `main` from
