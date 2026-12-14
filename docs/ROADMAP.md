@@ -39,6 +39,9 @@ review dispatched.
 **OL-D112:** C1 assessment `e28f0c16` pushed, independent review dispatched.
 Disclosed proof omissions are not accepted; empty-lane barrier repair
 remains C2b scope. Integration waits for accepted C1 and C2a.
+**OL-D113:** C2a approved with notes at `f53d786c`; supervisor fixed the
+four notes at `a58bbb4b` (C2b review re-checks them). Empty-lane no-op
+ratified. C2b waits for C1's review.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate

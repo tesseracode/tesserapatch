@@ -1,3 +1,73 @@
+## Review decision — C2a closure APPROVED WITH NOTES; notes fixed — 2026-12-14
+
+**OL-D113.** Independent closure review `373dc305` returned **APPROVED
+WITH NOTES** at `f53d786c56acabce398fbd0d3eb9a045938ef27b`. R1–R7, the
+codec notes and the new OL-D110 surface (`ValidateFinal`, sync-only
+`Cleanup`, diagnostics) are closed with evidence. The reviewer
+independently showed that Publish and Resume enforce the installed
+journal size bound before any filesystem inspection, with exact-bound
+2 MiB probes that fail if the preflight is removed. All seven A6
+crash-table rows map to code paths and tests. Native and race: 304 pass,
+0 fail, 1 intentional skip. Exact-head Ubuntu CI and power-loss
+qualification are still not claimed. Report:
+`bin/v024/c2a-closure/report.txt` in review worktree `t3-1e2cda3f`.
+
+Decision: the implementer's autonomous choice is ratified. An identical
+Publish beside an empty unjournaled lane is a read-only no-op with an
+`empty-lane` diagnostic, not a conflict, because nothing may delete that
+lane and refusing would block the slot permanently (OL-D110 R1, A6/A7).
+
+Four nonblocking notes were fixed by the supervisor directly (small
+review findings; no new implementer dispatched) at
+`a58bbb4bd880ffd649624b42d6b4d541ab047104` on `v024/c2a-publisher`:
+
+- **F1 (P3):** a conflict detected after the final is visible was hidden
+  under the outer uncertain-durability, cleanup-incomplete or I/O code,
+  with misleading "rerun" advice. New exported `ConflictOf(err)` walks
+  the error chain; the outer codes are unchanged, but the advice now says
+  evidence is preserved and to inspect before any rerun. Resume's
+  prepared-restore conflict now returns `CodeConflict` directly instead
+  of an I/O error.
+- **F2 (P3):** RepairDrift/JournalDrift now require a conflict (and a
+  direct `CodeConflict` before final sync). The reviewer's pre-sync drift
+  probe is adopted; it kills mutation D3.
+- **F3 (P3):** the exact-spelling scan bound is now exact. The old loop
+  refused at about 65,280 entries because `Readdirnames(256)` reports EOF
+  only on an empty batch; a directory now passes with at most 65,536
+  entries and refuses above that. A unit test pins the boundary with small
+  limits. This is a deliberate precision change, documented in `doc.go`.
+- **F4 (nit):** `checkEnvelope`'s doc comment moved to its function.
+
+Validation (supervisor, under the Go lock): native and race each 318
+pass, 0 fail, 1 intentional skip; gofmt, `git diff --check`, native/Linux/
+Windows vet and CLI build pass. Red-before-green by four temporary
+mutations, each reverted: Resume I/O wrapping, D3 (dropping the post-link
+check and `syncFinal`'s precheck), the old 256-step scan loop and dropping
+the conflict advice. Each failed the new tests.
+
+C2a is accepted as a library at `f53d786c` with notes. Integration
+remains held for C2b. Because `a58bbb4b` changes production error and
+scan-bound behavior, the C2b independent review must also review
+`f53d786c..a58bbb4b`; C2b builds on `a58bbb4b`.
+
+C2b obligations (closure report section 5): derive slot and lane from the
+strictly assessed subject and accept only the reviewed plan ID;
+continuously hold compatible intentlock workspace authority plus
+feature/worktree locks; run a stable full A5 recheck in private scratch
+before any write-producing lock; Publish and Resume take identical
+reviewed inputs with fresh proofs and reconfirmation; Resume and
+`DiscardPrepared` take the exact reviewed `Request`; Cleanup, NoOp and
+SyncOnly are not acceptance; Cleanup's recheck binds `State.Final`
+(receipt ID, SHA-256, mode) to the plan; consumers call `ValidateFinal`
+with expected ID and mode and use only its bytes; surface `empty-lane`
+as non-blocking; rerun Cleanup only on cleanup-incomplete and check
+`ConflictOf` before advising any rerun; make `pending.go` and
+`lane_scan.go` treat an empty correction lane as non-blocking and a
+nonempty one as blocked; add correction-kind slot protection.
+
+The R5 atime confirmation remains open for the operator. C1 review
+`07c5cc3e` is still running.
+
 ## Dispatch — C1 assessment independent review — 2026-12-14
 
 **OL-D112.** C1 implementation is pushed on `v024/c1-assess` at

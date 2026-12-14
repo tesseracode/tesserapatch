@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D113: C2a accepted with notes; notes fixed.**
+Closure review `373dc305` approved `f53d786c` with four nonblocking notes,
+fixed by the supervisor at `a58bbb4b` (wrapped-conflict visibility via
+`ConflictOf`, stronger drift tests, exact 65,536-entry scan bound,
+comment move). The empty-lane identical-Publish no-op is ratified.
+C2b builds on `a58bbb4b`, and its review must cover `f53d786c..a58bbb4b`.
+C2b still waits for C1's review.
+
 **2026-12-14, OL-D112: C1 `e28f0c16` under independent review.**
 The read-only assessment, codec, CLI and ADR-053 are pushed, not accepted
 or integrated. Review must adjudicate disclosed proof omissions, including
@@ -532,10 +540,14 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D112). C1 `e28f0c16` under independent review; C2a `f53d786c` under exact-head closure review. Integration held. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D113). C1 `e28f0c16` under independent review; C2a approved with notes at `f53d786c`, notes fixed at `a58bbb4b`. Integration held for C2b. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D113 records the C2a closure verdict (APPROVED WITH NOTES at
+`f53d786c`), ratifies the empty-lane identical-Publish no-op, records
+the supervisor's F1–F4 fixes at `a58bbb4b` and the C2b obligations.
 
 OL-D112 records C1's implementation and dispatches independent exact-head
 review, with its disclosed proof gaps explicitly unaccepted. OL-D111
@@ -676,6 +688,11 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D113 changes CURRENT, LOG and ROADMAP in this tracking checkout. The
+notes fix `a58bbb4b` on `v024/c2a-publisher` changes
+`internal/receiptpub/{errors,publish,fsys,request,doc,repair_test}.go`
+and adds `closure_notes_test.go`.
+
 OL-D112 changes CURRENT, LOG and ROADMAP only in this tracking checkout.
 Unintegrated C1 changes are on `v024/c1-assess`: `internal/bindingcorrect/`,
 subject/correction files in `internal/recipereceipt/`, the feature-patch
@@ -759,6 +776,14 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D113 tracking: `git diff --check` and the four targeted documentation
+guards passed (this also clears OL-D112's deferred guard run).
+OL-D113 (supervisor, `a58bbb4b`): native and race each 318 pass, 0 fail,
+1 intentional skip; gofmt, diff check, native/Linux/Windows vet and CLI
+build pass; four reverted mutations each failed the new tests.
+Closure review (`f53d786c`): 304/0/1 native and race; codec probes
+10/0/0 before and after reverting two detected mutations.
 
 OL-D112 tracking: `git diff --check` passed; targeted documentation
 guards deferred (Go lock busy, exit 75, no tests executed).
@@ -976,9 +1001,10 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/112).** Obtain independent C1 review at
-   `e28f0c16` and C2a closure review at `f53d786c`; repair and re-review
-   findings. #25 rerun is recorded and commented (OL-D109).
+0. **v0.24.0 window (OL-D107/113).** Obtain independent C1 review at
+   `e28f0c16`; repair and re-review findings. C2a is approved with notes
+   (notes fixed at `a58bbb4b`); C2b builds on it, carries the OL-D113
+   obligations, and its review covers `f53d786c..a58bbb4b`. #25 rerun is recorded and commented (OL-D109).
    C2b waits for accepted C1/C2a, then C3; each slice gets an independent
    review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
@@ -1005,13 +1031,10 @@ C1 is not accepted pending independent review of its contract coverage,
 including Superseder Rule 6 and the other disclosed proof risks. The
 empty-lane barrier remains a required C2b integration repair.
 
-C2a is not qualified for integration until an exact-head closure review
-accepts the OL-D110 follow-up (R1/R2/R5 decided; R3/R4/R6/R7 reported
-closed at `372933bd`, unreviewed). Previously: R1–R7 in LOG
-OL-D108. In particular, literal zero-write timestamp
-stability on APFS and continuity of the checked install objects must
-not be claimed from ordinary package passes. Report an unsupported
-platform/primitive instead of weakening A6 without a separate decision.
+C2a is approved with notes (OL-D113) but not integrated until C2b.
+Zero-write means no tpatch write; kernel atime on reads is excluded
+(OL-D110 R5, operator confirmation still open). Do not claim native
+Linux or power-loss qualification from package passes.
 
 The #19 recipe contract is accepted (OL-D59). Writers stay disabled until
 their recovery, readers and runbook ship together.
