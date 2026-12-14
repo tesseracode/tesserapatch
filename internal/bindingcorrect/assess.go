@@ -93,7 +93,7 @@ func checkRequest(opts Options) error {
 func (a *assessment) run(path string, rep Report) (Report, error) {
 	if !hostSupported {
 		return rep, newRefusal(recipereceipt.CodeWorkspaceUnsafe, recipereceipt.ExitPolicy,
-			"this host's native snapshot is not qualified for binding-correction assessment")
+			"this host's native snapshot (recipeinventory) is not qualified, so binding-correction assessment is limited to Linux and macOS (OL-D114)")
 	}
 	c, err := discover(path)
 	if c != nil {
@@ -129,13 +129,27 @@ func (a *assessment) run(path string, rep Report) (Report, error) {
 	}
 
 	var live, bindable []store.Dependency
+	var closure []string
 	if sub.statusOK {
 		live = a.liveEdges(sub)
 		a.checkClosure(sub, live)
+		if a.fatal == nil && sub.entry != nil {
+			closure = a.replacementClosure(sub, live)
+		}
 	}
 	slugs := []string{a.slug}
+	listed := map[string]bool{a.slug: true}
 	for _, d := range live {
-		slugs = append(slugs, d.Slug)
+		if !listed[d.Slug] {
+			listed[d.Slug] = true
+			slugs = append(slugs, d.Slug)
+		}
+	}
+	for _, s := range closure {
+		if !listed[s] {
+			listed[s] = true
+			slugs = append(slugs, s)
+		}
 	}
 	lanes, err := c.probeLanes(slugs)
 	if err != nil {
@@ -148,6 +162,12 @@ func (a *assessment) run(path string, rep Report) (Report, error) {
 	var stmts []statement
 	if a.fatal == nil && sub.entry != nil && sub.statusOK {
 		stmts = a.checkSubstitution(sub, live)
+	}
+	if a.fatal == nil {
+		a.checkReplacements(closure, live)
+	}
+	if a.fatal == nil && sub.statusOK {
+		a.checkSupersession(sub, live, closure)
 	}
 	var slot *liveRead
 	if a.fatal == nil && sub.entry != nil {
@@ -198,8 +218,12 @@ func (a *assessment) finish(rep Report, sub *evidence, live, bindable []store.De
 			RecomputedGenerationID: sub.recomputed,
 			GenerationIDMatch:      e.GenerationID == sub.recomputed,
 		}
-		rep.Patch = &PatchView{Canonical: a.identity(featureRel(sub.slug, relPatch)), PatchID: sub.patchID, EffectsSHA256: sub.effectsSHA, Paths: sub.paths}
-		rep.Base = &BaseView{BaseCommit: e.BaseCommit, Upper: Upper{Kind: e.Upper.Kind, Ref: e.Upper.Ref, Commit: e.Upper.Commit}}
+		rep.Patch = &PatchView{Canonical: a.identity(featureRel(sub.slug, relPatch)), PatchID: sub.patchID, EffectsSHA256: sub.effectsSHA, Paths: sub.paths, ScopeNotes: sub.scopeNotes}
+		rep.Base = &BaseView{
+			BaseCommit: e.BaseCommit, ApplyBaseCommit: sub.status.Apply.BaseCommit,
+			Upper:          Upper{Kind: e.Upper.Kind, Ref: e.Upper.Ref, Commit: e.Upper.Commit},
+			HistoricalOnly: []string{"upper.kind", "upper.ref", "upper.commit ancestry"},
+		}
 		rep.OldBindings = &OldBindings{RecipeSHA256: e.RecipeSHA256, Dependencies: oldRows(e)}
 	}
 	var parents []ParentRow
@@ -226,7 +250,7 @@ func (a *assessment) finish(rep Report, sub *evidence, live, bindable []store.De
 	}
 	if sub.landing != nil {
 		rep.Landing = &LandingView{
-			Commit: sub.landing.OID, Parent: sub.parent,
+			Commit: sub.landing.OID, Parent: sub.parent, ParentTree: sub.parentTree,
 			Trailers: Trailers{
 				Feature: sub.slug, PatchSHA256: sub.landing.PatchSHA256[0],
 				RecipeSHA256: sub.landing.RecipeSHA256[0], BaseCommit: sub.landing.BaseCommit[0],

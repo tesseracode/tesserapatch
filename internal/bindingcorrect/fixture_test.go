@@ -355,19 +355,27 @@ func (f *fixture) run(slug string) Report {
 	return rep
 }
 
+// birthTime is an entry's birth time, or explicitly unknown where the
+// host or filesystem does not report one; it is never a zero stand-in.
+type birthTime struct {
+	ns    int64
+	known bool
+}
+
 // entryState is everything a write, rename, temp file, lock, chmod,
 // chown or metadata refresh changes: type and permission bits, size,
-// owner, mtime, ctime, birth time (macOS only), inode, link count,
-// bytes and link target. A directory's mtime covers an entry created
-// and removed again inside it. Access time is deliberately absent
-// (OL-D110 R5): see TestZeroWriteAccessTimeProbe.
+// owner, mtime, ctime, birth time (macOS; Linux through statx where the
+// filesystem reports it), inode, link count, bytes and link target. A
+// directory's mtime covers an entry created and removed again inside
+// it. Access time is deliberately absent (OL-D110 R5): see
+// TestZeroWriteAccessTimeProbe.
 type entryState struct {
 	mode     fs.FileMode
 	size     int64
 	uid, gid uint32
 	mtime    int64
 	ctime    int64
-	birth    int64
+	birth    birthTime
 	ino      uint64
 	nlink    uint64
 	sum      string
@@ -377,11 +385,15 @@ type entryState struct {
 func treeState(t *testing.T, dir string) map[string]entryState {
 	t.Helper()
 	out := map[string]entryState{}
+	unknownBirth := 0
 	walkTree(t, dir, func(rel string, info fs.FileInfo, st *syscall.Stat_t) {
-		_, ctime, birth := statTimes(st)
+		p := filepath.Join(dir, rel)
+		_, ctime, birth := statTimes(p, st)
+		if !birth.known {
+			unknownBirth++
+		}
 		e := entryState{mode: info.Mode(), size: info.Size(), uid: st.Uid, gid: st.Gid, mtime: info.ModTime().UnixNano(),
 			ctime: ctime, birth: birth, ino: uint64(st.Ino), nlink: uint64(st.Nlink)}
-		p := filepath.Join(dir, rel)
 		switch {
 		case info.Mode().IsRegular() && info.Mode().Perm()&0o400 != 0:
 			b, err := os.ReadFile(p)
@@ -398,6 +410,9 @@ func treeState(t *testing.T, dir string) map[string]entryState {
 		}
 		out[rel] = e
 	})
+	if unknownBirth > 0 {
+		t.Logf("birth time unavailable on this host for %d of %d entries; those are compared without it", unknownBirth, len(out))
+	}
 	return out
 }
 
@@ -406,7 +421,7 @@ func atimes(t *testing.T, dir string) map[string]int64 {
 	t.Helper()
 	out := map[string]int64{}
 	walkTree(t, dir, func(rel string, _ fs.FileInfo, st *syscall.Stat_t) {
-		out[rel], _, _ = statTimes(st)
+		out[rel], _, _ = statTimes(filepath.Join(dir, rel), st)
 	})
 	return out
 }

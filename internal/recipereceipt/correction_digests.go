@@ -2,7 +2,6 @@ package recipereceipt
 
 import (
 	"errors"
-	"sort"
 	"strings"
 )
 
@@ -21,24 +20,17 @@ type CorrectionEdge struct {
 }
 
 // CorrectionDependsOnDigest binds P's own outgoing live edges: an array
-// of {slug, kind, satisfied_by} sorted by slug, then kind, then
-// satisfied_by. Duplicate edges are kept, so a graph the assessment
-// refuses still has a distinct digest.
+// of {slug, kind, satisfied_by} in ascending canonical element-byte
+// order (A3 set order). Duplicate edges are kept, so a graph the
+// assessment refuses still has a distinct digest.
 func CorrectionDependsOnDigest(edges []CorrectionEdge) (string, error) {
-	sorted := append([]CorrectionEdge(nil), edges...)
-	sort.Slice(sorted, func(i, j int) bool {
-		a, b := sorted[i], sorted[j]
-		if a.Slug != b.Slug {
-			return a.Slug < b.Slug
-		}
-		if a.Kind != b.Kind {
-			return a.Kind < b.Kind
-		}
-		return a.SatisfiedBy < b.SatisfiedBy
-	})
-	rows := make([]Value, len(sorted))
-	for i, e := range sorted {
+	rows := make([]Value, len(edges))
+	for i, e := range edges {
 		rows[i] = Obj(M("slug", Str(e.Slug)), M("kind", Str(e.Kind)), M("satisfied_by", Str(e.SatisfiedBy)))
+	}
+	rows, err := canonicalMultiset(rows)
+	if err != nil {
+		return "", err
 	}
 	return DigestCanonical(correctionDependsOnDomain, Arr(rows...))
 }
@@ -50,20 +42,18 @@ type CorrectionEffect struct {
 }
 
 // CorrectionEffectsDigest is the normalized-effects digest: every effect
-// as [change, content, object, path, old_path, old_mode, new_mode],
-// sorted by path then old_path, so it names semantic path and mode
-// identity independently of the patch's record order.
+// as [change, content, object, path, old_path, old_mode, new_mode], in
+// ascending canonical element-byte order (A3 set order), so it names
+// semantic path and mode identity independently of the patch's record
+// order.
 func CorrectionEffectsDigest(effects []CorrectionEffect) (string, error) {
-	sorted := append([]CorrectionEffect(nil), effects...)
-	sort.Slice(sorted, func(i, j int) bool {
-		if sorted[i].Path != sorted[j].Path {
-			return sorted[i].Path < sorted[j].Path
-		}
-		return sorted[i].OldPath < sorted[j].OldPath
-	})
-	rows := make([]Value, len(sorted))
-	for i, e := range sorted {
+	rows := make([]Value, len(effects))
+	for i, e := range effects {
 		rows[i] = Arr(Str(e.Change), Str(e.Content), Str(e.Object), Str(e.Path), Str(e.OldPath), Str(e.OldMode), Str(e.NewMode))
+	}
+	rows, err := canonicalMultiset(rows)
+	if err != nil {
+		return "", err
 	}
 	return DigestCanonical(correctionEffectsDomain, Arr(rows...))
 }
@@ -93,6 +83,15 @@ func CorrectionInputsDigest(c Correction) (string, error) {
 	statements := make([]Value, len(c.Statements))
 	for i, s := range c.Statements {
 		statements[i] = Obj(M("parent", Str(s.Parent)), M("sha256", Str(s.Digest.SHA256)), M("length", Uint(s.Digest.Length)))
+	}
+	// parents and statements are sets (A3); old_dependencies keeps the
+	// manifest's faithful order.
+	parents, err := canonicalMultiset(parents)
+	if err != nil {
+		return "", err
+	}
+	if statements, err = canonicalMultiset(statements); err != nil {
+		return "", err
 	}
 	v := Obj(
 		M("feature", Str(c.Feature)),
@@ -125,13 +124,14 @@ const (
 )
 
 // TrailerCommit is one commit whose message mentions the feature
-// trailer key, with Git's parsed terminal-trailer values and its raw
-// message, so a caller can apply the D10 raw-precedence rule.
+// trailer key, with its landing-trailer values and its raw message, so
+// a caller can apply the D10 raw-precedence rule.
 //
-// Malformed reports a message holding a record separator byte (0x1e or
-// 0x1f): its parsed values and Body cannot be split unambiguously, so a
-// caller must treat the commit as unreadable trailer evidence. Body
-// then holds everything after the parent list.
+// The values are parsed by the fixed producer grammar (ParseLandingTrailers),
+// never by Git's configurable trailer parser. Malformed reports a
+// message holding a record separator byte (0x1e or 0x1f): its record
+// cannot be split unambiguously, so a caller must treat the commit as
+// unreadable trailer evidence. Body is the raw message either way.
 type TrailerCommit struct {
 	OID          string
 	Parents      []string
@@ -146,31 +146,113 @@ type TrailerCommit struct {
 // MaxTrailerLogBytes bounds TrailerCommits' output.
 const MaxTrailerLogBytes = 16 << 20
 
+// LandingTrailers is one message's occurrences of the four landing
+// trailer keys in its terminal paragraph, in message order. An empty
+// value is an occurrence.
+type LandingTrailers struct {
+	Feature, PatchSHA256, RecipeSHA256, BaseCommit []string
+}
+
+// ParseLandingTrailers reads the landing trailers with the fixed
+// grammar `tpatch land` produces (internal/cli/land.go): the terminal
+// paragraph of the message (the lines after its last blank line, once
+// trailing blank lines are dropped; never the title paragraph), where a
+// line is an occurrence of key K when it is exactly "K:" or starts with
+// "K: ". Keys match exactly; Git's trailer.* configuration (separators,
+// key aliases, ifexists rules) plays no part. A line that names K in any other
+// spelling (another case, another separator, space before the colon)
+// and a continuation line following an occurrence both record an
+// occurrence that is not a well-formed value, so the set fails the
+// caller's grammar instead of being silently ignored or folded.
+func ParseLandingTrailers(message string) LandingTrailers {
+	lines := strings.Split(strings.ReplaceAll(message, "\r\n", "\n"), "\n")
+	blank := func(l string) bool { return strings.TrimSpace(l) == "" }
+	end := len(lines)
+	for end > 0 && blank(lines[end-1]) {
+		end--
+	}
+	start := end
+	for start > 0 && !blank(lines[start-1]) {
+		start--
+	}
+	var out LandingTrailers
+	first := 0
+	for first < end && blank(lines[first]) {
+		first++
+	}
+	if start <= first {
+		// The title paragraph is never the trailer block.
+		return out
+	}
+	keys := []struct {
+		key string
+		dst *[]string
+	}{
+		{trailerFeature, &out.Feature},
+		{trailerPatchSHA, &out.PatchSHA256},
+		{trailerRecipeSHA, &out.RecipeSHA256},
+		{trailerBaseCommit, &out.BaseCommit},
+	}
+	var last *[]string
+	for _, line := range lines[start:end] {
+		if line != "" && (line[0] == ' ' || line[0] == '\t') {
+			if last != nil {
+				(*last)[len(*last)-1] += "\n" + line
+			}
+			continue
+		}
+		last = nil
+		trimmed := strings.TrimRight(line, " \t\r")
+		for _, k := range keys {
+			switch {
+			case trimmed == k.key+":":
+				*k.dst = append(*k.dst, "")
+			case strings.HasPrefix(line, k.key+": "):
+				*k.dst = append(*k.dst, strings.TrimRight(line[len(k.key)+2:], " \t\r"))
+			case len(line) >= len(k.key) && strings.EqualFold(line[:len(k.key)], k.key) && !keyByte(line, len(k.key)):
+				*k.dst = append(*k.dst, MalformedTrailerPrefix+strings.Trim(line[len(k.key):], " \t\r:="))
+			default:
+				continue
+			}
+			last = k.dst
+			break
+		}
+	}
+	return out
+}
+
+// MalformedTrailerPrefix starts a ParseLandingTrailers value recorded
+// for a line that names a landing key in a spelling other than the
+// producer's; the rest is the line's loose value. A message never
+// holds NUL, so no well-formed value starts with it.
+const MalformedTrailerPrefix = "\x00"
+
+// keyByte reports whether line[i] continues a trailer key, so
+// "Tpatch-Feature-Note" is not an occurrence of "Tpatch-Feature".
+func keyByte(line string, i int) bool {
+	if i >= len(line) {
+		return false
+	}
+	c := line[i]
+	return c == '-' || c >= '0' && c <= '9' || c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z'
+}
+
 // TrailerCommits lists every commit reachable from head whose message
 // contains "Tpatch-Feature" (any case), through the repository's
-// explicit offline Git binding. It never fetches and writes nothing.
+// explicit offline Git binding, with its landing trailers parsed by
+// ParseLandingTrailers. It never fetches and writes nothing.
 func (r *Repo) TrailerCommits(head string) ([]TrailerCommit, error) {
 	if !isLowerHex(head, r.oidLen) {
 		return nil, refuse(CodeHistoryUnavailable, "HEAD %q is not a full object ID", head)
 	}
-	tr := func(key string) string { return "%(trailers:key=" + key + ",valueonly,separator=%x1e)" }
-	format := strings.Join([]string{"%H", "%P", tr(trailerFeature), tr(trailerPatchSHA), tr(trailerRecipeSHA), tr(trailerBaseCommit), "%B"}, "%x1f")
 	res, err := r.run(CodeHistoryUnavailable, nil, MaxTrailerLogBytes, "log", "--topo-order", "-z", "--no-show-signature",
-		"--regexp-ignore-case", "--fixed-strings", "--grep="+trailerFeature, "--format="+format, "--end-of-options", head)
+		"--encoding=UTF-8", "--regexp-ignore-case", "--fixed-strings", "--grep="+trailerFeature,
+		"--format=%H%x1f%P%x1f%B", "--end-of-options", head)
 	if err != nil {
 		return nil, err
 	}
 	if res.exit != 0 {
 		return nil, r.historyFailure("log", res)
-	}
-	values := func(s string) []string {
-		var vs []string
-		for _, v := range strings.Split(s, "\x1e") {
-			if v = strings.Trim(v, " \t\r\n"); v != "" {
-				vs = append(vs, v)
-			}
-		}
-		return vs
 	}
 	var out []TrailerCommit
 	for _, raw := range strings.Split(string(res.out), "\x00") {
@@ -178,7 +260,7 @@ func (r *Repo) TrailerCommits(head string) ([]TrailerCommit, error) {
 			continue
 		}
 		fields := strings.Split(raw, "\x1f")
-		if len(fields) < 7 {
+		if len(fields) < 3 {
 			return nil, ioFailure(CodeHistoryUnavailable, nil, "malformed git log record")
 		}
 		oid := strings.TrimSpace(fields[0])
@@ -186,11 +268,11 @@ func (r *Repo) TrailerCommits(head string) ([]TrailerCommit, error) {
 			return nil, ioFailure(CodeHistoryUnavailable, nil, "git log printed %q as a commit", oid)
 		}
 		c := TrailerCommit{OID: oid, Parents: strings.Fields(fields[1])}
-		if body := fields[6]; len(fields) != 7 || strings.Contains(body, "\x1e") {
-			c.Malformed, c.Body = true, strings.Join(fields[2:], "\x1f")
+		if body := strings.Join(fields[2:], "\x1f"); len(fields) != 3 || strings.Contains(body, "\x1e") {
+			c.Malformed, c.Body = true, body
 		} else {
-			c.Feature, c.PatchSHA256 = values(fields[2]), values(fields[3])
-			c.RecipeSHA256, c.BaseCommit = values(fields[4]), values(fields[5])
+			t := ParseLandingTrailers(body)
+			c.Feature, c.PatchSHA256, c.RecipeSHA256, c.BaseCommit = t.Feature, t.PatchSHA256, t.RecipeSHA256, t.BaseCommit
 			c.Body = body
 		}
 		out = append(out, c)

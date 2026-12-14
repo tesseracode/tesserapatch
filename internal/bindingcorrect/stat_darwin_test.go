@@ -4,6 +4,6 @@ package bindingcorrect
 
 import "syscall"
 
-func statTimes(st *syscall.Stat_t) (atime, ctime, birth int64) {
-	return st.Atimespec.Nano(), st.Ctimespec.Nano(), st.Birthtimespec.Nano()
+func statTimes(_ string, st *syscall.Stat_t) (atime, ctime int64, birth birthTime) {
+	return st.Atimespec.Nano(), st.Ctimespec.Nano(), birthTime{ns: st.Birthtimespec.Nano(), known: true}
 }

@@ -61,6 +61,9 @@ type evidence struct {
 	effects    []recipereceipt.CorrectionEffect
 	effectsSHA string
 	paths      []string
+	// scopeNotes name patch paths under a natively excluded skill-asset
+	// prefix (D2): reported, never refused.
+	scopeNotes []string
 
 	recipeRead    bool
 	recipePresent bool
@@ -72,6 +75,7 @@ type evidence struct {
 	baseOK     bool
 	landing    *recipereceipt.TrailerCommit
 	parent     string
+	parentTree string
 	blobSetSHA string
 	checks     map[string]string
 }
@@ -193,6 +197,8 @@ func (a *assessment) loadStatus(ev *evidence) bool {
 	ev.status, ev.statusOK = st, true
 	if ev.subject {
 		switch {
+		case !store.ValidFeatureState(st.State):
+			ev.add(CodeStateIneligible, rel, "feature state %q is outside the native vocabulary", st.State)
 		case st.State == store.StateRejected, st.State == store.StateReconciling, st.State == store.StateReconcilingShadow:
 			ev.add(CodeStateIneligible, rel, "feature state is %s", st.State)
 		case workflow.RecordPendingBaselineCandidate(st):
@@ -237,6 +243,19 @@ func (a *assessment) loadManifest(ev *evidence) bool {
 	}
 	e := m.Generations[subj.Index]
 	ev.subj, ev.entry = subj, &e
+	if ev.subject {
+		// Old rows are reported faithfully and never wrapped or widened
+		// into a receipt: a negative generation or a kind outside the
+		// native vocabulary blocks.
+		for i, d := range e.Dependencies {
+			if d.ParentGeneration < 0 {
+				ev.add(CodeOldBindingInvalid, fmt.Sprintf("dependencies[%d].parent_generation", i), "old row %s has negative parent generation %d", d.Slug, d.ParentGeneration)
+			}
+			if d.Kind != store.DependencyKindHard && d.Kind != store.DependencyKindSoft && d.Kind != store.DependencyKindSupersedes {
+				ev.add(CodeOldBindingInvalid, fmt.Sprintf("dependencies[%d].kind", i), "old row %s has kind %q outside the native vocabulary", d.Slug, d.Kind)
+			}
+		}
+	}
 	ev.recomputed = store.ComputeGenerationID(ev.slug, e.Generation, e.PatchSHA256, e.RecipeSHA256, e.BaseCommit, e.Upper, e.Capture)
 	return true
 }
@@ -305,6 +324,16 @@ func (a *assessment) loadPatch(ev *evidence) {
 		ev.add(recipereceipt.CodePatchUnparseable, rel, "the canonical patch names no path")
 		return
 	}
+	// D2 (OL-D114): native capture always excludes .tpatch/, so a patch
+	// changing it is not a native feature patch. The other excluded
+	// skill-asset prefixes are a scope diagnostic only.
+	for _, p := range ev.paths {
+		if prefix := nativeExcludedPrefix(p); prefix == ".tpatch/" {
+			ev.add(CodePatchScopeUnsupported, rel, "the canonical patch changes %s, under .tpatch/, which native capture never records", p)
+		} else if prefix != "" {
+			ev.scopeNotes = append(ev.scopeNotes, fmt.Sprintf("%s is under %s, which native capture excludes", p, prefix))
+		}
+	}
 	if ev.effectsSHA, err = recipereceipt.CorrectionEffectsDigest(ev.effects); err != nil {
 		a.note(ev, rel, err)
 		return
@@ -346,6 +375,18 @@ func (a *assessment) loadRecipe(ev *evidence) {
 		return
 	}
 	ev.vrec = vrec
+	// Host compatibility is separate from the portable historical tree
+	// proof, which still runs: the host's full resolved-target bound
+	// (root, separator, relative path and the NUL PATH_MAX counts), as
+	// the shipped recipe assessment applies it, blocks on its own; the
+	// lowest such operation is reported.
+	for i, op := range vrec.Recipe().Operations {
+		if len(a.c.root)+1+len(op.Path)+1 > hostPathMax {
+			a.note(ev, rel, &recipereceipt.Refusal{Code: recipereceipt.CodePathUnsafe, Exit: recipereceipt.ExitPolicy, Op: i + 1,
+				Field: "path", Detail: "the resolved target exceeds this host's path length limit (host compatibility, not the historical proof)"})
+			return
+		}
+	}
 }
 
 // prerequisites is the live graph evidence a recipe validates against.
@@ -371,19 +412,39 @@ func (a *assessment) dagEnabled() (bool, error) {
 	return store.ParseConfig(string(r.data)).DAGEnabled(), nil
 }
 
-// loadBase validates the unchanged base and upper assertions.
+// loadBase validates the unchanged base and upper assertions. The base
+// is proof: it resolves to a commit, is reachable from HEAD and (in
+// proveLanding) is an ancestor of the landing parent, and it agrees with
+// the producer's source, status.apply.base_commit, when that is
+// recorded. A recorded upper commit must resolve to a commit; upper.kind
+// and upper.ref, and the upper commit's relation to anything, are
+// historical assertions only.
 func (a *assessment) loadBase(ev *evidence) {
 	e := ev.entry
 	repo := a.c.repo
+	upperSpelled := true
 	if e.Upper.Commit != "" && !isFullOID(e.Upper.Commit, repo.OIDLength()) {
 		ev.add(recipereceipt.CodeBaseInvalid, "upper.commit", "%q is not a full %s object ID", e.Upper.Commit, repo.ObjectFormat())
+		upperSpelled = false
 	}
 	if err := repo.CheckBaseSpelling(e.BaseCommit); err != nil {
 		a.note(ev, "base_commit", err)
 		return
 	}
+	if src := ev.status.Apply.BaseCommit; ev.statusOK && src != "" && src != e.BaseCommit {
+		ev.add(CodeBaseSourceMismatch, "base_commit", "generation base %s differs from status.apply.base_commit %s, the landing trailer's producer source", e.BaseCommit, src)
+	}
 	if a.historyErr != nil {
 		return
+	}
+	if e.Upper.Commit != "" && upperSpelled {
+		if _, err := repo.ReadCommit(e.Upper.Commit, ev.budget); err != nil {
+			if recipereceipt.IsWrongObjectType(err) {
+				ev.add(recipereceipt.CodeBaseInvalid, "upper.commit", "%s is not a commit", e.Upper.Commit)
+			} else {
+				a.note(ev, "upper.commit", err)
+			}
+		}
 	}
 	if _, err := repo.ReadCommit(e.BaseCommit, ev.budget); err != nil {
 		if recipereceipt.IsWrongObjectType(err) {
@@ -426,14 +487,16 @@ func (a *assessment) selectLanding(ev *evidence) bool {
 			}
 			continue
 		}
-		parsed := false
+		parsed, mentioned := false, false
 		for _, v := range tc.Feature {
 			if v == ev.slug {
 				parsed = true
 			}
+			loose, _, _ := strings.Cut(strings.TrimPrefix(v, recipereceipt.MalformedTrailerPrefix), "\n")
+			mentioned = mentioned || (v != ev.slug && strings.TrimSpace(loose) == ev.slug)
 		}
 		switch {
-		case !parsed && raw:
+		case mentioned || (!parsed && raw):
 			malformed = append(malformed, tc)
 		case !parsed:
 		case len(tc.Feature) != 1 || !trailerGrammarOK(tc, oidLen):
@@ -517,6 +580,15 @@ func (a *assessment) proveLanding(ev *evidence) {
 	if err != nil {
 		a.note(ev, "landing", err)
 		return
+	}
+	ev.parentTree = parent.Tree
+	// The recorded base must be a historical baseline of this landing,
+	// not merely reachable from today's HEAD.
+	if ok, err := repo.IsAncestor(ev.entry.BaseCommit, ev.parent); err != nil {
+		a.note(ev, "base_commit", err)
+		return
+	} else if !ok {
+		ev.add(CodeLandingBaseNotAncestor, "base_commit", "base %s is not an ancestor of landing parent %s", ev.entry.BaseCommit, ev.parent)
 	}
 	check, err := repo.CheckLandingPatch(ev.patch, ev.paths, parent.Tree, landing.Tree, ev.budget)
 	if err != nil {
@@ -607,5 +679,39 @@ func (a *assessment) proveRecipe(ev *evidence) {
 			return
 		}
 	}
+	// Final holds only the overlay. An ensure-directory on a directory
+	// that already existed leaves no entry, yet its expected result (a
+	// directory) still holds at the landing.
+	inFinal := map[string]bool{}
+	for _, want := range proof.Final {
+		inFinal[want.Path] = true
+	}
+	for _, op := range ev.vrec.Recipe().Operations {
+		if op.Type != recipereceipt.OpEnsureDirectory || inFinal[op.Path] {
+			continue
+		}
+		got, err := reader.Lookup(op.Path, recipereceipt.MaxFileBytes, false)
+		if err != nil {
+			a.note(ev, field, err)
+			return
+		}
+		if got.Kind != recipereceipt.EntryTree {
+			ev.checks[checkPostimage] = resultFailed
+			ev.add(CodeLandingProofFailed, field, "recipe ensure-directory %s is not a directory at landing %s", op.Path, ev.landing.OID)
+			return
+		}
+	}
 	ev.checks[checkPostimage] = "match"
+}
+
+// nativeExcludedPrefix is the natively excluded capture pathspec
+// holding path (gitutil's capture exclusions), or "". As a Git
+// pathspec, each matches the path itself and every path below it.
+func nativeExcludedPrefix(path string) string {
+	for _, spec := range []string{".tpatch", ".claude/skills", ".github/skills", ".github/prompts", ".cursor/rules", ".windsurfrules"} {
+		if path == spec || strings.HasPrefix(path, spec+"/") {
+			return spec + "/"
+		}
+	}
+	return ""
 }

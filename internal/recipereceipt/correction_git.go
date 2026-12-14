@@ -406,6 +406,38 @@ func runCommand(cmd *exec.Cmd, code Code, stdin []byte, limit int64, name string
 	return res, nil
 }
 
+// PatchPresentAt reports whether the canonical patch's postimage is
+// present in tree: the patch applies in reverse to it in private
+// scratch, with the same isolation as CheckLandingPatch. detail is
+// Git's refusal when it does not.
+func (r *Repo) PatchPresentAt(patch []byte, tree string) (present bool, detail string, err error) {
+	s, err := r.newScratch()
+	if err != nil {
+		return false, "", err
+	}
+	defer func() {
+		if cerr := s.close(); cerr != nil {
+			if err != nil {
+				cerr.Err = errors.Join(cerr.Err, err)
+			}
+			present, detail, err = false, "", cerr
+		}
+	}()
+	if res, err := s.git("current", nil, "read-tree", tree); err != nil {
+		return false, "", err
+	} else if res.exit != 0 {
+		return false, "", r.historyFailure("read-tree", res)
+	}
+	res, err := s.git("current", patch, "apply", "--cached", "--check", "--whitespace=nowarn", "--reverse", "-")
+	if err != nil {
+		return false, "", err
+	}
+	if res.exit != 0 {
+		return false, "reverse apply at " + tree + ": " + res.stderr, nil
+	}
+	return true, "", nil
+}
+
 // CheckLandingPatch proves the canonical patch against a landing in
 // private scratch: forward apply at the parent tree, reverse apply at
 // the landing tree, and the forward result equal to the landing on

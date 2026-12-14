@@ -47,7 +47,7 @@ func oldRows(e *store.PatchGeneration) []DependencyRow {
 	for _, d := range e.Dependencies {
 		rows = append(rows, DependencyRow{
 			Slug: d.Slug, Kind: d.Kind, SatisfiedBy: d.SatisfiedBy, SatisfiedPatchID: d.SatisfiedPatchID,
-			ParentGeneration: uint64(d.ParentGeneration), ParentPatchSHA256: d.ParentPatchSHA256, ParentRecipeSHA256: d.ParentRecipeSHA256,
+			ParentGeneration: d.ParentGeneration, ParentPatchSHA256: d.ParentPatchSHA256, ParentRecipeSHA256: d.ParentRecipeSHA256,
 		})
 	}
 	return rows
@@ -76,7 +76,7 @@ func (a *assessment) proposedRows(live []store.Dependency) []DependencyRow {
 		pev := a.ev[d.Slug]
 		rows = append(rows, DependencyRow{
 			Slug: d.Slug, Kind: d.Kind, SatisfiedBy: d.SatisfiedBy,
-			ParentGeneration: uint64(pev.entry.Generation), ParentPatchSHA256: pev.entry.PatchSHA256, ParentRecipeSHA256: pev.recipeSHA,
+			ParentGeneration: pev.entry.Generation, ParentPatchSHA256: pev.entry.PatchSHA256, ParentRecipeSHA256: pev.recipeSHA,
 		})
 	}
 	return rows
@@ -130,6 +130,7 @@ func (a *assessment) buildReceipt(sub *evidence, parents []ParentRow, stmts []St
 		OldRecipeSHA256:        e.RecipeSHA256,
 		Recipe:                 recipe.receipt(),
 		Landing:                recipereceipt.CorrectionLanding{Commit: sub.landing.OID, Parent: sub.parent},
+		LandingParentTree:      sub.parentTree,
 		Trailers: recipereceipt.CorrectionTrailers{
 			Feature: sub.slug, PatchSHA256: e.PatchSHA256, RecipeSHA256: sub.trailerRecipe(), BaseCommit: e.BaseCommit,
 		},

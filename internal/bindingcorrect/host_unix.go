@@ -9,7 +9,7 @@ import (
 
 // hostSupported reports a host whose native snapshot (no-follow
 // descriptor walks, device/inode identity) is qualified for assessment
-// (OL-D107 decision 7: linux and darwin only). It is a variable only so
+// (OL-D114 decision D1: Linux and macOS only). It is a variable only so
 // tests can exercise the refusal on a qualified host.
 var hostSupported = true
 

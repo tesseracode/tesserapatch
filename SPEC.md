@@ -582,14 +582,44 @@ canonical patch bytes must be unchanged, but the recipe digest, the
 prerequisite rows or the graph context recorded by the generation no longer
 match the live evidence. The command captures one stable inventory of the
 workspace, the feature's evidence and its hard-prerequisite closure at
-HEAD. It proves four things: the exact landing commit by its trailers; the
-canonical patch against that landing (forward, reverse and stable
-patch-id); the live recipe's gates and postimage; and every hard parent's
-own landing.
+HEAD. It proves:
+
+- the exact landing commit, by its trailers;
+- the canonical patch against that landing (forward, reverse and stable
+  patch-id), and the landing parent's tree, which the receipt binds;
+- that the recorded base commit is an ancestor of the landing parent (a
+  historical baseline, not ancestry of today's HEAD) and agrees with
+  `status.apply.base_commit`, the producer's source; values that stay
+  historical assertions only are listed in `base.historical_only`;
+- the live recipe's gates and the expected result of every operation at
+  the landing, including an `ensure-directory` that was a no-op;
+- every direct proposed parent, of every dependency kind, independently,
+  with its own landing, patch and recipe.
+
+Landing trailers are read with the fixed grammar `tpatch land` produces,
+whatever the repository's `trailer.*` configuration: the message's
+terminal paragraph (never the title paragraph), the exact keys, and
+`Key: value` or an empty `Key:`. Empty occurrences count. Any other
+spelling of a landing key, or a continuation line, makes the commit
+`landing-trailer-malformed`.
+
+A canonical patch that changes any `.tpatch/` path is not a native
+feature patch and is refused with `patch-scope-unsupported`. Paths under
+the other natively excluded skill-asset prefixes are listed in
+`patch.scope_notes` and do not block.
 
 When a hard prerequisite is substituted, each added parent needs a reviewed
 statement at `artifacts/prerequisite-statements/<parent>.md` in the child's
 feature directory: a regular, nonempty, UTF-8 file of at most 64 KiB.
+When any recorded row is removed, every added hard parent and its hard
+prerequisite closure at HEAD must hold as current authority: tracked, in
+the native state vocabulary, not rejected, independently proved with no
+recipe drift, and with its canonical patch still present at HEAD
+(`replacement-unproved` otherwise, including an `upstream_merged`
+member whose patch no longer reverse-applies). The replaced parent stays
+history. Native Superseder Rule 6 applies to the captured graph
+(`supersession-conflict`). Any feature state outside the native
+vocabulary is `graph-invalid`.
 
 The report has schema `tpatch.binding-correction-assessment`, version 1. It
 gives:
@@ -599,13 +629,25 @@ gives:
 - the landing and the ordered proof scope
 - the facts no correction can assert
 - every independently established blocker, with a code and remediation
-- a first-inconsistent-edge diagnostic
-- the affected dependents and the state of the final slot,
-  `artifacts/identity-receipts/same-byte-binding-correction/<generation>.json`
+- a first-inconsistent-edge diagnostic, with the edges whose state is
+  unknown listed separately and a caveat when they come first
+- the affected dependents, each classified by generation, patch and
+  recipe together, with historical references apart from the current row
+- the state of the final slot,
+  `artifacts/identity-receipts/same-byte-binding-correction/<generation>.json`,
+  classified on every path, with the installed mode
 - the proposed receipt ID, for `eligible` and `already-published`
 - for `eligible` only: a preview plan ID and the prospective write set
   (that slot and the lane
   `.tpatch/local/identity-receipts/<slug>/binding-correction/`)
+
+An installed final byte-identical to the proposal is `already-published`
+even when the dependents inventory is unavailable; the inventory's
+reasons are then listed in `dependents.findings`. An unavailable
+inventory still blocks `eligible`. Reaching a resource cap (8 MiB per
+file, 64 MiB of proof bytes per feature, 256 parents, rows, statements
+or closure members; ADR-053 lists every cap) refuses with
+`limit-exceeded`, distinct from unavailable history.
 
 Reports carry identities (SHA-256, length, mode), never file bodies. The
 plan ID binds HEAD and every bound workspace identity and membership, with
@@ -619,7 +661,12 @@ blocked report. A non-zero exit prints
 `correct-bindings: <result> (<code>[ and N more])` on stderr. A
 non-canonical slug refuses with `slug-invalid` (exit 2) before the
 assessment reads anything.
-Hosts other than macOS and Linux refuse with `workspace-unsafe` (exit 2).
+Assessment follows the `tpatch recipe assess` host gate (OL-D114): it
+runs on Linux and macOS. Every other host, Android and iOS included,
+refuses with `workspace-unsafe` (exit 2) before reading the workspace,
+because its native snapshot is not qualified. A recipe operation whose
+path exceeds the host path limit is a separate `path-unsafe` finding
+about host compatibility; the historical proof is still reported.
 
 The subject's `binding-correction` lane:
 
@@ -637,10 +684,16 @@ a lane exists, the barrier refuses this command, and a direct assessment
 is blocked even though the lane itself only adds the diagnostic.
 
 The command writes nothing to the work tree, `.tpatch/`, the index or Git
-storage. Existing objects' timestamps are not refreshed: the postimage is
-computed in a private object store outside the repository, removed
-afterwards. Kernel access-time updates caused by reads, including Git's,
-are not writes and are excluded from this promise.
+storage, on every path, refusals included. Existing objects' timestamps
+are not refreshed: the postimage is computed in a private object store
+outside the repository, removed afterwards. A temporary directory inside
+the worktree or the Git directory refuses with `workspace-unsafe` before
+anything is created, and the private Git commands pin the configuration
+(split index, hooks, maintenance) that could otherwise write into the
+repository. The repository configuration and history answer the proof
+used are rechecked before reporting (`stale-plan` on change). Kernel
+access-time updates caused by reads, including Git's, are not writes and
+are excluded from this promise.
 
 #### Overlap assessment (GH #25, schema 1.2–1.3)
 

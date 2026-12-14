@@ -30,7 +30,7 @@
 - [ADR-043: Operation-candidate Capture-evidence Identity Binding](ADR-043-operation-candidate-capture-evidence.md) — Accepted (2026-09-22 independent planning review), operator-selected canonical capture-event digest in candidate identity. Companion amendment to ADR-037/PRD rev-7 addressing ADR-041 §7; no runtime implementation authority.
 
 - [ADR-052: Guarded serial admission on the old validation Mac](ADR-052-old-mac-serial-admission.md) — Accepted (2026-11-29), a reversible host-specific serial validation policy, not a product decision or authorization for lane mode.
-- [ADR-053: Same-byte binding correction — read-only assessment implementation](ADR-053-same-byte-binding-correction-implementation.md) — Proposed (2026-12-14, GH #29 C1), records OL-D107 decisions 5–9 as implemented in the read-only `feature patch correct-bindings` preview, the report schema, codes and plan ID, the zero-write fix, the OL-D110 access-time exclusion and empty-lane diagnostic, and a barrier finding for C2b. No publisher.
+- [ADR-053: Same-byte binding correction — read-only assessment implementation](ADR-053-same-byte-binding-correction-implementation.md) — Proposed (2026-12-14, GH #29 C1), records OL-D107 decisions 5–9 as implemented in the read-only `feature patch correct-bindings` preview, the report schema, codes and plan ID, the zero-write fix, the OL-D110 access-time exclusion and empty-lane diagnostic, and a barrier finding for C2b; revised for the OL-D114 review (Linux/macOS host gate D1, `.tpatch/` patch scope D2, fixed trailer grammar D3, substitution closure and Rule 6, resource caps). No publisher.
 
 ## Locked-In Decisions (from review process)
 

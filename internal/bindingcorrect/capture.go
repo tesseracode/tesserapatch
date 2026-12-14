@@ -42,6 +42,8 @@ type capture struct {
 	live                  map[string]liveRead
 	head                  string
 	laneDiagnostics       []LaneDiagnostic
+	// historyAnswer is set once pinRepo has bound the repository.
+	historyAnswer string
 }
 
 func newRefusal(code recipereceipt.Code, exit int, format string, args ...any) *recipereceipt.Refusal {
@@ -167,7 +169,30 @@ func (c *capture) pinRepo() error {
 			return fsRefusal("git directory", err)
 		}
 	}
+	// Bind the repository's local configuration bytes, absence
+	// included: a promisor, partial-clone or format setting written
+	// during assessment changes what the history answers mean.
+	if _, _, err := c.gitCommon.ReadFile("config", recipereceipt.MaxFileBytes); err != nil {
+		return fsRefusal("git config", err)
+	}
+	if _, _, err := c.gitPrivate.ReadDir("."); err != nil {
+		return fsRefusal("git directory", err)
+	}
+	if _, _, err := c.gitPrivate.ReadFile("config.worktree", recipereceipt.MaxFileBytes); err != nil {
+		return fsRefusal("git config", err)
+	}
+	c.historyAnswer = historyAnswer(c.repo)
 	return nil
+}
+
+// historyAnswer is the repository binding's comparable answer: object
+// format and the deferred history refusal (row 6), if any.
+func historyAnswer(r *recipereceipt.Repo) string {
+	answer := r.ObjectFormat()
+	if err := r.CheckHistory(); err != nil {
+		answer += "\x00" + err.Error()
+	}
+	return answer
 }
 
 // read is a bounded live read of a workspace-relative file. Absence is
@@ -394,6 +419,18 @@ func (c *capture) recheck() error {
 		}
 		if head != c.head {
 			return newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "HEAD moved from %s to %s during assessment", c.head, head)
+		}
+	}
+	if c.historyAnswer != "" {
+		// Reopen the repository through the same binding: a history
+		// control that changed through any configuration source (an
+		// include, or a file this capture cannot bind) shows here.
+		again, err := recipereceipt.OpenRepo(c.root)
+		if err != nil {
+			return &recipereceipt.Refusal{Code: CodeStalePlan, Exit: recipereceipt.ExitPolicy, Detail: "repository recheck", Err: err}
+		}
+		if answer := historyAnswer(again); answer != c.historyAnswer {
+			return newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "the repository's history answer changed during assessment")
 		}
 	}
 	for _, s := range c.snapshots() {

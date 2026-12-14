@@ -61,6 +61,12 @@ const (
 	CodeStatementMissing         recipereceipt.Code = "statement-missing"
 	CodeStatementInvalid         recipereceipt.Code = "statement-invalid"
 	CodeDependentsUnavailable    recipereceipt.Code = "dependents-unavailable"
+	CodeOldBindingInvalid        recipereceipt.Code = "old-binding-invalid"
+	CodePatchScopeUnsupported    recipereceipt.Code = "patch-scope-unsupported"
+	CodeBaseSourceMismatch       recipereceipt.Code = "base-source-mismatch"
+	CodeLandingBaseNotAncestor   recipereceipt.Code = "landing-base-not-ancestor"
+	CodeReplacementUnproved      recipereceipt.Code = "replacement-unproved"
+	CodeSupersessionConflict     recipereceipt.Code = "supersession-conflict"
 )
 
 // unknownFacts are the payload facts no correction can assert (A3).
@@ -135,6 +141,9 @@ type PatchView struct {
 	PatchID       string   `json:"patch_id,omitempty"`
 	EffectsSHA256 string   `json:"effects_sha256,omitempty"`
 	Paths         []string `json:"paths,omitempty"`
+	// ScopeNotes name paths under a natively excluded skill-asset
+	// prefix (D2); a .tpatch/ path is a patch-scope-unsupported blocker.
+	ScopeNotes []string `json:"scope_notes,omitempty"`
 }
 
 // Upper is the recorded upper assertion.
@@ -144,10 +153,16 @@ type Upper struct {
 	Commit string `json:"commit"`
 }
 
-// BaseView is the unchanged base assertion.
+// BaseView is the unchanged base assertion. BaseCommit is proof (a
+// commit reachable from HEAD and an ancestor of the landing parent);
+// ApplyBaseCommit is the producer's source it is cross-checked against
+// when recorded. A recorded upper commit resolves to a commit; the
+// fields in HistoricalOnly are assertions this assessment cannot prove.
 type BaseView struct {
-	BaseCommit string `json:"base_commit"`
-	Upper      Upper  `json:"upper"`
+	BaseCommit      string   `json:"base_commit"`
+	ApplyBaseCommit string   `json:"apply_base_commit"`
+	Upper           Upper    `json:"upper"`
+	HistoricalOnly  []string `json:"historical_only"`
 }
 
 // DependencyRow is one old dependency snapshot row.
@@ -156,7 +171,7 @@ type DependencyRow struct {
 	Kind               string `json:"kind"`
 	SatisfiedBy        string `json:"satisfied_by"`
 	SatisfiedPatchID   string `json:"satisfied_patch_id,omitempty"`
-	ParentGeneration   uint64 `json:"parent_generation"`
+	ParentGeneration   int    `json:"parent_generation"`
 	ParentPatchSHA256  string `json:"parent_patch_sha256"`
 	ParentRecipeSHA256 string `json:"parent_recipe_sha256"`
 }
@@ -225,6 +240,7 @@ type Baselines struct {
 type LandingView struct {
 	Commit        string    `json:"commit"`
 	Parent        string    `json:"parent,omitempty"`
+	ParentTree    string    `json:"parent_tree,omitempty"`
 	Trailers      Trailers  `json:"trailers"`
 	BlobSetSHA256 string    `json:"blob_set_sha256,omitempty"`
 	Baselines     Baselines `json:"baselines"`

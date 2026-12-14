@@ -174,6 +174,10 @@ func (a *assessment) checkParents(direct []store.Dependency) []store.Dependency 
 		}
 		ok := true
 		if pev.statusOK {
+			if !store.ValidFeatureState(pev.status.State) {
+				a.globalIssue(CodeGraphInvalid, field, "parent %s has state %q outside the native vocabulary", d.Slug, pev.status.State)
+				ok = false
+			}
 			if pev.status.State == store.StateRejected {
 				a.globalIssue(CodeGraphInvalid, field, "parent %s is rejected", d.Slug)
 				ok = false

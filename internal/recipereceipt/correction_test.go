@@ -14,31 +14,39 @@ import (
 // hashlib.sha256 over "tpatch.identity-receipt/v1", NUL and the
 // envelope without receipt_id).
 const (
-	goldenCorrectionID   = "ir_e9c13b3721916a2e24a888dfb903e4fc33df81a57331dee8b86ee39766933c77"
-	goldenCorrectionFile = `{"feature":"child-feature","kind":"same-byte-binding-correction","object_format":"sha1","payload":{"base":{"base_commit":{"state":"derived","value":"6666666666666666666666666666666666666666"},"upper":{"state":"derived","value":{"commit":"7777777777777777777777777777777777777777","kind":"commit","ref":""}}},"bindings":{"depends_on_sha256":{"state":"derived","value":"d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0"},"inputs_sha256":{"state":"derived","value":"d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1"},"old_dependencies":{"state":"derived","value":[{"kind":"hard","parent_generation":2,"parent_patch_sha256":"9999999999999999999999999999999999999999999999999999999999999999","parent_recipe_sha256":"","satisfied_by":"","satisfied_patch_id":"","slug":"parent-a"}]},"old_recipe_sha256":{"state":"derived","value":"8888888888888888888888888888888888888888888888888888888888888888"},"parents":{"state":"validated","value":[{"entry":{"length":400,"sha256":"acacacacacacacacacacacacacacacacacacacacacacacacacacacacacacacac"},"generation":3,"generation_id":"pg_aaaaaaaaaaaa","kind":"hard","landing":{"commit":"aeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeae","parent":"afafafafafafafafafafafafafafafafafafafaf"},"manifest":{"length":1500,"mode":420,"present":true,"sha256":"abababababababababababababababababababababababababababababababab"},"patch":{"length":700,"mode":420,"present":true,"sha256":"adadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadad"},"receipt":"","recipe":{"present":false},"satisfied_by":"","satisfied_patch_id":"","slug":"parent-a"},{"entry":{"length":410,"sha256":"b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"},"generation":5,"generation_id":"pg_bbbbbbbbbbbb","kind":"hard","landing":{"commit":"b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5","parent":"b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6"},"manifest":{"length":1600,"mode":384,"present":true,"sha256":"b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"},"patch":{"length":710,"mode":420,"present":true,"sha256":"b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3"},"receipt":"","recipe":{"length":90,"mode":493,"present":true,"sha256":"b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4"},"satisfied_by":"","satisfied_patch_id":"","slug":"parent-b"}]},"prerequisite_statements":{"state":"validated","value":[{"length":120,"parent":"parent-b","sha256":"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0"}]},"recipe":{"state":"validated","value":{"length":300,"mode":420,"present":true,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}},"patch":{"canonical":{"state":"derived","value":{"length":900,"mode":420,"present":true,"sha256":"3333333333333333333333333333333333333333333333333333333333333333"}},"effects_sha256":{"state":"derived","value":"5555555555555555555555555555555555555555555555555555555555555555"},"patch_id":{"state":"derived","value":{"algorithm":"git-patch-id-stable","value":"4444444444444444444444444444444444444444"}},"subject_equal":{"state":"validated","value":true}},"proof":{"baselines":{"state":"validated","value":{"patch_forward":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","patch_reverse":"e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0","recipe_gates":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","recipe_postimage":"e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0"}},"blob_set_sha256":{"state":"validated","value":"f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"},"checks":{"state":"validated","value":[{"name":"landing-trailers","result":"match"},{"name":"landing-single-parent","result":"pass"},{"name":"landing-patch-id","result":"match"},{"name":"patch-forward-at-parent","result":"applies"},{"name":"patch-reverse-at-landing","result":"applies"},{"name":"recipe-gates-at-parent","result":"hold"},{"name":"recipe-postimage-at-landing","result":"match"}]},"landing":{"state":"validated","value":{"commit":"e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0","parent":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","trailers":{"base_commit":"6666666666666666666666666666666666666666","feature":"child-feature","patch_sha256":"3333333333333333333333333333333333333333333333333333333333333333","recipe_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}},"method":{"state":"derived","value":"same-byte-binding/v1"},"parent_evidence":{"state":"validated","value":[{"blob_set_sha256":"b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0","commit":"aeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeae","method":"same-byte-binding/v1","slug":"parent-a"},{"blob_set_sha256":"b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7","commit":"b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5","method":"same-byte-binding/v1","slug":"parent-b"}]}},"subject":{"entry":{"state":"derived","value":{"length":512,"sha256":"2222222222222222222222222222222222222222222222222222222222222222"}},"generation":{"state":"derived","value":3},"generation_id":{"state":"derived","value":"pg_0123456789ab"},"generation_id_match":{"state":"derived","value":true},"manifest":{"state":"derived","value":{"length":2048,"mode":420,"present":true,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}},"recomputed_generation_id":{"state":"derived","value":"pg_0123456789ab"}},"unknowns":{"original_author":{"state":"unknown"},"original_capture_selectors":{"state":"unknown"},"original_capture_time":{"state":"unknown"}}},"receipt_id":"ir_e9c13b3721916a2e24a888dfb903e4fc33df81a57331dee8b86ee39766933c77","validation_version":1,"version":1}` + "\n"
+	goldenCorrectionID   = "ir_a51514947260a592a2ba34d2294fb6f68ea631e3b87aaff23877dfec621292f5"
+	goldenCorrectionFile = `{"feature":"child-feature","kind":"same-byte-binding-correction","object_format":"sha1","payload":{"base":{"base_commit":{"state":"derived","value":"6666666666666666666666666666666666666666"},"upper":{"state":"derived","value":{"commit":"7777777777777777777777777777777777777777","kind":"commit","ref":""}}},"bindings":{"depends_on_sha256":{"state":"derived","value":"91977521f28e2ad78e2c15bf02aad8c7b722c13d7022208c5df2fd4e55b051a2"},"inputs_sha256":{"state":"derived","value":"a109393b17193aaaca38153463434f550a5a113bbf256ad00be13820105f86e0"},"old_dependencies":{"state":"derived","value":[{"kind":"hard","parent_generation":2,"parent_patch_sha256":"9999999999999999999999999999999999999999999999999999999999999999","parent_recipe_sha256":"","satisfied_by":"","satisfied_patch_id":"","slug":"parent-a"}]},"old_recipe_sha256":{"state":"derived","value":"8888888888888888888888888888888888888888888888888888888888888888"},"parents":{"state":"validated","value":[{"entry":{"length":1410,"sha256":"b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2"},"generation":5,"generation_id":"pg_bbbbbbbbbbbb","kind":"hard","landing":{"commit":"b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5","parent":"b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6b6"},"manifest":{"length":1600,"mode":384,"present":true,"sha256":"b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1b1"},"patch":{"length":710,"mode":420,"present":true,"sha256":"b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3b3"},"receipt":"","recipe":{"length":90,"mode":493,"present":true,"sha256":"b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4b4"},"satisfied_by":"","satisfied_patch_id":"","slug":"parent-b"},{"entry":{"length":400,"sha256":"acacacacacacacacacacacacacacacacacacacacacacacacacacacacacacacac"},"generation":3,"generation_id":"pg_aaaaaaaaaaaa","kind":"hard","landing":{"commit":"aeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeae","parent":"afafafafafafafafafafafafafafafafafafafaf"},"manifest":{"length":1500,"mode":420,"present":true,"sha256":"abababababababababababababababababababababababababababababababab"},"patch":{"length":700,"mode":420,"present":true,"sha256":"adadadadadadadadadadadadadadadadadadadadadadadadadadadadadadadad"},"receipt":"","recipe":{"present":false},"satisfied_by":"","satisfied_patch_id":"","slug":"parent-a"}]},"prerequisite_statements":{"state":"validated","value":[{"length":120,"parent":"parent-b","sha256":"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0"},{"length":2000,"parent":"parent-a","sha256":"c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1"}]},"recipe":{"state":"validated","value":{"length":300,"mode":420,"present":true,"sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}},"patch":{"canonical":{"state":"derived","value":{"length":900,"mode":420,"present":true,"sha256":"3333333333333333333333333333333333333333333333333333333333333333"}},"effects_sha256":{"state":"derived","value":"5555555555555555555555555555555555555555555555555555555555555555"},"patch_id":{"state":"derived","value":{"algorithm":"git-patch-id-stable","value":"4444444444444444444444444444444444444444"}},"subject_equal":{"state":"validated","value":true}},"proof":{"baselines":{"state":"validated","value":{"patch_forward":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","patch_reverse":"e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0","recipe_gates":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","recipe_postimage":"e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0"}},"blob_set_sha256":{"state":"validated","value":"f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0"},"checks":{"state":"validated","value":[{"name":"landing-trailers","result":"match"},{"name":"landing-single-parent","result":"pass"},{"name":"landing-patch-id","result":"match"},{"name":"patch-forward-at-parent","result":"applies"},{"name":"patch-reverse-at-landing","result":"applies"},{"name":"recipe-gates-at-parent","result":"hold"},{"name":"recipe-postimage-at-landing","result":"match"}]},"landing":{"state":"validated","value":{"commit":"e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0e0","parent":"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1","parent_tree":"e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2e2","trailers":{"base_commit":"6666666666666666666666666666666666666666","feature":"child-feature","patch_sha256":"3333333333333333333333333333333333333333333333333333333333333333","recipe_sha256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}},"method":{"state":"derived","value":"same-byte-binding/v1"},"parent_evidence":{"state":"validated","value":[{"blob_set_sha256":"b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0","commit":"aeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeae","method":"same-byte-binding/v1","slug":"parent-a"},{"blob_set_sha256":"b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7b7","commit":"b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5b5","method":"same-byte-binding/v1","slug":"parent-b"}]}},"subject":{"entry":{"state":"derived","value":{"length":512,"sha256":"2222222222222222222222222222222222222222222222222222222222222222"}},"generation":{"state":"derived","value":3},"generation_id":{"state":"derived","value":"pg_0123456789ab"},"generation_id_match":{"state":"derived","value":true},"manifest":{"state":"derived","value":{"length":2048,"mode":420,"present":true,"sha256":"1111111111111111111111111111111111111111111111111111111111111111"}},"recomputed_generation_id":{"state":"derived","value":"pg_0123456789ab"}},"unknowns":{"original_author":{"state":"unknown"},"original_capture_selectors":{"state":"unknown"},"original_capture_time":{"state":"unknown"}}},"receipt_id":"ir_a51514947260a592a2ba34d2294fb6f68ea631e3b87aaff23877dfec621292f5","validation_version":1,"version":1}` + "\n"
 
-	r16CorrectionID = "ir_020fd080dbdfdb6d905c1a2f4298ec9c47040d2aa3cdd2502fa8d35782f10ff8"
+	r16CorrectionID = "ir_de1e89110edfaeec7a592b6fde265ba96bb460679a4267e1783edbf673ad7038"
 	r16DigestVector = "f592073953d974c15ecc97c6e913d15b13dca0d421ebb26f63f257e8a0570f4d"
+
+	// The binding digests each vector carries, computed by the same
+	// independent script (A3 canonical set order for parents, edges and
+	// statements).
+	goldenDependsOn = "91977521f28e2ad78e2c15bf02aad8c7b722c13d7022208c5df2fd4e55b051a2"
+	goldenInputs    = "a109393b17193aaaca38153463434f550a5a113bbf256ad00be13820105f86e0"
+	r16DependsOn    = "64838549bc596cd8beec1cead55dee5fb850afc4411918b3061c8fc7322efe71"
+	r16Inputs       = "69873083d1ea94d10f3bb4f7b979f96bb44095db9100dce336954f3ae12dea71"
 )
 
-var r16CorrectionFile = "{\"feature\":\"child-feature\",\"kind\":\"same-byte-binding-correction\",\"object_format\":\"sha1\",\"payload\"" +
-	":{\"base\":{\"base_commit\":{\"state\":\"derived\",\"value\":\"6666666666666666666666666666666666666666\"},\"u" +
-	"pper\":{\"state\":\"derived\",\"value\":{\"commit\":\"7777777777777777777777777777777777777777\",\"kind\":\"ra" +
-	"nge\",\"ref\":\"refs/heads/\\u003cx\\u003e\\u0026y\\u2028\\u2029\\u0001\x7f \xc3\xa9 \xe6\x97\xa5\xe6\x9c\xac " +
-	"\\\"q\\\" \\\\ \\t\\n\\r\\b\\f\"}}},\"bindings\":{\"depends_on_sha256\":{\"state\":\"derived\",\"value\":\"d0d" +
-	"0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0d0\"},\"inputs_sha256\":{\"state\":\"derived\",\"va" +
-	"lue\":\"d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1\"},\"old_dependencies\":{\"state\":\"" +
-	"derived\",\"value\":[{\"kind\":\"soft\",\"parent_generation\":2,\"parent_patch_sha256\":\"\",\"parent_recipe_s" +
-	"ha256\":\"\xf0\x9f\x98\x80\",\"satisfied_by\":\"\xc3\xbc\\u0000x\\u003c/script\\u003e\",\"satisfied_patch_id\"" +
-	":\"zz\",\"slug\":\"parent-a\"}]},\"old_recipe_sha256\":{\"state\":\"derived\",\"value\":\"88888888888888888888" +
-	"88888888888888888888888888888888888888888888\"},\"parents\":{\"state\":\"validated\",\"value\":[{\"entry\":{\"" +
-	"length\":400,\"sha256\":\"acacacacacacacacacacacacacacacacacacacacacacacacacacacacacacacac\"},\"generation\":3" +
-	",\"generation_id\":\"pg_aaaaaaaaaaaa\",\"kind\":\"hard\",\"landing\":{\"commit\":\"aeaeaeaeaeaeaeaeaeaeaeaeaea" +
-	"eaeaeaeaeaeae\",\"parent\":\"afafafafafafafafafafafafafafafafafafafaf\"},\"manifest\":{\"length\":1500,\"mode\"" +
-	":420,\"present\":true,\"sha256\":\"abababababababababababababababababababababababababababababababab\"},\"patch" +
-	"\":{\"length\":700,\"mode\":420,\"present\":true,\"sha256\":\"adadadadadadadadadadadadadadadadadadadadadadadad" +
-	"adadadadadadadad\"},\"receipt\":\"\",\"recipe\":{\"present\":false},\"satisfied_by\":\"\\u003cb\\u003e\\u0026a" +
-	"mp;\\u001f\\u2029\",\"satisfied_patch_id\":\"\",\"slug\":\"parent-a\"}]},\"prerequisite_statements\":{\"state\"" +
+var r16CorrectionFile = "{\"feature\":\"child-feature\",\"kind\":\"same-byte-binding-correction\",\"object_format\":\"sha1\",\"payload" +
+	"\":{\"base\":{\"base_commit\":{\"state\":\"derived\",\"value\":\"6666666666666666666666666666666666666666\"}," +
+	"\"upper\":{\"state\":\"derived\",\"value\":{\"commit\":\"7777777777777777777777777777777777777777\",\"kind\":" +
+	"\"range\",\"ref\":\"refs/heads/\\u003cx\\u003e\\u0026y\\u2028\\u2029\\u0001\x7f \xc3\xa9 \xe6\x97\xa5" +
+	"\xe6\x9c\xac \\\"q\\\" \\\\ \\t\\n\\r\\b\\f\"}}},\"bindings\":{\"depends_on_sha256\":{\"state\":\"derived\",\"" +
+	"value\":\"64838549bc596cd8beec1cead55dee5fb850afc4411918b3061c8fc7322efe71\"},\"inputs_sha256\":{\"state\":\"d" +
+	"erived\",\"value\":\"69873083d1ea94d10f3bb4f7b979f96bb44095db9100dce336954f3ae12dea71\"},\"old_dependencies\":" +
+	"{\"state\":\"derived\",\"value\":[{\"kind\":\"soft\",\"parent_generation\":2,\"parent_patch_sha256\":\"\",\"pa" +
+	"rent_recipe_sha256\":\"\xf0\x9f\x98\x80\",\"satisfied_by\":\"\xc3\xbc\\u0000x\\u003c/script\\u003e\",\"satisfi" +
+	"ed_patch_id\":\"zz\",\"slug\":\"parent-a\"}]},\"old_recipe_sha256\":{\"state\":\"derived\",\"value\":\"8888888" +
+	"888888888888888888888888888888888888888888888888888888888\"},\"parents\":{\"state\":\"validated\",\"value\":[{" +
+	"\"entry\":{\"length\":400,\"sha256\":\"acacacacacacacacacacacacacacacacacacacacacacacacacacacacacacacac\"},\"g" +
+	"eneration\":3,\"generation_id\":\"\\u003cb\\u003e\\u0026amp;\\u001f\\u2029\",\"kind\":\"hard\",\"landing\":{\"" +
+	"commit\":\"aeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeae\",\"parent\":\"afafafafafafafafafafafafafafafafafafafaf\"}" +
+	",\"manifest\":{\"length\":1500,\"mode\":420,\"present\":true,\"sha256\":\"abababababababababababababababababab" +
+	"abababababababababababababab\"},\"patch\":{\"length\":700,\"mode\":420,\"present\":true,\"sha256\":\"adadadada" +
+	"dadadadadadadadadadadadadadadadadadadadadadadadadadadad\"},\"receipt\":\"\",\"recipe\":{\"present\":false},\"s" +
+	"atisfied_by\":\"\",\"satisfied_patch_id\":\"\",\"slug\":\"parent-a\"}]},\"prerequisite_statements\":{\"state\"" +
 	":\"validated\",\"value\":[{\"length\":1,\"parent\":\"parent-a\",\"sha256\":\"c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c" +
 	"0c0c0c0c0c0c0c0c0c0c0c0c0c0c0c0\"}]},\"recipe\":{\"state\":\"validated\",\"value\":{\"present\":false}}},\"pat" +
 	"ch\":{\"canonical\":{\"state\":\"derived\",\"value\":{\"length\":900,\"mode\":420,\"present\":true,\"sha256\":" +
@@ -48,27 +56,27 @@ var r16CorrectionFile = "{\"feature\":\"child-feature\",\"kind\":\"same-byte-bin
 	"\"}},\"subject_equal\":{\"state\":\"validated\",\"value\":true}},\"proof\":{\"baselines\":{\"state\":\"validat" +
 	"ed\",\"value\":{\"patch_forward\":\"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1\",\"patch_reverse\":\"e0e0e0e0e0e" +
 	"0e0e0e0e0e0e0e0e0e0e0e0e0e0e0\",\"recipe_gates\":\"\",\"recipe_postimage\":\"\"}},\"blob_set_sha256\":{\"state" +
-	"\":\"validated\",\"value\":\"f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0\"},\"checks\":{\"" +
-	"state\":\"validated\",\"value\":[{\"name\":\"landing-trailers\",\"result\":\"match\"},{\"name\":\"landing-sing" +
-	"le-parent\",\"result\":\"pass\"},{\"name\":\"landing-patch-id\",\"result\":\"match\"},{\"name\":\"patch-forwar" +
-	"d-at-parent\",\"result\":\"applies\"},{\"name\":\"patch-reverse-at-landing\",\"result\":\"applies\"},{\"name\"" +
-	":\"recipe-gates-at-parent\",\"result\":\"not-applicable\"},{\"name\":\"recipe-postimage-at-landing\",\"result\"" +
-	":\"not-applicable\"}]},\"landing\":{\"state\":\"validated\",\"value\":{\"commit\":\"e0e0e0e0e0e0e0e0e0e0e0e0e0" +
-	"e0e0e0e0e0e0e0\",\"parent\":\"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1\",\"trailers\":{\"base_commit\":\"66666" +
-	"66666666666666666666666666666666666\",\"feature\":\"child-feature\",\"patch_sha256\":\"33333333333333333333333" +
-	"33333333333333333333333333333333333333333\",\"recipe_sha256\":\"none\"}}},\"method\":{\"state\":\"derived\",\"" +
-	"value\":\"same-byte-binding/v1\"},\"parent_evidence\":{\"state\":\"validated\",\"value\":[{\"blob_set_sha256\"" +
-	":\"b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0\",\"commit\":\"aeaeaeaeaeaeaeaeaeaeaeaeaea" +
-	"eaeaeaeaeaeae\",\"method\":\"same-byte-binding/v1\",\"slug\":\"parent-a\"}]}},\"subject\":{\"entry\":{\"state\"" +
-	":\"derived\",\"value\":{\"length\":512,\"sha256\":\"2222222222222222222222222222222222222222222222222222222222" +
-	"222222\"}},\"generation\":{\"state\":\"derived\",\"value\":3},\"generation_id\":{\"state\":\"derived\",\"value" +
-	"\":\"legacy \\u003cid\\u003e \\u0026 \xc3\xa9\"},\"generation_id_match\":{\"state\":\"derived\",\"value\":fals" +
-	"e},\"manifest\":{\"state\":\"derived\",\"value\":{\"length\":2048,\"mode\":420,\"present\":true,\"sha256\":\"1" +
-	"111111111111111111111111111111111111111111111111111111111111111\"}},\"recomputed_generation_id\":{\"state\":\"" +
-	"derived\",\"value\":\"pg_fedcba987654\"}},\"unknowns\":{\"original_author\":{\"state\":\"unknown\"},\"original" +
-	"_capture_selectors\":{\"state\":\"unknown\"},\"original_capture_time\":{\"state\":\"unknown\"}}},\"receipt_id\"" +
-	":\"ir_020fd080dbdfdb6d905c1a2f4298ec9c47040d2aa3cdd2502fa8d35782f10ff8\",\"validation_version\":1,\"version\":" +
-	"1}\x0a"
+	"\":\"validated\",\"value\":\"f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0\"},\"checks\":{" +
+	"\"state\":\"validated\",\"value\":[{\"name\":\"landing-trailers\",\"result\":\"match\"},{\"name\":\"landing-si" +
+	"ngle-parent\",\"result\":\"pass\"},{\"name\":\"landing-patch-id\",\"result\":\"match\"},{\"name\":\"patch-forw" +
+	"ard-at-parent\",\"result\":\"applies\"},{\"name\":\"patch-reverse-at-landing\",\"result\":\"applies\"},{\"name" +
+	"\":\"recipe-gates-at-parent\",\"result\":\"not-applicable\"},{\"name\":\"recipe-postimage-at-landing\",\"resul" +
+	"t\":\"not-applicable\"}]},\"landing\":{\"state\":\"validated\",\"value\":{\"commit\":\"e0e0e0e0e0e0e0e0e0e0e0e" +
+	"0e0e0e0e0e0e0e0e0\",\"parent\":\"e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1\",\"parent_tree\":\"e2e2e2e2e2e2e2e2" +
+	"e2e2e2e2e2e2e2e2e2e2e2e2\",\"trailers\":{\"base_commit\":\"6666666666666666666666666666666666666666\",\"featur" +
+	"e\":\"child-feature\",\"patch_sha256\":\"3333333333333333333333333333333333333333333333333333333333333333\",\"" +
+	"recipe_sha256\":\"none\"}}},\"method\":{\"state\":\"derived\",\"value\":\"same-byte-binding/v1\"},\"parent_evi" +
+	"dence\":{\"state\":\"validated\",\"value\":[{\"blob_set_sha256\":\"b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b" +
+	"0b0b0b0b0b0b0b0b0b0b0\",\"commit\":\"aeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeaeae\",\"method\":\"same-byte-binding" +
+	"/v1\",\"slug\":\"parent-a\"}]}},\"subject\":{\"entry\":{\"state\":\"derived\",\"value\":{\"length\":512,\"sha2" +
+	"56\":\"2222222222222222222222222222222222222222222222222222222222222222\"}},\"generation\":{\"state\":\"derive" +
+	"d\",\"value\":3},\"generation_id\":{\"state\":\"derived\",\"value\":\"legacy \\u003cid\\u003e \\u0026 \xc3\xa9" +
+	"\"},\"generation_id_match\":{\"state\":\"derived\",\"value\":false},\"manifest\":{\"state\":\"derived\",\"valu" +
+	"e\":{\"length\":2048,\"mode\":420,\"present\":true,\"sha256\":\"1111111111111111111111111111111111111111111111" +
+	"111111111111111111\"}},\"recomputed_generation_id\":{\"state\":\"derived\",\"value\":\"pg_fedcba987654\"}},\"u" +
+	"nknowns\":{\"original_author\":{\"state\":\"unknown\"},\"original_capture_selectors\":{\"state\":\"unknown\"}," +
+	"\"original_capture_time\":{\"state\":\"unknown\"}}},\"receipt_id\":\"ir_de1e89110edfaeec7a592b6fde265ba96bb460" +
+	"679a4267e1783edbf673ad7038\",\"validation_version\":1,\"version\":1}\x0a"
 
 func rep(s string, n int) string { return strings.Repeat(s, n) }
 
@@ -104,6 +112,16 @@ func goldenCorrection() Correction {
 		},
 		Recipe: Identity{Present: true, SHA256: rep("aa", 32), Length: 300, Mode: 0o644},
 		Parents: []CorrectionParent{
+			// Canonical set order: parent-b's element sorts first.
+			{
+				Slug: "parent-b", Kind: "hard", Generation: 5, GenerationID: "pg_bbbbbbbbbbbb",
+				Manifest:      Identity{Present: true, SHA256: rep("b1", 32), Length: 1600, Mode: 0o600},
+				Entry:         Digest{SHA256: rep("b2", 32), Length: 1410},
+				Patch:         Identity{Present: true, SHA256: rep("b3", 32), Length: 710, Mode: 0o644},
+				Recipe:        Identity{Present: true, SHA256: rep("b4", 32), Length: 90, Mode: 0o755},
+				Landing:       CorrectionLanding{Commit: rep("b5", 20), Parent: rep("b6", 20)},
+				BlobSetSHA256: rep("b7", 32),
+			},
 			{
 				Slug: "parent-a", Kind: "hard", Generation: 3, GenerationID: "pg_aaaaaaaaaaaa",
 				Manifest:      Identity{Present: true, SHA256: rep("ab", 32), Length: 1500, Mode: 0o644},
@@ -112,24 +130,19 @@ func goldenCorrection() Correction {
 				Landing:       CorrectionLanding{Commit: rep("ae", 20), Parent: rep("af", 20)},
 				BlobSetSHA256: rep("b0", 32),
 			},
-			{
-				Slug: "parent-b", Kind: "hard", Generation: 5, GenerationID: "pg_bbbbbbbbbbbb",
-				Manifest:      Identity{Present: true, SHA256: rep("b1", 32), Length: 1600, Mode: 0o600},
-				Entry:         Digest{SHA256: rep("b2", 32), Length: 410},
-				Patch:         Identity{Present: true, SHA256: rep("b3", 32), Length: 710, Mode: 0o644},
-				Recipe:        Identity{Present: true, SHA256: rep("b4", 32), Length: 90, Mode: 0o755},
-				Landing:       CorrectionLanding{Commit: rep("b5", 20), Parent: rep("b6", 20)},
-				BlobSetSHA256: rep("b7", 32),
-			},
 		},
-		DependsOnSHA256: rep("d0", 32),
-		Statements:      []CorrectionStatement{{Parent: "parent-b", Digest: Digest{SHA256: rep("c0", 32), Length: 120}}},
-		InputsSHA256:    rep("d1", 32),
-		Landing:         CorrectionLanding{Commit: rep("e0", 20), Parent: rep("e1", 20)},
-		Trailers:        CorrectionTrailers{Feature: "child-feature", PatchSHA256: rep("33", 32), RecipeSHA256: rep("aa", 32), BaseCommit: rep("66", 20)},
-		BlobSetSHA256:   rep("f0", 32),
-		Baselines:       CorrectionBaselines{PatchForward: rep("e1", 20), PatchReverse: rep("e0", 20), RecipeGates: rep("e1", 20), RecipePostimage: rep("e0", 20)},
-		Checks:          passingChecks(true),
+		DependsOnSHA256: goldenDependsOn,
+		Statements: []CorrectionStatement{
+			{Parent: "parent-b", Digest: Digest{SHA256: rep("c0", 32), Length: 120}},
+			{Parent: "parent-a", Digest: Digest{SHA256: rep("c1", 32), Length: 2000}},
+		},
+		InputsSHA256:      goldenInputs,
+		Landing:           CorrectionLanding{Commit: rep("e0", 20), Parent: rep("e1", 20)},
+		LandingParentTree: rep("e2", 20),
+		Trailers:          CorrectionTrailers{Feature: "child-feature", PatchSHA256: rep("33", 32), RecipeSHA256: rep("aa", 32), BaseCommit: rep("66", 20)},
+		BlobSetSHA256:     rep("f0", 32),
+		Baselines:         CorrectionBaselines{PatchForward: rep("e1", 20), PatchReverse: rep("e0", 20), RecipeGates: rep("e1", 20), RecipePostimage: rep("e0", 20)},
+		Checks:            passingChecks(true),
 	}
 }
 
@@ -143,10 +156,11 @@ func r16Correction() Correction {
 	c.Upper = CorrectionUpper{Kind: "range", Ref: "refs/heads/<x>&y\u2028\u2029\x01\x7f \u00e9 \u65e5\u672c \"q\" \\ \t\n\r\b\f", Commit: rep("77", 20)}
 	c.Recipe = Identity{}
 	c.OldDependencies = []CorrectionDependency{{Slug: "parent-a", Kind: "soft", SatisfiedBy: "\u00fc\x00x</script>", SatisfiedPatchID: "zz", ParentGeneration: 2, ParentRecipeSHA256: "\U0001F600"}}
-	p := c.Parents[0]
-	p.SatisfiedBy = "<b>&amp;\x1f\u2029"
+	p := c.Parents[1]
+	p.GenerationID = "<b>&amp;\x1f\u2029"
 	c.Parents = []CorrectionParent{p}
 	c.Statements = []CorrectionStatement{{Parent: "parent-a", Digest: Digest{SHA256: rep("c0", 32), Length: 1}}}
+	c.DependsOnSHA256, c.InputsSHA256 = r16DependsOn, r16Inputs
 	c.Trailers.RecipeSHA256 = "none"
 	c.Baselines.RecipeGates, c.Baselines.RecipePostimage = "", ""
 	c.Checks = passingChecks(false)
@@ -173,6 +187,9 @@ func TestCorrectionGoldenVector(t *testing.T) {
 		{"r1-6", r16Correction(), r16CorrectionID, r16CorrectionFile},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
+			if d := withDigests(tc.c); d.DependsOnSHA256 != tc.c.DependsOnSHA256 || d.InputsSHA256 != tc.c.InputsSHA256 {
+				t.Fatalf("Go digests %s/%s differ from the independent vector %s/%s", d.DependsOnSHA256, d.InputsSHA256, tc.c.DependsOnSHA256, tc.c.InputsSHA256)
+			}
 			id, file := encodeT(t, tc.c)
 			if string(file) != tc.file {
 				t.Fatalf("bytes differ:\n got %q\nwant %q", file, tc.file)
@@ -312,8 +329,15 @@ func TestCorrectionValidateRejects(t *testing.T) {
 		"recipe empty":         func(c *Correction) { c.Recipe.Length = 0 },
 		"recipe mode":          func(c *Correction) { c.Recipe.Mode = 0o1777 },
 		"self parent":          func(c *Correction) { c.Parents[0].Slug = "child-feature" },
-		"unsorted parents":     func(c *Correction) { c.Parents[0], c.Parents[1] = c.Parents[1], c.Parents[0] },
-		"duplicate parents":    func(c *Correction) { c.Parents[1].Slug = "parent-a"; c.Statements = nil },
+		"duplicate parents":    func(c *Correction) { c.Parents[0].Slug = "parent-a"; c.Statements = nil },
+		"old kind":             func(c *Correction) { c.OldDependencies[0].Kind = "optional" },
+		"satisfied_by":         func(c *Correction) { c.Parents[0].SatisfiedBy = "<b>" },
+		"short satisfied_by":   func(c *Correction) { c.Parents[0].SatisfiedBy = rep("ab", 6) },
+		"depends_on digest":    func(c *Correction) { c.DependsOnSHA256 = rep("d0", 32) },
+		"inputs digest":        func(c *Correction) { c.InputsSHA256 = rep("d1", 32) },
+		"stale inputs":         func(c *Correction) { c.Parents[1].Generation = 4 },
+		"duplicate statement":  func(c *Correction) { c.Statements[1].Parent = "parent-b" },
+		"landing parent tree":  func(c *Correction) { c.LandingParentTree = rep("e2", 19) },
 		"parent kind":          func(c *Correction) { c.Parents[0].Kind = "optional" },
 		"parent generation":    func(c *Correction) { c.Parents[0].Generation = 0 },
 		"parent landing":       func(c *Correction) { c.Parents[0].Landing.Parent = "" },
@@ -390,7 +414,7 @@ func TestCompareCorrectionSlot(t *testing.T) {
 		t.Fatalf("identical: %v", err)
 	}
 	other := goldenCorrection()
-	other.InputsSHA256 = rep("d2", 32)
+	other.BlobSetSHA256 = rep("f1", 32)
 	otherID, otherFile := encodeT(t, other)
 	wantCode(t, CompareCorrectionSlot(otherFile, golden), CodeBindingConflict)
 	sameID := bytes.Replace(otherFile, []byte(otherID), []byte(goldenCorrectionID), 1)
@@ -407,11 +431,27 @@ func maximalCorrection() Correction {
 	c.Parents, c.OldDependencies, c.Statements = nil, nil, nil
 	for i := 0; i < MaxCorrectionParents; i++ {
 		slug := "parent-" + strconv.Itoa(1000+i)
-		p := goldenCorrection().Parents[1]
+		p := goldenCorrection().Parents[0]
 		p.Slug = slug
 		c.Parents = append(c.Parents, p)
 		c.OldDependencies = append(c.OldDependencies, CorrectionDependency{Slug: slug, Kind: "hard", ParentGeneration: 1})
 		c.Statements = append(c.Statements, CorrectionStatement{Parent: slug, Digest: Digest{SHA256: rep("c0", 32), Length: 1}})
+	}
+	return withDigests(c)
+}
+
+// withDigests recomputes the two binding digests validate requires.
+func withDigests(c Correction) Correction {
+	edges := make([]CorrectionEdge, len(c.Parents))
+	for i, p := range c.Parents {
+		edges[i] = CorrectionEdge{Slug: p.Slug, Kind: p.Kind, SatisfiedBy: p.SatisfiedBy}
+	}
+	var err error
+	if c.DependsOnSHA256, err = CorrectionDependsOnDigest(edges); err != nil {
+		panic(err)
+	}
+	if c.InputsSHA256, err = CorrectionInputsDigest(c); err != nil {
+		panic(err)
 	}
 	return c
 }
@@ -431,13 +471,13 @@ func TestCorrectionValueCapIsExact(t *testing.T) {
 	}
 	// The per-row constants hold at a small multiplicity too.
 	g := goldenCorrection()
-	g.Parents[0].Recipe = g.Parents[1].Recipe
-	_, gfile := encodeT(t, g)
+	g.Parents[1].Recipe = g.Parents[0].Recipe
+	_, gfile := encodeT(t, withDigests(g))
 	groot, err := parseStrictCapped(gfile[:len(gfile)-1], 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if n, want := countValues(groot), correctionFixedValues+2*correctionPerParentValues+correctionPerOldValues+correctionPerStatement; n != want {
+	if n, want := countValues(groot), correctionFixedValues+2*correctionPerParentValues+correctionPerOldValues+2*correctionPerStatement; n != want {
 		t.Fatalf("golden correction has %d values, constants predict %d", n, want)
 	}
 	if _, err := parseStrictCapped(body, MaxCorrectionJSONValues-1); err == nil {

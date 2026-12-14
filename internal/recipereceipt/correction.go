@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"slices"
+	"sort"
 	"strconv"
 	"unicode/utf8"
 )
@@ -35,7 +36,7 @@ const MaxStatementBytes = 64 << 10
 // not counted), used to size MaxCorrectionJSONValues; a test encodes a
 // maximal correction and checks it fits exactly.
 const (
-	correctionFixedValues     = 146
+	correctionFixedValues     = 147
 	correctionPerParentValues = 34 // proposed row (29) + parent evidence (5)
 	correctionPerOldValues    = 8  // old dependency row
 	correctionPerStatement    = 4
@@ -158,11 +159,14 @@ type Correction struct {
 	InputsSHA256    string
 
 	// proof
-	Landing       CorrectionLanding
-	Trailers      CorrectionTrailers
-	BlobSetSHA256 string
-	Baselines     CorrectionBaselines
-	Checks        []CorrectionCheck
+	Landing CorrectionLanding
+	// LandingParentTree is the landing parent's full tree OID (A3), the
+	// tree the forward patch and recipe gates were proved at.
+	LandingParentTree string
+	Trailers          CorrectionTrailers
+	BlobSetSHA256     string
+	Baselines         CorrectionBaselines
+	Checks            []CorrectionCheck
 }
 
 // GenerationIDMatch is the subject's recorded match/mismatch result.
@@ -265,6 +269,10 @@ func (c Correction) validate() error {
 				return bad("bindings.old_dependencies[%d] has an unbounded field", i)
 			}
 		}
+		// Old rows are faithful assertions, but never extend the enum.
+		if !validDependencyKind(d.Kind) {
+			return bad("bindings.old_dependencies[%d].kind %q is not a dependency kind", i, d.Kind)
+		}
 	}
 	if err := validateIdentity(c.Recipe, MaxRecipeBytes); err != nil {
 		return bad("bindings.recipe: %v", err)
@@ -272,15 +280,19 @@ func (c Correction) validate() error {
 	if c.Recipe.Present && c.Recipe.Length == 0 {
 		return bad("bindings.recipe is present but empty")
 	}
+	parentSlugs := map[string]bool{}
 	for i, p := range c.Parents {
 		where := fmt.Sprintf("bindings.parents[%d]", i)
-		if _, err := CanonicalSlug(p.Slug); err != nil || p.Slug == c.Feature {
+		if s, err := CanonicalSlug(p.Slug); err != nil || s != p.Slug || p.Slug == c.Feature {
 			return bad("%s.slug %q is not another canonical feature", where, p.Slug)
 		}
-		if i > 0 && c.Parents[i-1].Slug >= p.Slug {
-			return bad("bindings.parents are not sorted unique by slug")
+		if parentSlugs[p.Slug] {
+			return bad("bindings.parents name %s twice", p.Slug)
 		}
-		if !validDependencyKind(p.Kind) || !boundedString(p.SatisfiedBy) || (p.SatisfiedPatchID != "" && !full(p.SatisfiedPatchID)) {
+		parentSlugs[p.Slug] = true
+		// A proposed satisfied_by is a full commit ID, as the native
+		// graph validator requires; it is never free-form.
+		if !validDependencyKind(p.Kind) || (p.SatisfiedBy != "" && !full(p.SatisfiedBy)) || (p.SatisfiedPatchID != "" && !full(p.SatisfiedPatchID)) {
 			return bad("%s has an invalid edge", where)
 		}
 		if p.Generation == 0 || p.GenerationID == "" || !boundedString(p.GenerationID) {
@@ -308,11 +320,13 @@ func (c Correction) validate() error {
 	if !sha(c.DependsOnSHA256) || !sha(c.InputsSHA256) {
 		return bad("bindings digests are not 64 lowercase hex")
 	}
-	for i, s := range c.Statements {
-		if i > 0 && c.Statements[i-1].Parent >= s.Parent {
-			return bad("bindings.prerequisite_statements are not sorted unique by parent")
+	stated := map[string]bool{}
+	for _, s := range c.Statements {
+		if stated[s.Parent] {
+			return bad("bindings.prerequisite_statements name %s twice", s.Parent)
 		}
-		if !slices.ContainsFunc(c.Parents, func(p CorrectionParent) bool { return p.Slug == s.Parent }) {
+		stated[s.Parent] = true
+		if !parentSlugs[s.Parent] {
 			return bad("statement for %q names no proposed parent", s.Parent)
 		}
 		if !sha(s.Digest.SHA256) || s.Digest.Length == 0 || s.Digest.Length > MaxStatementBytes {
@@ -320,8 +334,8 @@ func (c Correction) validate() error {
 		}
 	}
 
-	if !full(c.Landing.Commit) || !full(c.Landing.Parent) {
-		return bad("proof.landing is not two full object IDs")
+	if !full(c.Landing.Commit) || !full(c.Landing.Parent) || !full(c.LandingParentTree) {
+		return bad("proof.landing is not three full object IDs")
 	}
 	wantRecipe := "none"
 	if c.Recipe.Present {
@@ -353,7 +367,65 @@ func (c Correction) validate() error {
 			return bad("proof.checks[%d] applicability disagrees with the proposed recipe", i)
 		}
 	}
+	// Derivable digests are recomputed, never trusted as self-hashed
+	// shapes: the outgoing-edge digest from the proposed parents (an
+	// eligible correction binds every live edge) and the reviewed-input
+	// digest from the payload.
+	edges := make([]CorrectionEdge, len(c.Parents))
+	for i, p := range c.Parents {
+		edges[i] = CorrectionEdge{Slug: p.Slug, Kind: p.Kind, SatisfiedBy: p.SatisfiedBy}
+	}
+	if want, err := CorrectionDependsOnDigest(edges); err != nil {
+		return err
+	} else if c.DependsOnSHA256 != want {
+		return bad("bindings.depends_on_sha256 is not the digest of the proposed parent edges")
+	}
+	if want, err := CorrectionInputsDigest(c); err != nil {
+		return err
+	} else if c.InputsSHA256 != want {
+		return bad("bindings.inputs_sha256 is not the digest of the bound inputs")
+	}
 	return nil
+}
+
+// canonicalSet orders set-array elements by ascending canonical element
+// bytes (A3) and refuses a repeated element.
+func canonicalSet(items []Value) ([]Value, error) {
+	sorted, err := canonicalMultiset(items)
+	if err != nil {
+		return nil, err
+	}
+	for i := 1; i < len(sorted); i++ {
+		a, _ := Canonical(sorted[i-1])
+		b, _ := Canonical(sorted[i])
+		if bytes.Equal(a, b) {
+			return nil, refuse(CodeBindingMalformed, "set array repeats an element")
+		}
+	}
+	return sorted, nil
+}
+
+// canonicalMultiset orders elements by ascending canonical bytes and
+// keeps repeats.
+func canonicalMultiset(items []Value) ([]Value, error) {
+	type elem struct {
+		v Value
+		b []byte
+	}
+	els := make([]elem, len(items))
+	for i, v := range items {
+		b, err := Canonical(v)
+		if err != nil {
+			return nil, err
+		}
+		els[i] = elem{v, b}
+	}
+	sort.SliceStable(els, func(i, j int) bool { return bytes.Compare(els[i].b, els[j].b) < 0 })
+	out := make([]Value, len(els))
+	for i, e := range els {
+		out[i] = e.v
+	}
+	return out, nil
 }
 
 func digestValue(d Digest) Value {
@@ -385,6 +457,15 @@ func (c Correction) envelope() (Value, error) {
 	statements := make([]Value, len(c.Statements))
 	for i, s := range c.Statements {
 		statements[i] = Obj(M("parent", Str(s.Parent)), M("sha256", Str(s.Digest.SHA256)), M("length", Uint(s.Digest.Length)))
+	}
+	// parents, prerequisite_statements and parent_evidence are sets;
+	// old_dependencies keeps the manifest's order and checks keep the
+	// fixed proof order.
+	var err error
+	for _, set := range []*[]Value{&parents, &evidence, &statements} {
+		if *set, err = canonicalSet(*set); err != nil {
+			return Value{}, err
+		}
 	}
 	checks := make([]Value, len(c.Checks))
 	for i, ch := range c.Checks {
@@ -421,7 +502,7 @@ func (c Correction) envelope() (Value, error) {
 		M("proof", Obj(
 			M("method", derived(Str(CorrectionProofMethod))),
 			M("landing", validated(Obj(
-				M("commit", Str(c.Landing.Commit)), M("parent", Str(c.Landing.Parent)),
+				M("commit", Str(c.Landing.Commit)), M("parent", Str(c.Landing.Parent)), M("parent_tree", Str(c.LandingParentTree)),
 				M("trailers", Obj(M("feature", Str(c.Trailers.Feature)), M("patch_sha256", Str(c.Trailers.PatchSHA256)),
 					M("recipe_sha256", Str(c.Trailers.RecipeSHA256)), M("base_commit", Str(c.Trailers.BaseCommit)))),
 			))),
@@ -754,9 +835,10 @@ func (d *correctionDecoder) correction(root Value) (Correction, string) {
 	if m := d.str(d.fact(pr[0], "proof.method", "derived"), "proof.method"); d.err == nil && m != CorrectionProofMethod {
 		d.fail("unknown proof method %q", m)
 	}
-	l := d.object(d.fact(pr[1], "proof.landing", "validated"), "proof.landing", "commit", "parent", "trailers")
+	l := d.object(d.fact(pr[1], "proof.landing", "validated"), "proof.landing", "commit", "parent", "parent_tree", "trailers")
 	c.Landing = CorrectionLanding{Commit: d.str(l[0], "proof.landing.commit"), Parent: d.str(l[1], "proof.landing.parent")}
-	t := d.object(l[2], "proof.landing.trailers", "feature", "patch_sha256", "recipe_sha256", "base_commit")
+	c.LandingParentTree = d.str(l[2], "proof.landing.parent_tree")
+	t := d.object(l[3], "proof.landing.trailers", "feature", "patch_sha256", "recipe_sha256", "base_commit")
 	c.Trailers = CorrectionTrailers{Feature: d.str(t[0], "trailers.feature"), PatchSHA256: d.str(t[1], "trailers.patch_sha256"),
 		RecipeSHA256: d.str(t[2], "trailers.recipe_sha256"), BaseCommit: d.str(t[3], "trailers.base_commit")}
 	c.BlobSetSHA256 = d.str(d.fact(pr[2], "proof.blob_set_sha256", "validated"), "proof.blob_set_sha256")
@@ -772,17 +854,25 @@ func (d *correctionDecoder) correction(root Value) (Correction, string) {
 	if d.err == nil && len(ev) != len(c.Parents) {
 		d.fail("proof.parent_evidence does not have one row per parent")
 	}
+	// parent_evidence is a set: each row references its parent by slug.
+	referenced := make([]bool, len(c.Parents))
 	for i, row := range ev {
 		if d.err != nil {
 			break
 		}
 		w := fmt.Sprintf("proof.parent_evidence[%d]", i)
 		f := d.object(row, w, "slug", "method", "commit", "blob_set_sha256")
-		if d.str(f[0], w+".slug") != c.Parents[i].Slug || d.str(f[1], w+".method") != CorrectionProofMethod ||
-			d.str(f[2], w+".commit") != c.Parents[i].Landing.Commit {
-			d.fail("%s does not reference parent row %d", w, i)
+		slug := d.str(f[0], w+".slug")
+		k := slices.IndexFunc(c.Parents, func(p CorrectionParent) bool { return p.Slug == slug })
+		if d.err != nil {
+			break
 		}
-		c.Parents[i].BlobSetSHA256 = d.str(f[3], w+".blob_set_sha256")
+		if k < 0 || referenced[k] || d.str(f[1], w+".method") != CorrectionProofMethod || d.str(f[2], w+".commit") != c.Parents[k].Landing.Commit {
+			d.fail("%s does not reference exactly one parent row", w)
+			break
+		}
+		referenced[k] = true
+		c.Parents[k].BlobSetSHA256 = d.str(f[3], w+".blob_set_sha256")
 	}
 
 	u := d.object(p[5], "unknowns", "original_capture_time", "original_author", "original_capture_selectors")
