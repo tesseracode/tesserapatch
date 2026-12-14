@@ -493,10 +493,11 @@ func TestInspectRecipeLaneUnreadable(t *testing.T) {
 // names no writer as a fix.
 func TestBarrierErrorPointsAtInspection(t *testing.T) {
 	msg := (&BarrierError{Refusal: &Refusal{Code: CodeRecoveryRequired, Exit: ExitPolicy}}).Error()
-	if !strings.HasSuffix(msg, "; inspect it read-only with tpatch recipe recover <slug>") {
+	want := "recovery-required; ordinary commands refuse while a receipt lane is pending or unrecognized; inspect read-only with tpatch recipe recover <slug>, preserve every entry for its kind-specific recovery, and never remove a lane by name"
+	if msg != want {
 		t.Fatalf("message %q", msg)
 	}
-	for _, word := range []string{"--resume", "--rollback", "resume it", "roll it back"} {
+	for _, word := range []string{"--resume", "--rollback", "resume it", "roll it back", "no command cleans it up"} {
 		if strings.Contains(msg, word) {
 			t.Fatalf("message %q names %s", msg, word)
 		}
