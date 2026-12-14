@@ -277,12 +277,6 @@ const maxUint64 = ^uint64(0)
 // envelopeKeys is the exact ADR-024 A3 envelope member set, sorted.
 var envelopeKeys = []string{"feature", "kind", "object_format", "payload", "receipt_id", "validation_version", "version"}
 
-// checkEnvelope enforces the kind-generic ADR-024 A3 envelope rules the
-// publisher relies on: canonical JSON plus exactly one LF; exactly the
-// A3 members with version and validation_version 1, a known object
-// format and an object payload; kind, feature and receipt_id matching
-// the slot; and a receipt_id equal to the recomputed identity. Payload
-// semantics belong to the kind's own codec.
 // envelopeReceiptID validates final as a self-consistent A3 envelope for
 // kind and slug and returns its receipt_id, which checkEnvelope has
 // recomputed. It does not bind the final to any caller expectation.
@@ -304,6 +298,12 @@ func envelopeReceiptID(final []byte, kind, slug string) (string, error) {
 	return id.String, nil
 }
 
+// checkEnvelope enforces the kind-generic ADR-024 A3 envelope rules the
+// publisher relies on: canonical JSON plus exactly one LF; exactly the
+// A3 members with version and validation_version 1, a known object
+// format and an object payload; kind, feature and receipt_id matching
+// the slot; and a receipt_id equal to the recomputed identity. Payload
+// semantics belong to the kind's own codec.
 func checkEnvelope(final []byte, kind, slug, receiptID string) error {
 	if len(final) < 2 || final[len(final)-1] != '\n' {
 		return refusef(CodeEnvelopeInvalid, "final must be canonical JSON plus exactly one LF")

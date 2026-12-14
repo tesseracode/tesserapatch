@@ -49,7 +49,9 @@ type Error struct {
 	// name or bytes remain stable after an error. Uncertain durability is
 	// never acknowledged. CleanupIncomplete is finished by rerunning
 	// Cleanup: journal-backed while the journal remains, sync-only once it
-	// is gone (OL-D110). Neither case is rolled back.
+	// is gone (OL-D110). Neither case is rolled back. When either wraps a
+	// conflict (see ConflictOf), the evidence is preserved and refused by
+	// every later operation; rerunning does not resolve it.
 	FinalInstalled bool
 }
 
@@ -94,6 +96,27 @@ func ReasonOf(err error) Reason {
 		return e.Reason
 	}
 	return ""
+}
+
+// ConflictOf reports whether err or any error it wraps is a CodeConflict
+// and returns that conflict's reason. Drift found after the final becomes
+// visible is returned under CodeUncertainDurability or CodeCleanupIncomplete
+// with the conflict wrapped; CodeOf and ReasonOf report only the outer
+// error. Callers must check ConflictOf (or re-Inspect) before advising a
+// rerun: a wrapped conflict is preserved evidence, not retryable work.
+func ConflictOf(err error) (Reason, bool) {
+	for err != nil {
+		switch e := err.(type) {
+		case *Error:
+			if e.Code == CodeConflict {
+				return e.Reason, true
+			}
+		case *pathError:
+			return e.reason, true
+		}
+		err = errors.Unwrap(err)
+	}
+	return "", false
 }
 
 func refusef(code Code, format string, args ...any) *Error {

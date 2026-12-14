@@ -255,17 +255,32 @@ func (s *fileSnap) check(dir *os.Root, display string, links uint64) error {
 	return exactName(dir, s.name, display)
 }
 
+// exactNameScanLimit bounds the entries exactName enumerates per directory.
+const exactNameScanLimit = 65536
+
 // exactName refuses case-folded/normalised aliases rather than accepting
 // the spelling through a case-insensitive lookup. Enumeration is bounded.
 func exactName(dir *os.Root, name, display string) error {
+	return exactNameBounded(dir, name, display, exactNameScanLimit)
+}
+
+// exactNameBounded accepts a directory of at most limit entries and refuses
+// a larger one with ReasonSpelling (fail closed).
+func exactNameBounded(dir *os.Root, name, display string, limit int) error {
 	f, err := dir.Open(".")
 	if err != nil {
 		return err
 	}
 	defer f.Close()
 	found := false
-	for n := 0; n < 65536; n += 256 {
+	for seen := 0; ; {
 		names, err := f.Readdirnames(256)
+		if seen += len(names); seen > limit {
+			break
+		}
+		if len(names) == 0 && err == nil {
+			return io.ErrNoProgress
+		}
 		for _, got := range names {
 			if got == name {
 				found = true

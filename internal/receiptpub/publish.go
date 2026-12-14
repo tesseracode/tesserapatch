@@ -153,6 +153,13 @@ func Resume(root *os.Root, req Request, revalidate Revalidate) (Result, error) {
 	defer t.close()
 	t.v = v
 	if err := t.restorePrepared(); err != nil {
+		if c, ok := conflictErr(err); ok {
+			c.Detail = "restore prepared durability: " + c.Detail
+			return Result{}, c
+		}
+		if _, ok := ConflictOf(err); ok {
+			return Result{}, err
+		}
 		return Result{}, ioError(err, "restore prepared durability")
 	}
 	return t.install(revalidate)
@@ -466,11 +473,25 @@ func (t *txn) snapMatches(snap *fileSnap) bool {
 	return string(snap.data) == string(t.v.req.Final) && (!identitySupported || snap.mode() == t.v.req.FinalMode)
 }
 
+// conflictAdvice replaces retry advice when the wrapped cause is a conflict.
+func conflictAdvice(err error) (string, bool) {
+	if r, ok := ConflictOf(err); ok {
+		return "; a conflict (" + string(r) + ") was detected: evidence is preserved and later operations refuse; Inspect before any rerun", true
+	}
+	return "", false
+}
+
 func uncertain(err error, what string) error {
+	if advice, ok := conflictAdvice(err); ok {
+		return &Error{Code: CodeUncertainDurability, FinalInstalled: true, Detail: what + "; the final is visible but its durability is not acknowledged (never rolled back)" + advice, Err: err}
+	}
 	return &Error{Code: CodeUncertainDurability, FinalInstalled: true, Detail: what + "; the final is visible but its durability is not acknowledged (never rolled back)", Err: err}
 }
 
 func incomplete(err error, what string) error {
+	if advice, ok := conflictAdvice(err); ok {
+		return &Error{Code: CodeCleanupIncomplete, FinalInstalled: true, Detail: what + "; the checked final was synchronized" + advice, Err: err}
+	}
 	return &Error{Code: CodeCleanupIncomplete, FinalInstalled: true, Detail: what + "; the checked final was synchronized; rerun Cleanup (journal-backed while the journal remains, sync-only once it is gone)", Err: err}
 }
 

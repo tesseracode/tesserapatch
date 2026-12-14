@@ -96,6 +96,12 @@ func TestReceiptPubRepairDrift(t *testing.T) {
 			if err == nil {
 				t.Error("acknowledged drift")
 			}
+			if _, ok := ConflictOf(err); !ok {
+				t.Errorf("drift not reported as a conflict: %v", err)
+			}
+			if (c.prelink || c.point == "callback") && CodeOf(err) != CodeConflict {
+				t.Errorf("drift before final sync = %v, want a direct conflict", err)
+			}
 			if after == nil {
 				t.Fatal("mutation did not run")
 			}
@@ -141,6 +147,9 @@ func TestReceiptPubRepairJournalDrift(t *testing.T) {
 			_, err := f.publish()
 			if err == nil {
 				t.Error("acknowledged changed evidence")
+			}
+			if _, ok := ConflictOf(err); !ok {
+				t.Errorf("changed evidence not reported as a conflict: %v", err)
 			}
 			if after == nil {
 				t.Fatal("mutation did not run")

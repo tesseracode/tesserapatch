@@ -87,7 +87,8 @@
 // competitor's unknown temporary pair conservatively refuses; after it
 // finishes, journal-backed Cleanup can re-evaluate the losing lane. Every
 // unrelated link refuses. Actual directory/file spellings and case-folded
-// siblings are checked by bounded enumeration (65,536 entries per directory).
+// siblings are checked by bounded enumeration (at most 65,536 entries per
+// directory; a larger directory refuses).
 // C2b must also enforce its generation-slot/alias policy across the registry.
 //
 // # Platform candidates and unresolved qualification
