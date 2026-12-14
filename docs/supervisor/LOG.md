@@ -1,3 +1,113 @@
+## Review decision — C2b needs revision; keep explicit clearing — 2026-12-14
+
+**OL-D118.** Independent review `04971507` returned **NEEDS REVISION** on
+`7daf93667f8e59afaf01068ca8613314dc91d66a`. Report and A6 crash matrix:
+`bin/v024/c2b-review/report.txt` in review worktree `t3-41db9cc5`.
+The reviewer found no data loss, overwrite, resurrection, or writes on an
+identical rerun. They independently closed the C1 and C2a supervisor
+fixes and verified merge `d90f3f88`. This is not acceptance of C2b.
+
+| Finding | Decision and action |
+|---|---|
+| F1: AVP-141 counts ten tracked `os.OpenRoot` sites, expects seven | Supervisor reproduced it on clean `7daf9366` and registered the three lifetime-checked publication sites without relaxing sensitivity. OL-D117's pre-commit tracked-file guard evidence is not evidence for the committed tree. |
+| F2: a crash with a prepared journal followed by a recipe change strands the workspace | **Choose explicit clearing, not a manual-deletion exception.** Return the substantive recovery change to the C2b implementer; see below. |
+| F3: removing either lock-boundary assessment survived tests | Supervisor added drift at workspace and native lock acquisition; compare the whole fixture after injection, including Git and metadata other than kernel atime. Both removed-check mutations now fail. |
+| F4: broadening subject admission to any one-argument command survived tests | Supervisor pinned `record demo` and `feature deps demo` against their own pending lane. Both fail under the broadened admission mutation. |
+
+Supervisor fixes: `7420b53d094e2e2c49af758daa36bb6e071a605c` on
+`v024/c2b-accept`, including the P3-3 shared-budget comment and P3-4
+SPEC hash-exclusion wording. On the clean committed SHA the full
+bindingcorrect package, targeted AVP-141/sensitivity and mutual barrier,
+native vet of bindingcorrect/cli and CLI build passed. Acceptance still requires the recovery
+repair and independent review of the entire `7daf9366..<repair>` delta.
+
+**Recovery decision (OL-D107 #5, ADR-024 A6).** Resume is a publication:
+it still requires the original plan, fresh full passing proof and inventory.
+Discard is not publication. After preserving evidence, the operator may
+explicitly discard a complete, proved-owned `prepared` transaction with
+no final using its **original** reviewed plan even when live inputs
+changed. Prove the old request independently of new-publication eligibility,
+using the owned evidence: strictly derived subject/slot, original context
+and receipt ID, verified bytes/mode/inputs, pinned directories and exact
+journal. Re-inspect under compatible holds. Do not weaken the exact-request
+publisher API or use journal-supplied paths as authority. Preserve the
+existing proved discard route if the stage is already gone; if the old
+request cannot be proved, refuse. Never create a receipt, resume, or report
+acceptance on discard. Explicitly distinguish an unproved prejournal crash
+from an owned changed-input journal: preserve ambiguous evidence, explain
+why `--accept` or repeated preview will not clear it, and do not recommend
+deleting a lane by name.
+
+**Other adjudications.** Ratify the distinct cleanup-only plan ID (choice
+1), the separately checked hash exclusions (choice 2), and final mode
+0644. Reject context-only discard (choice 3). Post-final admission-state
+changes are diagnostic only for an already installed correction whose
+P-owned proof and exact final still validate; not permission to accept a
+new receipt. Keep the cleanup identity check (P3-1) and expected-ID plus
+independently reconstructed-byte checks (P3-2). Include P3-5 recovery help
+in F2. For C3, carry typed lane advice (P3-6), fail-closed bounded slot
+enumeration (P3-7), and direct classifier coverage (P3-11); reconcile the
+historical ADR/multiset wording and persistent-lock note (P3-8–10) in the
+repair or candidate docs. The ADR index stays pin-protected.
+
+**Evidence.** Review: 40 independent probes passed; 14 mutations, nine
+caught. Full packages 2,926 pass/1 skip, receiptpub race 322/1 skip,
+CLI shard-1 3,135/1 skip; SPEC 333 pass. AVP-141 and its sensitivity
+failed in the family, discovered-guard and isolated runs. The skips
+match OL-D117. Native and three cross-vets, build and formatting passed.
+Require family, extra and all tracked-population guards from the **clean
+committed repair SHA**, with the SHA and status recorded; repeat on any
+subsequent edit. No hosted CI or old-Mac gate now. C3 waits. The R5
+operator confirmation and native Linux evidence remain outstanding.
+
+## Review dispatch — C2b correction publication — 2026-12-14
+
+**OL-D117.** C2b implementer `f54bb844` pushed `v024/c2b-accept` at
+`7daf93667f8e59afaf01068ca8613314dc91d66a`, based on `d90f3f88`.
+Implementation is complete, not accepted or integrated on `main`.
+Independent exact-head review is the next phase.
+
+The implementer reports explicit acceptance, resume, cleanup/discard,
+correction-slot protection, linked-worktree scratch isolation and a shared
+proof budget across 34 files. Expected final mode is 0644. The command
+remains gated: only its named subject's own correction lane reaches strict
+inspection; recipe transactions and other subjects' nonempty lanes block;
+empty lanes report diagnostics without deletion.
+
+Two receiptpub changes require independent scrutiny: `ValidateFinal`
+allows strictly validated owned journal-backed finals (reported red test:
+`TestCorrectionConsumerValidatesJournalBackedFinal` at three publication
+boundaries); read-only `Qualify` runs before write-producing locks
+(`TestCorrectBindingsUnsupportedPublicationZeroWrite`).
+
+Unratified autonomous choices: an assessed `cleanup_plan_id` supplied
+through `--accept` distinguishes explicit sync-only cleanup from ordinary
+zero-write reruns; transaction infrastructure is excluded from plan hashing
+and separately inspected; context-only discard requires unchanged
+reconstructed receipt inputs. Review must adjudicate all three against
+ADR-024 A5/A6, not treat ADR-053 documentation as approval.
+
+Implementer evidence (not an independent verdict): 8,771 passing
+test/subtest executions, three skips, zero failures in final evidence;
+counts include repeated coverage. Full requested packages, CLI shard-1,
+both supplied guard families, documentation/discovered guards and
+receiptpub race coverage completed. Skips are the qualified-host
+`TestReceiptPubUnqualifiedPlatformRefuses` in native and race runs, and
+`TestRecordCollision_RecoveryHints_WorkingTree`. Formatting, diff check,
+native/Linux/Windows/FreeBSD vet and build are reported passing. Evidence:
+`bin/v024/c2b/validation-summary.json` and `validate-rest.sh` in implementer
+worktree `t3-0d9dac48`.
+
+The independent review covers `d90f3f88..7daf9366`, C1 supervisor fixes
+`527dce22..d9d999ad`, C2a supervisor fixes `f53d786c..a58bbb4b`, and their
+merge. It must reproduce A6 crash boundaries through the CLI; prove
+continuous compatible holds and full A5 recheck before writes; test
+no-op/refusal metadata, expected mode, barrier isolation, slot readers,
+scratch containment and budget exhaustion. No release, CI trigger or
+old-Mac gate is authorized by this dispatch. C3 waits for this review.
+Native Linux/power-loss qualification is not established; OL-D110 R5
+operator confirmation remains open.
+
 ## Review decision — C1 closure; C1 accepted with supervisor fixes; C2b dispatched — 2026-12-14
 
 **OL-D116.** Independent exact-head closure review `bd62e678` of C1 repair
@@ -48371,50 +48481,3 @@ Session ended pending supervisor approval.
 ### Action Taken
 Archived M10 handoff to HISTORY.md, wrote new M11 CURRENT, marked
 M11 ✅ in ROADMAP.
-## Review dispatch — C2b correction publication — 2026-12-14
-
-**OL-D117.** C2b implementer `f54bb844` pushed `v024/c2b-accept` at
-`7daf93667f8e59afaf01068ca8613314dc91d66a`, based on `d90f3f88`.
-Implementation is complete, not accepted or integrated on `main`.
-Independent exact-head review is the next phase.
-
-The implementer reports explicit acceptance, resume, cleanup/discard,
-correction-slot protection, linked-worktree scratch isolation and a shared
-proof budget across 34 files. Expected final mode is 0644. The command
-remains gated: only its named subject's own correction lane reaches strict
-inspection; recipe transactions and other subjects' nonempty lanes block;
-empty lanes report diagnostics without deletion.
-
-Two receiptpub changes require independent scrutiny: `ValidateFinal`
-allows strictly validated owned journal-backed finals (reported red test:
-`TestCorrectionConsumerValidatesJournalBackedFinal` at three publication
-boundaries); read-only `Qualify` runs before write-producing locks
-(`TestCorrectBindingsUnsupportedPublicationZeroWrite`).
-
-Unratified autonomous choices: an assessed `cleanup_plan_id` supplied
-through `--accept` distinguishes explicit sync-only cleanup from ordinary
-zero-write reruns; transaction infrastructure is excluded from plan hashing
-and separately inspected; context-only discard requires unchanged
-reconstructed receipt inputs. Review must adjudicate all three against
-ADR-024 A5/A6, not treat ADR-053 documentation as approval.
-
-Implementer evidence (not an independent verdict): 8,771 passing
-test/subtest executions, three skips, zero failures in final evidence;
-counts include repeated coverage. Full requested packages, CLI shard-1,
-both supplied guard families, documentation/discovered guards and
-receiptpub race coverage completed. Skips are the qualified-host
-`TestReceiptPubUnqualifiedPlatformRefuses` in native and race runs, and
-`TestRecordCollision_RecoveryHints_WorkingTree`. Formatting, diff check,
-native/Linux/Windows/FreeBSD vet and build are reported passing. Evidence:
-`bin/v024/c2b/validation-summary.json` and `validate-rest.sh` in implementer
-worktree `t3-0d9dac48`.
-
-The independent review covers `d90f3f88..7daf9366`, C1 supervisor fixes
-`527dce22..d9d999ad`, C2a supervisor fixes `f53d786c..a58bbb4b`, and their
-merge. It must reproduce A6 crash boundaries through the CLI; prove
-continuous compatible holds and full A5 recheck before writes; test
-no-op/refusal metadata, expected mode, barrier isolation, slot readers,
-scratch containment and budget exhaustion. No release, CI trigger or
-old-Mac gate is authorized by this dispatch. C3 waits for this review.
-Native Linux/power-loss qualification is not established; OL-D110 R5
-operator confirmation remains open.
