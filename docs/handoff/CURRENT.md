@@ -4,6 +4,18 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D108: C2a publisher NEEDS REVISION; integration held.**
+The first independent review of `v024/c2a-publisher` at `2c962ae7`
+found R1–R4 (P1: retry durability, checked-object continuity, journal
+replacement and residue ownership) and R5–R7 (P2: atime, platform/mount
+qualification and aliases). The package's native/race suites passed,
+but four independent sync-order assertions and one atime assertion
+failed on APFS. Return the package for a bounded repair, then a fresh
+exact-head review. No C2b integration or long gate yet; C1 and #25
+remain independent. LOG OL-D108 records all findings, caller
+obligations and the rule not to weaken the timestamp/ownership
+contracts silently. No code from C2a is accepted or integrated.
+
 **2026-12-14, OL-D107: v0.24.0 unattended window dispatched.** Scope:
 the #19 slices already on `main` plus #29 same-byte binding correction
 (C1 assessment, C2a publisher, C2b publication, C3 readers), the
@@ -492,10 +504,17 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: Dispatched (OL-D107). #19 P4 and slice 3 deferred to the next release; #19 remains open.
+- **Status**: In progress (OL-D108). C2a NEEDS REVISION; integration held. C1 and #25 remain independent. #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D108 records C2a's independent NEEDS REVISION verdict at `2c962ae7`
+and returns R1–R7 to the implementer. No C2a source is integrated.
+Repair scope stays inside `internal/receiptpub/`; future C2b work must
+carry the review's explicit ownership, full-recheck and lane-barrier
+obligations. Literal atime and install-primitive qualification failures
+must be reported as blockers, not hidden by weaker assertions.
 
 OL-D105 completes the CI and raw Windows comparison after the R2 closure
 and SPEC clarification. No product or test changes were needed.
@@ -616,6 +635,11 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D108 changes CURRENT, LOG and ROADMAP only in this tracking
+checkout. C2a's unaccepted candidate has 24 new files under
+`internal/receiptpub/` on `v024/c2a-publisher` at `2c962ae7`;
+the repair stays on that branch. The reviewer left no tracked edits.
+
 OL-D100 changes `SPEC.md`, the existing workflow accept/reconcile source,
 workflow/CLI admission-refusal tests and the publication source guard.
 OL-D99/100 tracking changes CURRENT, LOG and ROADMAP. Evidence is local
@@ -686,6 +710,20 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D108 (independent C2a review at `2c962ae7`): native and race
+package runs each reported 202 passes, zero failures and one intentional
+platform skip. Formatting, CLI build and Darwin/Linux/Windows vet
+passed. Independent retry probes failed four sync-order assertions and
+one APFS atime assertion. These negative probes block acceptance.
+No native Linux, power-loss, hosted candidate CI or full-gate evidence
+is claimed. Reviewer evidence: `bin/v024/c2a-review/report.txt` in the
+review checkout.
+
+OL-D108 tracking-only validation: `git diff --check` and the targeted
+ACL135, A6T48, ROCON and RecipeAuthorityPublicParity documentation guards
+passed through the shared Go lock. No product tests were rerun by the
+supervisor during this dispatch.
 
 OL-D105: all five blocking jobs passed at `e85a4e29`; macOS S7 AQ
 passed in 61.682 s. The #17 nonblocking Windows suite exited 1 with
@@ -869,9 +907,10 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107).** C1 and C2a in parallel worktrees, then
-   C2b, then C3; each slice gets an independent review. Then the
-   release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
+0. **v0.24.0 window (OL-D107/108).** Repair C2a R1–R7 and obtain a
+   fresh exact-head closure review; C1 and #25 continue independently.
+   C2b waits for accepted C1/C2a, then C3; each slice gets an independent
+   review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
@@ -887,6 +926,12 @@ v0.23.1 evidence.
    remain outstanding. #20/#29 and #18 retain their order.
 
 ## Blockers
+
+C2a `2c962ae7` is not qualified for integration: R1–R7 in LOG
+OL-D108 remain open. In particular, literal zero-write timestamp
+stability on APFS and continuity of the checked install objects must
+not be claimed from ordinary package passes. Report an unsupported
+platform/primitive instead of weakening A6 without a separate decision.
 
 The #19 recipe contract is accepted (OL-D59). Writers stay disabled until
 their recovery, readers and runbook ship together.

@@ -1,3 +1,59 @@
+## Review and decision — v0.24.0 C2a publisher needs revision — 2026-12-14
+
+**OL-D108.** Independent reviewer `37c7f0a6` returned **NEEDS
+REVISION** for `2c962ae7488f261d2389f56feabb76e4c709acb9`
+(`v024/c2a-publisher`, base `722f6973`). The 24-file new
+`internal/receiptpub/` package is not accepted or integrated. The ordinary
+no-replace collision preserves an occupied final; that does not establish
+recovery durability or safe evidence cleanup.
+
+The full report separates seven findings (the returned summary grouped
+them into five rows):
+
+| ID | Severity | Required repair |
+|---|---|---|
+| R1 | P1 | Retry every outstanding file/directory and ancestor sync before its dependent operation; visible entries or journal phases do not prove durability. |
+| R2 | P1 | Bind installation and acknowledgement to the checked files/directories across callbacks; detect drift and preserve evidence, without rollback or an overwrite fallback. |
+| R3 | P1 | Preserve changed journal/temp evidence; initial journal installation must be no-replace and phase advancement must re-prove the existing image. |
+| R4 | P1 | Bind discard to the reviewed request and proven ownership; a shared prefix, expected name or previously unowned empty lane is insufficient. |
+| R5 | P2 | Resolve read-induced atime changes against A6's literal timestamp promise; the current mtime-only snapshots do not establish it. |
+| R6 | P2 | Refuse Android/iOS publication and incomplete or malformed Linux mount qualification evidence. |
+| R7 | P2 | Reject unaccounted final hard links and coordinate case/alias handling with the correction slot guard. |
+
+Reviewer validation: native and race package runs each reported 202
+passes, zero failures and one intentional platform skip; three platform
+vets, CLI build and formatting passed. Independent retry probes failed
+four sync-order assertions and one atime assertion on APFS. A source
+guard caught the scratch mutation. No native Linux or power-loss
+qualification was performed. These package passes do not override the
+negative probes or qualify publication.
+
+Supervisor decision: return the same package to its implementer for a
+bounded repair, with red-before-green retry/drift/ownership regressions
+and targeted validation only. Include the report's encoded phase-growth
+bound and embedded receipt-ID consistency observations. Then obtain a
+fresh independent exact-head closure review; no C2b integration, PR/CI
+launch or long gate until this is resolved. C1 and the read-only #25
+rerun remain independent.
+
+No timestamp promise or path-safety contract is weakened by this
+dispatch. If the literal atime guarantee or a proven install primitive
+cannot be implemented on a proposed platform under the existing
+dependency policy, record that qualification blocker instead of
+silently narrowing the promise or restoring timestamps with writes.
+Unprovable empty lanes remain evidence; C2b must handle their barrier
+classification explicitly rather than deleting them by name.
+
+Caller obligations retained for C2b: perform the full stable A5 recheck
+before write-producing locks on an identical clean rerun; an equality
+result is not proof. Resume requires explicit reconfirmation and the
+identical reviewed inputs/inventory. Post-final cleanup requires fresh
+P-owned proof, not an unchanged dependents inventory. ADR-053 must record
+the reviewed allocation and any separately adjudicated limitations.
+
+Evidence: review scratch `bin/v024/c2a-review/report.txt` in the
+reviewer's checkout, exact head above; no raw host paths are tracked.
+
 ## Decision — v0.24.0 unattended window dispatched (#29 first, #25 rerun in parallel) — 2026-12-14
 
 **OL-D107.** The operator opened an unattended release window on

@@ -22,6 +22,11 @@ kind-generic A6 publisher, C2b publication/recovery, C3 binding-only
 readers; release with the #19 slices already on `main`. #19 P4/slice 3
 and #20 follow in the next release. A read-only #25 rerun runs in
 parallel. `WAVE_BASE` `722f6973`.
+**OL-D108:** C2a `2c962ae7` needs revision (R1–R7: retry durability,
+checked-object continuity, evidence ownership, timestamps and platform/
+alias qualification). Not integrated; bounded repair and a fresh review
+precede C2b. C1 and #25 remain independent. No candidate CI or long gate
+is dispatched for this rejected head.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
