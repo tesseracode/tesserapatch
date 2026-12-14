@@ -1,3 +1,25 @@
+## Decision — GH #19 slice 2b P0–P3 ready for operator authorization — 2026-12-13
+
+**OL-D105.** Candidate `e85a4e29acdc8628da128d8e689d3f05c5c8a127` passed all five
+blocking jobs in [run 49176834250](https://github.com/tesseracode/tesserapatch/actions/runs/49176834250).
+The macOS S7 AQ group passed in 61.682 s without changing its budget
+or assertions; the OL-D104 timeout did not recur. Release was skipped.
+
+The Windows full suite, nonblocking under #17, exited 1. Its raw log
+(job `151280315877`) shows the same eight failing packages as `main`
+(`a3bda795`, run `49030551995`). Of 615 distinct failing test/subtest
+names, 613 also failed on `main`; the other two are the Git attribute
+cases already documented at OL-D95. None is new since `2af990c7`.
+The workflow package hit 40 minutes; 23 baseline failures not observed
+on this run are **not** passes. No Windows qualification or cutover.
+Logs, sorted differences and checksums: `bin/gh19-slice2b-ci-close/e85a4e29/`.
+
+F1, F2, R1 and R2 are closed (OL-D99/101/103); only SPEC wording and
+tracking changed after the final independent review. Recommend a
+fast-forward of `main` from `a3bda795` to exactly `e85a4e29`, pending
+explicit operator authorization. This handoff is kept off PR #37 so the
+review and CI record continues to identify its tip. No merge, tag or release.
+
 ## Decision — GH #19 slice 2b S7 macOS AQ timeout adjudicated — 2026-12-13
 
 **OL-D104.** Hosted run `49170693414` on `ca346b18` failed one blocking

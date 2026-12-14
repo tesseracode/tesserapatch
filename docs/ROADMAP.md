@@ -26,7 +26,7 @@ through `4bf8ccfb` (OL-D71), with the AVP-134 CI repair `cfbba1fd`
 plan and read-only assessment CLI are on `main`, not in a release.
 **✅ Slice 2a accepted** at `b796d1b7` (OL-D86): enforce recipe ownership
 before consumption and provide an internal read-only lifetime selector.
-**🚧 Slice 2b P0–P3: closure reviews approved; exact-head CI pending (OL-D104).**
+**🚧 Slice 2b P0–P3: reviewed and CI green at `e85a4e29`; awaiting operator merge authorization (OL-D105).**
 Candidate `a3bda795..21813ce9` (`gh19/slice2b-candidate`, draft PR #37) adds
 bounded gate decoding (R2), pending barriers at dispatch and every
 library boundary, workspace-wide slot protection (R6) and read-only
@@ -44,8 +44,13 @@ blocked results. `a85d0b9e`, `a3ef3b53` and `0f5e48f2` repair both
 `a69e681d` (OL-D98). Review closes F1/F2's intended routes but finds a
 post-write publication-error regression (OL-D99). `df532b45` repairs that
 classification and adds workflow/CLI recovery regressions (OL-D100).
-New CI and bounded R1 closure are required, and
-operator authorization remains required.
+R1 closed; `21813ce9` repaired the subsequent partial-accept refusal
+(R2), which passed independent closure with one SPEC wording note,
+since applied. All five blocking jobs then passed at the unchanged PR
+tip `e85a4e29` (run `49176834250`). The nonblocking Windows suite
+showed no new failure names since `2af990c7`; its 40-minute workflow
+timeout still limits coverage. A fast-forward to `e85a4e29` requires
+operator authorization.
 P4 (typed selection, participation
 preflight and reporting/persistence) remains unimplemented. Nothing from
 2b is integrated. No receipt writer or Windows cutover is enabled.
