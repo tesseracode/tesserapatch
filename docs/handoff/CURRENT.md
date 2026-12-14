@@ -4,6 +4,9 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D122: C2b `2cc027c2` awaits independent R1 review.**
+Reconstruction shares the discard capture. C3 waits for acceptance.
+
 **2026-12-14, OL-D121: C2b reconstruction repair in progress.** Review
 of `098acdfb` closed R2 and N1. R1 remains open when two captures read
 different status bytes at the same path. Use one capture per review.
@@ -592,10 +595,13 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D121). C1 `d9d999ad` and C2a `a58bbb4b` accepted; their fixes and merge independently rechecked. C2b reopening R1 after review of `098acdfb`. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D122). C1 `d9d999ad` and C2a `a58bbb4b` accepted; their fixes and merge independently rechecked. C2b `2cc027c2` awaiting R1 closure review. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D121/122 replace inferred overlap with a single capture for ownership
+and reconstruction. R2 and N1 are closed; only R1 needs a verdict.
 
 OL-D120 records the C2b closure verdict (NEEDS REVISION at `7ddd48bb`)
 and the supervisor repair `098acdfb`: one session proof allowance with
@@ -768,6 +774,9 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D122: `2cc027c2` changes bindingcorrect assessment, discard, report,
+and continuity tests, SPEC and ADR-053. Tracking remains on `ol/v024-window`.
+
 OL-D120 updates LOG, CURRENT and ROADMAP. `098acdfb` changes
 bindingcorrect (assess, discard, graph, publication, report and tests)
 and receiptpub (recover, correction_prepared and its test).
@@ -885,6 +894,10 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D122: status and manifest swap cases failed before repair, then
+refused before locks with the journal retained. On clean `2cc027c2`,
+808 targeted passes including repeats, no skips or failures. See LOG.
 
 OL-D120 (supervisor, clean `098acdfb`): the same 22 serial invocations
 as OL-D119 exit 0; 8,937 passing test/subtest executions including
@@ -1152,8 +1165,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/121).** Repair the R1 overlap case and
-   independently review the delta from `098acdfb` before deciding C2b.
+0. **v0.24.0 window (OL-D107/122).** Independently review
+   `098acdfb..2cc027c2` for R1 closure before deciding C2b.
    #25 rerun is recorded and commented (OL-D109).
    C3 follows C2b; each slice gets an independent review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,

@@ -1,3 +1,28 @@
+## Review dispatch — C2b single-capture reconstruction — 2026-12-14
+
+**OL-D122.** `v024/c2b-accept` is pushed at
+`2cc027c24dad01f6ce42b5be970dfa8efd416b6c`. Review the delta from
+`098acdfb` for R1 only, including effects on preview, ownership and
+the existing drift checks. C2b is not accepted yet.
+
+Missing-stage reconstruction now borrows the discard review's open
+capture. The root, subject cache and proof budget are shared by construction;
+there is no overlap credit or report-side usage counter. Pin the ownership
+inputs before extending the snapshot with the proof. Recheck the extended
+snapshot, charge the receipt and retain the independent journal comparison.
+Each lock review still starts fresh. A stable overrun is `limit-exceeded`;
+observed drift prevents reconstruction and preserves the journal.
+
+Before repair, temporary status and manifest substitutions both yielded
+four reviews and a successful discard. At the pushed SHA both refuse on
+the first review with no native locks and the journal retained. Targeted
+serial Go-lock evidence: 157 bindingcorrect, 266 CLI (including AVP-141),
+52 documentation/parser and 333 SPEC passes, including repeats; no skips
+or failures. Native vet/build, Linux/Windows/FreeBSD cross-vet of
+bindingcorrect, gofmt and diff checks passed. Evidence in the supervisor
+repair checkout under `bin/v024/overlap-2cc027c2/`. No hosted CI, wave
+gate, native Linux or power-loss claim. R5 remains provisional.
+
 ## Review decision — C2b reconstruction overlap — 2026-12-14
 
 **OL-D121.** Review `0b5145c0` returned **NEEDS REVISION** at `098acdfb`.

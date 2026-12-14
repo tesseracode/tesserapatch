@@ -65,6 +65,8 @@ allowance on missing-stage discard and unbound final removal. Supervisor
 repair `098acdfb` awaits independent closure review; C3 waits.
 **OL-D121:** R2 and N1 closed. R1 remains open for different subject
 bytes observed at the same path; share one capture during reconstruction.
+**OL-D122:** Single-capture repair `2cc027c2` pushed for independent
+R1 closure review. C3 remains on hold.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
