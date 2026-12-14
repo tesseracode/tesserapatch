@@ -1,3 +1,39 @@
+## Dispatch — C1 repair closure review — 2026-12-14
+
+**OL-D115.** The C1 implementer pushed the OL-D114 repair to
+`v024/c1-assess`: interim `a705a7c0`, then
+`527dce229220243370cae1013c016f19df7629a2` (28 files across
+`internal/bindingcorrect`, `internal/recipereceipt`, `internal/cli`, SPEC,
+ADR-053 and the ADR index). It is not accepted or integrated.
+
+Implementer-reported (not an independent verdict): all ten findings, the
+resource bounds, the stat facility and the docs fixed; all 29 previously
+failing review probes pass (harness 63/0), with no D1–D3 exception needed.
+Red-before-green: 28 new permanent tests and 8/8 binary zero-write cases
+fail on `e28f0c16`. The shared trailer reader is unchanged, so recipe
+assessment results do not change. Packages `bindingcorrect`,
+`recipereceipt`, `recipeassess` and `./assets`, the targeted CLI guards,
+67 SPEC-reading CLI and 9 workflow guards pass (S7AR split as CI splits it);
+gofmt, native and Linux vets, Windows and FreeBSD vet and build, and the CLI
+build pass after adding a missing build tag to `repair_test.go`.
+
+Dispatched fresh independent exact-head closure review `bd62e678` (worktree
+isolation) with brief `files/v024-c1-closure-brief.md`. It reruns the
+previous 63-probe harness, adds new adversarial probes (other Git config
+and environment that can write into the repository, symlinked scratch
+parents, linked worktrees, Rule 6 variants, further inventory ambiguity,
+set order for every array, D2 path boundaries), recomputes the changed
+golden vectors outside Go and checks that no test was weakened.
+
+It must adjudicate the implementer's twelve autonomous choices, notably:
+the slot file mode is reported rather than compared (the prior review asked
+for an expected-mode check before C2b); an `upstream_merged` closure member
+whose patch no longer reverse-applies at HEAD blocks; config/history
+recheck semantics; a separate `path-unsafe` finding; per-architecture
+`statx` numbers; Android and iOS refuse under D1.
+
+C2b still waits for an accepted C1. The R5 atime confirmation remains open.
+
 ## Review decision — C1 assessment NEEDS REVISION — 2026-12-14
 
 **OL-D114.** Independent exact-head review `07c5cc3e` of C1 at

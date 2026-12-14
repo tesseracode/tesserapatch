@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D115: C1 repair `527dce22` under closure review.** The
+implementer reports all OL-D114 findings fixed and the previous 63-probe
+harness passing. Fresh independent closure review `bd62e678` is running
+with new adversarial probes and twelve autonomous choices to adjudicate.
+
 **2026-12-14, OL-D114: C1 needs revision; repair dispatched.** Review
 `07c5cc3e` of `e28f0c16` found the preview writing into the repository on
 two refusal paths (in-repo `TMPDIR`; `core.splitIndex`) and eligible
@@ -549,10 +554,13 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D114). C1 `e28f0c16` needs revision, repair dispatched; C2a approved with notes at `f53d786c`, notes fixed at `a58bbb4b`. Integration held for C2b. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D115). C1 repair `527dce22` under closure review; C2a approved with notes at `f53d786c`, notes fixed at `a58bbb4b`. Integration held for C2b. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D115 records C1 repair `527dce22` and dispatches its independent
+closure review.
 
 OL-D114 records C1's NEEDS REVISION verdict (two blocking findings, eight
 high, one medium), decides assessment hosts, `.tpatch/` patch scope and
@@ -701,6 +709,9 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D115 changes CURRENT, LOG and ROADMAP only. Unintegrated C1 repair
+`a705a7c0`/`527dce22` changes 28 files on `v024/c1-assess`.
+
 OL-D114 changes CURRENT, LOG and ROADMAP only. The repair brief is
 session-local (`files/v024-c1-repair-brief.md`); its decisions are in LOG.
 
@@ -792,6 +803,10 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D115 (C1 implementer, `527dce22`, not independent): previous review
+harness 63 pass, 0 fail; packages, targeted CLI and SPEC-reading guards,
+formatting, vets (native, Linux, Windows, FreeBSD) and builds pass.
 
 OL-D114 tracking: `git diff --check` and the four documentation guards pass.
 OL-D114 (independent C1 review, `e28f0c16`): 1,510 existing tests pass;
@@ -1022,8 +1037,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/114).** C1 repair of the OL-D114 findings is
-   with the implementer; then a fresh independent closure review. C2a is approved with notes
+0. **v0.24.0 window (OL-D107/115).** C1 repair `527dce22` is under
+   independent closure review `bd62e678`. C2a is approved with notes
    (notes fixed at `a58bbb4b`); C2b builds on it, carries the OL-D113
    obligations, and its review covers `f53d786c..a58bbb4b`. #25 rerun is recorded and commented (OL-D109).
    C2b waits for accepted C1/C2a, then C3; each slice gets an independent
@@ -1048,8 +1063,8 @@ v0.23.1 evidence.
 
 ## Blockers
 
-C1 `e28f0c16` NEEDS REVISION (OL-D114): zero-write breaks on refusal
-paths, substitution without B's closure or Rule 6, and the high findings. The
+C1 is not accepted: repair `527dce22` of the OL-D114 findings awaits
+independent closure review (OL-D115). The
 empty-lane barrier remains a required C2b integration repair.
 
 C2a is approved with notes (OL-D113) but not integrated until C2b.

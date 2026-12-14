@@ -46,6 +46,8 @@ ratified. C2b waits for C1's review.
 substitution without B's closure or Rule 6, eight high findings).
 Assessment hosts follow `recipeassess` (amends OL-D107 decision 7);
 `.tpatch/` patch paths refuse; fixed trailer grammar. Repair dispatched.
+**OL-D115:** C1 repair `527dce22` pushed; independent closure review
+dispatched.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
