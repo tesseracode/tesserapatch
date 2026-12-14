@@ -97,11 +97,24 @@ func assessDiscard(opts Options) (rep Report) {
 		// The journal binds a digest, not recoverable receipt bytes. Keep
 		// the former full-proof route only when it reproduces the old image.
 		again := assess(opts)
+		for _, b := range again.Blockers {
+			if b.Code == string(recipereceipt.CodeLimitExceeded) {
+				return fail(newRefusal(recipereceipt.CodeLimitExceeded, recipereceipt.ExitPolicy,
+					"exact original receipt reconstruction reached a fixed bound: %s; preserve journal and current inputs for manual investigation", b.Detail))
+			}
+		}
 		if again.Exit != 0 || again.proposal == nil {
 			return fail(newRefusal(recipereceipt.CodeRecoveryConflict, recipereceipt.ExitPolicy,
 				"owned stage is absent and the exact original receipt cannot be reconstructed: %v; preserve journal and current inputs for manual investigation; no slot-only discard is available", again.Blockers))
 		}
 		image = again.proposal.request.Final
+		// The full proof repeats this review's identity reads; its actual use
+		// is the session use, so cached identity reads are not charged twice.
+		if more := again.budgetUsed - c.budget.Used(); more > 0 {
+			if err := c.budget.Charge(more); err != nil {
+				return fail(err)
+			}
+		}
 	}
 	if err := c.budget.Charge(int64(len(image))); err != nil {
 		return fail(err)

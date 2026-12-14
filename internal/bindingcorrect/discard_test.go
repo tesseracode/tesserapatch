@@ -63,8 +63,12 @@ func TestCorrectionDiscardHoldsThroughRemoval(t *testing.T) {
 }
 
 func TestCorrectionDiscardRechecksOwnedEvidenceUnderHolds(t *testing.T) {
-	for _, boundary := range []string{"workspace", "native", "before-discard"} {
+	for _, boundary := range []string{"workspace", "native", "before-discard", "after-discard-review"} {
 		for _, change := range []string{"stage", "journal replacement", "ancestor replacement", "final", "subject"} {
+			if boundary == "after-discard-review" && change == "subject" {
+				// Removal binds owned evidence, not later subject edits.
+				continue
+			}
 			t.Run(boundary+"/"+change, func(t *testing.T) {
 				f, _, _ := caseA(t, "sha1")
 				preview := f.run(demo)
@@ -125,7 +129,11 @@ func TestCorrectionDiscardRechecksOwnedEvidenceUnderHolds(t *testing.T) {
 					t.Fatalf("drift authorized discard: %+v", rep)
 				}
 				if change == "journal replacement" || change == "ancestor replacement" {
-					if !strings.Contains(rep.Blockers[0].Detail, "between reviews") {
+					want := "between reviews"
+					if boundary == "after-discard-review" {
+						want = "differs from the reviewed observation"
+					}
+					if !strings.Contains(rep.Blockers[0].Detail, want) {
 						t.Fatalf("replacement was not caught by the pinned review: %+v", rep.Blockers)
 					}
 				}

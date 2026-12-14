@@ -66,6 +66,7 @@ func assess(opts Options) Report {
 	rep.Feature = opts.Slug
 	a := &assessment{slug: opts.Slug, ev: map[string]*evidence{}, discardReviewed: opts.discardReviewed}
 	out, err := a.run(opts.Path, rep)
+	var used int64
 	if a.c != nil {
 		rep.HeadCommit = a.c.head
 		if a.c.repo != nil && a.c.head != "" {
@@ -78,6 +79,7 @@ func assess(opts Options) Report {
 		if rerr == nil && a.publication != nil {
 			rerr = a.publication.recheck()
 		}
+		used = a.c.budget.Used()
 		a.c.close()
 		if rerr != nil {
 			return blockedReport(rep, rerr)
@@ -86,6 +88,7 @@ func assess(opts Options) Report {
 	if err != nil {
 		return blockedReport(rep, err)
 	}
+	out.budgetUsed = used
 	return out
 }
 

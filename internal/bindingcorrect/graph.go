@@ -562,7 +562,7 @@ func (a *assessment) dependents(sub *evidence) *Dependents {
 	out := &Dependents{State: DependentsComplete, Entries: []Dependent{}}
 	var details []string
 	fail := func(field string, err error) {
-		if isStale(err) {
+		if isStale(err) || recipereceipt.CodeOf(err) == recipereceipt.CodeLimitExceeded {
 			if a.fatal == nil {
 				a.fatal = err
 			}

@@ -63,3 +63,67 @@ func TestReceiptPubReadPreparedCorrection(t *testing.T) {
 		})
 	}
 }
+
+func TestReceiptPubDiscardPreparedCorrectionBindsObservation(t *testing.T) {
+	for _, change := range []string{"none", "journal replacement", "not correction"} {
+		t.Run(change, func(t *testing.T) {
+			f := newFixture(t).native()
+			f.req.Kind = string(recipereceipt.KindSameByteBindingCorrection)
+			f.req.FinalRel = ".tpatch/features/" + testSlug + "/artifacts/identity-receipts/" + f.req.Kind + "/1.json"
+			f.req.Final, f.req.ReceiptID = buildFinal(t, testSlug, f.req.Kind, "caller must decode the correction payload")
+			boundaryHook = func(p string) error {
+				if p == boundaryPreparedDirSynced {
+					return errInjected
+				}
+				return nil
+			}
+			if _, err := f.publish(); err == nil {
+				t.Fatal("injection did not fire")
+			}
+			resetSeams()
+			reviewed, err := ReadPreparedCorrection(f.root, f.req.Slot(), Expect{ReceiptID: f.req.ReceiptID, Mode: f.req.FinalMode})
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := f.req
+			switch change {
+			case "none":
+				if err := DiscardPreparedCorrection(f.root, req, reviewed); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := os.Lstat(f.abs(req.LaneRel)); !os.IsNotExist(err) {
+					t.Fatalf("reviewed transaction was not discarded: %v", err)
+				}
+				return
+			case "journal replacement":
+				rel := f.abs(req.LaneRel + "/" + journalName)
+				data, err := os.ReadFile(rel)
+				if err != nil {
+					t.Fatal(err)
+				}
+				info, err := os.Stat(rel)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Rename(rel, f.abs("preserved-journal")); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(rel, data, info.Mode().Perm()); err != nil {
+					t.Fatal(err)
+				}
+			case "not correction":
+				req.Kind = string(recipereceipt.KindManualRecipeAcceptance)
+			}
+			before := mustFullSnapshot(t, f.dir)
+			err = DiscardPreparedCorrection(f.root, req, reviewed)
+			if change == "not correction" {
+				if CodeOf(err) != CodeUsage {
+					t.Fatalf("non-correction request: %v", err)
+				}
+			} else if reason, ok := ConflictOf(err); !ok || reason != ReasonJournalMismatch {
+				t.Fatalf("replacement was not refused as a conflict: %v", err)
+			}
+			assertFullUnchanged(t, before, mustFullSnapshot(t, f.dir))
+		})
+	}
+}

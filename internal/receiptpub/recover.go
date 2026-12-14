@@ -91,6 +91,12 @@ func Cleanup(root *os.Root, slot Slot, recheck Recheck) (CleanupResult, error) {
 // in order, each with the necessary lane barrier. Prejournal residue,
 // partial temps and empty lanes are ambiguous and are preserved.
 func DiscardPrepared(root *os.Root, req Request) error {
+	return discardPrepared(root, req, nil)
+}
+
+// discardPrepared binds an optional caller expectation to the same held
+// scan that performs the removal.
+func discardPrepared(root *os.Root, req Request, expect func(*scan) error) error {
 	v, err := validateRequest(req)
 	if err != nil {
 		return err
@@ -109,6 +115,11 @@ func DiscardPrepared(root *os.Root, req Request) error {
 	}
 	if !s.decoded.matchesRequest(v) {
 		return refusef(CodeJournalMismatch, "discard request differs from the reviewed pending journal")
+	}
+	if expect != nil {
+		if err := expect(s); err != nil {
+			return err
+		}
 	}
 	if err := qualifyPair(s.lane, s.finalDir); err != nil {
 		return err

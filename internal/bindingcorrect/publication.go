@@ -280,7 +280,10 @@ func mutate(opts Options, afterLock func(string)) (rep Report) {
 			if err := authority.ValidateOriginalPath(false); err != nil {
 				return err
 			}
-			if err := receiptpub.DiscardPrepared(root, p.request); err != nil {
+			if afterLock != nil {
+				afterLock("after-discard-review")
+			}
+			if err := receiptpub.DiscardPreparedCorrection(root, p.request, original.discard.evidence); err != nil {
 				return err
 			}
 			rep.Result, rep.Note = ResultDiscarded, "only proved-owned prepublication evidence discarded; no receipt accepted, no current eligibility established"
