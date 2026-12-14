@@ -53,7 +53,7 @@ type assessment struct {
 // or discard request. Preview never writes.
 func Run(opts Options) Report {
 	if opts.AcceptPlan != "" || opts.DiscardPlan != "" {
-		return mutate(opts)
+		return mutate(opts, nil)
 	}
 	return assess(opts)
 }

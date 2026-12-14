@@ -31,8 +31,8 @@ type discoveryLevel struct {
 
 // capture is the one stable inventory of an assessment: the discovered
 // workspace, its Git directories and every live read. Live reads are
-// bounded by the inventory's own caps; recipe and proof work take a
-// fresh budget per feature.
+// bounded by the inventory's own caps; recipe and proof reads share a
+// single budget across the assessment.
 type capture struct {
 	root                  string
 	levels                []discoveryLevel

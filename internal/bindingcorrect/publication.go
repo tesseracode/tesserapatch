@@ -158,7 +158,7 @@ func cleanupRequested(rep Report, plan string) bool {
 
 // mutate does the stable full proof before any write-producing lock, then
 // repeats it under continuous workspace, feature and worktree holds.
-func mutate(opts Options) (rep Report) {
+func mutate(opts Options, afterLock func(string)) (rep Report) {
 	plan, discard := opts.AcceptPlan, opts.DiscardPlan != ""
 	if discard {
 		plan = opts.DiscardPlan
@@ -198,6 +198,9 @@ func mutate(opts Options) (rep Report) {
 		}
 	}()
 	// Refuse contention/drift before creating native lock files.
+	if afterLock != nil {
+		afterLock("workspace")
+	}
 	rep = assess(opts)
 	if rep.Exit != 0 {
 		return rep
@@ -219,6 +222,9 @@ func mutate(opts Options) (rep Report) {
 				rep = failedPublication(rep, err, discard)
 			}
 		}()
+	}
+	if afterLock != nil {
+		afterLock("native")
 	}
 	rep = assess(opts)
 	if rep.Exit != 0 {

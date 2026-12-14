@@ -978,7 +978,7 @@ func firstLifecycleLine(rendered string) string {
 // ---------------------------------------------------------------------------
 
 func TestAVPRootLifetimeAndDifferential(t *testing.T) {
-	const moduleOpenRootCallSites = 7
+	const moduleOpenRootCallSites = 10
 
 	t.Run("AVP-141", func(t *testing.T) {
 		fset := token.NewFileSet()
@@ -1570,6 +1570,9 @@ func validateModuleOpenRootInventory(sources map[string]string) error {
 		// GH #25 A3 (ADR-013 Amendment 5 D47/D56): the W phases'
 		// confined root handle.
 		filepath.Join("internal", "workflow", "verify_closure_history_meta.go"): 1,
+		// #29: correction slot inspection, its read-only recheck, and
+		// filesystem qualification before any write-producing locks.
+		filepath.Join("internal", "bindingcorrect", "publication.go"): 3,
 	}
 	for path, source := range sources {
 		count, err := countOpenRootCallSites(map[string]string{path: source})

@@ -653,9 +653,10 @@ or closure members; ADR-053 lists every cap) refuses with
 
 Reports carry identities (SHA-256, length, mode), never file bodies. The
 plan ID binds HEAD and the reviewed input identities and memberships, with
-no clock or machine path. Publication-owned infrastructure (native locks,
-local transaction lanes and the subject's receipt directory) is checked
-separately, not hashed as an input that publication itself would invalidate.
+no clock or machine path. The hash omits `.tpatch/locks`, `.tpatch/local`
+and the subject's `artifacts/identity-receipts` directory, including their
+descendants. The lock, pending-lane and final-slot checks run separately,
+so publication does not invalidate its own plan.
 Identical reviewed state gives an identical ID. `publication_supported`
 reports whether the inspected slot qualifies for Linux ext4 or Darwin
 APFS publication; other filesystems refuse writes with no fallback.

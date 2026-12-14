@@ -15,6 +15,16 @@ func TestCorrectBindingsMutualBarrier(t *testing.T) {
 			dir, root := cbFixture(t)
 			p := filepath.Join(root, ".tpatch/local/identity-receipts", lane, "journal.json")
 			spWrite(t, p, "{}")
+			if lane == "demo/binding-correction" {
+				for _, args := range [][]string{{"record", "demo"}, {"feature", "deps", "demo"}} {
+					t.Run(strings.Join(args, "-"), func(t *testing.T) {
+						out, stderr, code := cbRun(t, dir, append(args, "--path", root)...)
+						if code != 2 || !strings.Contains(out+stderr, "recovery-required") {
+							t.Fatalf("ordinary command %v passed its own pending lane: %d %s\n%s", args, code, stderr, out)
+						}
+					})
+				}
+			}
 			for _, args := range [][]string{
 				{"status"},
 				{"feature", "patch", "correct-bindings", "demo", "--json"},
