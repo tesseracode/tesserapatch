@@ -740,6 +740,27 @@ func correctionLeaf(name string, windows bool) bool {
 	return true
 }
 
+// SlotScanLimit bounds the entries a check enumerates in one feature's
+// correction slot directory.
+const SlotScanLimit = 65536
+
+// slotScanLimit is SlotScanLimit; tests lower it.
+var slotScanLimit = SlotScanLimit
+
+// ScanLimitError is the lookup failure of a correction slot directory
+// holding more than Limit entries. The check stops enumerating it, so
+// protection is not established and the writer refuses (fail closed).
+type ScanLimitError struct {
+	// Dir is the directory: workspace-relative in slash form when it
+	// lies inside the workspace, otherwise absolute.
+	Dir   string
+	Limit int
+}
+
+func (e *ScanLimitError) Error() string {
+	return fmt.Sprintf("%s holds more than %d entries (slot scan limit)", DisplayPath(e.Dir), e.Limit)
+}
+
 func (c *check) eachSlot(feature, kind string, skipDenied bool, visit func(string) (*ProtectedError, error)) (*ProtectedError, error) {
 	if kind != CorrectionKind {
 		return visit(c.node(feature, kind, slotDepth))
@@ -753,8 +774,18 @@ func (c *check) eachSlot(feature, kind string, skipDenied bool, visit func(strin
 		return nil, err
 	}
 	defer f.Close()
-	for {
+	for seen := 0; ; {
 		names, err := f.Readdirnames(256)
+		if seen += len(names); seen > slotScanLimit {
+			shown := dir
+			if rel, ok := relInside(c.root, dir); ok {
+				shown = rel
+			}
+			return nil, &ScanLimitError{Dir: shown, Limit: slotScanLimit}
+		}
+		if len(names) == 0 && err == nil {
+			return nil, io.ErrNoProgress
+		}
 		for _, name := range names {
 			if correctionLeaf(name, c.windows) {
 				if p, err := visit(filepath.Join(dir, name)); p != nil || err != nil {

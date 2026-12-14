@@ -1,8 +1,12 @@
 package receiptslot
 
 import (
+	"errors"
+	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -57,4 +61,85 @@ func TestCorrectionSlotProtection(t *testing.T) {
 			}
 		})
 	}
+}
+
+// TestCorrectionSlotScanBound: a check enumerates at most SlotScanLimit
+// entries of a correction slot directory. At the bound the answer is
+// unchanged; one entry more refuses with a typed ScanLimitError (exit 1,
+// protection not established), at a non-multiple and a multiple of the
+// read batch, and the check changes nothing.
+func TestCorrectionSlotScanBound(t *testing.T) {
+	if SlotScanLimit != 65536 || slotScanLimit != SlotScanLimit {
+		t.Fatalf("scan limit = %d (%d)", SlotScanLimit, slotScanLimit)
+	}
+	const slotDir = ".tpatch/features/owner/artifacts/identity-receipts/same-byte-binding-correction"
+	for _, limit := range []int{300, 512} {
+		for _, target := range []string{"hardlink", "directory"} {
+			t.Run(fmt.Sprintf("%d/%s", limit, target), func(t *testing.T) {
+				old := slotScanLimit
+				slotScanLimit = limit
+				t.Cleanup(func() { slotScanLimit = old })
+				w := newWS(t)
+				w.write(slotDir+"/1.json", "final")
+				for i := 1; i < limit; i++ {
+					w.write(fmt.Sprintf("%s/pad-%06d", slotDir, i), "")
+				}
+				path := w.path("work")
+				if target == "hardlink" {
+					w.write("work", "decoy")
+					w.link("work", "work-alias")
+				} else {
+					w.mkdir("work")
+				}
+				before := treeImage(t, w.root)
+				if err := CheckWrite(w.root, path); err != nil {
+					t.Fatalf("%d entries refused: %v", limit, err)
+				}
+				if after := treeImage(t, w.root); after != before {
+					t.Fatalf("the check changed the workspace:\n%s\n%s", before, after)
+				}
+				w.write(slotDir+"/pad-extra", "")
+				before = treeImage(t, w.root)
+				err := CheckWrite(w.root, path)
+				p, ok := AsProtectedError(err)
+				var s *ScanLimitError
+				if !ok || p.Exit() != 1 || !errors.As(err, &s) || s.Limit != limit || s.Dir != slotDir ||
+					!strings.Contains(err.Error(), fmt.Sprintf("cannot establish that work is not a recipe identity receipt slot: %s holds more than %d entries (slot scan limit)", slotDir, limit)) {
+					t.Fatalf("%d entries = %v, want a typed scan-limit refusal", limit+1, err)
+				}
+				if after := treeImage(t, w.root); after != before {
+					t.Fatalf("the check changed the workspace:\n%s\n%s", before, after)
+				}
+			})
+		}
+	}
+}
+
+// treeImage renders every name, mode and file body below root.
+func treeImage(t *testing.T, root string) string {
+	t.Helper()
+	var b strings.Builder
+	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		info, err := d.Info()
+		if err != nil {
+			return err
+		}
+		fmt.Fprintf(&b, "%s %v %d", p, info.Mode(), info.ModTime().UnixNano())
+		if info.Mode().IsRegular() {
+			data, err := os.ReadFile(p)
+			if err != nil {
+				return err
+			}
+			fmt.Fprintf(&b, " %q", data)
+		}
+		b.WriteByte('\n')
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b.String()
 }
