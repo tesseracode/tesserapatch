@@ -143,6 +143,18 @@ func (r *laneReducer) add(f LaneFinding) {
 	}
 }
 
+// refusalKind is the lane kind of the finding refusal() reports, or
+// LaneKindUnknown when it reports more than one pending lane or none.
+func (r *laneReducer) refusalKind() LaneKind {
+	switch {
+	case r.conflict != nil:
+		return r.conflict.Kind
+	case r.pending == 1:
+		return r.required.Kind
+	}
+	return LaneKindUnknown
+}
+
 // refusal: any conflict outranks required recovery, and more than one
 // pending lane is a conflict, because a workspace admits one #19
 // transaction (A7.3) and no lane may be picked as "the" pending one.
@@ -193,11 +205,11 @@ func txnFinding(slug, lane string, names []string, kind fs.FileMode) (LaneFindin
 		return LaneFinding{}, false
 	case len(names) == 1 && names[0] == "journal.json":
 		if kind.Type() == 0 {
-			return LaneFinding{Code: CodeRecoveryRequired, Slug: slug, Detail: DisplayPath(lane+"/recipe-txn") + " holds journal.json, so a recipe transaction may be pending (not decoded)"}, true
+			return LaneFinding{Code: CodeRecoveryRequired, Slug: slug, Detail: DisplayPath(lane+"/recipe-txn") + " holds journal.json, so a recipe transaction may be pending (not decoded)", Kind: LaneKindRecipe}, true
 		}
-		return LaneFinding{Code: CodeRecoveryConflict, Slug: slug, Detail: DisplayPath(lane+"/recipe-txn/journal.json") + " is not a regular file"}, true
+		return LaneFinding{Code: CodeRecoveryConflict, Slug: slug, Detail: DisplayPath(lane+"/recipe-txn/journal.json") + " is not a regular file", Kind: LaneKindRecipe}, true
 	}
-	return LaneFinding{Code: CodeRecoveryConflict, Slug: slug, Detail: DisplayPath(lane+"/recipe-txn") + " holds unrecognized entries"}, true
+	return LaneFinding{Code: CodeRecoveryConflict, Slug: slug, Detail: DisplayPath(lane+"/recipe-txn") + " holds unrecognized entries", Kind: LaneKindRecipe}, true
 }
 
 // laneObservation is one complete pass over every lane: the
@@ -211,6 +223,8 @@ type laneObservation struct {
 	entries           []LaneEntry
 	truncated         bool
 	correctionSubject string
+	// failKind is the lane kind being read when the walk failed.
+	failKind LaneKind
 }
 
 func (o *laneObservation) add(f LaneFinding) {
@@ -469,8 +483,8 @@ func (w *laneWalk) each(dir *os.File, rel string, limit int, visit func(fs.FileI
 // the opened object is the one listed. A member listed or opened as
 // anything but a directory is a lane conflict; one that vanished or was
 // replaced after its listing is I/O.
-func (w *laneWalk) member(parent *os.File, info fs.FileInfo, slug, rel string) (*os.File, *Refusal) {
-	conflict := LaneFinding{Code: CodeRecoveryConflict, Slug: slug, Detail: DisplayPath(rel) + " is not a plain lane directory"}
+func (w *laneWalk) member(parent *os.File, info fs.FileInfo, slug, rel string, kind LaneKind) (*os.File, *Refusal) {
+	conflict := LaneFinding{Code: CodeRecoveryConflict, Slug: slug, Detail: DisplayPath(rel) + " is not a plain lane directory", Kind: kind}
 	if info.Mode().Type() != fs.ModeDir {
 		w.obs.add(conflict)
 		return nil, nil
@@ -513,7 +527,7 @@ func (w *laneWalk) lane(receipts *os.File, info fs.FileInfo) *Refusal {
 		w.obs.add(LaneFinding{Code: CodeRecoveryConflict, Detail: DisplayPath(rel) + " is not a feature lane"})
 		return nil
 	}
-	lane, r := w.member(receipts, info, name, rel)
+	lane, r := w.member(receipts, info, name, rel, LaneKindUnknown)
 	if r != nil || lane == nil {
 		return r
 	}
@@ -531,9 +545,9 @@ func (w *laneWalk) lane(receipts *os.File, info fs.FileInfo) *Refusal {
 			if name == w.obs.correctionSubject {
 				return nil
 			}
-			dir, r := w.member(lane, m, name, mrel)
+			dir, r := w.member(lane, m, name, mrel, LaneKindCorrection)
 			if r != nil || dir == nil {
-				return r
+				return w.failed(r, LaneKindCorrection)
 			}
 			defer dir.Close()
 			nonempty := false
@@ -541,7 +555,7 @@ func (w *laneWalk) lane(receipts *os.File, info fs.FileInfo) *Refusal {
 				nonempty = true
 				return nil
 			}); r != nil {
-				return r
+				return w.failed(r, LaneKindCorrection)
 			}
 			w.obs.add(correctionFinding(name, mrel, nonempty))
 		} else {
@@ -555,7 +569,7 @@ func (w *laneWalk) lane(receipts *os.File, info fs.FileInfo) *Refusal {
 	children := smallest[LaneEntry]{k: LaneEntryCap, less: entryLess}
 	if txn != nil {
 		if r := w.txn(lane, txn, name, rel, focus, &children); r != nil {
-			return r
+			return w.failed(r, LaneKindRecipe)
 		}
 	}
 	if !focus {
@@ -572,11 +586,19 @@ func (w *laneWalk) lane(receipts *os.File, info fs.FileInfo) *Refusal {
 	return nil
 }
 
+// failed records the lane kind whose read produced r, if any.
+func (w *laneWalk) failed(r *Refusal, kind LaneKind) *Refusal {
+	if r != nil && w.obs.failKind == LaneKindUnknown {
+		w.obs.failKind = kind
+	}
+	return r
+}
+
 // txn classifies one recipe-txn directory. Outside the focus lane at most
 // two names are read: that already decides the class.
 func (w *laneWalk) txn(lane *os.File, info fs.FileInfo, slug, rel string, focus bool, children *smallest[LaneEntry]) *Refusal {
 	txnRel := rel + "/recipe-txn"
-	dir, r := w.member(lane, info, slug, txnRel)
+	dir, r := w.member(lane, info, slug, txnRel, LaneKindRecipe)
 	if r != nil || dir == nil {
 		return r
 	}

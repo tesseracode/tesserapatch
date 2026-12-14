@@ -3,7 +3,6 @@ package recipereceipt
 import (
 	"errors"
 	"io/fs"
-	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 )
@@ -44,12 +43,29 @@ type LaneReader interface {
 	Kind(rel string) (fs.FileMode, error)
 }
 
+// LaneKind is the kind of lane entry a finding or barrier refusal comes
+// from. It selects the barrier's recovery advice; no message text is
+// inspected for that (P3-6).
+type LaneKind string
+
+const (
+	// LaneKindUnknown: the lane root or a lane itself, a non-feature
+	// lane, an unrecognized lane entry, or more than one pending lane.
+	LaneKindUnknown LaneKind = ""
+	// LaneKindRecipe: a lane's recipe-txn transaction (#19).
+	LaneKindRecipe LaneKind = "recipe-txn"
+	// LaneKindCorrection: a lane's binding-correction transaction (#29).
+	LaneKindCorrection LaneKind = "binding-correction"
+)
+
 // LaneFinding is one pending or unrecognized observation in a lane.
 type LaneFinding struct {
 	Code Code
 	// Slug is the lane's feature name when it is canonical, else "".
 	Slug   string
 	Detail string
+	// Kind is the lane entry the finding concerns.
+	Kind LaneKind
 }
 
 // ClassifyRecipeLanes classifies every #19 lane in a bound view and
@@ -76,11 +92,11 @@ func ClassifyCorrectionLanes(read LaneReader, subject string) (*Refusal, []LaneF
 	red := newLaneReducer()
 	// dir lists a directory its parent listed; ok=false means its shape
 	// conflict is recorded and it is skipped.
-	dir := func(slug, rel string) (names []string, ok bool, err error) {
+	dir := func(slug, rel string, kind LaneKind) (names []string, ok bool, err error) {
 		names, present, err := read.ReadDir(rel)
 		switch {
 		case errors.Is(err, ErrLaneShape):
-			red.add(LaneFinding{Code: CodeRecoveryConflict, Slug: slug, Detail: DisplayPath(rel) + " is not a plain lane directory"})
+			red.add(LaneFinding{Code: CodeRecoveryConflict, Slug: slug, Detail: DisplayPath(rel) + " is not a plain lane directory", Kind: kind})
 			return nil, false, nil
 		case err != nil:
 			return nil, false, err
@@ -99,7 +115,7 @@ func ClassifyCorrectionLanes(read LaneReader, subject string) (*Refusal, []LaneF
 			red.add(LaneFinding{Code: CodeRecoveryConflict, Detail: DisplayPath(rel) + " is not a feature lane"})
 			continue
 		}
-		inner, ok, err := dir(name, rel)
+		inner, ok, err := dir(name, rel, LaneKindUnknown)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -112,7 +128,7 @@ func ClassifyCorrectionLanes(read LaneReader, subject string) (*Refusal, []LaneF
 				if name == subject {
 					continue
 				}
-				children, ok, err := dir(name, rel+"/"+n)
+				children, ok, err := dir(name, rel+"/"+n, LaneKindCorrection)
 				if err != nil {
 					return nil, nil, err
 				}
@@ -130,7 +146,7 @@ func ClassifyCorrectionLanes(read LaneReader, subject string) (*Refusal, []LaneF
 		if !hasTxn {
 			continue
 		}
-		txn, ok, err := dir(name, rel+"/recipe-txn")
+		txn, ok, err := dir(name, rel+"/recipe-txn", LaneKindRecipe)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -152,9 +168,9 @@ func ClassifyCorrectionLanes(read LaneReader, subject string) (*Refusal, []LaneF
 
 func correctionFinding(slug, rel string, nonempty bool) LaneFinding {
 	if nonempty {
-		return LaneFinding{Code: CodeRecoveryRequired, Slug: slug, Detail: DisplayPath(rel) + " holds pending binding-correction evidence (not decoded)"}
+		return LaneFinding{Code: CodeRecoveryRequired, Slug: slug, Detail: DisplayPath(rel) + " holds pending binding-correction evidence (not decoded)", Kind: LaneKindCorrection}
 	}
-	return LaneFinding{Code: CodeEmptyLane, Slug: slug, Detail: DisplayPath(rel) + " is empty and unjournaled; neither evidence nor pending work"}
+	return LaneFinding{Code: CodeEmptyLane, Slug: slug, Detail: DisplayPath(rel) + " is empty and unjournaled; neither evidence nor pending work", Kind: LaneKindCorrection}
 }
 
 // LaneRefusal reduces findings, in any order, to the single refusal they
@@ -172,13 +188,15 @@ func LaneRefusal(findings []LaneFinding) *Refusal {
 
 // BarrierError is the workspace-wide pending-transaction refusal an
 // ordinary command or library consumer returns before any side effect
-// (A7.3). Its exit is the wrapped refusal's.
+// (A7.3). Its exit is the wrapped refusal's. Kind is the lane entry the
+// refusal concerns and alone selects the recovery advice.
 type BarrierError struct {
 	Refusal *Refusal
+	Kind    LaneKind
 }
 
 func (e *BarrierError) Error() string {
-	if strings.Contains(e.Refusal.Detail, "binding-correction") {
+	if e.Kind == LaneKindCorrection {
 		return e.Refusal.Error() + "; ordinary commands refuse while receipt work is pending; preserve evidence before deliberate recovery and inspect read-only with tpatch feature patch correct-bindings <slug>; --accept requires fresh full proof; --discard-prepared requires the original reviewed plan and proved-owned prepared evidence with no final; unproved residue may be interrupted work and needs manual investigation, not repeated preview or removal by lane name"
 	}
 	return e.Refusal.Error() + "; ordinary commands refuse while a receipt lane is pending or unrecognized; inspect read-only with tpatch recipe recover <slug>, preserve every entry for its kind-specific recovery, and never remove a lane by name"
@@ -218,11 +236,12 @@ func CheckCorrectionLanes(root, subject string) ([]LaneFinding, error) {
 		}
 	}
 	o, r := observeCorrectionLanes(root, "", subject)
+	kind := o.failKind
 	if r == nil {
-		r = o.red.refusal()
+		r, kind = o.red.refusal(), o.red.refusalKind()
 	}
 	if r != nil {
-		return nil, &BarrierError{Refusal: r}
+		return nil, &BarrierError{Refusal: r, Kind: kind}
 	}
 	var diagnostics []LaneFinding
 	for _, f := range o.red.kept.sorted() {
