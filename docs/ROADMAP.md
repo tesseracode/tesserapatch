@@ -60,6 +60,9 @@ changed-input discard for proved-owned prepared work, then re-review on
 the committed tree. No change to resume authority; C3 remains on hold.
 **OL-D119:** C2b explicit clearing repair `7ddd48bb` pushed. Independent
 closure review covers `7daf9366..7ddd48bb` (F1–F4); C3 awaits acceptance.
+**OL-D120:** closure review closed F1–F4 but found a second proof
+allowance on missing-stage discard and unbound final removal. Supervisor
+repair `098acdfb` awaits independent closure review; C3 waits.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate

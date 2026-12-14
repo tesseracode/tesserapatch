@@ -1,3 +1,45 @@
+## Review decision — C2b closure needs revision; supervisor repair — 2026-12-14
+
+**OL-D120.** Independent closure review `6481fe4c` returned **NEEDS
+REVISION** on `7ddd48bba9391aa3dd09ac8deb54af152b7b8957`. Report and
+reproductions: `bin/v024/c2b-closure/report.txt` in review worktree
+`t3-b8ec9712`. F1, F3 and F4 are closed and the original F2 changed-recipe
+repro is fixed; M6, M6b and M12 were caught. Two new medium findings block
+closure. This is not acceptance of C2b.
+
+| Finding | Decision and action |
+|---|---|
+| R1: missing-stage discard ran its exact-original proof on a second 64 MiB allowance; a nested overflow surfaced as `dependents-unavailable` then `recovery-conflict` | Supervisor fix. The full proof's actual use is charged to the discard session's one allowance before the reconstructed image. Shared identity reads are counted once, so the session total is max(outer, nested) plus the image. Budget exhaustion in the dependents inventory is fatal and typed, and discard refuses `limit-exceeded` before any lock or write. |
+| R2: the final generic discard re-inspected only the logical request, so a noncooperating writer could substitute another genuine prepared transaction, journal or ancestor | Supervisor fix. New `receiptpub.DiscardPreparedCorrection` compares the held removal scan with the reviewed prepared observation before qualification, sync or removal, and removes only on that scan. Mismatch is a conflict that preserves evidence. Generic `DiscardPrepared` and its API are unchanged. |
+| N1: slot line said "byte identity only, mode not compared" on a validated no-op | Parenthetical removed; identical and wrong-mode texts pinned. |
+
+Supervisor repair: `098acdfba67c3cc283a369b509321a20149faa04` on
+`v024/c2b-accept`. New tests cover the exact allowance, image cap+1 and
+proof-only cap+1 with no preexisting locks and the full tree compared;
+two genuine attempts exchanged at `before-discard` and the new
+`after-discard-review` cut; the hold matrix at that cut; a library-level
+same-byte journal swap; and the human slot text. Four mutations go red:
+reverting to `DiscardPrepared`, dropping the dependents limit fatal,
+dropping the nested-usage charge and disabling the observation check.
+
+Validation on the clean committed SHA, serial and through the Go lock:
+the same 22 invocations as OL-D119 (AVP-141, docs, full packages,
+receiptpub race, spec, families, extra guards, shard-1 CLI, vet, build and
+list on Darwin, Linux, Windows and FreeBSD) all exit 0. 8,937 test/subtest
+passes including repeats and the same three expected skips; gofmt and
+`git diff --check 7ddd48bb..098acdfb` are clean. Evidence:
+`files/v024-c2b-r1/098acdfb…/` in the supervisor session state. These are
+supervisor checks, not an independent verdict.
+
+Next: a fresh independent closure review of `7ddd48bb..098acdfb`, which
+also adjudicates the max(outer, nested) accounting. C3 carryovers from the
+closure report: typed lane guidance, fail-closed bounded slot enumeration,
+direct classifier tests, the binding-only readers (`proof-not-rechecked`,
+expected ID and mode validation), edit/remove/cascade coverage,
+completed-parent removal and child-stale behaviour. R5 operator
+confirmation and native Linux evidence remain open; no power-loss
+qualification is claimed.
+
 ## Review dispatch — C2b explicit clearing repair — 2026-12-14
 
 **OL-D119.** The C2b implementer pushed `38ed7461` and `7ddd48bb`
