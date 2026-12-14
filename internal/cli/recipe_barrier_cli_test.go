@@ -17,7 +17,7 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/workflow"
 )
 
-const rbBarrierTail = "; ordinary commands refuse while a recipe transaction lane is pending or unrecognized, and no command cleans it up; inspect it read-only with tpatch recipe recover <slug>"
+const rbBarrierTail = "; ordinary commands refuse while a receipt lane is pending or unrecognized; inspect read-only with tpatch recipe recover <slug>, preserve every entry for its kind-specific recovery, and never remove a lane by name"
 
 // rbWorkspace is a tpatch workspace with feature demo and, when lane is
 // non-empty, a #19 lane for laneSlug: "pending" holds a journal and

@@ -410,14 +410,14 @@ type PublicationView struct {
 	CleanupPlanID string `json:"cleanup_plan_id,omitempty"`
 }
 
-// remediation is per code. It names no writer and never suggests
-// copying a hash, editing a manifest or deleting evidence.
+// remediation is per code. It never suggests copying a hash, editing a
+// manifest or removing evidence without proved transaction ownership.
 var remediation = map[recipereceipt.Code]string{
 	recipereceipt.CodeUsage:               "Supply exactly one feature slug.",
 	recipereceipt.CodeSlugInvalid:         "Use the canonical feature slug exactly as stored.",
 	recipereceipt.CodeWorkspaceUnsafe:     "Use a plain local Git worktree whose root holds the patch workspace, on a supported host, without symlinked, multiply-linked, non-regular or unreadable components.",
-	recipereceipt.CodeRecoveryConflict:    "A pending transaction lane holds entries this build does not recognize; inspect and preserve it. Nothing was assessed for publication.",
-	recipereceipt.CodeRecoveryRequired:    "A pending transaction exists for this workspace or feature; complete or recover it with its own procedure first.",
+	recipereceipt.CodeRecoveryConflict:    unprovedDirection + " Conflicting or installed evidence is not discarded.",
+	recipereceipt.CodeRecoveryRequired:    "Inspect read-only with tpatch recipe recover <slug> and preserve evidence for the lane's own recovery rules. Inspection is not clearing or admission.",
 	recipereceipt.CodeLimitExceeded:       "An input exceeds a fixed assessment bound; nothing beyond it was read.",
 	recipereceipt.CodeRecipeAbsent:        "The selected generation records a recipe but the feature has none; a correction cannot remove the recipe.",
 	recipereceipt.CodeRecipeInvalid:       "The recipe is not one strict recipe object; repair it and assess again.",
@@ -427,7 +427,7 @@ var remediation = map[recipereceipt.Code]string{
 	recipereceipt.CodeGateMalformed:       "Repair the reported preimage gate's spelling.",
 	recipereceipt.CodePrerequisiteInvalid: "The reported created_by parent is not a declared hard or soft dependency of this feature.",
 	recipereceipt.CodeBindingMalformed:    "Recorded evidence (status or correction file) is malformed; inspect and preserve it, do not overwrite it.",
-	recipereceipt.CodeBindingConflict:     "The final slot holds a different correction receipt; inspect and preserve it, do not overwrite it.",
+	recipereceipt.CodeBindingConflict:     "Correction evidence does not match the selected subject or reviewed receipt; preserve it, do not overwrite or discard it.",
 	recipereceipt.CodeBaseMissing:         "The selected generation records no base commit; a correction never edits the base.",
 	recipereceipt.CodeBaseAmbiguous:       "A recorded object ID is abbreviated; a correction never edits it.",
 	recipereceipt.CodeBaseInvalid:         "A recorded object ID is not a full lowercase object ID of this repository's format; a correction never edits it.",
@@ -441,7 +441,7 @@ var remediation = map[recipereceipt.Code]string{
 	recipereceipt.CodeSubjectAbsent:       "The generation manifest records no generation, so there is nothing to correct.",
 	recipereceipt.CodePatchUnparseable:    "The canonical patch is not a patch Git parses; a correction never edits the patch.",
 	CodeFeatureAbsent:                     "The feature is not tracked in this workspace.",
-	CodeStalePlan:                         "Inputs changed during assessment; assess again once the workspace is quiescent.",
+	CodeStalePlan:                         "Review changed inputs; a stale plan cannot resume publication. " + discardDirection + " Unproved residue needs manual investigation, not repeated preview.",
 	CodeStateIneligible:                   "The feature is rejected, reconciling or has a pending unapply baseline; finish that work first.",
 	CodeManifestAbsent:                    "The feature has no generation manifest; this is a legacy-adoption (#20) case, not a correction.",
 	CodeManifestMalformed:                 "The generation manifest is not one the native loader accepts; inspect and preserve it.",

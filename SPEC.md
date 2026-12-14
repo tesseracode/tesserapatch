@@ -80,7 +80,7 @@ of scope; see `docs/adrs/ADR-031-rejected-feature-state-data-model.md` D6.
 | `tpatch implement <slug> [--path]` | Generate deterministic apply recipe |
 | `tpatch recipe assess <slug> --manual [--json] [--path]` | Read-only assessment of a manual recipe acceptance at HEAD; writes nothing (GH #19) |
 | `tpatch recipe adopt <slug> [--json] [--path]` | Read-only assessment of historical recipe adoption at the recorded apply base; writes nothing (GH #19) |
-| `tpatch recipe recover <slug> [--inspect] [--path]` | Read-only inspection of a feature's recipe transaction lane; changes nothing (GH #19) |
+| `tpatch recipe recover <slug> [--inspect] [--path]` | Read-only inspection of a feature's recipe and correction transaction lanes; changes nothing (GH #19, #29) |
 | `tpatch apply <slug> [--mode auto\|prepare\|started\|execute\|done] [--dry-run] [--path]` | Execute recipe or record session |
 | `tpatch prepare <slug> [mode and report flags] [--path]` | Complete, adopt, regenerate, inspect, or abandon an intent-bundle transaction; unrelated to `apply --mode prepare` |
 | `tpatch feature intent-archive list <slug> [--json] [--quiet] [--path]` | Inspect retained prior intent bytes and archive repair state |
@@ -458,14 +458,15 @@ reading it. Help, version, completion, `copilot login` and `copilot
 logout` (global state only), `recipe assess`, `recipe adopt` and `recipe
 recover` are not gated: assessment reports the same state as its own
 blocker. The barrier only reads lane membership and takes no lock; it is
-a probe, not exclusion. No command in this build creates, resumes, rolls
-back or removes a lane; a future lane writer or recovery must carry its
-own admission rather than pass this barrier.
+a probe, not exclusion. This build has no `recipe-txn` writer or recovery
+mutation. Correction publication and recovery use the narrowly scoped
+`correct-bindings` admission below, not a general barrier bypass.
 
 `recipe recover` (`--inspect` is the default and only mode) reports the
 lane's state (`clean`, `pending` or `conflict`), each entry in the lane
-and its `recipe-txn` directory by no-follow type, mode and size (listings
-are capped at 4096 entries per directory), whether the feature directory
+and its `recipe-txn` and `binding-correction` directories by no-follow
+type, mode and size (listings are capped at 4096 entries per directory),
+whether the feature directory
 exists, and what the workspace barrier observed: the first 256 pending
 or unrecognized lane findings, with a count of the rest. A clean report
 is an observation, not admission; it grants no command authority. It
@@ -477,6 +478,14 @@ reading anything, then a missing or unsafe workspace with
 It exits 0 when no pending or unrecognized lane name was observed and
 2 when any lane is pending or unrecognized, with
 `recipe recover: <state> (<code>)` on stderr.
+Any nonempty `binding-correction` directory is pending at this
+name-and-shape layer, not a validated transaction. The report directs
+operators to preserve every entry before deliberate recovery and use
+`correct-bindings` for strict correction inspection. A stage or temp
+without a complete matching journal may be interrupted work, but
+ownership is unproved; inspection and repeated preview cannot clear it.
+Preserve such evidence for manual investigation, never remove a lane
+by name. Inspection grants neither acceptance nor discard authority.
 
 **Receipt slot protection.** A recipe receipt slot is
 `artifacts/identity-receipts/manual-recipe-acceptance/current.json` or
@@ -667,8 +676,9 @@ describe the pre-operation assessment; `publication.outcome` describes
 this invocation's action. Accept repeats the full stable proof in
 private scratch before any write-producing lock, then reassesses under
 continuous compatible workspace authority and native feature/worktree
-locks. A wrong or stale plan, incomplete dependents inventory or blocked
-proof refuses. Only an `accepted` result with `publication.outcome` equal
+locks. Native lock files persist after release; they are infrastructure,
+not pending transaction evidence. A wrong or stale plan, incomplete
+dependents inventory or blocked proof refuses. Only an `accepted` result with `publication.outcome` equal
 to `installed` reports this invocation's new acceptance. The final slot
 is derived from the strictly selected subject generation, never a flag
 or a pathname in a plan. No historical artifacts, graph, status, index,
@@ -677,12 +687,48 @@ refs or products are publication targets.
 A complete owned `prepared` journal with an absent final resumes only
 with the identical reviewed request and fresh full proof. Changed inputs
 refuse; an `installed` journal with an absent final is a conflict, never
-resurrected. `--discard-prepared` removes only proved-owned prepared
-evidence for the reviewed request while the final is absent; it never
-clears an installed, foreign or malformed transaction. Context-only drift
-may be discarded using the journal's original plan if the exact proposed
-receipt and bound inputs still match; a changed receipt cannot be discarded
-by substituting a new request.
+resurrected.
+
+**Explicit clearing is not admission.** After preserving evidence,
+`--discard-prepared <original-plan-id>` removes only proved-owned prepared
+evidence while the final is absent, even when today's recipe, proof or
+admission inputs have changed. The CLI creates no backup. Both the
+original plan's context digest and receipt ID must match. The strict
+current slug, selected manifest entry and generation derive the lane
+and slot; raw journal paths never select them. A bounded rooted reader
+verifies the complete prepared journal, original final absence and owned
+stage bytes, mode, link count and directory identities. The correction
+must decode for that exact subject and generation; receipt ID and
+derivable digests are recomputed, and its canonical input digest is
+independently compared with the journal's exact input tuple. Copying the
+journal's inputs is not proof.
+
+Discard repeats this ownership review before write-producing locks,
+under continuous compatible workspace/native holds and immediately before
+removal, then supplies the exact old request to `DiscardPrepared`.
+Filesystem qualification, scratch isolation and mutual barriers still
+apply. Replaced evidence or an appearing final stops removal and preserves
+remaining evidence. A successful `discarded-prepared` result establishes
+no acceptance or current eligibility: it writes no final, changes no live
+input or history, and never resumes. Ordinary commands can cease being
+blocked by that lane; a subsequent assessment still reports the underlying
+recipe/proof problem.
+
+If the stage is already absent, discard is supported only when the
+existing full-proof assessment can independently reconstruct the exact
+original receipt and journal-bound request. Stage loss plus recipe drift,
+for example, leaves no such proof: preserve the journal and current inputs
+for manual investigation. No bytes are invented and there is no slot-only
+discard. An interrupted discard has the same rule on retry; an empty
+unjournaled lane left after journal removal is not owned evidence and is
+never removed by name. Prejournal or partial residue, a wrong plan,
+subject or generation, tampered journal or stage, unsafe links, wrong
+mode, installed+absent and any present final refuse. A stage or temp
+without a complete journal can be an interrupted operation, not
+necessarily foreign data, but its ownership remains unproved. Preserve
+it for manual investigation; neither repeated preview nor `--accept` nor
+`--discard-prepared` clears it. There is no force/unlock path or automatic
+backup, repair or recursive deletion.
 
 A matching final and journal permit explicit post-final cleanup after a
 fresh full P-owned proof binding the final's ID, SHA-256 and mode.

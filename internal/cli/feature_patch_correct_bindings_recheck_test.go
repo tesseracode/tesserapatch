@@ -51,11 +51,13 @@ func TestCorrectBindingsDiscardRecoveryAndRefusals(t *testing.T) {
 				spWrite(t, filepath.Join(lane, "journal.json"), "{}\n")
 			}
 			args := []string{"feature", "patch", "correct-bindings", "demo", "--json", "--path", root, "--discard-prepared", plan}
-			if which == "context drift" || which == "missing stage" {
+			if which == "context drift" || which == "receipt drift" || which == "missing stage" {
+				before := cbTree(t, dir)
 				out, stderr, code := runCmdExit(args...)
 				if code != 0 || raJSON(t, out)["result"] != "discarded-prepared" {
 					t.Fatalf("owned discard: %d %s\n%s", code, stderr, out)
 				}
+				cbDiscardOnly(t, dir, root, before)
 			} else {
 				out, stderr, code := cbRun(t, dir, args...)
 				if code != 2 {

@@ -9,6 +9,11 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
+const rrDirections = "direction: preserve every entry before deliberate recovery; inspection and repeated preview do not clear evidence\n" +
+	"binding-correction: inspect with tpatch feature patch correct-bindings <slug>; --accept requires fresh full proof; --discard-prepared with the original reviewed plan clears only proved-owned prepared evidence with no final, not acceptance or eligibility\n" +
+	"unproved residue: a stage or temp without a complete matching journal may be interrupted work; preserve it for manual investigation, never remove a lane by name\n" +
+	"recipe-txn: this build has no recipe transaction recovery mutation\n"
+
 func rrMode(t *testing.T, root, rel string) string {
 	t.Helper()
 	info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel)))
@@ -36,7 +41,7 @@ func TestRecipeRecoverInspectsPendingLane(t *testing.T) {
 		"workspace lanes:\n" +
 		"  recovery-required: " + lane + "/recipe-txn holds journal.json, so a recipe transaction may be pending (not decoded)\n" +
 		"workspace barrier: ordinary commands refuse (recovery-required)\n" +
-		"direction: preserve the lane and every file in it; this build does not resume, roll back, repair or remove a recipe transaction\n"
+		rrDirections
 	for _, args := range [][]string{
 		{"recipe", "recover", "demo", "--path", dir},
 		{"recipe", "recover", "demo", "--inspect", "--path", dir},
@@ -193,7 +198,7 @@ func TestRecipeRecoverReportRendering(t *testing.T) {
 		"  (listing stopped at 4096 entries in a directory)\n" +
 		"workspace lanes:\n  recovery-conflict: d\n  (2 more findings not listed)\n" +
 		"workspace barrier: ordinary commands refuse (recovery-conflict)\n" +
-		"direction: preserve the lane and every file in it; this build does not resume, roll back, repair or remove a recipe transaction\n"
+		rrDirections
 	if b.String() != want {
 		t.Fatalf("report:\n%s\nwant:\n%s", b.String(), want)
 	}
@@ -205,6 +210,10 @@ func TestRecipeRecoverHelp(t *testing.T) {
 		!strings.Contains(out, "Nothing is resumed, rolled back, repaired or") ||
 		!strings.Contains(out, "Preliminary, read-only namespace inspection") ||
 		!strings.Contains(out, "phase, owner and roles are not decoded") ||
+		!strings.Contains(out, "binding-correction holds any entry") ||
+		!strings.Contains(out, "--discard-prepared with the original reviewed") ||
+		!strings.Contains(out, "ownership is unproved") ||
+		!strings.Contains(out, "manual investigation") ||
 		!strings.Contains(out, "not an admission") {
 		t.Fatalf("recover help (exit %d):\n%s", code, out)
 	}

@@ -28,6 +28,7 @@ type publication struct {
 type proposal struct {
 	*publication
 	request receiptpub.Request
+	discard *discardObservation
 }
 
 func publicationError(err error) error {
@@ -124,7 +125,7 @@ func (p *proposal) checkReviewedState() error {
 		j.Lane != r.LaneRel || j.FinalPath != r.FinalRel || j.FinalMode != r.FinalMode ||
 		j.FinalSHA256 != recipereceipt.DigestOf(r.Final).SHA256 || j.FinalLength != uint64(len(r.Final)) ||
 		j.ContextDigest != r.ContextDigest || !reflect.DeepEqual(j.Inputs, r.Inputs) {
-		return newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "prepared journal differs from the fresh reviewed inputs; preserve evidence")
+		return newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "prepared journal differs from the exact reviewed request; preserve evidence")
 	}
 	return nil
 }
@@ -156,8 +157,9 @@ func cleanupRequested(rep Report, plan string) bool {
 	return rep.Publication != nil && rep.Publication.CleanupPlanID != "" && plan == rep.Publication.CleanupPlanID
 }
 
-// mutate does the stable full proof before any write-producing lock, then
-// repeats it under continuous workspace, feature and worktree holds.
+// mutate reviews before any write-producing lock, then repeats the review
+// under continuous workspace, feature and worktree holds. Discard reviews
+// only old owned evidence; publication requires the full current proof.
 func mutate(opts Options, afterLock func(string)) (rep Report) {
 	plan, discard := opts.AcceptPlan, opts.DiscardPlan != ""
 	if discard {
@@ -167,10 +169,12 @@ func mutate(opts Options, afterLock func(string)) (rep Report) {
 		return blockedReport(Report{Schema: Schema, SchemaVersion: SchemaVersion}, newRefusal(recipereceipt.CodeUsage, recipereceipt.ExitIO, "--accept and --discard-prepared are mutually exclusive"))
 	}
 	opts.AcceptPlan, opts.DiscardPlan = "", ""
+	review := assess
 	if discard {
 		opts.discardReviewed = plan
+		review = assessDiscard
 	}
-	rep = assess(opts)
+	rep = review(opts)
 	if rep.Exit != 0 {
 		return rep
 	}
@@ -178,6 +182,16 @@ func mutate(opts Options, afterLock func(string)) (rep Report) {
 		return blockedReport(rep, err)
 	}
 	p := rep.proposal
+	original := p
+	checkReview := func(rep Report) error {
+		if err := checkPlan(rep, plan, discard); err != nil {
+			return err
+		}
+		if discard {
+			return checkDiscardReview(original, rep)
+		}
+		return nil
+	}
 	if !discard && p.state.Kind == receiptpub.StatePublished && !cleanupRequested(rep, plan) {
 		rep.Publication.Outcome = string(receiptpub.OutcomeNoOp)
 		return rep
@@ -201,11 +215,11 @@ func mutate(opts Options, afterLock func(string)) (rep Report) {
 	if afterLock != nil {
 		afterLock("workspace")
 	}
-	rep = assess(opts)
+	rep = review(opts)
 	if rep.Exit != 0 {
 		return rep
 	}
-	if err := checkPlan(rep, plan, discard); err != nil {
+	if err := checkReview(rep); err != nil {
 		return blockedReport(rep, err)
 	}
 	if !discard && rep.proposal.state.Kind == receiptpub.StatePublished && !cleanupRequested(rep, plan) {
@@ -226,11 +240,11 @@ func mutate(opts Options, afterLock func(string)) (rep Report) {
 	if afterLock != nil {
 		afterLock("native")
 	}
-	rep = assess(opts)
+	rep = review(opts)
 	if rep.Exit != 0 {
 		return rep
 	}
-	if err := checkPlan(rep, plan, discard); err != nil {
+	if err := checkReview(rep); err != nil {
 		return blockedReport(rep, err)
 	}
 	p = rep.proposal
@@ -252,10 +266,25 @@ func mutate(opts Options, afterLock func(string)) (rep Report) {
 			return nil
 		}
 		if discard {
+			if afterLock != nil {
+				afterLock("before-discard")
+			}
+			again := review(opts)
+			if again.Exit != 0 {
+				rep = again
+				return newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "discard recheck refused: %v", again.Blockers)
+			}
+			if err := checkReview(again); err != nil {
+				return err
+			}
+			if err := authority.ValidateOriginalPath(false); err != nil {
+				return err
+			}
 			if err := receiptpub.DiscardPrepared(root, p.request); err != nil {
 				return err
 			}
-			rep.Result, rep.Note = ResultDiscarded, "proved-owned prepublication evidence discarded; no receipt accepted"
+			rep.Result, rep.Note = ResultDiscarded, "only proved-owned prepublication evidence discarded; no receipt accepted, no current eligibility established"
+			rep.PublicationSupported = true
 			rep.Publication.Outcome = "discarded-prepared"
 			return nil
 		}
@@ -325,7 +354,7 @@ func failedPublication(rep Report, err error, discard bool) Report {
 	case hasPublicationConflict(err):
 		rep.Publication.Detail = "conflict: preserve evidence and inspect before any rerun"
 	case discard && receiptpub.CodeOf(err) == receiptpub.CodeCleanupIncomplete:
-		rep.Publication.Detail = "discard incomplete: inspect, then retry --discard-prepared with the original reviewed plan only while owned prepared evidence remains"
+		rep.Publication.Detail = "discard incomplete: preserve evidence; retry --discard-prepared with the original reviewed plan only if the exact old request can still be proved. If the stage is gone and its exact bytes cannot be reconstructed, preserve the journal for manual investigation; no slot-only discard is available"
 	case receiptpub.CodeOf(err) == receiptpub.CodeCleanupIncomplete:
 		rep.Publication.Detail = "cleanup-incomplete: inspect, then explicitly retry cleanup with --accept of the inspected plan; not acceptance"
 		if proposal != nil {

@@ -300,6 +300,9 @@ func TestCorrectBindingsCLIHelp(t *testing.T) {
 	out, _, code = runCmdExit("feature", "patch", "correct-bindings", "--help")
 	if code != 0 || !strings.Contains(out, "--json") || !strings.Contains(out, "--accept") ||
 		!strings.Contains(out, "--discard-prepared") || !strings.Contains(out, "Linux ext4 or macOS APFS") ||
+		!strings.Contains(out, "Preserve evidence before deliberate discard") || !strings.Contains(out, "does not create a backup") ||
+		!strings.Contains(out, "original reviewed plan (both context") || !strings.Contains(out, "ownership is unproved") ||
+		!strings.Contains(out, "manual investigation") || !strings.Contains(out, "never accepts a receipt") ||
 		!strings.Contains(out, "Hosts other than macOS and Linux") || !strings.Contains(out, "prerequisite-statements/<parent>.md") {
 		t.Fatalf("correct-bindings help (exit %d):\n%s", code, out)
 	}

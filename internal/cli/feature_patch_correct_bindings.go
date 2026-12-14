@@ -37,8 +37,22 @@ proposed receipt ID and a preview plan ID. The plan ID is not persisted
 and --accept <plan-id> publishes only after a fresh identical assessment.
 Publication requires Linux ext4 or macOS APFS, with no fallback.
 --discard-prepared <plan-id> removes only proved-owned prepublication
-evidence. The modes are mutually exclusive. Prepared work resumes only
-with identical reviewed inputs. A matching installed final permits only
+evidence with no final, using the original reviewed plan (both context
+and receipt ID). Preserve evidence before deliberate discard; the CLI
+does not create a backup. Changed recipe, proof or admission inputs
+cannot authorize resume, but do not prevent clearing a complete owned
+prepared transaction. Discard never accepts a receipt, establishes
+current eligibility, changes live inputs or history, or silently resumes.
+If the stage is absent, the exact old receipt must be independently
+reconstructible; otherwise preserve the journal for manual investigation.
+A stage or temp without a complete matching journal may be interrupted
+work, but ownership is unproved: repeated preview, --accept and discard
+cannot clear it. Preserve it for manual investigation; never remove a
+lane by name.
+
+The modes are mutually exclusive. Prepared work resumes only with the
+original plan, identical reviewed inputs and fresh full proof.
+A matching installed final permits only
 explicit cleanup, never another acceptance; an identical clean rerun is
 a zero-write no-op after full proof (kernel atime is excluded).
 For explicit journal-free sync-only cleanup, inspect and --accept the
@@ -88,7 +102,7 @@ policy refusal.`,
 	}
 	cmd.Flags().Bool("json", false, "Emit the schema-v2 report on stdout")
 	cmd.Flags().String("accept", "", "Accept, resume or clean up this exact reviewed plan ID")
-	cmd.Flags().String("discard-prepared", "", "Discard only proved-owned prepared evidence for this exact plan ID")
+	cmd.Flags().String("discard-prepared", "", "Discard only proved-owned prepared evidence with no final, using the original reviewed plan ID")
 	cmd.MarkFlagsMutuallyExclusive("accept", "discard-prepared")
 	return cmd
 }

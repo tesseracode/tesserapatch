@@ -266,15 +266,10 @@ func (v laneView) Kind(rel string) (fs.FileMode, error) {
 	return kind, nil
 }
 
-// probeLanes inspects every applicable pending lane by bound membership
-// only and returns every finding; no journal body is read. The #19
-// identity-receipt lanes go through the workspace barrier's own
-// classifier, which also reports any `<slug>/binding-correction/`
-// sibling as an unrecognized lane entry (a conflict). The subject's own
-// binding-correction lane is a required recovery when it holds any
-// entry (no journal is decoded). An empty one is neither evidence nor
-// pending work (OL-D110 R1): it is a non-blocking diagnostic, and
-// nothing here removes or ignores it by name.
+// probeLanes classifies bound lane membership without reading journals.
+// Only the subject's own correction lane reaches strict receiptpub
+// inspection; recipe lanes and other nonempty correction lanes block.
+// Empty correction lanes are non-blocking diagnostics, never removed.
 func (c *capture) probeLanes(slugs []string) ([]issue, error) {
 	var out []issue
 	add := func(code recipereceipt.Code, field, format string, args ...any) {

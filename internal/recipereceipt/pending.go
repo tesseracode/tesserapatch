@@ -179,9 +179,9 @@ type BarrierError struct {
 
 func (e *BarrierError) Error() string {
 	if strings.Contains(e.Refusal.Detail, "binding-correction") {
-		return e.Refusal.Error() + "; ordinary commands refuse while receipt work is pending; preserve evidence and inspect read-only with tpatch feature patch correct-bindings <slug>"
+		return e.Refusal.Error() + "; ordinary commands refuse while receipt work is pending; preserve evidence before deliberate recovery and inspect read-only with tpatch feature patch correct-bindings <slug>; --accept requires fresh full proof; --discard-prepared requires the original reviewed plan and proved-owned prepared evidence with no final; unproved residue may be interrupted work and needs manual investigation, not repeated preview or removal by lane name"
 	}
-	return e.Refusal.Error() + "; ordinary commands refuse while a recipe transaction lane is pending or unrecognized, and no command cleans it up; inspect it read-only with tpatch recipe recover <slug>"
+	return e.Refusal.Error() + "; ordinary commands refuse while a receipt lane is pending or unrecognized; inspect read-only with tpatch recipe recover <slug>, preserve every entry for its kind-specific recovery, and never remove a lane by name"
 }
 
 func (e *BarrierError) Unwrap() error { return e.Refusal }

@@ -5,8 +5,9 @@ window). Records OL-D107 decisions 5–9 as implemented in the read-only
 slice and the implementer's own choices, for independent review. Revised
 by the C1 repair for the OL-D114 review findings 1–10, with supervisor
 decisions D1–D3. Extended by C2b for publication and recovery (OL-D110,
-OL-D113 and OL-D116). The C1 decisions below are the historical assessment
-record; the C2b section supersedes their preview-only and barrier limits.
+OL-D113 and OL-D116), then revised for OL-D118's explicit-clearing
+decision. The C1 decisions below are the historical assessment record;
+the C2b section supersedes their preview-only, mode and barrier limits.
 
 ## Context
 
@@ -19,7 +20,7 @@ that also bind C1 (R1 empty lanes, R5 access times). OL-D114 recorded the
 independent review of the first C1 head and three supervisor decisions
 (D1 hosts, D2 patch scope, D3 trailer grammar).
 
-## Decisions as implemented
+## Historical C1 decisions as implemented
 
 1. **Preview only (OL-D107 §5).** `tpatch feature patch correct-bindings
    <slug> [--json]` registers no `--accept` or `--discard-prepared`. The
@@ -204,8 +205,8 @@ cannot be loaded makes Rule 6 unestablishable, which also blocks.
   is unavailable; the inventory's reasons are then listed in
   `dependents.findings`. The same unavailable inventory still blocks a
   new publication (`eligible`). An identical ID on different bytes is
-  never equality. `slot.mode` reports the installed final's mode; the
-  receipt binds no mode, so it is reported, not compared.
+  never equality. C1 reported `slot.mode` without comparing it; C2b now
+  requires expected mode 0644 independently of the receipt bytes.
 - **Receipt truth.** Old values are represented faithfully: a negative
   old parent generation or an old kind outside the native vocabulary is
   `old-binding-invalid`, never wrapped or silently extended. Set-valued
@@ -225,7 +226,7 @@ cannot be loaded makes Rule 6 unestablishable, which also blocks.
 
   | Domain | Value |
   |---|---|
-  | `tpatch.binding-correction-blob-set/v1` | set of `[path, status, old_mode, old_oid, new_mode, new_oid]` |
+  | `tpatch.binding-correction-blob-set/v1` | canonical multiset of `[path, status, old_mode, old_oid, new_mode, new_oid]`, duplicates preserved |
   | `tpatch.binding-correction-depends-on/v1` | set of `{slug, kind, satisfied_by}`, P's live outgoing edges |
   | `tpatch.binding-correction-effects/v1` | set of `[change, content, object, path, old_path, old_mode, new_mode]` |
   | `tpatch.binding-correction-inputs/v1` | P's reviewed inputs; `parents` and `prerequisite_statements` are sets, `old_dependencies` keeps the manifest's order |
@@ -317,35 +318,35 @@ assessment changes the atime of 12 entries (`.git/index` and objects).
 The probe records this separately from the application-write evidence
 and never restores timestamps.
 
-## Empty lanes (OL-D110 R1)
+## Empty lanes (OL-D110 R1, aligned by C2b)
 
 An empty, unjournaled `binding-correction` lane is neither evidence nor
 pending work.
 
 - **Subject's own lane.** The engine reports it as a non-blocking
   `lane_diagnostics` entry with code `empty-lane`, the same string C2a
-  uses. A lane that holds any entry is `recovery-required`, because this
-  build does not decode pending correction evidence.
+  uses. A lane that holds any entry is pending for ordinary commands;
+  `correct-bindings` strictly decodes only its own subject's lane.
 - **Parent's lane.** An empty lane does not count as correction evidence.
 - Nothing removes an empty lane by name.
-- The plan ID binds lane membership, so creating or removing an empty
-  lane changes it.
+- C2b checks lanes separately from plan hashing; their infrastructure
+  does not invalidate its own plan.
 
 ## Historical C1 barrier finding (closed by C2b)
 
-`ClassifyRecipeLanes` (`internal/recipereceipt/pending.go`) reports any
+At C1, `ClassifyRecipeLanes` (`internal/recipereceipt/pending.go`) reported any
 non-`recipe-txn` entry under `<slug>/` as `recovery-conflict`. The
-dispatch barrier therefore refuses every gated command, this one
+dispatch barrier therefore refused every gated command, this one
 included, while any `binding-correction` lane exists, even an empty
-one. The engine runs the same classifier, so a direct assessment beside
-an empty lane is blocked by `recovery-conflict` and also carries the
-`empty-lane` diagnostic. `TestEmptyBindingCorrectionLane` pins this.
-That contradicts R1, and C2b owns the fix. C1 does not change the
-classifier. The command is not barrier-exempt:
+one. The engine ran the same classifier, so a direct assessment beside
+an empty lane was blocked by `recovery-conflict` while carrying the
+`empty-lane` diagnostic. C2b fixed that R1 contradiction in both readers;
+`TestEmptyBindingCorrectionLane` now pins the non-blocking diagnostic.
+The command is still not barrier-exempt:
 `TestRecipeBarrierCLIDispatchCoversTree` asserts the exempt set exactly,
 and the SPEC's list of commands the barrier does not gate is unchanged.
 
-## C2b implementation decisions (OL-D107, OL-D110, OL-D113, OL-D116)
+## C2b implementation decisions (OL-D107, OL-D110, OL-D113, OL-D116, OL-D118)
 
 The following supersede the historical C1 preview-only limits above.
 
@@ -358,20 +359,23 @@ The following supersede the historical C1 preview-only limits above.
    inspected slot's filesystem qualification rather than a constant.
    No receipt changes verify authority, E4, V10, anchors or exit codes.
 2. **Continuous holds.** `bindingcorrect.mutate` first performs the
-   stable full assessment with private scratch. Wrong/stale/blocked
+   stable full assessment with private scratch for acceptance/cleanup,
+   or the separate old-evidence review below for discard. Wrong/stale/blocked
    plans and unsupported filesystems refuse before file-lock setup.
    A clean identical rerun returns here, with no lock or sync.
    Mutations acquire `intentlock`'s workspace-root directory authority,
    then the native `.tpatch/locks/reconcile/<slug>.lock` and
    `.tpatch/locks/worktree-mutation.lock`, feature before global.
-   Another full assessment makes the deciding comparison under all
-   holds. All are retained through publication and cleanup; root
-   identity is checked before mutation and in callbacks. Publisher
+   The same review is repeated after workspace authority and again under
+   all native holds. All are retained through publication, cleanup or
+   discard; root identity is checked before mutation and in callbacks. Publisher
    callbacks rerun the full assessment and compare the exact request,
    including context and inputs. Lock release errors are nonzero.
+   Native lock files persist after release; they are not transaction
+   evidence and are not deleted as part of recovery.
 3. **Plan context versus output state.** Plan schema version 2, under
    the existing `tpatch.binding-correction-plan/v1` domain, excludes
-   native locks, local transaction infrastructure and the subject's
+   `.tpatch/locks`, all of `.tpatch/local` and the subject's
    receipt-directory tree from the hashed workspace bindings and parent
    memberships. These are separately inspected, not input authority.
    This is necessary: hashing their original absence would make the
@@ -380,8 +384,10 @@ The following supersede the historical C1 preview-only limits above.
    assessment. Every recipe lane and other slug's nonempty correction
    lane blocks. Input file bytes, modes, identities, graph/config,
    Git controls, HEAD and dependent inventory remain bound. Exact
-   receipt bytes are reconstructed from the proof, never accepted from
-   a caller or the plan text. The strict current subject derives the
+   receipt bytes for acceptance/cleanup are reconstructed from the proof,
+   never accepted from a caller or the plan text. Discard alone may use
+   strictly validated old stage bytes as described below.
+   The strict current subject derives the
    slug and per-generation slot.
 4. **Mode and readers.** Expected final mode is **0644**, matching
    native artifact writes. A 0600 or 0444 final is not equality, even
@@ -414,14 +420,54 @@ The following supersede the historical C1 preview-only limits above.
    are not acceptance. Failures after visibility remain nonzero,
    without rollback. Retry advice first checks `ConflictOf`; a nested
    conflict means preserve evidence and inspect, not rerun cleanup.
-7. **Discard.** The final must be absent and the complete prepared
-   journal must match the reconstructed request exactly. Original
-   context-only drift (for example a changed dependent inventory or
-   comment in config) can be explicitly discarded using the journal's
-   original plan only when the freshly proved receipt and inputs still
-   match. Changed receipt inputs, malformed or foreign evidence, any
-   installed journal and any present final refuse. No lane is removed
-   merely because its name looks familiar.
+7. **Explicit clearing, not admission (OL-D118; rejects choice 3).**
+   Requiring fresh passing eligibility for discard stranded changed-recipe
+   prepared transactions. The original reviewed plan and independently
+   proved ownership instead authorize **discard only**. They never
+   authorize resume with changed proof or admission inputs.
+   `bindingcorrect.assessDiscard` strictly loads the subject status and
+   selected generation, derives the slot/lane, then uses
+   `receiptpub.ReadPreparedCorrection` for a bounded rooted read of
+   owned evidence. It requires a complete prepared journal and absent
+   final, original context and receipt ID, verified stage bytes/mode/link
+   count and pinned directories. The stage must decode as a canonical
+   correction for the exact slug, generation and selected entry, including
+   recorded/recomputed generation IDs and object format. ID and derivable
+   digests are recomputed; the canonical correction's inputs digest must
+   equal the journal's exact `bindings` tuple. Neither raw journal paths
+   nor copying journal inputs can provide this independent proof.
+
+   This read-only review runs before write-producing locks, after workspace
+   authority, under all compatible native holds and immediately before
+   removal. Cross-review observations bind the subject, journal/temp
+   identities and directory pins, catching even same-byte replacement.
+   The existing `DiscardPrepared` receives the exact independently
+   constructed old `Request`, re-inspects and rechecks pins/final absence
+   before removals. Its exact-request validator is unchanged, as are
+   resume/cleanup proof, filesystem qualification, scratch and mutual
+   barriers. Changed recipe/patch/graph/dependents/HEAD admission can block
+   acceptance without blocking a proved old discard. A changed subject
+   entry/generation cannot select the old slot.
+
+   If the stage is absent, the old full-proof route must reconstruct the
+   exact original receipt and journal-bound request. If it cannot (for
+   example, stage loss plus recipe drift), preserve the journal/current
+   inputs for manual investigation; do not invent bytes or use a slot-only
+   discard. The same rule governs interrupted discard. Once journal
+   removal leaves an empty lane, no further removal by name is authorized.
+   Wrong plan/subject/kind/generation, tampered or partial evidence, unsafe
+   links, wrong modes, installed+absent and any final refuse. Replacements
+   or an appearing final preserve remaining evidence, not silently retry.
+
+   Operators preserve evidence before deliberate discard; the CLI creates
+   no backup. `discarded-prepared` carries no acceptance/eligibility claim,
+   writes no final, changes no live inputs/history and never resumes.
+   Subsequent assessment must still confront the underlying proof problem.
+   A stage/temp without a complete matching journal may be an interrupted
+   operation, but ownership is unproved: repeated preview, `--accept` and
+   discard cannot clear it. Help, `recipe recover` and ordinary barrier
+   advice direct preservation and manual investigation, not force/unlock
+   flags or blind recursive deletion.
 8. **Barrier and slot protection.** Both bound and native lane readers
    recognize `binding-correction` alongside `recipe-txn`. Nonempty
    correction lanes are pending; empty unjournaled lanes are
@@ -438,7 +484,9 @@ The following supersede the historical C1 preview-only limits above.
    bounded read-only `git worktree list --porcelain -z` supplies all
    worktrees, including the main worktree from a linked invocation.
    `TMPDIR` inside any listed worktree or private/common Git directory
-   refuses by ancestor identity, in either direction. A missing
+   refuses by ancestor identity for both main-to-linked and linked-to-main
+   invocation. A scratch parent that merely contains the repository is
+   allowed: scratch is created as a separate fresh child. A missing
    registered worktree fails closed. All feature and replacement
    proofs share one 64 MiB `Budget`; distinct captured workspace
    bytes are charged too, cached reads are not recharged. Existing
@@ -504,6 +552,16 @@ timestamps are restored and no host settings are changed.
   both existing ancestor chains before lock setup. Mutation still
   independently qualifies its held directories. No publication or
   filesystem policy is relaxed.
+- `TestCorrectBindingsDiscardChangedProof` failed on `7420b53d` after a
+  `prepared-dir-synced` crash followed by recipe drift: the old command
+  required a passing new proof even to discard. The correction-only
+  `ReadPreparedCorrection` helper now exposes detached, bounded, strictly
+  owned stage bytes and identity observations so the caller can prove the
+  old request independently. Tests cover the shared prepared journal/temp
+  link, missing stage, tampered canonical inputs, wrong subject, read
+  limits, repeated read-only inspection, lock-boundary drift and replacement
+  or a final appearing before removal. No generic publisher mutation or
+  exact-request validation was changed.
 
 ## Risks and limits
 
@@ -513,13 +571,11 @@ timestamps are restored and no host settings are changed.
 - The landing patch identity is defined by this implementation.
 - The engine has test-only `testHookReceipt` and `testHookBeforeRecheck`
   seams.
-- The R1 empty-lane alignment was made by the implementer from OL-D110,
-  without a separate brief. Nothing in C1 deletes an empty lane; C2b
-  coordinates the barrier.
+- C2b aligns the R1 empty-lane rule across the barrier; no empty lane is
+  removed by name.
 - Repair choices made by the implementer, for review: any removed row
   triggers the replacement closure; an `upstream_merged` closure member
-  whose patch no longer reverse-applies at HEAD blocks; `slot.mode` is
-  reported but not compared; the captured-input recheck uses the bound
+  whose patch no longer reverse-applies at HEAD blocks; the captured-input recheck uses the bound
   config bytes plus a reopened history answer rather than isolating the
   proof from configuration; host-path failures are a separate
   host-compatibility finding while the historical proof still runs; the

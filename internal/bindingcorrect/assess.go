@@ -392,6 +392,13 @@ func (a *assessment) finish(rep Report, sub *evidence, live, bindable []store.De
 	}
 	if a.publication != nil {
 		rep.Publication = &PublicationView{State: string(a.publication.state.Kind)}
+		switch a.publication.state.Kind {
+		case receiptpub.StatePending:
+			rep.Publication.Detail = "Resume through --accept still requires the original plan and fresh full proof. " + discardDirection +
+				" If the stage is absent, its exact bytes must be independently reconstructed or the journal preserved for manual investigation."
+		case receiptpub.StateConflict:
+			rep.Publication.Detail = unprovedDirection
+		}
 		if rep.proposal != nil && a.publication.state.Final != nil {
 			rep.Publication.CleanupPlanID = rep.proposal.cleanupPlanID()
 		}

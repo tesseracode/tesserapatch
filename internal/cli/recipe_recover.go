@@ -15,30 +15,29 @@ import (
 // recipeRecoverCmd is A7.4's recovery entry point in a preliminary,
 // read-only form: a namespace inspection that classifies lane names and
 // no-follow shapes. It decodes no journal, so it validates no phase,
-// owner or role, and this build has no recipe writer, so it neither
-// offers nor names resume, rollback or cleanup (A7.6 slice 2).
+// owner or role and grants no recovery authority.
 func recipeRecoverCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "recover <slug> [--inspect]",
-		Short: "Inspect a feature's recipe transaction lane names (read-only)",
+		Short: "Inspect a feature's recipe and correction lane names (read-only)",
 		// It is the inspection the barrier points at, so it must run
 		// while the barrier refuses every ordinary command.
 		Annotations: map[string]string{barrierExemptAnnotation: "read-only recovery inspection"},
 		Long: `Preliminary, read-only namespace inspection of the feature's recipe
-transaction lane under .tpatch/local/identity-receipts/<slug>/.
+and binding-correction lanes under .tpatch/local/identity-receipts/<slug>/.
 --inspect is the default and the only mode in this build.
 
 It lists directories and reads each entry's no-follow type, mode and
 size. It never opens or decodes a journal or any other file, captures
 no evidence, proves no preimage and takes no lock. The lane state is a
 classification of names and shapes: clean (no lane, or empty lane
-directories), pending (the recipe-txn directory holds exactly one
-regular file named journal.json) or conflict (any other entry or
-shape). The journal's phase, owner and roles are not decoded and are
+directories), pending (recipe-txn holds exactly one regular journal.json,
+or binding-correction holds any entry) or conflict (unrecognized entries
+or unsafe shapes). The journal's phase, owner and roles are not decoded and are
 reported as unknown, so a pending lane is not a validated transaction.
 
-The report lists the lane and its recipe-txn directory (the lexically
-first 4096 entries of each), whether the feature directory exists, the
+The report lists the lane and its recipe-txn and binding-correction
+directories (the lexically first 4096 entries of each), whether the feature directory exists, the
 workspace's pending or unrecognized lanes (the first 256 by detail,
 with a count of the rest) and what the workspace barrier observed. The
 lane state describes this feature only; the barrier covers every lane
@@ -47,6 +46,17 @@ lane name records what was read, not an admission: it grants no command
 any authority. Names containing spaces, quotes, backslashes or
 non-printable characters are shown Go-quoted.
 Nothing is resumed, rolled back, repaired or removed.
+
+Preserve evidence before deliberate recovery; this command creates no
+backup. Use tpatch feature patch correct-bindings <slug> for strict
+correction inspection. Only --discard-prepared with the original reviewed
+plan can clear a complete, proved-owned prepared correction with no final,
+even if live proof inputs changed. It is not acceptance or eligibility.
+--accept still requires the original plan and fresh full proof to resume.
+A stage or temp without a complete matching journal may be interrupted
+work, but ownership is unproved. Inspection and repeated preview cannot
+clear it: preserve every entry for manual investigation, never remove a
+lane by name. This build has no recipe-txn recovery mutation.
 
 Exit 0 when no pending or unrecognized lane name was observed in the
 workspace; 1 for usage or I/O, including a workspace path that cannot
@@ -141,7 +151,10 @@ func writeLaneInspection(w io.Writer, in *recipereceipt.LaneInspection) error {
 		b.WriteString("workspace barrier: no pending or unrecognized lane name observed (an observation, not an admission)\n")
 	} else {
 		fmt.Fprintf(&b, "workspace barrier: ordinary commands refuse (%s)\n", in.Admission.Code)
-		b.WriteString("direction: preserve the lane and every file in it; this build does not resume, roll back, repair or remove a recipe transaction\n")
+		b.WriteString("direction: preserve every entry before deliberate recovery; inspection and repeated preview do not clear evidence\n")
+		b.WriteString("binding-correction: inspect with tpatch feature patch correct-bindings <slug>; --accept requires fresh full proof; --discard-prepared with the original reviewed plan clears only proved-owned prepared evidence with no final, not acceptance or eligibility\n")
+		b.WriteString("unproved residue: a stage or temp without a complete matching journal may be interrupted work; preserve it for manual investigation, never remove a lane by name\n")
+		b.WriteString("recipe-txn: this build has no recipe transaction recovery mutation\n")
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
