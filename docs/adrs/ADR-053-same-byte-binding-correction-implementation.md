@@ -8,6 +8,8 @@ decisions D1–D3. Extended by C2b for publication and recovery (OL-D110,
 OL-D113 and OL-D116), then revised for OL-D118's explicit-clearing
 decision. The C1 decisions below are the historical assessment record;
 the C2b section supersedes their preview-only, mode and barrier limits.
+Extended by C3 (OL-D123) with binding-only correction readers, the
+edit/remove coverage and the C2b carryovers P3-6, P3-7 and P3-11.
 
 ## Context
 
@@ -567,6 +569,119 @@ timestamps are restored and no host settings are changed.
   limits, repeated read-only inspection, lock-boundary drift and replacement
   or a final appearing before removal. No generic publisher mutation or
   exact-request validation was changed.
+
+## C3 binding-only readers (OL-D123)
+
+C3 implements ADR-024 A5's reader contract for `status`, `doctor` and
+`feature deps` with supervisor decisions C3-1..C3-7. The exported entry is
+`bindingcorrect.ReadCorrections(ReadOptions) Readout`
+(`internal/bindingcorrect/reader.go`, model in `reader_view.go`). The
+CLI helpers are in `internal/cli/correction_readers.go`. C3 makes no
+`receiptpub` or `store` change.
+
+### Decisions as implemented
+
+- **C3-1, informational only.** Each reader prints its unchanged output
+  first, then a separate block. `status --json` and `status --dag --json`
+  add an omitempty per-feature `binding_correction`. `doctor --json`
+  appends a top-level `binding_corrections` array after the report's
+  existing members, keeping the prefix bytes. No check, severity,
+  fixability, exit code, lifecycle or freshness value reads a receipt.
+  `TestCorrectionReadersFailuresAreInformational` and
+  `TestCorrectionReadersDoctorFixLeavesReceipts` pin this.
+- **C3-2, barrier.** The readers keep their dispatch barrier. There is
+  no reader exemption.
+- **C3-3, zero writes and one snapshot.** There is no lock, scratch or
+  proof. Subject, parent, slot and dependent observations go into one
+  capture, rechecked once at the end. Any drift returns the whole read
+  as `unstable` (`stale-plan`) for every candidate, with nothing reported
+  from the read (`TestReaderDriftIsUnstable`).
+- **C3-4, binding-only.** `assess.bindingOnly` short-circuits evidence
+  before history replay and proof. The judge order is: role, then
+  receipt-internal agreement (`invalid`/`binding-malformed`), then
+  P-owned bindings (`stale` with the binding name), then object
+  availability (`unavailable`), then landing topology (`invalid`, or
+  `unavailable`/`landing-absent`). Cited parent receipts are judged
+  transitively with the same policy and memoised per
+  `(slug, generation, cited ID)`. A cycle is `invalid`. A passing receipt
+  is `proof-not-rechecked`, never `valid`.
+- **C3-5, finals.** `reader.validate` is the only path to a final:
+  `receiptpub.Inspect`, then `ValidateFinal` with mode 0644 and the
+  cited ID, then an identity continuity check, then
+  `recipereceipt.DecodeCorrectionAt(slug, generation, bytes)`.
+- **C3-6, roles.** The selected generation's slot is `active` when the
+  recorded manifest bytes still match. Every other slot is `audit-only`.
+- **C3-7, invariance and budget.** Candidates are the feature directory
+  names with a non-empty slot directory, found by one bounded existence
+  check per feature. With no candidates the readers emit nothing.
+  `crAdditive` proves each reader's output is the no-slot output plus
+  only the annotation, with the same stderr and exit code. Existing
+  golden tests are unchanged. One 64 MiB budget covers the invocation.
+  Exhausting it makes only the affected feature `unavailable` with
+  `limit-exceeded` (`TestReaderBudgetIsPerFeature`).
+
+### Implementer choices, for review
+
+- **Labels.** `audit-only` is the feature status when no slot belongs to
+  the selected generation. A cited final that is absent is
+  `stale`/`receipt`.
+- **Landing.** A landing not reachable from HEAD is
+  `unavailable`/`landing-absent`. A wrong parent, parent tree or base
+  ancestry is `invalid`.
+- **Manifest.** A mode-only change is `stale`/`manifest`. A byte change
+  is `audit-only`.
+- **Slot directory.** An empty slot directory means no correction. A
+  non-slot name in it is an audit-only `invalid` entry. Non-canonical
+  feature directory names are skipped.
+- **Doctor.** Doctor annotates only when D2 ran. It enumerates feature
+  directory names, so a feature whose status is unreadable is still
+  covered.
+- **Hosts.** Non-Linux/macOS hosts report `unavailable`/`workspace-unsafe`
+  (OL-D114).
+- **`remove`.**
+  - It keeps its dependency gate. With the DAG enabled, a referenced
+    parent is removable only with `--cascade`.
+  - With the DAG disabled, removal leaves the child's receipt bytes and
+    ID unchanged, and the child reads `stale` (`parent:<slug>`).
+  - `store.RemoveFeature` uses `os.RemoveAll`, so removing an owner
+    deletes its finals.
+  - The workspace barrier runs before mutation and again after the
+    prompt. It is a superset of the removal set.
+
+### Carryovers
+
+- **P3-6.** `LaneFinding` and `BarrierError` carry a typed `LaneKind`
+  (`recipe-txn`, `binding-correction` or unknown). The kind is set where
+  the walker classifies an entry, or where an I/O failure occurs.
+  `laneReducer.refusalKind` names the reported finding's kind, or unknown
+  when more than one lane is pending. `BarrierError.Error` switches on the
+  kind only. Behaviour changes from the text heuristic: a feature named
+  `binding-correction`, an unrecognized `binding-correction.*` entry, and
+  multi-pending conflicts now get the generic advice.
+  `TestBarrierAdviceIsTyped` fails with the heuristic restored.
+- **P3-7.** `receiptslot.eachSlot` stops after `SlotScanLimit` (65,536)
+  entries per slot directory. Beyond that it returns `ScanLimitError`,
+  which surfaces as an unresolved protection refusal (exit 1).
+  `TestCorrectionSlotScanBound` tests at the bound and at bound+1, with
+  the tree unchanged. Removing the bound or making it off by one fails the
+  test.
+- **P3-11.** `TestCorrectionFinding`,
+  `TestClassifyCorrectionLanesSubjectAdmission` and
+  `TestCheckCorrectionLanesSubjectAdmission` exercise
+  `ClassifyCorrectionLanes` subject admission and `correctionFinding`
+  without the CLI. They fail under the review's M1 (subject skip
+  disabled, in both `pending.go` and `lane_scan.go`) and M2 (a
+  non-empty lane classified as an empty one) mutations.
+
+### Residuals
+
+- `tpatch status` and `tpatch doctor` still enumerate `.tpatch/features`
+  without a bound. P3-7 bounds only the slot directory scan.
+- A reader cannot tell an unreachable landing from one that was pruned.
+  Both are `unavailable`.
+- The doctor JSON splice depends on the report's encoder ending with
+  `\n}\n`. If that shape changes, the splice fails closed with an error
+  rather than emitting malformed JSON. `crAdditive` pins the shape.
 
 ## Risks and limits
 

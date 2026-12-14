@@ -504,7 +504,10 @@ one, or would create one together with missing parents, through a
 symbolic link, a hard link, a directory alias or, on a case-insensitive
 filesystem, a case variant; or that is a directory on a slot's path. A
 target whose relation to the slots cannot be established, such as a
-dangling symbolic link, refuses with exit 1. On a case-sensitive
+dangling symbolic link, refuses with exit 1. So does a check that would
+have to enumerate a feature's correction slot directory holding more than
+65,536 entries (a typed scan-limit refusal; the check stops rather than
+reading on). On a case-sensitive
 filesystem a case variant is a distinct file that no reader selects, and
 is not refused. A writer with several targets (a recipe, skill install,
 accept's forward apply and shadow copy-back, unapply restore) checks them
@@ -781,6 +784,13 @@ nonempty correction lane still blocks it. Both recipe and correction
 readers recognize the other lane kind. Unknown lane entries remain
 `recovery-conflict`; an empty correction lane is non-blocking for all
 commands and surfaces `empty-lane`. No command deletes a lane by name.
+The barrier's recovery advice follows the kind of lane entry its refusal
+concerns, including an I/O failure while reading it: correction advice for
+a `binding-correction` lane, and the generic `tpatch recipe recover` advice
+for a `recipe-txn` lane, an unrecognized entry, more than one pending lane
+or a failure not tied to one kind. The refusal text never selects it, so a
+feature named `binding-correction` gets the generic advice for its
+`recipe-txn`.
 Every non-publication writer, including `edit`, protects all per-generation
 correction slots, including symbolic, hard-link and directory aliases.
 
@@ -796,6 +806,111 @@ repository. The repository configuration and history answer the proof
 used are rechecked before reporting (`stale-plan` on change). Kernel
 access-time updates caused by reads, including Git's, are not writes and
 are excluded from this promise.
+
+##### Binding-only correction readers (C3)
+
+`tpatch status` (text, `--json`, `--dag`, `--dag --json`), `tpatch doctor`
+(when D2 runs) and `tpatch feature deps <slug>` annotate a feature that
+holds a correction slot directory
+(`artifacts/identity-receipts/same-byte-binding-correction/`) with one or
+more entries. The annotation is **informational only**. It changes no
+existing verdict, check result, severity, fixability, lifecycle state,
+freshness label, ordering or exit code. `doctor --fix` never touches a
+receipt, lane, journal or dependency edge, and verify is unchanged.
+Without such a directory, a feature costs one bounded existence check and
+every reader's text, JSON and DAG output is byte-identical to the output
+without correction support; an empty directory counts as none. The
+readers stay under the recipe dispatch barrier, so pending lane work
+still refuses them.
+
+A read writes nothing. It takes no write-producing lock, creates no
+scratch and reruns no proof. It captures the subjects, cited parents,
+slots and dependents in one read snapshot and rechecks it at the end; a
+change during the read makes every annotated feature `unstable`
+(`stale-plan`), and nothing from that read is reported. One 64 MiB budget
+and C1's per-file caps cover the invocation; a feature that exceeds them
+is `unavailable` with `limit-exceeded`, and the rest of the output still
+prints. Hosts other than Linux and macOS report `unavailable` with
+`workspace-unsafe`. Every final is read with `receiptpub.ValidateFinal`
+(mode 0644 and, for a cited parent receipt, the cited ID) and decoded
+for its slot's slug and generation.
+
+The slot for the subject's selected generation is the **active**
+projection. Every other generation's slot, and a slot whose recorded
+manifest bytes no longer match, is **audit-only**: decoded and diagnosed,
+never applied or skipped. A slot name that is not `<generation>.json`
+is an audit-only `invalid` entry. The active projection is judged in
+this order, and the first failure is reported:
+
+1. Receipt-internal agreement with the unchanged manifest entry
+   (`entry`, `object_format`, `generation_id`, the recomputed generation
+   ID, `base_commit`, `upper`, the old recipe digest and dependency rows):
+   `invalid` with `binding-malformed`.
+2. P-owned bindings: the manifest's mode, the patch and recipe bytes,
+   `status.apply.base_commit`, the outgoing `depends_on` edges, each
+   prerequisite statement, and each recorded parent's manifest,
+   generation, generation ID, entry, patch and recipe: `stale`, naming
+   the binding (`manifest`, `patch`, `recipe`, `depends_on`,
+   `statement:<parent>`, `parent:<slug>`). A cited parent correction
+   receipt is read by the same policy, transitively. A parent receipt
+   that is not `proof-not-rechecked` makes the child `stale`
+   (`parent-receipt:<slug>`), or `unavailable`/`unstable` when the
+   parent is. A cited final that is absent is `stale` (`receipt`), and a
+   citation cycle is `invalid`.
+3. Object availability and ancestry: each recorded landing must exist,
+   have its single recorded parent and be reachable from HEAD
+   (`unavailable`, `landing-absent`, otherwise). The landing parent's tree
+   and the base's ancestry of the landing parent must match the receipt
+   (`invalid`).
+
+When every check passes, the status is `proof-not-rechecked`. It names
+the recorded landing and proof scope, which are never rerun, and it is
+never `valid` and never implies eligibility. A slot that is not a cleanly
+published final is `conflict` with its `receiptpub` code; a bad envelope
+is `invalid`. A remaining post-final journal adds a note. The feature's
+status is the active projection's status, or `audit-only` when no slot
+belongs to the selected generation.
+
+Output, always after the reader's unchanged output:
+
+- **`status`**: a `Binding corrections (bindings rechecked; recorded
+  proof not rechecked):` block, then one line per feature, its raw
+  manifest result when that is not `loaded`, the active projection
+  (receipt ID, recorded landing and proof scope, original and prospective
+  bindings, parent receipts) and each audit-only slot. `--json` and
+  `--dag --json` add a `binding_correction` member to that feature's
+  object.
+- **`doctor`**: a `D2 binding corrections (informational; no finding,
+  severity or exit code):` block; `--json` appends one top-level
+  `binding_corrections` array after the report's members. D2, D7 and D10
+  stay independent and unmasked.
+- **`feature deps <slug>`**: after the unchanged live view, a `Binding
+  correction:` section. It shows each slot's historical (original) rows
+  and prospective parents with full receipt IDs, then the recomputed
+  dependents as a separate diagnostic. Dependents are never read from or
+  written into a receipt.
+
+Each JSON feature object has `feature`, `status`, optional `code` and
+`detail`, `manifest` (`path`, `result`: `loaded`, `absent`, `malformed`
+or `unavailable`, optional `code`, `detail` and `selected_generation`),
+`active` and `audit_only` (projections) and, for `feature deps` only,
+`dependents`. A projection has `generation`, `path`, `role` (`active` or
+`audit-only`), `status`, optional `code`, `reason`, `binding` and
+`detail`, and, once decoded, `receipt_id`, `original`, `prospective`,
+`recorded`, `parent_receipts` and `notes`.
+
+Graph and lifecycle writers stay writers. `feature deps add|remove` on a
+corrected subject succeeds, and the next read reports the receipt
+`stale` (`depends_on`). `edit` refuses every generation's correction slot
+and its aliases before an editor starts. `remove` and `remove --cascade`
+check the whole workspace for pending receipt work before any change and
+again after the confirmation prompt. Removing a feature deletes its
+feature directory, including its correction finals; nothing is moved or
+kept. While dependency gating is on, a parent with dependents can only be
+removed with `--cascade`, which removes the dependents too. Removing a
+referenced parent otherwise leaves the child's receipt bytes and ID
+unchanged, and the child reads `stale` (`parent:<slug>`). Removing a
+dependent changes only the parent's recomputed dependents.
 
 #### Overlap assessment (GH #25, schema 1.2–1.3)
 
