@@ -47,17 +47,27 @@ independent review of the first C1 head and three supervisor decisions
 6. **Patch scope (OL-D114 D2).** Native capture always excludes
    `.tpatch/` (`internal/gitutil/gitutil.go`), so a canonical patch that
    changes any `.tpatch/` path is not a native feature patch:
-   `patch-scope-unsupported`. A path under another natively excluded
-   pathspec (`.claude/skills`, `.github/skills`, `.github/prompts`,
-   `.cursor/rules`, `.windsurfrules`; each matches the path and every
-   path below it) is listed in `patch.scope_notes`, not refused. This is
-   not A4's blanket coverage rule, and C1 does not check D10 recipe
-   coverage.
+   `patch-scope-unsupported`. The first path component is compared with
+   `.tpatch` case-insensitively (OL-D116), so `.TPATCH/f` is refused on
+   every host: on a case-insensitive filesystem it names the store. A
+   path under another natively excluded pathspec (`.claude/skills`,
+   `.github/skills`, `.github/prompts`, `.cursor/rules`,
+   `.windsurfrules`; each matches the path and every path below it,
+   case-sensitively) is listed in `patch.scope_notes`, not refused. These
+   follow native tracked capture's pathspecs. Native untracked capture
+   compares raw prefixes instead, so an untracked `.windsurfrulesX` is
+   excluded natively but gets no scope note here; the note is diagnostic
+   only. This is not A4's blanket coverage rule, and C1 does not check
+   D10 recipe coverage.
 7. **Trailer grammar (OL-D114 D3).** Landing proof reads the fixed
    producer grammar (`recipereceipt.ParseLandingTrailers`): the terminal
    paragraph of the message, never the title paragraph; a line is an
    occurrence of key K when it is exactly `K:` or starts with `K: `; keys
-   match exactly. Repository `trailer.*` configuration plays no part
+   match exactly. As Git does, CRLF line endings are normalized and
+   trailing spaces, tabs and carriage returns are trimmed from values. A
+   NUL byte in a message ends the `%B` record, so a value after it is
+   truncated; producers never write NUL, and a truncated record fails the
+   grammar or the cardinality check later. Repository `trailer.*` configuration plays no part
    (`git log --format=%H%x1f%P%x1f%B --encoding=UTF-8`, no
    `%(trailers)`). Empty occurrences count towards cardinality. Any other
    spelling of a landing key (another case, another separator, space
@@ -158,7 +168,11 @@ loadable status in the native state vocabulary, not rejected, its own
 evidence proved with no recipe drift, and its canonical patch still
 present in HEAD's tree (it applies in reverse there). A failure is
 `replacement-unproved`. An `upstream_merged` member whose patch no
-longer reverse-applies at HEAD is blocked too (fail closed). The
+longer reverse-applies at HEAD is blocked too (fail closed). This is a
+known divergence (OL-D116): native anchored verification skips
+`upstream_merged` hard parents (`internal/workflow/verify_anchored.go`),
+so the assessment is stricter than native. The refusal authorizes
+nothing; relaxing it to native parity needs a supervisor decision. The
 replaced historical parent stays history and is never promoted to
 current authority. An ordinary subject that removes nothing has no
 closure; its historical hard ancestry stays a diagnostic. The closure
@@ -202,6 +216,22 @@ cannot be loaded makes Rule 6 unestablishable, which also blocks.
   full-OID `satisfied_by`, unique statements); a well-shaped or
   self-hashed envelope alone is never valid proof. The golden vectors
   were regenerated (nothing is published yet).
+- **Digest domains (OL-D116).** Every binding digest is SHA-256 over
+  the domain string and the canonical encoding of one value
+  (`DigestCanonical`). Set-valued arrays are in ascending canonical
+  element-byte order, never raw field order; duplicates are kept so a
+  refused graph still has a distinct digest.
+
+  | Domain | Value |
+  |---|---|
+  | `tpatch.binding-correction-blob-set/v1` | set of `[path, status, old_mode, old_oid, new_mode, new_oid]` |
+  | `tpatch.binding-correction-depends-on/v1` | set of `{slug, kind, satisfied_by}`, P's live outgoing edges |
+  | `tpatch.binding-correction-effects/v1` | set of `[change, content, object, path, old_path, old_mode, new_mode]` |
+  | `tpatch.binding-correction-inputs/v1` | P's reviewed inputs; `parents` and `prerequisite_statements` are sets, `old_dependencies` keeps the manifest's order |
+  | `tpatch.binding-correction-plan/v1` | the reviewed local plan (see Plan ID) |
+
+  The blob-set order is frozen by `TestBlobSetDigestCanonicalOrder`:
+  for "a" and "a b" the raw-path and canonical orders differ.
 
 ## Captured inputs (finding 5)
 

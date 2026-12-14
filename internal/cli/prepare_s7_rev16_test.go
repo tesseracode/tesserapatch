@@ -1030,11 +1030,11 @@ func validateS7Rev16DocumentDiffs(input s7Rev16Evidence) error {
 		{
 			// Readiness: only the explicitly pinned Index block may move.
 			// Later slices add reviewed decisions; the current pin includes
-			// ADR-052 and the dated historical/current release dispositions.
+			// ADR-053 and the dated historical/current release dispositions.
 			label: "ADR index",
 			base:  input.baseIndex, current: input.index,
 			allowedRegions: []s7Rev16AllowedRegion{
-				{label: "adr-index-entries", heading: "## Index", baseHash: "2c12ff44a6aa1d8efb52a1786982ee9bd9fbc0d45af76bf375c0c70d4a2f4bca", currentHash: "172612aefe9706b2aa0b8e24efb143452474ac92dcfb2816fa28dec0375824e1"},
+				{label: "adr-index-entries", heading: "## Index", baseHash: "2c12ff44a6aa1d8efb52a1786982ee9bd9fbc0d45af76bf375c0c70d4a2f4bca", currentHash: "0e49e6274dbb92cdd5cc8f76aaeb92e7956f1b6eaf0382ccbc92d7d9ebf82f77"},
 			},
 		},
 	}

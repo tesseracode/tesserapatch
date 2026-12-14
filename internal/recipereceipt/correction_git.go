@@ -153,13 +153,23 @@ func (r *Repo) BlobSet(from, to string, paths []string) ([]BlobChange, error) {
 	return out, nil
 }
 
-// BlobSetDigest is the domain-separated digest of a blob set.
+// correctionBlobSetDomain is the blob-set digest domain (ADR-053).
+const correctionBlobSetDomain = "tpatch.binding-correction-blob-set/v1"
+
+// BlobSetDigest is the domain-separated digest of a blob set: every row
+// as [path, status, old_mode, old_oid, new_mode, new_oid], in ascending
+// canonical element-byte order (A3 set order), independent of the
+// order of set.
 func BlobSetDigest(set []BlobChange) (string, error) {
 	rows := make([]Value, len(set))
 	for i, c := range set {
 		rows[i] = Arr(Str(c.Path), Str(c.Status), Str(c.OldMode), Str(c.OldOID), Str(c.NewMode), Str(c.NewOID))
 	}
-	return DigestCanonical("tpatch.binding-correction-blob-set/v1", Arr(rows...))
+	rows, err := canonicalMultiset(rows)
+	if err != nil {
+		return "", err
+	}
+	return DigestCanonical(correctionBlobSetDomain, Arr(rows...))
 }
 
 // LandingPatchCheck is the private-scratch patch proof at a landing.

@@ -1,4 +1,4 @@
-//go:build darwin || linux
+//go:build (darwin && !ios) || (linux && !android)
 
 package bindingcorrect
 
@@ -519,6 +519,10 @@ func TestNativeExcludedPrefix(t *testing.T) {
 		".github/skills/x/SKILL.md": ".github/skills/",
 		".github/workflows/ci.yml":  "",
 		"src/.tpatch/a":             "",
+		".TPATCH/f":                 ".tpatch/",
+		".Tpatch":                   ".tpatch/",
+		"x/.TPATCH/f":               "",
+		".GITHUB/skills/x":          "",
 	} {
 		if got := nativeExcludedPrefix(path); got != want {
 			t.Errorf("%s: got %q, want %q", path, got, want)

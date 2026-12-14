@@ -218,6 +218,33 @@ func TestBlobSet(t *testing.T) {
 	}
 }
 
+// TestBlobSetDigestCanonicalOrder freezes the blob-set digest (OL-D116):
+// rows are ordered by ascending canonical element bytes (A3 set order),
+// not by raw path, so paths whose raw and canonical orders differ ("a"
+// sorts before "a b" by path, after it by encoded row) hash identically
+// in either input order and to these frozen values.
+func TestBlobSetDigestCanonicalOrder(t *testing.T) {
+	row := func(p string) BlobChange {
+		return BlobChange{Path: p, Status: "A", OldMode: "000000", OldOID: strings.Repeat("0", 40), NewMode: "100644", NewOID: strings.Repeat("1", 40)}
+	}
+	for _, v := range []struct{ a, b, want string }{
+		{"a", "a b", "843f66fa0aaf7e85dbf7863cd15a19f5e430b9f260fdf4b5901829d0c196cee0"},
+		{"a.b", "a&b", "17828f8ba3e45dc61e5b903ea00228f292f24b2ca14ea90b2bca27bd1e55b727"},
+		{"x", "x!", "f08a2ad622db13831004a8dde72240b3d5b5a1fab489b67568e3731335548fea"},
+		{"src/a", `src/a"q`, "695d1a431a9fad6b5b19cef1e81b305912e1d66141d88281bd3d1f1a6c50ea0c"},
+	} {
+		for _, set := range [][]BlobChange{{row(v.a), row(v.b)}, {row(v.b), row(v.a)}} {
+			got, err := BlobSetDigest(set)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got != v.want {
+				t.Errorf("%q,%q: digest %s, want %s", set[0].Path, set[1].Path, got, v.want)
+			}
+		}
+	}
+}
+
 func TestCheckLandingPatch(t *testing.T) {
 	for _, format := range formats() {
 		t.Run(format, func(t *testing.T) {

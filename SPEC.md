@@ -603,8 +603,9 @@ terminal paragraph (never the title paragraph), the exact keys, and
 spelling of a landing key, or a continuation line, makes the commit
 `landing-trailer-malformed`.
 
-A canonical patch that changes any `.tpatch/` path is not a native
-feature patch and is refused with `patch-scope-unsupported`. Paths under
+A canonical patch that changes any `.tpatch/` path (its first component
+compared case-insensitively) is not a native feature patch and is refused
+with `patch-scope-unsupported`. Paths under
 the other natively excluded skill-asset prefixes are listed in
 `patch.scope_notes` and do not block.
 

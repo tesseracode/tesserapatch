@@ -1,4 +1,4 @@
-//go:build darwin || linux
+//go:build (darwin && !ios) || (linux && !android)
 
 package cli
 
@@ -305,11 +305,6 @@ func TestCorrectBindingsCLIHelp(t *testing.T) {
 	}
 }
 
-// TestCorrectBindingsCLIScratchZeroWrite is OL-D114 finding 1 at the
-// command boundary: a scratch parent inside the worktree or its Git
-// directory refuses before anything is created, and core.splitIndex
-// cannot make the private proof index write shared-index files into
-// the real repository, on the eligible path or a refusal path.
 // TestCorrectBindingsCLIScratchZeroWrite pins OL-D114 finding 1 at the
 // command tree and at the binary boundary: a scratch parent inside the
 // worktree or the Git directory is refused before anything is created,

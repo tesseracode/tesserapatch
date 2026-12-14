@@ -627,6 +627,10 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 			// assessment counts the frozen patch's strict effects before
 			// staging, refusing proof rather than observing any tree.
 			"internal/workflow/recipe_manual_assessment.go|ManualCheckpointPatchEffects": 1,
+			// GH #29 (OL-D114): the read-only binding-correction
+			// assessment counts the frozen patch's strict effects and
+			// refuses patch-unparseable on a parse failure.
+			"internal/bindingcorrect/evidence.go|(*assessment).loadPatch": 1,
 		},
 		// The unexported shared parse. S1 added it for ONE reason: the
 		// authority refuses a repeated destination path, and PI-12's
@@ -644,7 +648,7 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 	wantTotals := map[string]int{
 		"FilesInPatchStrict":         8,
 		"PathsAffectedByPatchStrict": 12,
-		"NormalizePatchEffects":      15,
+		"NormalizePatchEffects":      16,
 		"normalizePatchEffects":      2,
 		"FilesInPatch":               0,
 		"PathsAffectedByPatch":       0,

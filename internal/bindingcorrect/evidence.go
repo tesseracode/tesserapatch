@@ -329,9 +329,9 @@ func (a *assessment) loadPatch(ev *evidence) {
 	// skill-asset prefixes are a scope diagnostic only.
 	for _, p := range ev.paths {
 		if prefix := nativeExcludedPrefix(p); prefix == ".tpatch/" {
-			ev.add(CodePatchScopeUnsupported, rel, "the canonical patch changes %s, under .tpatch/, which native capture never records", p)
+			ev.add(CodePatchScopeUnsupported, rel, "the canonical patch changes %s, under .tpatch/ (compared case-insensitively), which native capture never records", p)
 		} else if prefix != "" {
-			ev.scopeNotes = append(ev.scopeNotes, fmt.Sprintf("%s is under %s, which native capture excludes", p, prefix))
+			ev.scopeNotes = append(ev.scopeNotes, fmt.Sprintf("%s matches the pathspec %s, which native capture excludes", p, strings.TrimSuffix(prefix, "/")))
 		}
 	}
 	if ev.effectsSHA, err = recipereceipt.CorrectionEffectsDigest(ev.effects); err != nil {
@@ -707,8 +707,15 @@ func (a *assessment) proveRecipe(ev *evidence) {
 // nativeExcludedPrefix is the natively excluded capture pathspec
 // holding path (gitutil's capture exclusions), or "". As a Git
 // pathspec, each matches the path itself and every path below it.
+// The store directory is matched case-insensitively (OL-D116): on a
+// case-insensitive filesystem `.TPATCH/x` names the store, so a patch
+// spelling it so is refused on every host. The skill-asset pathspecs
+// stay case-sensitive, as native capture applies them.
 func nativeExcludedPrefix(path string) string {
-	for _, spec := range []string{".tpatch", ".claude/skills", ".github/skills", ".github/prompts", ".cursor/rules", ".windsurfrules"} {
+	if first, _, _ := strings.Cut(path, "/"); strings.EqualFold(first, ".tpatch") {
+		return ".tpatch/"
+	}
+	for _, spec := range []string{".claude/skills", ".github/skills", ".github/prompts", ".cursor/rules", ".windsurfrules"} {
 		if path == spec || strings.HasPrefix(path, spec+"/") {
 			return spec + "/"
 		}
