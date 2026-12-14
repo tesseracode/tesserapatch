@@ -20,8 +20,9 @@ const (
 	// exact bytes and mode first; this call finished its own cleanup.
 	OutcomeIdenticalExisting Outcome = "identical-existing"
 	// OutcomeNoOp is a checked equality result; revalidate was not called.
-	// It does not acknowledge durability or A5 acceptance. Literal A6
-	// timestamp stability remains unqualified (see package blockers).
+	// It does not acknowledge durability or A5 acceptance. It writes
+	// nothing: every attribute except kernel access time is unchanged
+	// (OL-D110). A journal-free empty lane is reported in Diagnostics.
 	OutcomeNoOp Outcome = "no-op"
 )
 
@@ -31,6 +32,8 @@ type Result struct {
 	ReceiptID string
 	FinalRel  string
 	SHA256    string
+	// Diagnostics are typed non-blocking observations (OutcomeNoOp).
+	Diagnostics []Diagnostic
 }
 
 func (v validated) result(o Outcome) Result {
@@ -92,17 +95,17 @@ func Publish(root *os.Root, req Request, revalidate Revalidate) (Result, error) 
 	switch s.state.Kind {
 	case StateNone:
 	case StatePublished:
-		if s.laneExists() {
-			return Result{}, &Error{Code: CodeConflict, Reason: ReasonUnownedLane, Detail: "empty lane has no recovery provenance"}
-		}
 		if s.finalMatches(v.sum, uint64(len(v.req.Final)), v.req.FinalMode) && bytes.Equal(s.final.data, v.req.Final) {
 			t := scanTxn(root, s, v.paths)
-			// This is equality only, not a durability or A5 acceptance proof.
-			t.laneRemoved = true
+			// This is equality only, not a durability or A5 acceptance
+			// proof. A journal-free empty lane is reported, not removed.
+			t.laneRemoved = !s.laneExists()
 			if err := t.check(); err != nil {
 				return Result{}, err
 			}
-			return v.result(OutcomeNoOp), nil
+			res := v.result(OutcomeNoOp)
+			res.Diagnostics = s.state.Diagnostics
+			return res, nil
 		}
 		return Result{}, &Error{Code: CodeConflict, Reason: ReasonFinalDiffers, Detail: "a different final already occupies " + v.req.FinalRel}
 	default:
@@ -468,7 +471,7 @@ func uncertain(err error, what string) error {
 }
 
 func incomplete(err error, what string) error {
-	return &Error{Code: CodeCleanupIncomplete, FinalInstalled: true, Detail: what + "; the checked final was synchronized; journal-backed Cleanup or manual tail recovery is required", Err: err}
+	return &Error{Code: CodeCleanupIncomplete, FinalInstalled: true, Detail: what + "; the checked final was synchronized; rerun Cleanup (journal-backed while the journal remains, sync-only once it is gone)", Err: err}
 }
 
 func (t *txn) link() error {

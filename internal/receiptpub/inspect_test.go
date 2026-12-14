@@ -73,6 +73,9 @@ func TestReceiptPubInspectIsReadOnly(t *testing.T) {
 				return
 			}
 			wantState(t, st, c.kind, c.reason)
+			if got := diagCodes(st.Diagnostics); (c.name == "empty-lane") != (len(got) == 1 && got[0] == DiagnosticEmptyLane) {
+				t.Fatalf("diagnostics %+v", st.Diagnostics)
+			}
 			if c.kind == StatePublished && (st.Final == nil || st.Final.SHA256 != sha256Hex(f.req.Final)) {
 				t.Fatalf("published state lacks final identity: %+v", st)
 			}
@@ -117,7 +120,7 @@ func TestReceiptPubInspectRefusesSymlinks(t *testing.T) {
 			_, err := Publish(f.root, f.req, okRevalidate)
 			wantCode(t, err, CodeConflict)
 			wantCode(t, DiscardPrepared(f.root, f.req), CodeConflict)
-			wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeConflict)
+			wantCode(t, cleanupErr(f.root, f.req.Slot(), okRecheck), CodeConflict)
 			assertUnchanged(t, before, snapshot(t, f.dir))
 		})
 	}

@@ -47,7 +47,7 @@ func TestReceiptPubReviewerCleanupRestoresStageSync(t *testing.T) {
 	_, err := f.publish()
 	wantCode(t, err, CodeCleanupIncomplete)
 	tr := reviewTrace()
-	if err := Cleanup(f.root, f.req.Slot(), okRecheck); err != nil {
+	if err := cleanupErr(f.root, f.req.Slot(), okRecheck); err != nil {
 		t.Fatal(err)
 	}
 	reviewOrder(t, *tr, syncStageRemoval, boundaryJournalRemoved)
@@ -59,7 +59,7 @@ func TestReceiptPubReviewerCleanupRestoresInstalledSync(t *testing.T) {
 	_, err := f.publish()
 	wantCode(t, err, CodeCleanupIncomplete)
 	tr := reviewTrace()
-	if err := Cleanup(f.root, f.req.Slot(), okRecheck); err != nil {
+	if err := cleanupErr(f.root, f.req.Slot(), okRecheck); err != nil {
 		t.Fatal(err)
 	}
 	reviewOrder(t, *tr, syncInstalledDir, boundaryStageRemoved)

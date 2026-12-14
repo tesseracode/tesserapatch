@@ -12,55 +12,76 @@ import (
 // not fail it (ADR-024 A6).
 type Recheck func(State) error
 
-// Cleanup finishes a post-final publication: the slot holds the
-// journal's exact final bytes and mode (either journal phase), the
+// Cleanup finishes a publication after the final was installed.
+//
+// StatePostFinal (journal-backed, CleanupEvidenceRemoved): the slot holds
+// the journal's exact final bytes and mode (either journal phase), the
 // journal and directories are proved owned, and the stage is owned or
 // already removed. It completes final-file and directory sync, advances
 // a prepared journal to installed, then removes the owned stage, syncs
 // the lane, removes the journal, syncs the lane and removes the empty
-// lane directory. An empty lane on entry has no provenance and is
-// preserved. A journal-free cleanup tail requires manual intervention;
-// this API cannot infer its outstanding durability obligations.
-func Cleanup(root *os.Root, slot Slot, recheck Recheck) error {
+// lane directory.
+//
+// StatePublished (journal-free, CleanupSyncOnly, OL-D110): the final must
+// pass ValidateFinal's slot checks and the caller's recheck. Cleanup then
+// fsyncs only the existing pinned directories and the workspace root;
+// it creates, removes, renames and chmods nothing. This closes the
+// journal-free tail Publish reports as CodeCleanupIncomplete. An empty
+// lane without a journal has no provenance: it is left in place and
+// reported as DiagnosticEmptyLane. A sync-only Cleanup acknowledges no
+// transaction and is not an A5 acceptance; the recheck must bind the
+// final to the caller's reviewed plan (State.Final.ReceiptID, SHA256 and
+// Mode), since a self-consistent foreign final passes slot validation.
+//
+// A missing final with no journal refuses (CodeNotApplicable, or a
+// ReasonUnownedLane conflict if an empty lane exists); an invalid final
+// and every other state refuse before the recheck runs.
+func Cleanup(root *os.Root, slot Slot, recheck Recheck) (CleanupResult, error) {
 	if recheck == nil {
-		return refusef(CodeUsage, "recheck is required")
+		return CleanupResult{}, refusef(CodeUsage, "recheck is required")
 	}
 	paths, err := validateSlot(slot)
 	if err != nil {
-		return err
+		return CleanupResult{}, err
 	}
 	s, err := inspect(root, paths)
 	if err != nil {
-		return err
+		return CleanupResult{}, err
 	}
 	defer s.close()
-	if (s.state.Kind == StatePublished || s.state.Kind == StateNone) && s.laneExists() {
-		return &Error{Code: CodeConflict, Reason: ReasonUnownedLane, Detail: "empty lane has no recovery provenance; preserved"}
+	if s.state.Kind == StatePublished {
+		return cleanupSyncOnly(root, s, recheck)
+	}
+	if s.state.Kind == StateNone && s.laneExists() {
+		return CleanupResult{}, &Error{Code: CodeConflict, Reason: ReasonUnownedLane, Detail: "empty lane has no recovery provenance and no final; preserved"}
 	}
 	if s.state.Kind != StatePostFinal {
-		return stateRefusal(s.state)
+		return CleanupResult{}, stateRefusal(s.state)
 	}
 	if _, err := s.decoded.withPhase(PhaseInstalled).encode(); err != nil {
-		return err
+		return CleanupResult{}, err
 	}
 	if err := recheck(s.state); err != nil {
-		return &Error{Code: CodeRecheckFailed, Detail: "the full recheck refused; nothing was cleaned", Err: err}
+		return CleanupResult{}, &Error{Code: CodeRecheckFailed, Detail: "the full recheck refused; nothing was cleaned", Err: err}
 	}
 	if err := qualifyPair(s.lane, s.finalDir); err != nil {
-		return err
+		return CleanupResult{}, err
 	}
 	t := scanTxn(root, s, paths)
 	defer t.close()
 	if err := t.syncReachability(); err != nil {
-		return uncertain(err, "restore ancestor durability")
+		return CleanupResult{}, uncertain(err, "restore ancestor durability")
 	}
 	if err := t.syncFinal(); err != nil {
-		return err
+		return CleanupResult{}, err
 	}
 	if err := t.advance(); err != nil {
-		return err
+		return CleanupResult{}, err
 	}
-	return t.cleanup()
+	if err := t.cleanup(); err != nil {
+		return CleanupResult{}, err
+	}
+	return CleanupResult{Outcome: CleanupEvidenceRemoved}, nil
 }
 
 // DiscardPrepared removes proved-owned prepublication evidence while the

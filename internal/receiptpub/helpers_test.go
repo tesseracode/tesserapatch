@@ -155,20 +155,61 @@ func (f *fixture) assertPublished() {
 		f.t.Fatalf("Inspect %+v, want published", st)
 	}
 	before := snapshot(f.t, f.dir)
+	full, fullOK := fullSnapshot(f.t, f.dir)
 	called := false
 	res, err := Publish(f.root, f.req, func(Check) error { called = true; return nil })
-	if err != nil || res.Outcome != OutcomeNoOp {
+	if err != nil || res.Outcome != OutcomeNoOp || len(res.Diagnostics) != 0 {
 		f.t.Fatalf("identical rerun: %+v, %v", res, err)
 	}
 	if called {
 		f.t.Fatal("no-op called revalidate")
 	}
 	assertUnchanged(f.t, before, snapshot(f.t, f.dir))
+	if fullOK {
+		after, _ := fullSnapshot(f.t, f.dir)
+		assertFullUnchanged(f.t, full, after)
+	}
 }
 
 func okRevalidate(Check) error { return nil }
 
 func okRecheck(State) error { return nil }
+
+// cleanupErr runs Cleanup where only its error matters.
+func cleanupErr(root *os.Root, slot Slot, recheck Recheck) error {
+	_, err := Cleanup(root, slot, recheck)
+	return err
+}
+
+// planRecheck is a caller recheck bound to f's reviewed plan: the final
+// must carry the plan's receipt ID, digest and mode.
+func planRecheck(f *fixture) Recheck {
+	return func(st State) error {
+		if st.Final == nil || st.Final.ReceiptID != f.req.ReceiptID || st.Final.SHA256 != sha256Hex(f.req.Final) || st.Final.Mode != f.req.FinalMode {
+			return errInjected
+		}
+		return nil
+	}
+}
+
+// mustSyncOnly requires a sync-only Cleanup with exactly the given
+// diagnostics, and an unchanged workspace.
+func (f *fixture) mustSyncOnly(diags ...DiagnosticCode) {
+	f.t.Helper()
+	before := snapshot(f.t, f.dir)
+	res, err := Cleanup(f.root, f.req.Slot(), planRecheck(f))
+	if err != nil || res.Outcome != CleanupSyncOnly {
+		f.t.Fatalf("Cleanup: %+v, %v; want sync-only", res, err)
+	}
+	var got []DiagnosticCode
+	for _, d := range res.Diagnostics {
+		got = append(got, d.Code)
+	}
+	if !reflect.DeepEqual(got, diags) {
+		f.t.Fatalf("diagnostics %+v, want %v", res.Diagnostics, diags)
+	}
+	assertUnchanged(f.t, before, snapshot(f.t, f.dir))
+}
 
 func resetSeams() {
 	boundaryHook, linkFault, fsyncFault, renameFault, statfsFault = nil, nil, nil, nil, nil

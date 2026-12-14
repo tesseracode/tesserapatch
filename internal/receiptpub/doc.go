@@ -1,7 +1,8 @@
 // Package receiptpub implements the candidate kind-generic identity-receipt
 // publisher for ADR-024 A6/A7/A9. It checks A3 envelopes, not kind-specific
-// payload semantics. This candidate is NOT qualified for acceptance or C2b
-// integration: the unresolved contracts below require explicit review.
+// payload semantics. The open A6 questions (R1, R2, R5) are decided in
+// "Decisions (OL-D110)" below. Acceptance and C2b integration still require
+// independent review and the platform qualification described there.
 //
 // # Required holds and caller authority
 //
@@ -20,14 +21,16 @@
 // journal field must match the explicitly reviewed discard plan. Cleanup
 // takes a Slot and a fresh full A5 Recheck of P-owned bindings/proof; unrelated
 // dependents/HEAD/status/admission diagnostics are not cleanup vetoes.
-// Cleanup does not confer acceptance, restore eligibility or renew a receipt.
+// The Recheck must bind State.Final (ReceiptID, SHA256, Mode) to the reviewed
+// plan. Cleanup does not confer acceptance, restore eligibility or renew a
+// receipt. Consumers call ValidateFinal before using a final.
 //
 // Inspect performs no application writes and provides no atomic snapshot
 // guarantee. Before write-producing locks on an identical clean rerun, C2b
 // must perform its full stable A5 recheck in private scratch outside protected
 // workspace/Git storage, without lazy fetch. OutcomeNoOp is equality only,
-// not proof or a durability acknowledgement. The timestamp blocker below
-// applies to Inspect and equality reads as well.
+// not proof or a durability acknowledgement. Inspect, ValidateFinal and the
+// no-op write nothing in the OL-D110 sense below.
 //
 // # Layout and evidence
 //
@@ -46,9 +49,11 @@
 // empty directories do not establish provenance. Prejournal residue and
 // partial temps refuse unchanged, even if produced by an interrupted call.
 // An exact complete phase-update temp beside its matching journal can be
-// recovered; arbitrary suffixes and partial images cannot. Empty lanes on
-// recovery entry are preserved, not removed to satisfy #19's lane scanner.
-// C2b must coordinate both lane barriers and report this unresolved state.
+// recovered; arbitrary suffixes and partial images cannot. An empty lane
+// without a journal is neither evidence nor pending work: it is never removed
+// by name (only a transaction that pinned that lane identity removes it) and
+// is reported as DiagnosticEmptyLane so C2b and #19's lane scanner can treat
+// it as non-blocking.
 //
 // # Protocol and retry barriers
 //
@@ -94,34 +99,49 @@
 // ext4. This allowlist is a necessary condition, NOT completed qualification.
 // Cross-vet and Go's race detector are not native Linux or power-loss tests.
 //
-// Remaining blockers, not changes to the accepted A6 contract:
+// Outside the allowlist, Publish, Resume and both Cleanup paths refuse
+// before writing or syncing. ValidateFinal also refuses where link counts
+// are unavailable (non-Unix platforms).
 //
-//   - Timestamp stability (R5): actual reads on the tested APFS mount change
-//     atime. Darwin exposes MNT_NOATIME but no per-open O_NOATIME; F_NOCACHE
-//     concerns caching, not timestamps. A separately reviewed no-atime mount
-//     capability across every protected directory/file could be evaluated.
-//     Linux O_NOATIME alone would not cover directory enumeration and other
-//     protected reads. No mount settings or timestamps are changed/restored,
-//     and the literal timestamp probe remains failing. There is no qualified
-//     zero-write/timestamp guarantee on the current host.
-//   - Journal-free tail (R1): after journal removal, an empty lane cannot
-//     prove ownership; after lane removal but before parent sync, no entry
-//     records the remaining barrier. Cleanup refuses those states instead of
-//     deleting unproved evidence. A fresh equality read cannot distinguish
-//     this interrupted tail from a completed transaction. C2b must not turn
-//     such equality into acknowledged recovery. A reviewed durable completion
-//     record outside the removable lane, or an explicit caller-persisted
-//     recovery obligation with a sync-only recovery API, is needed. Neither
-//     protocol extension is silently introduced here.
-//   - Proven install binding (R2): Root.Link re-resolves source/destination
-//     paths, not the two pinned leaf handles. Compatible holds exclude
-//     cooperating changes; noncooperating edits may become visible in the
-//     last check-to-link window. Postchecks detect observed drift and refuse
-//     acknowledgement but do NOT prevent exposure or roll back the final.
-//     A stronger primitive would need explicit review (for example a native
-//     descriptor-relative link, with platform-specific source binding and
-//     qualification), or an explicit approval of the cooperative-hold scope.
-//     No syscall/CGO fallback or dependency is introduced.
+// # Decisions (OL-D110)
+//
+// These decide R1, R2 and R5 within the accepted A6 contract; none adds a
+// syscall, cgo, golang.org/x/sys, a durable record or a caller obligation.
+//
+//   - R2, install binding (accepted within A6 scope). Root.Link re-resolves
+//     source and destination paths rather than the pinned leaf handles.
+//     Cooperating holds exclude cooperating writers only; a noncooperating
+//     write in the last check-to-link window is detected, not prevented. A
+//     post-link mismatch never acknowledges, never advances the journal to
+//     installed and never rolls back: it returns a conflict and preserves
+//     the final, stage and prepared journal as evidence, and every later
+//     operation refuses. Consumers (C2b rerun, C3 readers) must call
+//     ValidateFinal under their holds before use and use only its returned
+//     bytes. ValidateFinal checks a journal-free published slot: one link,
+//     a valid mode equal to Expect.Mode, and a canonical A3 envelope for the
+//     slot's kind and feature whose receipt_id equals its recomputed
+//     identity over content, kind, subject and bindings, and equals
+//     Expect.ReceiptID when set. A consumer holding an expected ID must pass
+//     it; a self-consistent foreign receipt otherwise validates.
+//   - R1, journal-free tail (closed by sync-only Cleanup). Publish reports a
+//     sync failure after journal removal or lane removal as
+//     CodeCleanupIncomplete, never success. Explicit Cleanup on a
+//     journal-free published slot whose final passes ValidateFinal's checks
+//     and the caller's recheck fsyncs the existing pinned directories (both
+//     chains, including the lane's parent and the final's directory) and the
+//     workspace root, and returns CleanupSyncOnly. It creates, removes,
+//     renames and chmods nothing, acknowledges no other transaction, and may
+//     be repeated. A missing final without a journal, or an invalid final,
+//     refuses before the recheck. An empty lane is left in place and
+//     reported as DiagnosticEmptyLane. The identical rerun (OutcomeNoOp)
+//     stays read-only; it also reports, and does not refuse, an empty lane.
+//   - R5, zero writes. Inspect, ValidateFinal and OutcomeNoOp perform no
+//     write: no content, mode, owner, link-count, directory-entry, mtime,
+//     ctime or birth-time change, and no create, remove, rename, chmod,
+//     lock, stage or journal. Kernel access-time updates caused by reads on
+//     mounts that record atime are not tpatch writes and are excluded.
+//     Timestamps are never restored, no special open flags are used and no
+//     host setting is changed.
 //
 // The same cooperative-hold limitation applies to journal compare/rename
 // and compare/unlink: these are not universal filesystem CAS operations.

@@ -47,8 +47,9 @@ type Error struct {
 	Err    error
 	// FinalInstalled records that a final was observed, not that its live
 	// name or bytes remain stable after an error. Uncertain durability is
-	// never acknowledged. CleanupIncomplete may require manual recovery
-	// when the ownership journal is gone. Neither case is rolled back.
+	// never acknowledged. CleanupIncomplete is finished by rerunning
+	// Cleanup: journal-backed while the journal remains, sync-only once it
+	// is gone (OL-D110). Neither case is rolled back.
 	FinalInstalled bool
 }
 

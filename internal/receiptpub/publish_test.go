@@ -3,6 +3,7 @@ package receiptpub
 import (
 	"errors"
 	"os"
+	"slices"
 	"syscall"
 	"testing"
 )
@@ -18,7 +19,7 @@ type crashCase struct {
 	temp    bool
 	lane    bool
 	phase   Phase
-	recover string // discard, resume, cleanup or none
+	recover string // blocked, discard, resume, cleanup, sync-only, sync-only-lane, none-publish or none
 }
 
 func boundaryAt(point string) func(*fixture) {
@@ -58,10 +59,14 @@ func runCrashTable(t *testing.T, cases []crashCase) {
 				}
 			}
 			wantState(t, st, c.state, reason)
+			emptyLane := c.lane && (c.state == StatePublished || c.state == StateNone)
+			if got := diagCodes(st.Diagnostics); emptyLane != slices.Equal(got, []DiagnosticCode{DiagnosticEmptyLane}) || (!emptyLane && len(got) != 0) {
+				t.Fatalf("diagnostics %+v, empty lane %v", st.Diagnostics, emptyLane)
+			}
 			if c.recover == "blocked" {
 				before := snapshot(t, f.dir)
 				wantCode(t, DiscardPrepared(f.root, f.req), CodeConflict)
-				wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeConflict)
+				wantCode(t, cleanupErr(f.root, f.req.Slot(), okRecheck), CodeConflict)
 				_, err := f.publish()
 				wantCode(t, err, CodeConflict)
 				assertUnchanged(t, before, snapshot(t, f.dir))
@@ -90,8 +95,9 @@ func runCrashTable(t *testing.T, cases []crashCase) {
 				}
 			case "cleanup":
 				var seen State
-				if err := Cleanup(f.root, f.req.Slot(), func(s State) error { seen = s; return nil }); err != nil {
-					t.Fatalf("Cleanup: %v", err)
+				res, err := Cleanup(f.root, f.req.Slot(), func(s State) error { seen = s; return nil })
+				if err != nil || res.Outcome != CleanupEvidenceRemoved || len(res.Diagnostics) != 0 {
+					t.Fatalf("Cleanup: %+v, %v", res, err)
 				}
 				if seen.Kind != st.Kind {
 					t.Fatalf("recheck saw %q, want %q", seen.Kind, st.Kind)
@@ -99,12 +105,22 @@ func runCrashTable(t *testing.T, cases []crashCase) {
 			case "none-publish":
 				f.mustPublish(OutcomeInstalled)
 			case "none":
-			case "tail-blocked":
-				// A journal-free tail cannot be distinguished from clean
-				// publication on restart. Do not call this a verified no-op.
-				before := snapshot(t, f.dir)
-				wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeNotApplicable)
-				assertUnchanged(t, before, snapshot(t, f.dir))
+			case "sync-only":
+				// A journal-free tail (OL-D110): explicit Cleanup only
+				// fsyncs the existing pinned chain, and stays sync-only.
+				f.mustSyncOnly()
+				f.mustSyncOnly()
+			case "sync-only-lane":
+				// The empty unjournaled lane is reported, never removed.
+				lane, err := os.Lstat(f.abs(testLane))
+				if err != nil {
+					t.Fatal(err)
+				}
+				f.mustSyncOnly(DiagnosticEmptyLane)
+				f.mustSyncOnly(DiagnosticEmptyLane)
+				if after, err := os.Lstat(f.abs(testLane)); err != nil || !os.SameFile(lane, after) {
+					t.Fatalf("lane changed: %v", err)
+				}
 				return
 			default:
 				t.Fatalf("unknown recovery %q", c.recover)
@@ -126,27 +142,31 @@ func assertEvidencePreserved(t *testing.T, f *fixture, st State) {
 		wantCode(t, err, CodeResidue)
 		_, err = Resume(f.root, f.req, okRevalidate)
 		wantCode(t, err, CodeResidue)
-		wantCode(t, Cleanup(f.root, slot, okRecheck), CodeResidue)
+		wantCode(t, cleanupErr(f.root, slot, okRecheck), CodeResidue)
 	case StatePending:
 		_, err := f.publish()
 		wantCode(t, err, CodePending)
-		wantCode(t, Cleanup(f.root, slot, okRecheck), CodePending)
+		wantCode(t, cleanupErr(f.root, slot, okRecheck), CodePending)
 	case StatePostFinal:
 		_, err := f.publish()
 		wantCode(t, err, CodeCleanupRequired)
 		_, err = Resume(f.root, f.req, okRevalidate)
 		wantCode(t, err, CodeCleanupRequired)
 		wantCode(t, DiscardPrepared(f.root, f.req), CodeCleanupRequired)
-		wantCode(t, Cleanup(f.root, slot, func(State) error { return errInjected }), CodeRecheckFailed)
+		wantCode(t, cleanupErr(f.root, slot, func(State) error { return errInjected }), CodeRecheckFailed)
 	case StatePublished:
 		_, err := Resume(f.root, f.req, okRevalidate)
 		wantCode(t, err, CodeNotApplicable)
-		wantCode(t, DiscardPrepared(f.root, f.req), CodeNotApplicable)
 		if st.LanePresent {
+			if e := wantCode(t, DiscardPrepared(f.root, f.req), CodeConflict); e.Reason != ReasonUnownedLane {
+				t.Fatalf("discard beside an empty lane: %+v", e)
+			}
 			res, err := f.publish()
-			if err != nil || res.Outcome != OutcomeNoOp {
+			if err != nil || res.Outcome != OutcomeNoOp || !slices.Equal(diagCodes(res.Diagnostics), []DiagnosticCode{DiagnosticEmptyLane}) {
 				t.Fatalf("identical publish beside an empty lane: %+v, %v", res, err)
 			}
+		} else {
+			wantCode(t, DiscardPrepared(f.root, f.req), CodeNotApplicable)
 		}
 	}
 	assertUnchanged(t, before, snapshot(t, f.dir))
@@ -198,7 +218,14 @@ func TestReceiptPubPublishRefusesDifferentFinal(t *testing.T) {
 			if e := wantCode(t, err, CodeConflict); e.Reason != ReasonFinalDiffers {
 				t.Fatalf("reason %q", e.Reason)
 			}
-			wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeNotApplicable)
+			// A self-consistent foreign final passes slot validation;
+			// only the caller's plan-bound recheck refuses it, and
+			// nothing is synchronized.
+			tr := opTrace()
+			wantCode(t, cleanupErr(f.root, f.req.Slot(), planRecheck(f)), CodeRecheckFailed)
+			if len(*tr) != 0 {
+				t.Fatalf("refusal synced: %v", *tr)
+			}
 			assertUnchanged(t, before, snapshot(t, f.dir))
 		})
 	}
@@ -223,9 +250,9 @@ func TestReceiptPubCrashBoundaries(t *testing.T) {
 		{"installed-dir-synced", boundaryAt(boundaryInstalledDirSynced), CodeCleanupIncomplete, StatePostFinal, true, false, true, PhaseInstalled, "cleanup"},
 		{"stage-removed", boundaryAt(boundaryStageRemoved), CodeCleanupIncomplete, StatePostFinal, false, false, true, PhaseInstalled, "cleanup"},
 		{"stage-removal-synced", boundaryAt(boundaryStageRemovalSynced), CodeCleanupIncomplete, StatePostFinal, false, false, true, PhaseInstalled, "cleanup"},
-		{"journal-removed", boundaryAt(boundaryJournalRemoved), CodeCleanupIncomplete, StatePublished, false, false, true, "", "blocked"},
-		{"journal-removal-synced", boundaryAt(boundaryJournalRemovalSynced), CodeCleanupIncomplete, StatePublished, false, false, true, "", "blocked"},
-		{"lane-removed", boundaryAt(boundaryLaneRemoved), CodeCleanupIncomplete, StatePublished, false, false, false, "", "tail-blocked"},
+		{"journal-removed", boundaryAt(boundaryJournalRemoved), CodeCleanupIncomplete, StatePublished, false, false, true, "", "sync-only-lane"},
+		{"journal-removal-synced", boundaryAt(boundaryJournalRemovalSynced), CodeCleanupIncomplete, StatePublished, false, false, true, "", "sync-only-lane"},
+		{"lane-removed", boundaryAt(boundaryLaneRemoved), CodeCleanupIncomplete, StatePublished, false, false, false, "", "sync-only"},
 	})
 }
 
@@ -241,8 +268,8 @@ func TestReceiptPubSyscallFaults(t *testing.T) {
 		{"fsync-installed-temp", fsyncAt(syncInstalledTemp), CodeCleanupIncomplete, StatePostFinal, true, true, true, PhasePrepared, "cleanup"},
 		{"fsync-installed-dir", fsyncAt(syncInstalledDir), CodeCleanupIncomplete, StatePostFinal, true, false, true, PhaseInstalled, "cleanup"},
 		{"fsync-stage-removal", fsyncAt(syncStageRemoval), CodeCleanupIncomplete, StatePostFinal, false, false, true, PhaseInstalled, "cleanup"},
-		{"fsync-journal-removal", fsyncAt(syncJournalRemoval), CodeCleanupIncomplete, StatePublished, false, false, true, "", "blocked"},
-		{"fsync-lane-parent", fsyncAt(syncLaneParent), CodeCleanupIncomplete, StatePublished, false, false, false, "", "tail-blocked"},
+		{"fsync-journal-removal", fsyncAt(syncJournalRemoval), CodeCleanupIncomplete, StatePublished, false, false, true, "", "sync-only-lane"},
+		{"fsync-lane-parent", fsyncAt(syncLaneParent), CodeCleanupIncomplete, StatePublished, false, false, false, "", "sync-only"},
 		{"rename-prepared", renameAt(string(PhasePrepared)), CodeIO, StateConflict, true, true, true, "", "blocked"},
 		{"rename-installed", renameAt(string(PhaseInstalled)), CodeCleanupIncomplete, StatePostFinal, true, true, true, PhasePrepared, "cleanup"},
 		{"link-eexist-absent", linkFails(syscall.EEXIST), CodeLinkFailed, StatePending, true, false, true, PhasePrepared, "resume"},
@@ -290,7 +317,7 @@ func TestReceiptPubRevalidationRefusals(t *testing.T) {
 			t.Fatalf("state %+v", st)
 		}
 		assertEvidencePreserved(t, f, st)
-		if err := Cleanup(f.root, f.req.Slot(), okRecheck); err != nil {
+		if err := cleanupErr(f.root, f.req.Slot(), okRecheck); err != nil {
 			t.Fatal(err)
 		}
 		f.assertPublished()
@@ -303,13 +330,13 @@ func TestReceiptPubOperationsRefuseWrongState(t *testing.T) {
 	before := snapshot(t, f.dir)
 	_, err := Resume(f.root, f.req, okRevalidate)
 	wantCode(t, err, CodeNotApplicable)
-	wantCode(t, Cleanup(f.root, slot, okRecheck), CodeNotApplicable)
+	wantCode(t, cleanupErr(f.root, slot, okRecheck), CodeNotApplicable)
 	wantCode(t, DiscardPrepared(f.root, f.req), CodeNotApplicable)
 	_, err = Publish(f.root, f.req, nil)
 	wantCode(t, err, CodeUsage)
 	_, err = Resume(f.root, f.req, nil)
 	wantCode(t, err, CodeUsage)
-	wantCode(t, Cleanup(f.root, slot, nil), CodeUsage)
+	wantCode(t, cleanupErr(f.root, slot, nil), CodeUsage)
 	_, err = Publish(nil, f.req, okRevalidate)
 	wantCode(t, err, CodeUsage)
 	assertUnchanged(t, before, snapshot(t, f.dir))
@@ -373,7 +400,7 @@ func TestReceiptPubDiscardInterrupted(t *testing.T) {
 			before := snapshot(t, f.dir)
 			_, err := Resume(f.root, f.req, okRevalidate)
 			wantCode(t, err, CodeNotApplicable)
-			wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), map[StateKind]Code{StatePending: CodePending, StateNone: CodeConflict}[c.state])
+			wantCode(t, cleanupErr(f.root, f.req.Slot(), okRecheck), map[StateKind]Code{StatePending: CodePending, StateNone: CodeConflict}[c.state])
 			assertUnchanged(t, before, snapshot(t, f.dir))
 			if c.state == StateNone {
 				wantCode(t, DiscardPrepared(f.root, f.req), CodeConflict)
@@ -400,7 +427,7 @@ func TestReceiptPubCleanupInterrupted(t *testing.T) {
 	boundaryHook = nil
 	wantCode(t, err, CodeCleanupIncomplete)
 	fsyncFault = failAt(syncTempRemoval)
-	wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeCleanupIncomplete)
+	wantCode(t, cleanupErr(f.root, f.req.Slot(), okRecheck), CodeCleanupIncomplete)
 	fsyncFault = nil
 	st := f.inspect()
 	wantState(t, st, StatePostFinal, "")
@@ -408,9 +435,9 @@ func TestReceiptPubCleanupInterrupted(t *testing.T) {
 		t.Fatalf("state %+v", st)
 	}
 	fsyncFault = failAt(syncFinal)
-	wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeUncertainDurability)
+	wantCode(t, cleanupErr(f.root, f.req.Slot(), okRecheck), CodeUncertainDurability)
 	fsyncFault = nil
-	if err := Cleanup(f.root, f.req.Slot(), okRecheck); err != nil {
+	if err := cleanupErr(f.root, f.req.Slot(), okRecheck); err != nil {
 		t.Fatal(err)
 	}
 	f.assertPublished()
@@ -432,7 +459,7 @@ func TestReceiptPubFinalRemovedAfterInstall(t *testing.T) {
 		wantCode(t, err, CodeConflict)
 		_, err = Resume(f.root, f.req, okRevalidate)
 		wantCode(t, err, CodeConflict)
-		wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeConflict)
+		wantCode(t, cleanupErr(f.root, f.req.Slot(), okRecheck), CodeConflict)
 		wantCode(t, DiscardPrepared(f.root, f.req), CodeConflict)
 		assertUnchanged(t, before, snapshot(t, f.dir))
 	})
@@ -541,7 +568,7 @@ func TestReceiptPubTamperedEvidenceRefuses(t *testing.T) {
 			for op, err := range map[string]error{
 				"publish": func() error { _, err := f.publish(); return err }(),
 				"resume":  func() error { _, err := Resume(f.root, f.req, okRevalidate); return err }(),
-				"cleanup": Cleanup(f.root, f.req.Slot(), okRecheck),
+				"cleanup": cleanupErr(f.root, f.req.Slot(), okRecheck),
 				"discard": DiscardPrepared(f.root, f.req),
 			} {
 				if e := wantCode(t, err, CodeConflict); e.Reason != c.reason {
@@ -588,7 +615,7 @@ func TestReceiptPubLinkCollision(t *testing.T) {
 		}
 		before := snapshot(t, f.dir)
 		wantCode(t, DiscardPrepared(f.root, f.req), CodeConflict)
-		wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeConflict)
+		wantCode(t, cleanupErr(f.root, f.req.Slot(), okRecheck), CodeConflict)
 		assertUnchanged(t, before, snapshot(t, f.dir))
 		if data, _ := os.ReadFile(f.abs(testFinal)); string(data) != string(winner) {
 			t.Fatal("the winner's final was changed")

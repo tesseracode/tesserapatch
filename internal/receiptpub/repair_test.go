@@ -175,7 +175,10 @@ func TestReceiptPubRepairAmbiguousResidue(t *testing.T) {
 			if err := DiscardPrepared(f.root, f.req); err == nil {
 				t.Error("discarded an unowned empty lane")
 			}
-			if err := Cleanup(f.root, f.req.Slot(), okRecheck); err == nil {
+			if final {
+				// OL-D110: sync-only, the empty lane reported and kept.
+				f.mustSyncOnly(DiagnosticEmptyLane)
+			} else if err := cleanupErr(f.root, f.req.Slot(), okRecheck); err == nil {
 				t.Error("cleaned an unowned empty lane")
 			}
 			assertUnchanged(t, before, snapshot(t, f.dir))
@@ -230,7 +233,7 @@ func TestReceiptPubRepairAliases(t *testing.T) {
 			}
 			_, err := f.publish()
 			wantCode(t, err, CodeConflict)
-			wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeConflict)
+			wantCode(t, cleanupErr(f.root, f.req.Slot(), okRecheck), CodeConflict)
 			wantCode(t, DiscardPrepared(f.root, f.req), CodeConflict)
 			assertUnchanged(t, before, snapshot(t, f.dir))
 		})
@@ -297,7 +300,7 @@ func TestReceiptPubRepairJournalEnvelopeID(t *testing.T) {
 	if st := f.inspect(); st.Kind != StateConflict {
 		t.Errorf("accepted mismatched receipt ID: %+v", st)
 	}
-	if err := Cleanup(f.root, f.req.Slot(), okRecheck); err == nil {
+	if err := cleanupErr(f.root, f.req.Slot(), okRecheck); err == nil {
 		t.Error("cleaned mismatched ID")
 	}
 	assertUnchanged(t, before, snapshot(t, f.dir))
@@ -312,7 +315,7 @@ func TestReceiptPubRepairCleanupCallbackDrift(t *testing.T) {
 			wantCode(t, err, CodeUncertainDurability)
 			resetSeams()
 			var after map[string]entry
-			err = Cleanup(f.root, f.req.Slot(), func(State) error {
+			err = cleanupErr(f.root, f.req.Slot(), func(State) error {
 				switch change {
 				case "replace-final":
 					replaceFile(t, f.abs(testFinal), f.req.Final, f.req.FinalMode)
@@ -368,7 +371,7 @@ func TestReceiptPubRepairTempSuffix(t *testing.T) {
 
 	writeFile(t, name, bytes.Join([][]byte{data, []byte("foreign suffix")}, nil), 0o600)
 	before := snapshot(t, f.dir)
-	if err := Cleanup(f.root, f.req.Slot(), okRecheck); err == nil {
+	if err := cleanupErr(f.root, f.req.Slot(), okRecheck); err == nil {
 		t.Error("deleted temp with a foreign suffix")
 	}
 	assertUnchanged(t, before, snapshot(t, f.dir))
@@ -422,7 +425,7 @@ func TestReceiptPubRepairRecoveryBarrierFailure(t *testing.T) {
 			if c.resume {
 				_, err = Resume(f.root, f.req, okRevalidate)
 			} else {
-				err = Cleanup(f.root, f.req.Slot(), okRecheck)
+				err = cleanupErr(f.root, f.req.Slot(), okRecheck)
 			}
 			if !errors.Is(err, errInjected) {
 				t.Fatalf("retry did not restore %s: %v", c.retry, err)
@@ -511,6 +514,6 @@ func TestReceiptPubRepairPhaseGrowth(t *testing.T) {
 	}
 	writeFile(t, name, raw, 0o600)
 	before := snapshot(t, f.dir)
-	wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeLimitExceeded)
+	wantCode(t, cleanupErr(f.root, f.req.Slot(), okRecheck), CodeLimitExceeded)
 	assertUnchanged(t, before, snapshot(t, f.dir))
 }

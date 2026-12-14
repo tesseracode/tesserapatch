@@ -107,7 +107,8 @@ func TestReceiptPubPostLinkRecheckRefusesForeignInode(t *testing.T) {
 }
 
 // The empty lane directory is removed only while it is still the
-// directory that was proved; a replacement is left in place.
+// directory that was proved; a replacement is left in place, and an
+// unjournaled empty lane is never removed (OL-D110).
 func TestReceiptPubLaneRemovalRefusesSwappedLane(t *testing.T) {
 	assertSwapped := func(t *testing.T, f *fixture, err error) {
 		t.Helper()
@@ -140,13 +141,10 @@ func TestReceiptPubLaneRemovalRefusesSwappedLane(t *testing.T) {
 		if st := f.inspect(); st.Kind != StatePublished || !st.LanePresent {
 			t.Fatalf("state %+v", st)
 		}
-		before := snapshot(t, f.dir)
-		err := Cleanup(f.root, f.req.Slot(), func(State) error {
-			t.Error("unproved empty lane invoked recheck")
-			return nil
-		})
-		wantCode(t, err, CodeConflict)
-		assertUnchanged(t, before, snapshot(t, f.dir))
+		f.mustSyncOnly(DiagnosticEmptyLane)
+		if info, err := os.Lstat(f.abs(testLane)); err != nil || !info.IsDir() {
+			t.Fatalf("empty lane not preserved: %v", err)
+		}
 	})
 }
 

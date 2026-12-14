@@ -37,6 +37,10 @@ type FinalIdentity struct {
 	SHA256 string
 	Length uint64
 	Mode   fs.FileMode
+	// ReceiptID is the final's self-described receipt_id, set only when
+	// the final is a valid A3 envelope for the slot's kind and feature
+	// whose receipt_id equals its recomputed identity.
+	ReceiptID string
 }
 
 // State is Inspect's read-only classification of one slot.
@@ -54,6 +58,9 @@ type State struct {
 	// LanePresent reports that the lane directory exists (it may be
 	// empty after an interrupted cleanup or discard).
 	LanePresent bool
+	// Diagnostics are typed non-blocking observations, such as a
+	// journal-free empty lane (DiagnosticEmptyLane).
+	Diagnostics []Diagnostic
 }
 
 // Inspect classifies slot without writing anything. root is the
@@ -94,6 +101,10 @@ type scan struct {
 	stage     *fileSnap
 	decoded   *Journal
 	state     State
+	// selfChecked caches selfReceiptID's result for the read final.
+	selfChecked bool
+	selfID      string
+	selfErr     error
 }
 
 func (s *scan) laneExists() bool  { return s.lane != nil && s.laneHave == len(s.paths.laneComps) }
@@ -217,7 +228,11 @@ func (s *scan) finalIdentity() *FinalIdentity {
 	if s.final == nil || s.final.oversize {
 		return nil
 	}
-	return &FinalIdentity{SHA256: sha256Hex(s.final.data), Length: uint64(len(s.final.data)), Mode: s.final.mode()}
+	id := &FinalIdentity{SHA256: sha256Hex(s.final.data), Length: uint64(len(s.final.data)), Mode: s.final.mode()}
+	if rid, err := s.selfReceiptID(); err == nil {
+		id.ReceiptID = rid
+	}
+	return id
 }
 
 // finalMatches reports whether the present final has exactly the
@@ -256,6 +271,15 @@ func (s *scan) classify() {
 		s.state.TempPresent = s.temp != nil
 		s.state.LanePresent = s.laneExists()
 		s.state.Journal = s.decoded
+		if s.journal == nil && s.state.LanePresent {
+			// Only None or Published reach here with a lane: any lane
+			// entry without a journal classifies as a conflict.
+			s.state.Diagnostics = []Diagnostic{{
+				Code:   DiagnosticEmptyLane,
+				Path:   s.paths.LaneRel,
+				Detail: "empty lane without a journal: not evidence and not pending work; left in place",
+			}}
+		}
 	}
 }
 

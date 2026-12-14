@@ -283,6 +283,27 @@ var envelopeKeys = []string{"feature", "kind", "object_format", "payload", "rece
 // format and an object payload; kind, feature and receipt_id matching
 // the slot; and a receipt_id equal to the recomputed identity. Payload
 // semantics belong to the kind's own codec.
+// envelopeReceiptID validates final as a self-consistent A3 envelope for
+// kind and slug and returns its receipt_id, which checkEnvelope has
+// recomputed. It does not bind the final to any caller expectation.
+func envelopeReceiptID(final []byte, kind, slug string) (string, error) {
+	if len(final) < 2 || final[len(final)-1] != '\n' {
+		return "", refusef(CodeEnvelopeInvalid, "final must be canonical JSON plus exactly one LF")
+	}
+	root, err := recipereceipt.ParseStrict(final[:len(final)-1])
+	if err != nil {
+		return "", &Error{Code: CodeEnvelopeInvalid, Detail: "final is not strict JSON", Err: err}
+	}
+	id, _ := root.Get("receipt_id")
+	if root.Kind != recipereceipt.KindObject || id.Kind != recipereceipt.KindString {
+		return "", refusef(CodeEnvelopeInvalid, "final has no string receipt_id")
+	}
+	if err := checkEnvelope(final, kind, slug, id.String); err != nil {
+		return "", err
+	}
+	return id.String, nil
+}
+
 func checkEnvelope(final []byte, kind, slug, receiptID string) error {
 	if len(final) < 2 || final[len(final)-1] != '\n' {
 		return refusef(CodeEnvelopeInvalid, "final must be canonical JSON plus exactly one LF")
