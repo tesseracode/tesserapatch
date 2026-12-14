@@ -71,7 +71,14 @@ func featureDepsCmd() *cobra.Command {
   tpatch feature deps --validate-all               Validate the whole DAG.
 
 Edits go through the same validation as on-disk loads: cycles, kind
-conflicts, dangling refs and self-edges are rejected (ADR-011 D5).`,
+conflicts, dangling refs and self-edges are rejected (ADR-011 D5).
+
+When the feature holds a same-byte binding-correction receipt slot, the
+show form adds, after the unchanged live view, each receipt's historical
+(original) rows and prospective parents with full receipt IDs, and the
+recomputed dependents, all separately. It rechecks bindings only and
+never reruns the recorded proof. An edge added or removed after
+publication makes that receipt stale.`,
 		Args: cobra.ArbitraryArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			validateAll, _ := cmd.Flags().GetBool("validate-all")
@@ -155,11 +162,17 @@ func runFeatureDepsShow(cmd *cobra.Command, s *store.Store, slug string) error {
 	deps := dependentEdges(s, slug)
 	if len(deps) == 0 {
 		fmt.Fprintln(out, "  dependents: (none)")
-		return nil
+	} else {
+		fmt.Fprintln(out, "  dependents:")
+		for _, d := range deps {
+			fmt.Fprintf(out, "    - %s (%s)\n", d.slug, d.kind)
+		}
 	}
-	fmt.Fprintln(out, "  dependents:")
-	for _, d := range deps {
-		fmt.Fprintf(out, "    - %s (%s)\n", d.slug, d.kind)
+	// ADR-053 C3: the live view above is unchanged; a correction
+	// receipt adds its historical and prospective views and the
+	// recomputed dependents as separate, informational sections.
+	if fc := readCorrections(s, []string{slug}, true).Find(slug); fc != nil {
+		fc.WriteDependencyViews(out)
 	}
 	return nil
 }

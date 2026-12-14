@@ -28,6 +28,7 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"github.com/tesseracode/tesserapatch/internal/bindingcorrect"
 	"github.com/tesseracode/tesserapatch/internal/store"
 	"github.com/tesseracode/tesserapatch/internal/workflow"
 )
@@ -51,6 +52,9 @@ type dagJSONNode struct {
 	DependentBroken       bool                   `json:"dependent_broken,omitempty"`
 	ParentGenerationStale bool                   `json:"parent_generation_stale,omitempty"`
 	BrokenRefs            []dagJSONBrokenRef     `json:"broken_refs,omitempty"`
+	// ADR-053 C3: present only for a feature holding a correction
+	// receipt slot; informational only, like the non-DAG payload.
+	BindingCorrection *bindingcorrect.FeatureCorrections `json:"binding_correction,omitempty"`
 }
 
 // dagJSONBrokenRef mirrors the per-ref record in the non-DAG `--json`
@@ -114,10 +118,24 @@ func runStatusDAG(out io.Writer, s *store.Store, scopeSlug string, asJSON bool, 
 	cyc, _ := store.DetectCycles(graph)
 	scoped := scopeSet(graph, scopeSlug)
 
-	if asJSON {
-		return writeDAGJSON(out, s, features, byslug, graph, scoped, scopeSlug, cyc, brokenByFeature)
+	var inScopeSlugs []string
+	for _, f := range features {
+		if inScope(scoped, f.Slug) {
+			inScopeSlugs = append(inScopeSlugs, f.Slug)
+		}
 	}
-	return writeDAGTree(out, s, features, byslug, graph, scoped, scopeSlug, cyc, brokenByFeature)
+	corrections := readCorrections(s, inScopeSlugs, false)
+	if asJSON {
+		return writeDAGJSON(out, s, features, byslug, graph, scoped, scopeSlug, cyc, brokenByFeature, corrections)
+	}
+	if err := writeDAGTree(out, s, features, byslug, graph, scoped, scopeSlug, cyc, brokenByFeature); err != nil {
+		return err
+	}
+	if !corrections.Empty() {
+		fmt.Fprintln(out, "")
+		writeCorrectionsBlock(out, corrections)
+	}
+	return nil
 }
 
 // scopeSet returns the slug set to render. When scopeSlug == "" it
@@ -455,6 +473,7 @@ func writeDAGJSON(
 	scopeSlug string,
 	cycle []string,
 	brokenByFeature map[string][]store.FeatureRef,
+	corrections bindingcorrect.Readout,
 ) error {
 	scope := "all"
 	if scopeSlug != "" {
@@ -519,6 +538,7 @@ func writeDAGJSON(
 			DependentBroken:       len(brokenJSON) > 0,
 			ParentGenerationStale: parentStale,
 			BrokenRefs:            brokenJSON,
+			BindingCorrection:     corrections.Find(f.Slug),
 		}
 		for _, d := range f.DependsOn {
 			node.DependsOn = append(node.DependsOn, dagJSONEdge{

@@ -348,6 +348,17 @@ func statusCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "status [slug]",
 		Short: "Show feature status dashboard",
+		Long: `Show feature status dashboard.
+
+When a feature holds a same-byte binding-correction receipt slot, the
+text dashboard adds a "Binding corrections" block and --json (and
+--dag --json) a binding_correction member for that feature. It shows
+the receipt's original and prospective bindings and its status
+separately: proof-not-rechecked when every binding still matches (the
+recorded landing and proof scope are named, never rerun), else stale,
+invalid, unavailable, unstable, conflict or audit-only. It changes no
+lifecycle state, label, freshness, ordering or exit code, and without a
+slot the output is unchanged.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			s, err := openStoreFromCmd(cmd)
 			if err != nil {
@@ -455,7 +466,11 @@ func statusCmd() *cobra.Command {
 					ParentGenerationStale bool                   `json:"parent_generation_stale,omitempty"`
 					BrokenRefs            []brokenRefJSON        `json:"broken_refs,omitempty"`
 					EvidenceArtifact      string                 `json:"evidence_artifact,omitempty"`
+					// ADR-053 C3: present only for a feature holding a
+					// correction receipt slot; informational only.
+					BindingCorrection *featureCorrections `json:"binding_correction,omitempty"`
 				}
+				corrections := readCorrections(s, featureSlugs(features), false)
 				rendered := make([]featureWithFreshness, len(features))
 				for i, f := range features {
 					fl := workflow.DeriveFreshnessLabel(s, f)
@@ -481,6 +496,7 @@ func statusCmd() *cobra.Command {
 						ParentGenerationStale: parentStale,
 						BrokenRefs:            brokenJSON,
 						EvidenceArtifact:      evidenceArtifactRef(s, f.Slug),
+						BindingCorrection:     corrections.Find(f.Slug),
 					}
 				}
 				payload := map[string]any{
@@ -574,6 +590,7 @@ func statusCmd() *cobra.Command {
 				}
 				fmt.Fprintln(out, "hint: re-record affected feature(s) on the new base, or run 'tpatch reconcile' to attempt automatic re-anchor.")
 			}
+			writeCorrectionsBlock(out, readCorrections(s, append(featureSlugs(features), featureSlug), false))
 			if featureSlug != "" || verbose {
 				slugs := []string{}
 				if featureSlug != "" {
