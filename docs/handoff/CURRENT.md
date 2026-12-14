@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D119: C2b repair `7ddd48bb` ready for closure review.**
+The repair separates deliberate discard of proved-owned prepared evidence
+from publication after input drift. Independent review covers all four
+OL-D118 findings. C2b is not accepted; C3 waits.
+
 **2026-12-14, OL-D118: C2b needs revision; recovery repair is next.**
 The supervisor fixed AVP-141 and the lock-boundary and command-barrier
 test gaps at `7420b53d`. An operator with the original plan must be able
@@ -576,10 +581,14 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D118). C1 `d9d999ad` and C2a `a58bbb4b` accepted; their fixes and merge independently rechecked. C2b `7daf9366` needs revision. Repair base `7420b53d`; changed-input discard and recovery guidance outstanding. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D119). C1 `d9d999ad` and C2a `a58bbb4b` accepted; their fixes and merge independently rechecked. C2b repair `7ddd48bb` awaiting independent closure review. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D119 moves the C2b repair to independent review. Only the original
+plan may authorize clearing proved-owned evidence after input drift;
+the repair makes no change to publication authority.
 
 OL-D118 records the C2b review and the decision to retain ADR-024 A6
 explicit clearing. The supervisor fixed F1/F3/F4; F2 goes back to the
@@ -743,6 +752,10 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D119 updates LOG, CURRENT and ROADMAP. C2b `7420b53d..7ddd48bb`
+changes 19 files across bindingcorrect, receiptpub, recipereceipt, CLI,
+SPEC and ADR-053, including the new prepared-correction reader.
+
 OL-D118 updates LOG, CURRENT and ROADMAP. On `v024/c2b-accept`,
 `7420b53d` changes SPEC, bindingcorrect assessment/publication and its
 lock-boundary test, the capture comment, and the CLI barrier/AVP tests.
@@ -852,6 +865,11 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D119 (implementer evidence): all 22 invocations at `7ddd48bb`
+succeeded, including AVP-141 and the tracked-source guards. 8,917 passing
+test/subtest executions including repeats, three skips. See LOG for the
+evidence location; independent review remains outstanding.
 
 OL-D118 supersedes OL-D117's tracked-source guard evidence. The reviewer
 reproduced AVP-141 on clean `7daf9366`; the supervisor reproduced it too.
@@ -1109,10 +1127,9 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/118).** Complete F2 on `v024/c2b-accept`
-   starting at `7420b53d`; run tracked-source guards from the clean final
-   commit. Independently review both the supervisor fixes and recovery
-   change before accepting C2b. #25 rerun is recorded and commented (OL-D109).
+0. **v0.24.0 window (OL-D107/119).** Independently review
+   `7daf9366..7ddd48bb` on `v024/c2b-accept` against F1–F4 before deciding
+   C2b. #25 rerun is recorded and commented (OL-D109).
    C3 follows C2b; each slice gets an independent review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
@@ -1135,10 +1152,10 @@ v0.23.1 evidence.
 ## Blockers
 
 C1 (`d9d999ad`) and C2a (`a58bbb4b`) are accepted but not on `main`;
-they integrate with C2b. C2b is not accepted: a changed recipe after a
-prepared crash can block the whole workspace. Only discard of proved-owned
-evidence may bypass fresh publication eligibility (OL-D118); stale resume
-must still refuse. C3 waits for closure review.
+they integrate with C2b. The explicit clearing repair `7ddd48bb` must
+pass independent review before C3. If the original staged receipt is
+missing and its exact bytes cannot be reconstructed, preserve the journal
+for manual investigation. Stale resume must still refuse.
 Zero-write means no tpatch write; kernel atime on reads is excluded
 (OL-D110 R5, operator confirmation still open). Do not claim native
 Linux or power-loss qualification from package passes.

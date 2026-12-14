@@ -58,6 +58,8 @@ carried-forward C1/C2a supervisor fixes. C3 waits.
 AVP-141 and two test gaps fixed at `7420b53d`. Repair explicit
 changed-input discard for proved-owned prepared work, then re-review on
 the committed tree. No change to resume authority; C3 remains on hold.
+**OL-D119:** C2b explicit clearing repair `7ddd48bb` pushed. Independent
+closure review covers `7daf9366..7ddd48bb` (F1–F4); C3 awaits acceptance.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate

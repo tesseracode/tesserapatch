@@ -1,3 +1,37 @@
+## Review dispatch — C2b explicit clearing repair — 2026-12-14
+
+**OL-D119.** The C2b implementer pushed `38ed7461` and `7ddd48bb`
+on top of the OL-D118 supervisor fixes `7420b53d`. The review target is
+`7ddd48bba9391aa3dd09ac8deb54af152b7b8957` on `v024/c2b-accept`.
+This is a repair awaiting independent review, not acceptance.
+
+The implementer reports that the original reviewed plan can now clear
+proved-owned prepared evidence after live recipe or proof drift. A new
+correction-only rooted reader supplies the old stage and evidence
+identities. Discard must independently bind the canonical receipt, inputs,
+subject, generation, directories and absent final to the reviewed request.
+It must never authorize publication. If the stage is missing, the old
+receipt must be independently reconstructible; otherwise preserve the
+journal for manual investigation. Prejournal residue remains unproved.
+
+Implementer evidence: the changed-proof regression failed before repair.
+An obsolete guidance assertion was corrected in the second commit and
+validation repeated. The summary in `t3-0d9dac48` under
+`bin/v024/c2b-revision/7ddd48bba9391aa3dd09ac8deb54af152b7b8957/`
+lists 22 successful invocations at the target SHA, 8,917 test/subtest
+passes including repeats and three skips (unqualified-platform refusal
+on a qualified host twice, working-tree collision fixture once). The
+supervisor checked summary totals, SHA, ancestry, trailers and diff
+whitespace; those checks do not constitute an independent verdict.
+
+Closure review covers `7daf9366..7ddd48bb`: F1 AVP-141 inventory and
+sensitivity on a clean commit; F2 drift, ownership, interruption and
+refusal guidance; F3 both lock-boundary rechecks; F4 single-subject
+barrier scoping. Check the new reader and missing-stage fallback, including
+the gap between last observation and removal, against A6. C3 and the
+release gates wait. R5 operator confirmation and native Linux evidence
+remain open; no power-loss qualification is claimed.
+
 ## Review decision — C2b needs revision; keep explicit clearing — 2026-12-14
 
 **OL-D118.** Independent review `04971507` returned **NEEDS REVISION** on
