@@ -1,3 +1,61 @@
+## Review and decision — #25 closure-options rerun on public t3code — 2026-12-14
+
+**OL-D109.** Read-only delegate `e6c3e9ee` reran the v0.23.1 historical-
+closure options on public `t3code` with released v0.23.1 (`f15d1618`)
+and `main` `722f6973`. It made no commits, pushes, comments or tracked
+edits. Its no-write proof (HEAD, status including ignored files, index
+hash, `.tpatch/` tree hash, refs, worktrees and non-object `.git` hash)
+held across all 33 runs. Checkouts: the pin `2e458960`, public `main`
+`0490e7bb` (an older line that does not contain the pin) and
+`release/v0.1.11-fork-rc1` `1cf43447` (a descendant of the pin).
+
+Supervisor adjudication (spot-checked in the raw JSON):
+
+- **Pin and rc1.** With default flags, the original `parent-landing-drift`
+  refusal for Fusion (`copilot-fusion-model-selection`) and the split
+  client (`copilot-fusion-client-presentation`) is gone:
+  `closure_explanations` explains `copilot-cli-provider` through
+  recorded landings, with `explained-by-recorded-landings` warnings. All
+  three features still exit 2 at `landed-content-absent` (current anchor).
+  Fusion is `invalid-or-missing-evidence` (E6 on five descendants); the
+  client is `unexplained-content-loss`; the provider has E1/E6
+  descendants. The opt-in options record `closure_options` (schema 1.5)
+  but change no outcome, because historical closure already passes.
+- **`t3code` `main`.** Six dependents refuse at `merge-in-range`
+  `0a21b4d3`; every recorded provider landing precedes that merge, so no
+  option helps. rc1's `attention-notifications` refuses the same way at
+  `273481c6`.
+- **Candidate limitations (unscheduled, not v0.24.0):** `merge-in-range`
+  refuses merges with an empty first-parent diff (`0a21b4d3`,
+  `e9692dbd`), and current-anchor overlap explanation accepts only a
+  single direct hard child (`verify_overlap.go:183,760`). The delegate's
+  claim that later landings explain the content loss rests on
+  `Tpatch-Feature` trailers only, with no byte-level reproduction, so it
+  is recorded as unverified, not as "no real drift".
+- **`inventory-unreadable` on `main` only (release note, not a
+  regression).** The two new advisories come from
+  `desktop-managed-environments-connections` and `readme-copilot-notice`,
+  whose `apply-recipe.json` lacks a `feature` owner (and already failed
+  v0.23.1's V2 with `unknown field "version"`). Slice 2a `7b84d3eb`
+  (OL-D75, ADR-024 A7) makes a missing owner an `owner-mismatch` read
+  error, so unrelated verifies now report their exclusion from later-touch
+  ordering. Every other advisory, `failed_at`, `overlap_assessment` and
+  `closure_explanations` matched v0.23.1 in all 10 paired runs
+  (compared as decoded JSON).
+  Targeting either slug exits 2 on both binaries: v0.23.1 at V2, main as
+  an owner-mismatch abort without a stored report (SPEC "Recipe
+  consumption owner check"). The v0.24.0 CHANGELOG must describe this
+  owner rule and the new advisory for downstream users.
+- **Gotcha:** a checkout reached through macOS `/tmp` refuses with
+  `noncanonical-root`, which resembles the old failure.
+
+Action (decision 12 of OL-D107): posted the reviewed comment
+[#25 comment 7692456212](https://github.com/tesseracode/tesserapatch/issues/25#issuecomment-7692456212),
+hedged on the trailer-only evidence, and asked the reporter to rerun
+v0.23.1 on their checkout. #25 stays open. Evidence:
+`/private/tmp/v024-gh25.1QH2Rf/` (`FINDINGS.md`, `runs/*`); posted text
+`bin/v024/gh25-comment.md` in the primary checkout (untracked).
+
 ## Review and decision — v0.24.0 C2a publisher needs revision — 2026-12-14
 
 **OL-D108.** Independent reviewer `37c7f0a6` returned **NEEDS

@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D109: #25 rerun reviewed and reported.** On the
+public `t3code` pin and rc1, v0.23.1's default flags now explain the
+original parent drift; the features still exit 2 at the current anchor,
+and the opt-in options change nothing. `t3code` `main` refuses at
+`merge-in-range`. The reviewed comment is posted on #25 (kept open).
+Main's two new `inventory-unreadable` advisories are slice 2a's intended
+missing-owner rule, not a regression; the v0.24.0 CHANGELOG must note it.
+
 **2026-12-14, OL-D108: C2a publisher NEEDS REVISION; integration held.**
 The first independent review of `v024/c2a-publisher` at `2c962ae7`
 found R1–R4 (P1: retry durability, checked-object continuity, journal
@@ -504,10 +512,14 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D108). C2a NEEDS REVISION; integration held. C1 and #25 remain independent. #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D109). C2a NEEDS REVISION (repair running); integration held. C1 running. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D109 reviews the read-only #25 rerun, posts the hedged comment and
+classifies main's new `inventory-unreadable` advisories as the slice 2a
+missing-owner rule (diagnostic only; a v0.24.0 release-note item).
 
 OL-D108 records C2a's independent NEEDS REVISION verdict at `2c962ae7`
 and returns R1–R7 to the implementer. No C2a source is integrated.
@@ -635,6 +647,9 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D109 changes CURRENT, LOG and ROADMAP only. The #25 comment text is
+the untracked `bin/v024/gh25-comment.md` in the primary checkout.
+
 OL-D108 changes CURRENT, LOG and ROADMAP only in this tracking
 checkout. C2a's unaccepted candidate has 24 new files under
 `internal/receiptpub/` on `v024/c2a-publisher` at `2c962ae7`;
@@ -710,6 +725,12 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D109: no product tests. The supervisor compared all paired
+v0.23.1/main JSON reports (identical apart from the two owner
+advisories) and reproduced both owner-less targets read-only (exit 2 on
+both binaries). Tracking-only validation: `git diff --check` and the
+documentation guards (see the commit).
 
 OL-D108 (independent C2a review at `2c962ae7`): native and race
 package runs each reported 202 passes, zero failures and one intentional
@@ -913,6 +934,10 @@ v0.23.1 evidence.
    review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
+   The CHANGELOG must explain the slice 2a recipe-owner rule and its
+   `inventory-unreadable` advisory (OL-D109). #25 follow-ups
+   (`merge-in-range` on empty-diff merges; single-direct-child
+   explanation) are unscheduled.
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
 2. **2b P0–P3 is complete (OL-D106).** Verify hosted CI on the pushed

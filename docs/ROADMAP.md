@@ -27,6 +27,10 @@ checked-object continuity, evidence ownership, timestamps and platform/
 alias qualification). Not integrated; bounded repair and a fresh review
 precede C2b. C1 and #25 remain independent. No candidate CI or long gate
 is dispatched for this rejected head.
+**OL-D109:** #25 rerun reviewed; default v0.23.1 flags now explain the
+original `t3code` parent drift, features still exit 2 at the current
+anchor; comment posted, #25 open. Main's owner-less `inventory-unreadable`
+advisories are slice 2a's intended rule (release-note item).
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
