@@ -265,10 +265,21 @@ type EdgeView struct {
 
 // Diagnostic is the first-inconsistent-edge diagnostic. It never makes
 // anything eligible.
+//
+// FirstInconsistent is the first established inconsistency in
+// parents-first order; an unknown edge is never one. Unknown lists the
+// edges whose state could not be established, and Caveat says when one
+// of them precedes FirstInconsistent. PatchProof and RecipeProof are the
+// subject's own patch and recipe check groups, reported independently
+// (pass, fail, not-evaluated or, for the recipe, not-applicable).
 type Diagnostic struct {
 	Edges              []EdgeView `json:"edges"`
 	FirstInconsistent  *EdgeView  `json:"first_inconsistent"`
+	Unknown            []EdgeView `json:"unknown"`
+	Caveat             string     `json:"caveat,omitempty"`
 	SubjectProof       string     `json:"subject_proof"`
+	PatchProof         string     `json:"patch_proof"`
+	RecipeProof        string     `json:"recipe_proof"`
 	SubjectProofDetail string     `json:"subject_proof_detail,omitempty"`
 }
 
@@ -284,10 +295,15 @@ type Dependent struct {
 
 // Dependents is the affected-dependents inventory (plan only, never the
 // receipt).
+//
+// Findings lists every independent reason the inventory is unavailable
+// when they are diagnostics beside an already-installed identical final
+// (A10 Q5); otherwise those reasons are blockers.
 type Dependents struct {
-	State   string      `json:"state"`
-	Detail  string      `json:"detail,omitempty"`
-	Entries []Dependent `json:"entries"`
+	State    string      `json:"state"`
+	Detail   string      `json:"detail,omitempty"`
+	Entries  []Dependent `json:"entries"`
+	Findings []Blocker   `json:"findings,omitempty"`
 }
 
 // Slot states.
@@ -301,10 +317,15 @@ const (
 )
 
 // SlotView is the final receipt slot.
+//
+// Mode is the present slot file's permission bits. Identical is a byte
+// and receipt-identity determination only; the A6 exact final mode is
+// publication's journal rule and is never inferred from the bytes.
 type SlotView struct {
 	Path   string `json:"path"`
 	State  string `json:"state"`
 	Detail string `json:"detail,omitempty"`
+	Mode   uint32 `json:"mode,omitempty"`
 }
 
 // DiagnosticEmptyLane names an empty, unjournaled binding-correction
@@ -491,6 +512,9 @@ func (r Report) WriteHuman(w io.Writer) error {
 	if r.HeadCommit != "" {
 		fmt.Fprintf(&b, "head: %s (%s)\n", r.HeadCommit, r.ObjectFormat)
 	}
+	if len(r.Unknowns) > 0 {
+		fmt.Fprintf(&b, "unknown capture facts (never asserted): %s\n", strings.Join(r.Unknowns, ", "))
+	}
 	if s := r.Subject; s != nil {
 		fmt.Fprintf(&b, "subject: generation %d %s (recomputed %s, match %t)\n", s.Generation, s.GenerationID, s.RecomputedGenerationID, s.GenerationIDMatch)
 		fmt.Fprintf(&b, "manifest: %s %s\n", s.Manifest.Path, s.Manifest.human())
@@ -508,13 +532,13 @@ func (r Report) WriteHuman(w io.Writer) error {
 	if o := r.OldBindings; o != nil {
 		fmt.Fprintf(&b, "old recipe: %s\n", orNone(o.RecipeSHA256))
 		for _, d := range o.Dependencies {
-			fmt.Fprintf(&b, "  old parent %s (%s): generation %d patch %s recipe %s\n", d.Slug, d.Kind, d.ParentGeneration, orNone(d.ParentPatchSHA256), orNone(d.ParentRecipeSHA256))
+			fmt.Fprintf(&b, "  old parent %s (%s): generation %d patch %s recipe %s%s\n", d.Slug, d.Kind, d.ParentGeneration, orNone(d.ParentPatchSHA256), orNone(d.ParentRecipeSHA256), satisfaction(d.SatisfiedBy, d.SatisfiedPatchID))
 		}
 	}
 	if p := r.ProposedBindings; p != nil {
 		fmt.Fprintf(&b, "proposed recipe: %s %s\n", p.Recipe.Path, p.Recipe.human())
 		for _, row := range p.Parents {
-			fmt.Fprintf(&b, "  proposed parent %s (%s): generation %d patch %s recipe %s landing %s\n", row.Slug, row.Kind, row.Generation, row.Patch.SHA256, orNone(row.Recipe.SHA256), row.Landing.Commit)
+			fmt.Fprintf(&b, "  proposed parent %s (%s): generation %d patch %s recipe %s landing %s%s\n", row.Slug, row.Kind, row.Generation, row.Patch.SHA256, orNone(row.Recipe.SHA256), row.Landing.Commit, satisfaction(row.SatisfiedBy, row.SatisfiedPatchID))
 		}
 		for _, s := range p.Statements {
 			fmt.Fprintf(&b, "  statement %s: %s %s\n", s.Parent, s.File.Path, s.File.human())
@@ -534,18 +558,48 @@ func (r Report) WriteHuman(w io.Writer) error {
 			}
 			b.WriteString("\n")
 		} else {
-			b.WriteString("first inconsistent edge: none\n")
+			b.WriteString("first inconsistent edge: none established\n")
 		}
-		fmt.Fprintf(&b, "subject proof: %s\n", d.SubjectProof)
+		if d.Caveat != "" {
+			fmt.Fprintf(&b, "  caveat: %s\n", d.Caveat)
+		}
+		for _, e := range d.Unknown {
+			fmt.Fprintf(&b, "  unknown edge: %s -> %s: %s\n", e.Child, e.Parent, e.Detail)
+		}
+		fmt.Fprintf(&b, "subject proof: %s (patch %s, recipe %s)\n", d.SubjectProof, d.PatchProof, d.RecipeProof)
 	}
 	if d := r.Dependents; d != nil {
 		fmt.Fprintf(&b, "dependents: %s (%d)\n", d.State, len(d.Entries))
 		for _, e := range d.Entries {
-			fmt.Fprintf(&b, "  %s: %s\n", e.Slug, e.Classification)
+			fmt.Fprintf(&b, "  %s: %s", e.Slug, e.Classification)
+			if e.Via != "" {
+				fmt.Fprintf(&b, " via %s", e.Via)
+			}
+			if len(e.Historical) > 0 {
+				gens := make([]string, len(e.Historical))
+				for i, g := range e.Historical {
+					gens[i] = fmt.Sprint(g)
+				}
+				fmt.Fprintf(&b, " historical generations %s", strings.Join(gens, ","))
+			}
+			if e.Snapshot != "" {
+				fmt.Fprintf(&b, " current snapshot %s", e.Snapshot)
+			}
+			b.WriteString("\n")
+		}
+		for _, f := range d.Findings {
+			fmt.Fprintf(&b, "  inventory finding %s (field %s): %s\n", f.Code, f.Field, f.Detail)
 		}
 	}
 	if s := r.Slot; s != nil {
-		fmt.Fprintf(&b, "slot: %s (%s)\n", s.Path, s.State)
+		fmt.Fprintf(&b, "slot: %s (%s)", s.Path, s.State)
+		if s.Detail != "" {
+			fmt.Fprintf(&b, ": %s", s.Detail)
+		}
+		if s.Mode != 0 {
+			fmt.Fprintf(&b, "; installed mode %04o (byte identity only, mode not compared)", s.Mode)
+		}
+		b.WriteString("\n")
 	}
 	for _, d := range r.LaneDiagnostics {
 		fmt.Fprintf(&b, "lane diagnostic %s: %s: %s\n", d.Code, d.Path, d.Detail)
@@ -581,6 +635,17 @@ func (r Report) WriteHuman(w io.Writer) error {
 	}
 	_, err := io.WriteString(w, b.String())
 	return err
+}
+
+func satisfaction(by, patchID string) string {
+	out := ""
+	if by != "" {
+		out += " satisfied_by " + by
+	}
+	if patchID != "" {
+		out += " satisfied_patch_id " + patchID
+	}
+	return out
 }
 
 func orNone(s string) string {

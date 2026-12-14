@@ -377,7 +377,7 @@ func (a *assessment) hardClosure(sub *evidence) ([]string, map[string][]string, 
 // only: it never makes anything eligible and a parent's own stale rows
 // are not the subject's blocker.
 func (a *assessment) diagnose(sub *evidence) *Diagnostic {
-	d := &Diagnostic{Edges: []EdgeView{}, SubjectProof: resultNotEvaluated}
+	d := &Diagnostic{Edges: []EdgeView{}, Unknown: []EdgeView{}, SubjectProof: resultNotEvaluated}
 	order, parents, err := a.hardClosure(sub)
 	if err != nil {
 		a.globalErr("diagnostic", err)
@@ -390,9 +390,15 @@ func (a *assessment) diagnose(sub *evidence) *Diagnostic {
 				return d
 			}
 			d.Edges = append(d.Edges, e)
-			if d.FirstInconsistent == nil && e.State != EdgeConsistent {
+			switch {
+			case e.State == EdgeUnknown:
+				d.Unknown = append(d.Unknown, e)
+			case d.FirstInconsistent == nil && e.State != EdgeConsistent:
 				first := e
 				d.FirstInconsistent = &first
+				if len(d.Unknown) > 0 {
+					d.Caveat = fmt.Sprintf("%d earlier edge(s) are unknown; the first inconsistency may be earlier", len(d.Unknown))
+				}
 			}
 		}
 	}
@@ -402,6 +408,8 @@ func (a *assessment) diagnose(sub *evidence) *Diagnostic {
 	case sub.checksFailed():
 		d.SubjectProof = "fail"
 	}
+	d.PatchProof = sub.proofOf(patchChecks, false)
+	d.RecipeProof = sub.proofOf([]string{checkGates, checkPostimage}, true)
 	if d.SubjectProof != "pass" && len(sub.issues) > 0 {
 		d.SubjectProofDetail = string(sub.issues[0].code) + ": " + sub.issues[0].detail
 	}
@@ -425,14 +433,15 @@ func (a *assessment) edge(child, parent string) EdgeView {
 		e.State, e.Detail = EdgeUnknown, parent+" canonical patch was not read"
 		return e
 	}
+	// The diagnostic walks hard edges, so only a hard row records one.
 	var row *store.GenerationDependency
 	for i := range cev.entry.Dependencies {
-		if r := &cev.entry.Dependencies[i]; r.Slug == parent && (row == nil || r.Kind == store.DependencyKindHard) {
+		if r := &cev.entry.Dependencies[i]; r.Slug == parent && r.Kind == store.DependencyKindHard && row == nil {
 			row = r
 		}
 	}
 	if row == nil {
-		e.State, e.Detail = EdgeInconsistent, fmt.Sprintf("%s generation %d records no row for %s", child, cev.entry.Generation, parent)
+		e.State, e.Detail = EdgeInconsistent, fmt.Sprintf("%s generation %d records no hard row for %s", child, cev.entry.Generation, parent)
 		return e
 	}
 	var diffs []string
@@ -484,6 +493,33 @@ func (ev *evidence) checksPass() bool {
 	return true
 }
 
+var patchChecks = []string{checkTrailers, checkSingleParent, checkPatchID, checkForward, checkReverse}
+
+// proofOf summarizes a group of checks: fail when any failed, pass when
+// every one passed, not-applicable when every one is (and may be),
+// otherwise not-evaluated.
+func (ev *evidence) proofOf(names []string, applicable bool) string {
+	pass, na := true, applicable
+	for _, name := range names {
+		switch ev.checks[name] {
+		case resultFailed:
+			return "fail"
+		case "", resultNotEvaluated:
+			pass, na = false, false
+		case "not-applicable":
+		default:
+			na = false
+		}
+	}
+	switch {
+	case na:
+		return "not-applicable"
+	case pass:
+		return "pass"
+	}
+	return resultNotEvaluated
+}
+
 func (ev *evidence) checksFailed() bool {
 	for _, r := range ev.checks {
 		if r == resultFailed {
@@ -514,16 +550,19 @@ var errIncomplete = errors.New("incomplete")
 
 // dependents inventories every feature's live reverse edges and every
 // generation's historical rows naming the subject, then their
-// transitive dependents over live and historical edges. Any unreadable
-// or unrecognized entry makes the inventory unavailable, never smaller.
+// transitive dependents over live and historical edges. Any unreadable,
+// ambiguous or unrecognized entry makes the inventory unavailable, never
+// smaller; every independent finding is kept, and an unavailable
+// inventory lists no entries.
 func (a *assessment) dependents(sub *evidence) *Dependents {
 	out := &Dependents{State: DependentsComplete, Entries: []Dependent{}}
-	fail := func(field string, err error) *Dependents {
+	var details []string
+	fail := func(field string, err error) {
 		if isStale(err) {
 			if a.fatal == nil {
 				a.fatal = err
 			}
-			return out
+			return
 		}
 		is := issueOf(field, err)
 		if errors.Is(err, errIncomplete) {
@@ -533,63 +572,82 @@ func (a *assessment) dependents(sub *evidence) *Dependents {
 			is.code = CodeDependentsUnavailable
 		}
 		a.issues = append(a.issues, is)
-		out.State, out.Detail, out.Entries = DependentsUnavailable, is.detail, []Dependent{}
-		return out
+		details = append(details, is.detail)
 	}
 	names, _, err := a.c.readDir(relFeatures)
 	if err != nil {
-		return fail(relFeatures, err)
+		fail(relFeatures, err)
+		out.State, out.Detail = DependentsUnavailable, strings.Join(details, "; ")
+		return out
 	}
 	type node struct {
 		live       bool
 		historical []int
 		row        *store.GenerationDependency
-		hasEntry   bool
 		parents    map[string]bool
 	}
 	nodes := map[string]*node{}
 	for _, name := range names {
+		if a.fatal != nil {
+			return out
+		}
 		if name == sub.slug {
 			continue
 		}
 		rel := relFeatures + "/" + name
 		kind, present, err := a.c.kind(rel)
 		if err != nil {
-			return fail(rel, err)
+			fail(rel, err)
+			continue
 		}
 		if !present {
-			return fail(rel, fmt.Errorf("%w: %s vanished", errIncomplete, rel))
+			fail(rel, fmt.Errorf("%w: %s vanished", errIncomplete, rel))
+			continue
 		}
 		if kind.IsRegular() {
 			continue
 		}
 		if kind&fs.ModeType != fs.ModeDir || !canonical(name) {
-			return fail(rel, fmt.Errorf("%w: %s is not a feature directory", errIncomplete, rel))
+			fail(rel, fmt.Errorf("%w: %s is not a feature directory", errIncomplete, rel))
+			continue
 		}
 		st, err := a.statusOf(name)
 		if err != nil {
-			return fail(featureRel(name, relStatus), err)
+			fail(featureRel(name, relStatus), err)
+			continue
+		}
+		mrel := featureRel(name, relManifest)
+		r, err := a.c.read(mrel, recipereceipt.MaxFileBytes)
+		if err != nil {
+			fail(mrel, err)
+			continue
 		}
 		if !st.present {
+			if r.present {
+				// History without a loadable feature cannot be classified
+				// as live or not; the inventory cannot be complete.
+				fail(featureRel(name, relStatus), fmt.Errorf("%w: %s has patch history but no status", errIncomplete, name))
+			}
 			continue
 		}
 		if !st.ok {
-			return fail(featureRel(name, relStatus), fmt.Errorf("%w: %s status does not load", errIncomplete, name))
+			fail(featureRel(name, relStatus), fmt.Errorf("%w: %s status does not load or is ambiguous", errIncomplete, name))
+			continue
 		}
 		n := &node{parents: map[string]bool{}}
 		for _, d := range st.status.DependsOn {
 			n.parents[d.Slug] = true
 			n.live = n.live || d.Slug == sub.slug
 		}
-		mrel := featureRel(name, relManifest)
-		r, err := a.c.read(mrel, recipereceipt.MaxFileBytes)
-		if err != nil {
-			return fail(mrel, err)
-		}
 		if r.present {
+			if _, err := recipereceipt.ReadSubject(r.data); err != nil && recipereceipt.CodeOf(err) != recipereceipt.CodeSubjectAbsent {
+				fail(mrel, fmt.Errorf("%w: %s manifest is ambiguous or over a cap: %v", errIncomplete, name, err))
+				continue
+			}
 			m, err := store.DecodePatchGenerations(name, r.data)
 			if err != nil {
-				return fail(mrel, fmt.Errorf("%w: %s manifest does not load: %v", errIncomplete, name, err))
+				fail(mrel, fmt.Errorf("%w: %s manifest does not load: %v", errIncomplete, name, err))
+				continue
 			}
 			for gi, g := range m.Generations {
 				named := false
@@ -606,9 +664,12 @@ func (a *assessment) dependents(sub *evidence) *Dependents {
 					n.historical = append(n.historical, g.Generation)
 				}
 			}
-			n.hasEntry = len(m.Generations) > 0
 		}
 		nodes[name] = n
+	}
+	if len(details) > 0 {
+		out.State, out.Detail = DependentsUnavailable, strings.Join(details, "; ")
+		return out
 	}
 
 	var slugs []string
@@ -653,17 +714,25 @@ func (a *assessment) dependents(sub *evidence) *Dependents {
 			d.Classification, d.Via = ClassTransitive, v
 		}
 		if d.Classification != ClassTransitive && sub.entry != nil && sub.recipeRead {
-			d.Snapshot = snapshotClass(n.row, sub.entry.RecipeSHA256, sub.recipeSHA)
+			d.Snapshot = snapshotClass(n.row, sub.entry, sub.recipeSHA)
 		}
 		out.Entries = append(out.Entries, d)
 	}
 	return out
 }
 
-func snapshotClass(row *store.GenerationDependency, old, proposed string) string {
+// snapshotClass compares a dependent's current-generation row for the
+// subject with the subject's current generation: the generation number
+// and patch hash must both match before the recipe hash is compared
+// with the recorded (old) and live (proposed) recipe. Historical rows
+// are reported only as generation numbers, never as the snapshot.
+func snapshotClass(row *store.GenerationDependency, e *store.PatchGeneration, proposed string) string {
+	old := e.RecipeSHA256
 	switch {
 	case row == nil:
 		return SnapshotNoRow
+	case row.ParentGeneration != e.Generation || row.ParentPatchSHA256 != e.PatchSHA256:
+		return SnapshotDiffers
 	case row.ParentRecipeSHA256 == old && row.ParentRecipeSHA256 == proposed:
 		return SnapshotMatchesBoth
 	case row.ParentRecipeSHA256 == old:

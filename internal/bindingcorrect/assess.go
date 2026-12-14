@@ -1,6 +1,8 @@
 package bindingcorrect
 
 import (
+	"strings"
+
 	"github.com/tesseracode/tesserapatch/internal/recipeinventory"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
@@ -98,6 +100,11 @@ func (a *assessment) run(path string, rep Report) (Report, error) {
 		a.c = c
 	}
 	if err != nil {
+		return rep, err
+	}
+	// The landing proof's private scratch must be creatable outside the
+	// repository; refuse before anything is created anywhere.
+	if _, err := c.repo.ScratchParent(); err != nil {
 		return rep, err
 	}
 	if c.head, err = c.repo.HeadCommit(); err != nil {
@@ -245,21 +252,45 @@ func (a *assessment) finish(rep Report, sub *evidence, live, bindable []store.De
 		if rel, err := recipereceipt.CorrectionSlotPath(uint64(sub.entry.Generation)); err == nil {
 			slotRel = featureRel(sub.slug, rel)
 			rep.Slot = &SlotView{Path: slotRel, State: SlotUnreadable}
-			if slot != nil {
-				rep.Slot.State = SlotAbsent
-				if slot.present {
-					rep.Slot.State = SlotPresent
-				}
+			if slot != nil && slot.present {
+				rep.Slot.Mode = a.identity(slotRel).Mode
 			}
 		}
 	}
 
+	// The subject's own findings decide P's receipt; an unavailable
+	// dependents inventory blocks only a new publication (A10 Q5).
+	var own, inventory []issue
+	for _, is := range issues {
+		if is.code == CodeDependentsUnavailable {
+			inventory = append(inventory, is)
+		} else {
+			own = append(own, is)
+		}
+	}
+	depsComplete := rep.Dependents != nil && rep.Dependents.State == DependentsComplete
 	decide := func() {
-		if len(issues) > 0 {
+		if len(own) > 0 {
+			state, detail, is := slotShape(sub, *slot)
+			rep.Slot.State, rep.Slot.Detail = state, detail
+			if is != nil {
+				issues = append(issues, *is)
+			}
 			return
 		}
 		if sub.entry.RecipeSHA256 == sub.recipeSHA && rowsEqual(oldRows(sub.entry), a.proposedRows(live)) {
-			rep.Result, rep.Note = ResultNotNeeded, noteNotNeeded
+			state, detail, is := slotShape(sub, *slot)
+			rep.Slot.State, rep.Slot.Detail = state, detail
+			switch {
+			case is != nil:
+				issues = append(issues, *is)
+			case state == SlotPresent:
+				rep.Slot.State = SlotCompeting
+				issues = append(issues, issue{code: recipereceipt.CodeBindingConflict, field: "slot", exit: recipereceipt.ExitPolicy,
+					detail: "the slot " + strings.TrimSuffix(detail, "; not compared with a proposal") + " although the recorded bindings already equal the proposal"})
+			case depsComplete:
+				rep.Result, rep.Note = ResultNotNeeded, noteNotNeeded
+			}
 			return
 		}
 		receipt, id, image, err := a.buildReceipt(sub, parents, stmtRows)
@@ -272,25 +303,30 @@ func (a *assessment) finish(rep Report, sub *evidence, live, bindable []store.De
 		}
 		rep.ProposedBindings.InputsSHA256 = receipt.InputsSHA256
 		rep.ReceiptID = id
-		state, detail, is := slotState(*slot, image)
+		state, detail, is := slotState(sub, *slot, image)
 		rep.Slot.State, rep.Slot.Detail = state, detail
-		if is != nil {
+		switch {
+		case is != nil:
 			issues = append(issues, *is)
-			return
-		}
-		if state == SlotIdentical {
+		case state == SlotIdentical:
+			// An installed identical final is P's own receipt; the
+			// inventory stays a diagnostic beside it.
 			rep.Result, rep.Note = ResultAlreadyPublished, notePublished
-			return
+			if rep.Dependents != nil {
+				rep.Dependents.Findings = blockersOf(inventory)
+			}
+			issues = own
+		case depsComplete:
+			planID, err := a.buildPlan(id, rep.Dependents)
+			if err != nil {
+				issues = append(issues, issueOf("plan", err))
+				return
+			}
+			rep.Result, rep.Note, rep.PlanID = ResultEligible, noteEligible, planID
+			rep.WriteSet = []string{slotRel, LaneDir(sub.slug)}
 		}
-		planID, err := a.buildPlan(id, rep.Dependents)
-		if err != nil {
-			issues = append(issues, issueOf("plan", err))
-			return
-		}
-		rep.Result, rep.Note, rep.PlanID = ResultEligible, noteEligible, planID
-		rep.WriteSet = []string{slotRel, LaneDir(sub.slug)}
 	}
-	if sub.entry != nil && slot != nil && rep.Dependents != nil && rep.Dependents.State == DependentsComplete {
+	if sub.entry != nil && slot != nil && rep.Slot != nil {
 		decide()
 	}
 
@@ -318,4 +354,17 @@ func (a *assessment) finish(rep Report, sub *evidence, live, bindable []store.De
 		rep.Exit = exit
 	}
 	return rep, nil
+}
+
+// blockersOf reports issues as unique, sorted blockers.
+func blockersOf(issues []issue) []Blocker {
+	out := []Blocker{}
+	seen := map[issue]bool{}
+	for _, is := range issues {
+		if !seen[is] {
+			seen[is] = true
+			out = append(out, is.blocker())
+		}
+	}
+	return sortBlockers(out)
 }

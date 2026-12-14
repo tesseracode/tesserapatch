@@ -1,8 +1,15 @@
 package recipereceipt
 
 import (
+	"bufio"
 	"bytes"
+	"compress/zlib"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"io"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -157,115 +164,268 @@ func BlobSetDigest(set []BlobChange) (string, error) {
 
 // LandingPatchCheck is the private-scratch patch proof at a landing.
 type LandingPatchCheck struct {
-	Forward   bool // the patch applies to the parent tree
-	Reverse   bool // the patch reverse-applies to the landing tree
+	Forward bool // the patch applies to the parent tree
+	Reverse bool // the patch reverse-applies to the landing tree
+	// Evaluated reports that the patched parent was built and compared;
+	// it is false when the forward apply failed.
+	Evaluated bool
 	Postimage bool // parent tree + patch equals the landing on every patch path
 	Detail    string
 }
 
-// scratch is a private Git index and object store outside the
-// repository. Git never writes an object that already exists in an
-// object store it can see: it refreshes that object's timestamp
-// instead. So the repository's objects are an alternate only for
-// commands that write no object (read-tree and apply --check), and the
-// postimage is built in a second store with no alternate, seeded by
-// streaming the parent's blobs into it.
+// scratch is a private Git directory, index and object stores outside
+// the repository. Write-capable Git commands run only here: GIT_DIR,
+// the index, the object store, the working directory and TMPDIR are all
+// private, the repository's local configuration is never loaded (the
+// scratch has its own fixed configuration, global and system
+// configuration are already /dev/null) and the settings that make Git
+// write beside an index or start helpers are pinned off. The only link
+// to the repository is its object directory as a read-only alternate,
+// and only for commands that write no object: Git never writes an
+// object that already exists in a store it can see, it refreshes that
+// object's timestamp instead. The postimage is built in a second store
+// with no alternate, seeded with the parent's blobs read by one
+// content-verified cat-file process.
 type scratch struct {
 	repo    *Repo
 	dir     string
-	objects string
+	gitDir  string
+	tmp     string
+	post    string
+	objects string // the repository's object directory
+}
+
+// scratchPins are passed to every scratch Git command, ahead of the
+// scratch configuration file, so neither it nor a future default can
+// split the index, start hooks or maintenance, or cache untracked files.
+var scratchPins = []string{
+	"-c", "core.splitIndex=false",
+	"-c", "core.untrackedCache=false",
+	"-c", "core.hooksPath=" + os.DevNull,
+	"-c", "gc.auto=0",
+	"-c", "maintenance.auto=false",
+	"-c", "index.threads=1",
+	"-c", "index.skipHash=false",
+}
+
+// ScratchParent resolves the directory private scratch is created in
+// (os.TempDir) physically and refuses one inside the worktree or the
+// private or common Git directory, before anything is created. A
+// resolution failure fails closed as host I/O.
+func (r *Repo) ScratchParent() (string, error) {
+	private, common, err := r.GitDirs()
+	if err != nil {
+		return "", err
+	}
+	parent, err := filepath.Abs(os.TempDir())
+	if err != nil {
+		return "", ioFailure(CodeWorkspaceUnsafe, err, "resolve the temporary directory")
+	}
+	if parent, err = filepath.EvalSymlinks(parent); err != nil {
+		return "", ioFailure(CodeWorkspaceUnsafe, err, "resolve the temporary directory")
+	}
+	for _, guarded := range []string{r.root, private, common} {
+		inside, err := isWithin(parent, guarded)
+		if err != nil {
+			return "", ioFailure(CodeWorkspaceUnsafe, err, "compare the temporary directory with %s", guarded)
+		}
+		if inside {
+			return "", refuse(CodeWorkspaceUnsafe, "temporary directory %s is inside %s; set TMPDIR outside the repository", parent, guarded)
+		}
+	}
+	return parent, nil
+}
+
+// isWithin reports whether dir is guarded or below it, by file identity
+// at every ancestor (so case-insensitive spellings and hard-linked
+// names compare equal).
+func isWithin(dir, guarded string) (bool, error) {
+	g, err := os.Stat(guarded)
+	if err != nil {
+		return false, err
+	}
+	for d := dir; ; {
+		st, err := os.Stat(d)
+		if err != nil {
+			return false, err
+		}
+		if os.SameFile(st, g) {
+			return true, nil
+		}
+		up := filepath.Dir(d)
+		if up == d {
+			return false, nil
+		}
+		d = up
+	}
 }
 
 func (r *Repo) newScratch() (*scratch, error) {
+	if r.objectFormat != "sha1" && r.objectFormat != "sha256" {
+		return nil, refuse(CodeHistoryUnavailable, "unsupported object format %q", r.objectFormat)
+	}
 	_, common, err := r.GitDirs()
 	if err != nil {
 		return nil, err
 	}
 	objects := filepath.Join(common, "objects")
-	if strings.ContainsAny(objects, ":;\n") {
+	if strings.ContainsAny(objects, ":;\n\"") {
 		return nil, refuse(CodeWorkspaceUnsafe, "object directory path %q cannot be named as an alternate", objects)
 	}
-	dir, err := os.MkdirTemp("", "tpatch-binding-correction-")
+	parent, err := r.ScratchParent()
+	if err != nil {
+		return nil, err
+	}
+	dir, err := os.MkdirTemp(parent, "tpatch-binding-correction-")
 	if err != nil {
 		return nil, ioFailure(CodeWorkspaceUnsafe, err, "create private scratch")
 	}
-	s := &scratch{repo: r, dir: dir, objects: objects}
-	real, err := filepath.EvalSymlinks(dir)
-	if err == nil {
-		for _, inside := range []string{r.root, common} {
-			base, berr := filepath.EvalSymlinks(inside)
-			if berr == nil && (real == base || strings.HasPrefix(real, base+string(filepath.Separator))) {
-				err = refuse(CodeWorkspaceUnsafe, "private scratch %s is inside the repository", real)
-			}
+	s := &scratch{repo: r, dir: dir, gitDir: filepath.Join(dir, "git"), tmp: filepath.Join(dir, "tmp"),
+		post: filepath.Join(dir, "post-objects"), objects: objects}
+	if err := s.prepare(parent); err != nil {
+		if cerr := s.close(); cerr != nil {
+			cerr.Err = errors.Join(cerr.Err, err)
+			return nil, cerr
 		}
-	}
-	for _, sub := range []string{"objects", "post-objects"} {
-		if err == nil {
-			err = os.Mkdir(filepath.Join(dir, sub), 0o700)
-		}
-	}
-	if err != nil {
-		s.close()
-		if _, ok := AsRefusal(err); ok {
-			return nil, err
+		if ref, ok := AsRefusal(err); ok {
+			return nil, ref
 		}
 		return nil, ioFailure(CodeWorkspaceUnsafe, err, "prepare private scratch")
 	}
 	return s, nil
 }
 
-func (s *scratch) close() { _ = os.RemoveAll(s.dir) }
+// prepare confirms the scratch was created in the checked parent and
+// lays out its private Git directory.
+func (s *scratch) prepare(parent string) error {
+	created, err := os.Stat(filepath.Dir(s.dir))
+	if err != nil {
+		return err
+	}
+	checked, err := os.Stat(parent)
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(created, checked) {
+		return refuse(CodeWorkspaceUnsafe, "private scratch %s was not created in %s", s.dir, parent)
+	}
+	for _, d := range []string{s.gitDir, filepath.Join(s.gitDir, "objects"), filepath.Join(s.gitDir, "refs"), s.tmp, s.post} {
+		if err := os.Mkdir(d, 0o700); err != nil {
+			return err
+		}
+	}
+	config := "[core]\n\trepositoryformatversion = 0\n\tbare = true\n\tfilemode = true\n\tignorecase = false\n\tprecomposeunicode = false\n\tsymlinks = true\n"
+	if s.repo.objectFormat == "sha256" {
+		config = "[core]\n\trepositoryformatversion = 1\n\tbare = true\n\tfilemode = true\n\tignorecase = false\n\tprecomposeunicode = false\n\tsymlinks = true\n[extensions]\n\tobjectformat = sha256\n"
+	}
+	if err := os.WriteFile(filepath.Join(s.gitDir, "config"), []byte(config), 0o600); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(s.gitDir, "HEAD"), []byte("ref: refs/heads/scratch\n"), 0o600)
+}
 
-// with returns the repository bound to a scratch index and object
-// store. Only the read-only store names the repository's objects as an
-// alternate.
-func (s *scratch) with(index string, readOnly bool) *Repo {
-	env := make([]string, 0, len(s.repo.env)+3)
+// close removes the scratch; a failure is returned, never ignored.
+func (s *scratch) close() *Refusal {
+	if err := os.RemoveAll(s.dir); err != nil {
+		return ioFailure(CodeWorkspaceUnsafe, err, "remove private scratch %s", s.dir)
+	}
+	return nil
+}
+
+// command is a Git command in the scratch: private GIT_DIR, index and
+// TMPDIR, the given object store and, only when alternate is set, the
+// repository's objects as a read-only alternate.
+func (s *scratch) command(index, objects string, alternate bool, args ...string) *exec.Cmd {
+	env := make([]string, 0, len(s.repo.env)+8)
 	for _, e := range s.repo.env {
 		name, _ := envName(e)
 		switch envKey(name) {
-		case "GIT_INDEX_FILE", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES":
+		case "TMPDIR", "TMP", "TEMP":
 			continue
 		}
 		env = append(env, e)
 	}
-	env = append(env, "GIT_INDEX_FILE="+filepath.Join(s.dir, index))
-	if readOnly {
-		env = append(env,
-			"GIT_OBJECT_DIRECTORY="+filepath.Join(s.dir, "objects"),
-			"GIT_ALTERNATE_OBJECT_DIRECTORIES="+s.objects)
-	} else {
-		env = append(env, "GIT_OBJECT_DIRECTORY="+filepath.Join(s.dir, "post-objects"))
+	env = append(env,
+		"GIT_DIR="+s.gitDir,
+		"GIT_INDEX_FILE="+filepath.Join(s.dir, index),
+		"GIT_OBJECT_DIRECTORY="+objects,
+		"TMPDIR="+s.tmp, "TMP="+s.tmp, "TEMP="+s.tmp)
+	if alternate {
+		env = append(env, "GIT_ALTERNATE_OBJECT_DIRECTORIES="+s.objects)
 	}
-	sr := *s.repo
-	sr.env = env
-	return &sr
+	cmd := s.repo.command(append(append([]string(nil), scratchPins...), args...)...)
+	cmd.Dir = s.dir
+	cmd.Env = env
+	return cmd
 }
 
 // git runs a command that writes no object, with the repository's
 // objects readable as an alternate.
 func (s *scratch) git(index string, stdin []byte, args ...string) (gitOutput, error) {
-	return s.with(index, true).run(CodeHistoryUnavailable, stdin, MaxFileBytes, args...)
+	return runCommand(s.command(index, filepath.Join(s.gitDir, "objects"), true, args...), CodeHistoryUnavailable, stdin, MaxFileBytes, args[0])
 }
 
-// post runs a command against the isolated postimage store.
-func (s *scratch) post(stdin []byte, args ...string) (gitOutput, error) {
-	return s.with("post", false).run(CodeHistoryUnavailable, stdin, MaxFileBytes, args...)
+// postGit runs a command against the isolated postimage store.
+func (s *scratch) postGit(stdin []byte, args ...string) (gitOutput, error) {
+	return runCommand(s.command("post", s.post, false, args...), CodeHistoryUnavailable, stdin, MaxFileBytes, args[0])
+}
+
+// runCommand is Repo.run for a prepared command.
+func runCommand(cmd *exec.Cmd, code Code, stdin []byte, limit int64, name string) (gitOutput, error) {
+	if stdin != nil {
+		cmd.Stdin = bytes.NewReader(stdin)
+	}
+	stderr := &capBuffer{limit: 4096}
+	cmd.Stderr = stderr
+	pipe, err := cmd.StdoutPipe()
+	if err != nil {
+		return gitOutput{}, ioFailure(code, err, "git %s", name)
+	}
+	if err := cmd.Start(); err != nil {
+		return gitOutput{}, ioFailure(code, err, "start git %s", name)
+	}
+	out, rerr := io.ReadAll(io.LimitReader(pipe, limit+1))
+	if rerr != nil {
+		stop(cmd)
+		return gitOutput{}, ioFailure(code, rerr, "read git %s", name)
+	}
+	if int64(len(out)) > limit {
+		stop(cmd)
+		return gitOutput{}, refuse(CodeLimitExceeded, "git %s output exceeds %d bytes", name, limit)
+	}
+	werr := cmd.Wait()
+	res := gitOutput{out: out, stderr: stderr.String(), stderrOverflow: stderr.overflow, err: werr}
+	var exitErr *exec.ExitError
+	if errors.As(werr, &exitErr) && exitErr.ExitCode() > 0 {
+		res.exit = exitErr.ExitCode()
+		return res, nil
+	}
+	if werr != nil {
+		return gitOutput{}, ioFailure(code, werr, "git %s", name)
+	}
+	return res, nil
 }
 
 // CheckLandingPatch proves the canonical patch against a landing in
 // private scratch: forward apply at the parent tree, reverse apply at
 // the landing tree, and the forward result equal to the landing on
 // every path the patch names. Nothing is written to the repository's
-// index, object store or work tree, not even an object timestamp; the
-// scratch is removed on return.
-func (r *Repo) CheckLandingPatch(patch []byte, paths []string, parentTree, landingTree string) (LandingPatchCheck, error) {
-	var out LandingPatchCheck
+// directories, index, object store or work tree, not even an object
+// timestamp (see scratch). Imported parent blobs are charged to b. The
+// scratch is removed on return; a removal failure is returned.
+func (r *Repo) CheckLandingPatch(patch []byte, paths []string, parentTree, landingTree string, b *Budget) (out LandingPatchCheck, err error) {
 	s, err := r.newScratch()
 	if err != nil {
 		return out, err
 	}
-	defer s.close()
+	defer func() {
+		if cerr := s.close(); cerr != nil {
+			if err != nil {
+				cerr.Err = errors.Join(cerr.Err, err)
+			}
+			out, err = LandingPatchCheck{}, cerr
+		}
+	}()
 	check := []string{"apply", "--cached", "--check", "--whitespace=nowarn"}
 
 	if res, err := s.git("forward", nil, "read-tree", parentTree); err != nil {
@@ -307,12 +467,12 @@ func (r *Repo) CheckLandingPatch(patch []byte, paths []string, parentTree, landi
 	if err != nil {
 		return out, err
 	}
-	patched, detail, err := s.patchedEntries(patch, parent)
+	patched, detail, err := s.patchedEntries(patch, parent, b)
 	if err != nil || detail != "" {
 		out.Detail = detail
 		return out, err
 	}
-	out.Postimage = true
+	out.Evaluated, out.Postimage = true, true
 	sorted := append([]string(nil), paths...)
 	sort.Strings(sorted)
 	for _, p := range sorted {
@@ -386,35 +546,39 @@ func pathChunks(paths []string) [][]string {
 // patchedEntries applies the patch to an index of the parent's patch
 // paths in the isolated store and returns the resulting entries. A
 // nonempty detail reports an apply that failed there.
-func (s *scratch) patchedEntries(patch []byte, parent map[string]pathEntry) (map[string]pathEntry, string, error) {
+func (s *scratch) patchedEntries(patch []byte, parent map[string]pathEntry, b *Budget) (map[string]pathEntry, string, error) {
 	keys := make([]string, 0, len(parent))
 	for p := range parent {
 		keys = append(keys, p)
 	}
 	sort.Strings(keys)
 	var info bytes.Buffer
+	var blobs []string
+	seen := map[string]bool{}
 	for _, p := range keys {
 		e := parent[p]
-		if e.kind == "blob" {
-			if err := s.importBlob(e.oid); err != nil {
-				return nil, "", err
-			}
+		if e.kind == "blob" && !seen[e.oid] {
+			seen[e.oid] = true
+			blobs = append(blobs, e.oid)
 		}
 		info.WriteString(e.mode + " " + e.kind + " " + e.oid + "\t" + p + "\x00")
 	}
-	if res, err := s.post(info.Bytes(), "update-index", "-z", "--index-info"); err != nil {
+	if err := s.importBlobs(blobs, b); err != nil {
+		return nil, "", err
+	}
+	if res, err := s.postGit(info.Bytes(), "update-index", "-z", "--index-info"); err != nil {
 		return nil, "", err
 	} else if res.exit != 0 {
 		return nil, "", s.repo.historyFailure("update-index", res)
 	}
-	res, err := s.post(patch, "apply", "--cached", "--whitespace=nowarn", "-")
+	res, err := s.postGit(patch, "apply", "--cached", "--whitespace=nowarn", "-")
 	if err != nil {
 		return nil, "", err
 	}
 	if res.exit != 0 {
 		return nil, "forward apply at the patch paths of the landing parent: " + res.stderr, nil
 	}
-	res, err = s.post(nil, "ls-files", "-s", "-z")
+	res, err = s.postGit(nil, "ls-files", "-s", "-z")
 	if err != nil {
 		return nil, "", err
 	}
@@ -441,41 +605,102 @@ func (s *scratch) patchedEntries(patch []byte, parent map[string]pathEntry) (map
 	return out, "", nil
 }
 
-// importBlob streams one repository blob into the isolated store and
-// verifies that it hashes to its object ID there.
-func (s *scratch) importBlob(oid string) error {
-	src := s.repo.command("cat-file", "blob", oid)
-	dst := s.with("post", false).command("hash-object", "-w", "--no-filters", "--stdin")
-	rd, wr, err := os.Pipe()
-	if err != nil {
-		return ioFailure(CodeHistoryUnavailable, err, "pipe blob %s", oid)
+// importBlobs copies each distinct parent blob into the isolated store
+// through one `cat-file --batch` process: every object's declared type
+// and size are checked (MaxFileBytes each) and charged to b before it
+// is read, its content address is verified, and it is written as a
+// loose object by this process, so no repository object is touched.
+func (s *scratch) importBlobs(oids []string, b *Budget) error {
+	if len(oids) == 0 {
+		return nil
 	}
-	srcErr, dstErr := &capBuffer{limit: 4096}, &capBuffer{limit: 4096}
-	got := &capBuffer{limit: 256}
-	src.Stdout, src.Stderr = wr, srcErr
-	dst.Stdin, dst.Stdout, dst.Stderr = rd, got, dstErr
-	if err := src.Start(); err != nil {
-		rd.Close()
-		wr.Close()
+	cmd := s.repo.command("cat-file", "--batch")
+	cmd.Stdin = strings.NewReader(strings.Join(oids, "\n") + "\n")
+	stderr := &capBuffer{limit: 4096}
+	cmd.Stderr = stderr
+	pipe, err := cmd.StdoutPipe()
+	if err != nil {
+		return ioFailure(CodeHistoryUnavailable, err, "cat-file")
+	}
+	if err := cmd.Start(); err != nil {
 		return ioFailure(CodeHistoryUnavailable, err, "start git cat-file")
 	}
-	if err := dst.Start(); err != nil {
-		rd.Close()
-		wr.Close()
-		stop(src)
-		return ioFailure(CodeHistoryUnavailable, err, "start git hash-object")
+	br := bufio.NewReaderSize(pipe, 1<<16)
+	for _, oid := range oids {
+		data, err := s.nextBlob(br, oid, b, stderr)
+		if err != nil {
+			stop(cmd)
+			return err
+		}
+		if err := s.writeLoose(oid, data); err != nil {
+			stop(cmd)
+			return ioFailure(CodeHistoryUnavailable, err, "write blob %s to private scratch", oid)
+		}
 	}
-	rd.Close()
-	wr.Close()
-	serr, derr := src.Wait(), dst.Wait()
-	if serr != nil {
-		return ioFailure(CodeHistoryUnavailable, serr, "read blob %s: %s", oid, srcErr.String())
+	if _, err := br.ReadByte(); !errors.Is(err, io.EOF) {
+		stop(cmd)
+		return ioFailure(CodeHistoryUnavailable, err, "trailing cat-file output")
 	}
-	if derr != nil {
-		return ioFailure(CodeHistoryUnavailable, derr, "copy blob %s: %s", oid, dstErr.String())
-	}
-	if got.String() != oid {
-		return ioFailure(CodeHistoryUnavailable, nil, "blob %s copied as %q", oid, got.String())
+	if err := cmd.Wait(); err != nil {
+		return ioFailure(CodeHistoryUnavailable, err, "cat-file: %s", stderr.String())
 	}
 	return nil
+}
+
+// nextBlob reads one record of a cat-file batch: header, charged and
+// capped content, terminator, then the content-address check.
+func (s *scratch) nextBlob(br *bufio.Reader, oid string, b *Budget, stderr *capBuffer) ([]byte, error) {
+	header, ok := readHeader(br)
+	if !ok {
+		return nil, ioFailure(CodeHistoryUnavailable, nil, "cat-file gave no object header for %s: %s", oid, stderr.String())
+	}
+	typ, size, missing, err := parseObjectHeader(CodeHistoryUnavailable, oid, header)
+	if err != nil {
+		return nil, err
+	}
+	if missing {
+		return nil, refuse(CodeHistoryUnavailable, "object %s is missing locally", oid)
+	}
+	if typ != "blob" {
+		return nil, &Refusal{Code: CodeHistoryUnavailable, Exit: ExitPolicy, Detail: fmt.Sprintf("object %s is a %s, not a blob", oid, typ), Err: wrongTypeError{typ}}
+	}
+	if size > MaxFileBytes {
+		return nil, refuse(CodeLimitExceeded, "blob %s is %d bytes, cap %d", oid, size, MaxFileBytes)
+	}
+	if err := b.Charge(size); err != nil {
+		return nil, err
+	}
+	data := make([]byte, size)
+	if _, err := io.ReadFull(br, data); err != nil {
+		return nil, ioFailure(CodeHistoryUnavailable, err, "short cat-file content for %s: %s", oid, stderr.String())
+	}
+	if c, err := br.ReadByte(); err != nil || c != '\n' {
+		return nil, ioFailure(CodeHistoryUnavailable, err, "cat-file content for %s lacks its terminator", oid)
+	}
+	h := s.repo.newHash()
+	fmt.Fprintf(h, "blob %d\x00", size)
+	h.Write(data)
+	if got := hex.EncodeToString(h.Sum(nil)); got != oid {
+		return nil, refuse(CodeHistoryUnavailable, "object %s content hashes to %s", oid, got)
+	}
+	return data, nil
+}
+
+// writeLoose stores a verified blob as a loose object in the isolated
+// postimage store.
+func (s *scratch) writeLoose(oid string, data []byte) error {
+	dir := filepath.Join(s.post, oid[:2])
+	if err := os.Mkdir(dir, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
+		return err
+	}
+	var buf bytes.Buffer
+	zw := zlib.NewWriter(&buf)
+	fmt.Fprintf(zw, "blob %d\x00", len(data))
+	if _, err := zw.Write(data); err != nil {
+		return err
+	}
+	if err := zw.Close(); err != nil {
+		return err
+	}
+	return os.WriteFile(filepath.Join(dir, oid[2:]), buf.Bytes(), 0o600)
 }

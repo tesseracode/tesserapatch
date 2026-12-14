@@ -191,12 +191,16 @@ func (b Baselines) receipt() recipereceipt.CorrectionBaselines {
 	return recipereceipt.CorrectionBaselines{PatchForward: b.PatchForward, PatchReverse: b.PatchReverse, RecipeGates: b.RecipeGates, RecipePostimage: b.RecipePostimage}
 }
 
-// slotState compares the final slot's bytes with the proposed image.
-func slotState(existing liveRead, image []byte) (string, string, *issue) {
+// slotState compares the final slot with the proposed image: absent,
+// byte-identical, a valid other correction for this slot (competing) or
+// invalid for this slot's shape, canonical bytes, owner or generation.
+// Byte identity is receipt identity only; the installed file's mode is
+// reported beside it and never inferred from the bytes.
+func slotState(sub *evidence, existing liveRead, image []byte) (string, string, *issue) {
 	if !existing.present {
 		return SlotAbsent, "", nil
 	}
-	err := recipereceipt.CompareCorrectionSlot(existing.data, image)
+	err := recipereceipt.CompareCorrectionSlotAt(sub.slug, uint64(sub.entry.Generation), existing.data, image)
 	if err == nil {
 		return SlotIdentical, "", nil
 	}
@@ -205,6 +209,22 @@ func slotState(existing liveRead, image []byte) (string, string, *issue) {
 		return SlotCompeting, is.detail, &is
 	}
 	return SlotInvalid, is.detail, &is
+}
+
+// slotShape classifies a present slot when no proposal is compared. An
+// image that does not decode as a correction owned by this slot is
+// invalid; a valid one is reported as present-not-compared with its ID,
+// never as valid proof.
+func slotShape(sub *evidence, existing liveRead) (string, string, *issue) {
+	if !existing.present {
+		return SlotAbsent, "", nil
+	}
+	_, id, err := recipereceipt.DecodeCorrectionAt(sub.slug, uint64(sub.entry.Generation), existing.data)
+	if err != nil {
+		is := issueOf("slot", err)
+		return SlotInvalid, is.detail, &is
+	}
+	return SlotPresent, "holds receipt " + id + "; not compared with a proposal", nil
 }
 
 // buildPlan binds the canonical reviewed local plan: HEAD, every bound

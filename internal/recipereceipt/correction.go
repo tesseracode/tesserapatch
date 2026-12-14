@@ -573,6 +573,36 @@ func CompareCorrectionSlot(existing, proposed []byte) error {
 	return refuse(CodeBindingConflict, "slot holds receipt %s, proposed %s", id, proposedID)
 }
 
+// CompareCorrectionSlotAt is CompareCorrectionSlot for slug's slot for
+// generation. Equal bytes are the same receipt; an image claiming the
+// proposed ID with other bytes is binding-conflict; any other image must
+// first decode as a correction owned by that slot (DecodeCorrectionAt),
+// so a valid receipt at the wrong location or owner is that decode
+// refusal, never a competing receipt. Only a valid other correction for
+// this slot is binding-conflict.
+func CompareCorrectionSlotAt(slug string, generation uint64, existing, proposed []byte) error {
+	for _, b := range [][]byte{existing, proposed} {
+		if len(b) > MaxReceiptFileBytes {
+			return refuse(CodeLimitExceeded, "receipt image is %d bytes, cap %d", len(b), MaxReceiptFileBytes)
+		}
+	}
+	_, proposedID, err := DecodeCorrectionAt(slug, generation, proposed)
+	if err != nil {
+		return err
+	}
+	if bytes.Equal(existing, proposed) {
+		return nil
+	}
+	if claimsReceiptID(existing, proposedID) {
+		return refuse(CodeBindingConflict, "same receipt ID %s with different bytes", proposedID)
+	}
+	_, id, err := DecodeCorrectionAt(slug, generation, existing)
+	if err != nil {
+		return err
+	}
+	return refuse(CodeBindingConflict, "slot holds receipt %s, proposed %s", id, proposedID)
+}
+
 // DigestCanonical is the lowercase hex SHA-256 over a domain, one NUL
 // and v's canonical bytes (no LF).
 func DigestCanonical(domain string, v Value) (string, error) {

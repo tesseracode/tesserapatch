@@ -145,7 +145,9 @@ func (a *assessment) load(ev *evidence) {
 		return
 	}
 	a.loadBase(ev)
-	if a.fatal != nil || !ev.patchOK || !ev.baseOK || a.historyErr != nil {
+	// An unread recipe is unknown, not absent: the landing's recipe
+	// trailer cannot be matched, so no landing is selected.
+	if a.fatal != nil || !ev.patchOK || !ev.baseOK || !ev.recipeRead || a.historyErr != nil {
 		return
 	}
 	if a.selectLanding(ev) && a.fatal == nil {
@@ -200,8 +202,10 @@ func (a *assessment) loadStatus(ev *evidence) bool {
 	return true
 }
 
-// loadManifest runs the native loader first, then the strict subject
-// reader, and selects the current entry.
+// loadManifest classifies ambiguity with the strict subject reader
+// before the native loader, so a last-value native decode cannot mask
+// it (subject-ambiguous wins); the native loader's own refusals stay
+// manifest-malformed, and the two must select the same entry.
 func (a *assessment) loadManifest(ev *evidence) bool {
 	rel := featureRel(ev.slug, relManifest)
 	r, err := a.c.read(rel, recipereceipt.MaxFileBytes)
@@ -213,14 +217,18 @@ func (a *assessment) loadManifest(ev *evidence) bool {
 		ev.add(CodeManifestAbsent, rel, "no generation manifest")
 		return false
 	}
+	subj, serr := recipereceipt.ReadSubject(r.data)
+	if serr != nil && recipereceipt.CodeOf(serr) == recipereceipt.CodeSubjectAmbiguous {
+		a.note(ev, rel, serr)
+		return false
+	}
 	m, err := store.DecodePatchGenerations(ev.slug, r.data)
 	if err != nil {
 		ev.add(CodeManifestMalformed, rel, "%v", err)
 		return false
 	}
-	subj, err := recipereceipt.ReadSubject(r.data)
-	if err != nil {
-		a.note(ev, rel, err)
+	if serr != nil {
+		a.note(ev, rel, serr)
 		return false
 	}
 	if subj.Index >= len(m.Generations) || uint64(m.Generations[subj.Index].Generation) != subj.Generation {
@@ -510,7 +518,7 @@ func (a *assessment) proveLanding(ev *evidence) {
 		a.note(ev, "landing", err)
 		return
 	}
-	check, err := repo.CheckLandingPatch(ev.patch, ev.paths, parent.Tree, landing.Tree)
+	check, err := repo.CheckLandingPatch(ev.patch, ev.paths, parent.Tree, landing.Tree, ev.budget)
 	if err != nil {
 		a.note(ev, "landing", err)
 		return
@@ -524,7 +532,11 @@ func (a *assessment) proveLanding(ev *evidence) {
 	}
 	pass(checkForward, check.Forward, "applies")
 	pass(checkReverse, check.Reverse, "applies")
-	pass(checkPatchID, check.Postimage && ev.patchID == ev.entry.GitPatchID, "match")
+	// The patch-id check compares the patched parent with the landing;
+	// when the forward apply fails it never ran.
+	if check.Evaluated {
+		pass(checkPatchID, check.Postimage && ev.patchID == ev.entry.GitPatchID, "match")
+	}
 	if !check.Forward || !check.Reverse || !check.Postimage {
 		detail := check.Detail
 		if detail == "" {

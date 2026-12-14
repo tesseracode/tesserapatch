@@ -238,7 +238,7 @@ func TestCheckLandingPatch(t *testing.T) {
 				{"parent already patched", landingTree, landingTree, false, true, false},
 			}
 			for _, tc := range cases {
-				got, err := repo.CheckLandingPatch(f.patch, f.paths, tc.parent, tc.landing)
+				got, err := repo.CheckLandingPatch(f.patch, f.paths, tc.parent, tc.landing, NewBudget())
 				if err != nil {
 					t.Fatalf("%s: %v", tc.name, err)
 				}
@@ -260,15 +260,15 @@ func TestCheckLandingPatch(t *testing.T) {
 			writeT(t, f.dir, "keep.txt", "unrelated\n", 0o644)
 			elsewhere := commitT(t, f.dir, "elsewhere")
 			before = repoImage(t, f.dir)
-			got, err := repo.CheckLandingPatch(f.patch, f.paths, baseTree, treeOf(t, f.dir, elsewhere))
+			got, err := repo.CheckLandingPatch(f.patch, f.paths, baseTree, treeOf(t, f.dir, elsewhere), NewBudget())
 			if err != nil || !got.Forward || !got.Reverse || !got.Postimage {
 				t.Fatalf("unrelated drift: %+v %v", got, err)
 			}
 
-			if _, err := repo.CheckLandingPatch([]byte("garbage\n"), f.paths, baseTree, landingTree); err != nil {
+			if _, err := repo.CheckLandingPatch([]byte("garbage\n"), f.paths, baseTree, landingTree, NewBudget()); err != nil {
 				t.Fatalf("unparseable patch should report, not fail: %v", err)
 			}
-			if _, err := repo.CheckLandingPatch(f.patch, f.paths, strings.Repeat("e", len(baseTree)), landingTree); err == nil {
+			if _, err := repo.CheckLandingPatch(f.patch, f.paths, strings.Repeat("e", len(baseTree)), landingTree, NewBudget()); err == nil {
 				t.Fatal("missing parent tree accepted")
 			}
 
@@ -290,7 +290,7 @@ func TestCheckLandingPatchRefusesScratchInsideRepo(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("TMPDIR", inside)
-	_, err := repo.CheckLandingPatch(f.patch, f.paths, treeOf(t, f.dir, f.base), treeOf(t, f.dir, f.landing))
+	_, err := repo.CheckLandingPatch(f.patch, f.paths, treeOf(t, f.dir, f.base), treeOf(t, f.dir, f.landing), NewBudget())
 	wantCode(t, err, CodeWorkspaceUnsafe)
 	if left, _ := os.ReadDir(inside); len(left) != 0 {
 		t.Fatalf("refused scratch left %v", left)
