@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D123: C2b accepted at `2cc027c2`; C3 dispatched.**
+Review `d91a3d47` approved the single-capture repair; every C2b finding
+is closed. C3 (binding-only readers, edit/remove coverage, C2b
+carryovers) runs on `v024/c3-readers` under decisions C3-1..C3-7.
+
 **2026-12-14, OL-D122: C2b `2cc027c2` awaits independent R1 review.**
 Reconstruction shares the discard capture. C3 waits for acceptance.
 
@@ -595,10 +600,14 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D122). C1 `d9d999ad` and C2a `a58bbb4b` accepted; their fixes and merge independently rechecked. C2b `2cc027c2` awaiting R1 closure review. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D123). C1 `d9d999ad`, C2a `a58bbb4b` and C2b `2cc027c2` accepted; their fixes and merges independently rechecked. C3 dispatched on `v024/c3-readers` from `2cc027c2`. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D123 accepts C2b at `2cc027c2` (review `d91a3d47`, R1 closed) and
+dispatches C3 with supervisor decisions C3-1..C3-7 (informational,
+barrier-gated, zero-write, binding-only readers).
 
 OL-D121/122 replace inferred overlap with a single capture for ownership
 and reconstruction. R2 and N1 are closed; only R1 needs a verdict.
@@ -774,6 +783,8 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D123 updates LOG, CURRENT and ROADMAP only.
+
 OL-D122: `2cc027c2` changes bindingcorrect assessment, discard, report,
 and continuity tests, SPEC and ADR-053. Tracking remains on `ol/v024-window`.
 
@@ -894,6 +905,10 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D123 (independent review `d91a3d47`, clean `2cc027c2`): 429 passes,
+no failures or skips; native vet, build, gofmt and diff checks clean.
+Darwin arm64 only.
 
 OL-D122: status and manifest swap cases failed before repair, then
 refused before locks with the journal retained. On clean `2cc027c2`,
@@ -1165,10 +1180,10 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/122).** Independently review
-   `098acdfb..2cc027c2` for R1 closure before deciding C2b.
-   #25 rerun is recorded and commented (OL-D109).
-   C3 follows C2b; each slice gets an independent review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
+0. **v0.24.0 window (OL-D107/123).** C3 implementation on
+   `v024/c3-readers` (brief `files/v024-c3-brief.md` in the supervisor
+   session state), then an independent C3 review.
+   #25 rerun is recorded and commented (OL-D109). Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
    The CHANGELOG must explain the slice 2a recipe-owner rule and its
@@ -1189,8 +1204,8 @@ v0.23.1 evidence.
 
 ## Blockers
 
-C1 (`d9d999ad`) and C2a (`a58bbb4b`) are accepted but not on `main`;
-they integrate with C2b. R1 must close before C3. If the original staged receipt is
+C1 (`d9d999ad`), C2a (`a58bbb4b`) and C2b (`2cc027c2`) are accepted but
+not on `main`; they integrate with C3 at the candidate. If the original staged receipt is
 missing and its exact bytes cannot be reconstructed, preserve the journal
 for manual investigation. Stale resume must still refuse.
 Zero-write means no tpatch write; kernel atime on reads is excluded

@@ -1,3 +1,57 @@
+## Review decision — C2b accepted; C3 dispatched — 2026-12-14
+
+**OL-D123.** Independent review `d91a3d47` returned **APPROVED** on
+`2cc027c24dad01f6ce42b5be970dfa8efd416b6c` (`v024/c2b-accept`): R1 is
+closed and the delta from `098acdfb` introduces no regression. Report:
+`t3-846621b5/bin/v024/c2b-overlap-review/report.txt`. **C2b is accepted**
+at that SHA, with every finding from `7daf9366` onwards closed (F1–F4, R1,
+R2, N1). It is not on `main`; it integrates with C3 at the candidate.
+
+The reviewer confirmed that ownership is frozen before the proof extends
+the capture and that reconstruction borrows that capture and budget, with
+no second discovery or inferred overlap. Independent probes: one-byte and
+32 KiB status A/B/A, manifest swap and a same-byte inode swap all refuse
+`recovery-conflict` on the first review with no native locks, the journal
+retained and the tree unchanged. The exact 67,108,864-byte allowance
+discards; stable cap+1 and proof-only overflow refuse `limit-exceeded`.
+Stale resume and wrong discard context refuse before locks. A transient
+restored before any production observation discards, as ADR-024 A6
+permits. Counts: 429 passes, no failures or skips (157 bindingcorrect,
+149 CLI, 15 probes, 108 guards); native vet, build, gofmt and diff checks
+clean. Darwin arm64 only; no native Linux, power-loss, hosted CI or gate.
+
+**C3 dispatched** on branch `v024/c3-readers` from `2cc027c2` (OL-D107
+decision 4). Supervisor decisions for C3, each overridable:
+
+- **C3-1** Correction annotations are informational: no change to any
+  existing verdict, check, severity, `Fixable`, lifecycle, freshness or
+  exit code of `status`, `doctor` or `feature deps`; `doctor --fix`
+  never touches receipts, lanes, journals or edges; verify gains nothing.
+- **C3-2** These readers stay under the dispatch barrier; no exemptions.
+- **C3-3** Readers write nothing and take no write-producing locks, create
+  no scratch and run no proof. One immutable read snapshot; drift during
+  the read is `unstable`.
+- **C3-4** Binding-only policy (ADR-024 A5), transitively for referenced
+  parent receipts: passing checks report `proof-not-rechecked` with the
+  recorded proof scope and landing, never `valid`; failures report their
+  cause. Receipt status, recorded landing and recomputed dependents stay
+  separate.
+- **C3-5** Finals are read only through `ValidateFinal` with mode 0644
+  and, where held, the cited receipt ID; only the returned bytes are
+  decoded.
+- **C3-6** The selected generation's slot is the active projection; other
+  generations are diagnosed as audit-only, never skipped.
+- **C3-7** No correction slot means byte-identical reader output. Cost is
+  bounded per invocation; overflow reports `unavailable` with
+  `limit-exceeded` for that feature only.
+
+C3 also covers `edit`/`remove`/`--cascade` tests (completed-parent removal
+leaves the child receipt `stale`, unchanged), and the C2b carryovers:
+typed lane advice (P3-6), bounded fail-closed slot enumeration (P3-7) and
+direct classifier tests (P3-11). Brief:
+`files/v024-c3-brief.md` in the supervisor session state. R5 operator
+confirmation of the atime exclusion and native Linux evidence remain open.
+
 ## Review dispatch — C2b single-capture reconstruction — 2026-12-14
 
 **OL-D122.** `v024/c2b-accept` is pushed at
