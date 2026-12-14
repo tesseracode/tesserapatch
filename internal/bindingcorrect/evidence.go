@@ -133,6 +133,10 @@ func (a *assessment) evidenceOf(slug string, subject bool) *evidence {
 }
 
 func (a *assessment) load(ev *evidence) {
+	if a.bindingOnly {
+		a.loadBindings(ev)
+		return
+	}
 	if !a.loadStatus(ev) || a.fatal != nil {
 		return
 	}

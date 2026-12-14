@@ -47,6 +47,9 @@ type assessment struct {
 	modes           map[string]uint32
 	publication     *publication
 	discardReviewed string
+	// bindingOnly loads raw binding evidence only (C3 readers): no
+	// patch-id, recipe validation, landing selection or proof.
+	bindingOnly bool
 }
 
 // Run previews one feature or executes an explicitly reviewed publication
