@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D111: C2a follow-up `f53d786c` under closure review.**
+OL-D110 is implemented (`ValidateFinal`, sync-only `Cleanup`, full-attribute
+no-op test excluding atime). A fresh independent exact-head closure review
+is running. C1 still running.
+
 **2026-12-14, OL-D110: C2a repair decisions.** Repair `372933bd`
 closes R3/R4/R6/R7 and the codec notes in code. The supervisor decided
 the three open contracts on the operator's behalf: R2 is within A6's
@@ -521,7 +526,7 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D110). C2a repair `372933bd` plus R1/R2/R5 decisions; follow-up then closure review; integration held. C1 running. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D111). C2a `f53d786c` under exact-head closure review; integration held. C1 running. C1 running. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary

@@ -34,6 +34,8 @@ advisories are slice 2a's intended rule (release-note item).
 **OL-D110:** C2a repair `372933bd`; R1/R2/R5 decided on the operator's
 behalf (R5 atime clarification flagged for confirmation); follow-up and
 fresh closure review next.
+**OL-D111:** follow-up `f53d786c` implements OL-D110; exact-head closure
+review dispatched.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate

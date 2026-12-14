@@ -1,3 +1,36 @@
+## Dispatch — C2a OL-D110 follow-up and closure review — 2026-12-14
+
+**OL-D111.** The implementer appended
+`f53d786c56acabce398fbd0d3eb9a045938ef27b` (OL-D110 follow-up, only
+`internal/receiptpub/`): new `ValidateFinal(root, slot, Expect)` binding
+an expected receipt ID; a sync-only explicit `Cleanup` returning
+`(CleanupResult, error)` with an `empty-lane` diagnostic;
+`TestReceiptPubNoOpWritesNothing` asserting every attribute except kernel
+atime (a same-mode chmod mutation was caught as a ctime change); and a
+"Decisions (OL-D110)" section in `doc.go`. Native and race: 304 pass,
+1 platform skip. The old atime probe still fails and is kept as history.
+The journal-free-tail contract now passes in the package.
+
+The implementer chose, and the supervisor provisionally accepts, that an
+identical `Publish` rerun beside an empty unjournaled lane returns a
+no-op with the `empty-lane` diagnostic, not a conflict: under OL-D110 an
+empty lane is not evidence or pending work, and refusing would block the
+slot permanently because nothing may delete it. The closure reviewer
+adjudicates this. New C2b obligations: `Cleanup`'s recheck must bind
+`State.Final` (receipt ID, SHA, mode) to the reviewed plan, because a
+self-consistent foreign final passes slot validation; readers call
+`ValidateFinal` with `Expect.ReceiptID` whenever they hold an expected ID.
+
+Dispatched a fresh independent exact-head closure review (task
+`373dc305`) over the whole package at `f53d786c`, closing OL-D108 R1–R7
+and the codec observations one by one, verifying OL-D110 exactly and
+looking for regressions in the new surface. Brief:
+`v024-c2a-closure-brief.md` (session files). C2b waits for this verdict
+and for C1.
+
+Hosted CI `49233578041` on `main` `722f6973` (OL-D106 fast-forward)
+completed: all five blocking jobs passed (release job skipped, untagged).
+
 ## Decision — C2a repair: R1/R2/R5 contract decisions — 2026-12-14
 
 **OL-D110.** The original implementer appended repair
