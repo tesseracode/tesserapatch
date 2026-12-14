@@ -45,11 +45,10 @@ type Error struct {
 	Reason Reason
 	Detail string
 	Err    error
-	// FinalInstalled is set when the final slot holds the requested
-	// bytes and mode. With CodeUncertainDurability the final file is
-	// visible but its synchronization was not acknowledged; with
-	// CodeCleanupIncomplete it is durable and only bounded cleanup
-	// remains. Neither case is ever rolled back.
+	// FinalInstalled records that a final was observed, not that its live
+	// name or bytes remain stable after an error. Uncertain durability is
+	// never acknowledged. CleanupIncomplete may require manual recovery
+	// when the ownership journal is gone. Neither case is rolled back.
 	FinalInstalled bool
 }
 

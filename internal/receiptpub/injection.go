@@ -17,7 +17,7 @@ var (
 	// fsyncFault, when it returns non-nil, replaces an fsync result for
 	// the named target (see the sync* constants).
 	fsyncFault func(target string) error
-	// renameFault, when it returns non-nil, replaces a journal rename
+	// renameFault, when it returns non-nil, stops a journal publication
 	// result for the named phase ("prepared" or "installed").
 	renameFault func(phase string) error
 	// statfsFault rewrites a filesystem qualification result for the
@@ -31,6 +31,7 @@ const (
 	boundaryStageWritten         = "stage-written"
 	boundaryStageSynced          = "stage-synced"
 	boundaryPreparedTempSynced   = "prepared-temp-synced"
+	boundaryPreparedLinked       = "prepared-linked"
 	boundaryPreparedRenamed      = "prepared-renamed"
 	boundaryPreparedDirSynced    = "prepared-dir-synced"
 	boundaryRevalidated          = "revalidated"

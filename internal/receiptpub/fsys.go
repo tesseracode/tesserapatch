@@ -1,11 +1,13 @@
 package receiptpub
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
 	"io/fs"
 	"os"
+	"strings"
 )
 
 // Reason refines a conflict.
@@ -29,6 +31,9 @@ const (
 	ReasonFinalDiffers          Reason = "final-differs"
 	ReasonResidueBesideFinal    Reason = "residue-beside-final"
 	ReasonOversize              Reason = "oversize"
+	ReasonAliases               Reason = "unaccounted-links"
+	ReasonSpelling              Reason = "noncanonical-spelling"
+	ReasonUnownedLane           Reason = "unowned-empty-lane"
 )
 
 // fileID is a file's device, inode and link count.
@@ -69,6 +74,9 @@ func sameFile(a, b fs.FileInfo) bool {
 // symbolic link and proves the opened directory is the one inspected.
 // A missing name returns an error satisfying errors.Is(fs.ErrNotExist).
 func descend(parent *os.Root, name, display string) (*os.Root, fs.FileInfo, error) {
+	if err := exactName(parent, name, display); err != nil {
+		return nil, nil, err
+	}
 	info, err := parent.Lstat(name)
 	if err != nil {
 		return nil, nil, err
@@ -125,6 +133,7 @@ func walk(base *os.Root, baseInfo fs.FileInfo, comps []string, display string) (
 
 // fileSnap is a bounded read of one regular file.
 type fileSnap struct {
+	file     *os.File
 	name     string
 	info     fs.FileInfo
 	id       fileID
@@ -139,6 +148,9 @@ func (s *fileSnap) mode() fs.FileMode {
 
 // openRegular opens a regular file in dir without following a symlink.
 func openRegular(dir *os.Root, name, display string) (*os.File, fs.FileInfo, error) {
+	if err := exactName(dir, name, display); err != nil {
+		return nil, nil, err
+	}
 	info, err := dir.Lstat(name)
 	if err != nil {
 		return nil, nil, err
@@ -171,12 +183,20 @@ func readRegular(dir *os.Root, name, display string, max int) (*fileSnap, error)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
-	data, err := io.ReadAll(io.LimitReader(f, int64(max)+1))
+	snap, err := snapshotFile(f, name, info, max)
+	if err != nil {
+		_ = f.Close()
+		return nil, err
+	}
+	return snap, nil
+}
+
+func snapshotFile(f *os.File, name string, info fs.FileInfo, max int) (*fileSnap, error) {
+	data, err := io.ReadAll(io.NewSectionReader(f, 0, int64(max)+1))
 	if err != nil {
 		return nil, err
 	}
-	snap := &fileSnap{name: name, info: info}
+	snap := &fileSnap{file: f, name: name, info: info}
 	snap.id, snap.hasID = idOf(info)
 	if len(data) > max {
 		snap.oversize = true
@@ -184,6 +204,86 @@ func readRegular(dir *os.Root, name, display string, max int) (*fileSnap, error)
 	}
 	snap.data = data
 	return snap, nil
+}
+
+func (s *fileSnap) close() {
+	if s != nil && s.file != nil {
+		_ = s.file.Close()
+		s.file = nil
+	}
+}
+
+// check uses the pinned inode, then verifies its live name. Compatible
+// holds exclude cooperating writers between these checks and the syscall;
+// this is drift detection, not a filesystem compare-and-swap.
+func (s *fileSnap) check(dir *os.Root, display string, links uint64) error {
+	if s == nil || s.file == nil || s.oversize {
+		return &pathError{ReasonUnstable, display}
+	}
+	info, err := s.file.Stat()
+	if err != nil {
+		return err
+	}
+	id, ok := idOf(info)
+	if !info.Mode().IsRegular() || !sameFile(info, s.info) ||
+		info.Mode() != s.info.Mode() || info.Size() != int64(len(s.data)) ||
+		(identitySupported && (!ok || id.Nlink != links)) {
+		return &pathError{ReasonUnstable, display}
+	}
+	data, err := io.ReadAll(io.NewSectionReader(s.file, 0, int64(len(s.data))+1))
+	if err != nil {
+		return err
+	}
+	if !bytes.Equal(data, s.data) {
+		return &pathError{ReasonUnstable, display}
+	}
+	after, err := s.file.Stat()
+	if err != nil {
+		return err
+	}
+	now, _ := idOf(after)
+	if after.Mode() != info.Mode() || after.Size() != info.Size() || now != id {
+		return &pathError{ReasonUnstable, display}
+	}
+	live, err := dir.Lstat(s.name)
+	if err != nil {
+		return err
+	}
+	if !live.Mode().IsRegular() || !sameFile(live, after) {
+		return &pathError{ReasonUnstable, display}
+	}
+	return exactName(dir, s.name, display)
+}
+
+// exactName refuses case-folded/normalised aliases rather than accepting
+// the spelling through a case-insensitive lookup. Enumeration is bounded.
+func exactName(dir *os.Root, name, display string) error {
+	f, err := dir.Open(".")
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	found := false
+	for n := 0; n < 65536; n += 256 {
+		names, err := f.Readdirnames(256)
+		for _, got := range names {
+			if got == name {
+				found = true
+			} else if strings.EqualFold(got, name) {
+				return &pathError{ReasonSpelling, display}
+			}
+		}
+		if errors.Is(err, io.EOF) {
+			if found {
+				return nil
+			}
+			return fs.ErrNotExist
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return &pathError{ReasonSpelling, display + " (entry scan limit)"}
 }
 
 // listDir returns at most max+1 entry names of dir.
@@ -244,8 +344,13 @@ func mkdirChain(parent *os.Root, comps []string, mode fs.FileMode, display strin
 			return nil, nil, err
 		}
 		next, info, err := descend(cur, c, name)
-		if err == nil && created {
-			if err = chmodSyncDir(next, mode); err == nil {
+		if err == nil {
+			if created {
+				err = chmodSyncDir(next, mode)
+			} else {
+				err = syncDir(next, syncNewDir)
+			}
+			if err == nil {
 				err = syncDir(cur, syncNewDirParent)
 			}
 		}
@@ -280,16 +385,11 @@ func chmodSyncDir(dir *os.Root, mode fs.FileMode) error {
 
 // removeOwned removes the regular file name from dir only while it is
 // still the inode the caller proved owned.
-func removeOwned(dir *os.Root, name string, ino uint64, display string) error {
-	info, err := dir.Lstat(name)
-	if err != nil {
+func removeOwned(dir *os.Root, snap *fileSnap, links uint64, display string) error {
+	if err := snap.check(dir, display, links); err != nil {
 		return err
 	}
-	id, ok := idOf(info)
-	if !info.Mode().IsRegular() || !ok || id.Ino != ino {
-		return &pathError{ReasonUnstable, display}
-	}
-	return dir.Remove(name)
+	return dir.Remove(snap.name)
 }
 
 // removeDir removes the empty directory name from parent only while it

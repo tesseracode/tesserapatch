@@ -50,6 +50,7 @@ func TestReceiptPubReproveRefusesSwaps(t *testing.T) {
 		{"lane-slug-replaced", func(t *testing.T, f *fixture) { swapDir(t, f, path.Dir(testLane)) }, ReasonDirectoryReplaced},
 		{"stage-replaced", func(t *testing.T, f *fixture) {
 			stage := stageOf(t, f)
+			pinOld(t, f.abs(stage))
 			if err := os.Remove(f.abs(stage)); err != nil {
 				t.Fatal(err)
 			}
@@ -88,6 +89,7 @@ func TestReceiptPubPostLinkRecheckRefusesForeignInode(t *testing.T) {
 	f := newFixture(t).native()
 	boundaryHook = func(point string) error {
 		if point == boundaryLinked {
+			pinOld(t, f.abs(testFinal))
 			if err := os.Remove(f.abs(testFinal)); err != nil {
 				t.Fatal(err)
 			}
@@ -138,11 +140,13 @@ func TestReceiptPubLaneRemovalRefusesSwappedLane(t *testing.T) {
 		if st := f.inspect(); st.Kind != StatePublished || !st.LanePresent {
 			t.Fatalf("state %+v", st)
 		}
+		before := snapshot(t, f.dir)
 		err := Cleanup(f.root, f.req.Slot(), func(State) error {
-			swapDir(t, f, testLane)
+			t.Error("unproved empty lane invoked recheck")
 			return nil
 		})
-		assertSwapped(t, f, err)
+		wantCode(t, err, CodeConflict)
+		assertUnchanged(t, before, snapshot(t, f.dir))
 	})
 }
 
@@ -163,6 +167,7 @@ func TestReceiptPubRemovalRefusesReplacedFile(t *testing.T) {
 			boundaryHook = func(point string) error {
 				if point == c.at {
 					rel = c.target(t, f)
+					pinOld(t, f.abs(rel))
 					if err := os.Remove(f.abs(rel)); err != nil {
 						t.Fatal(err)
 					}

@@ -119,38 +119,15 @@ func (j Journal) encode() ([]byte, error) {
 	if err != nil {
 		return nil, &Error{Code: CodeUsage, Detail: "journal is not encodable", Err: err}
 	}
+	if len(b)+1 > MaxJournalBytes {
+		return nil, refusef(CodeLimitExceeded, "journal is %d bytes, cap %d", len(b)+1, MaxJournalBytes)
+	}
 	return append(b, '\n'), nil
 }
 
 func (j Journal) withPhase(p Phase) Journal {
 	j.Phase = p
 	return j
-}
-
-// residueSkeleton is the fixed prefix of every journal for this slot,
-// final and final directory: the canonical encoding up to the start of
-// the inputs array. Keys sort so that only derivable members precede it.
-func residueSkeleton(j Journal) ([]byte, error) {
-	j.Inputs = nil
-	enc, err := j.encode()
-	if err != nil {
-		return nil, err
-	}
-	marker := []byte(`"format":"` + journalFormat + `","inputs":[`)
-	i := bytes.Index(enc, marker)
-	if i < 0 {
-		return nil, refusef(CodeUsage, "journal skeleton marker missing")
-	}
-	return enc[:i+len(marker)], nil
-}
-
-// prefixCompatible reports whether one of a and b is a prefix of the
-// other.
-func prefixCompatible(a, b []byte) bool {
-	if len(a) > len(b) {
-		a, b = b, a
-	}
-	return bytes.Equal(a, b[:len(a)])
 }
 
 type journalDecoder struct{ err error }

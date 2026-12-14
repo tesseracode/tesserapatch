@@ -18,8 +18,9 @@ type Recheck func(State) error
 // already removed. It completes final-file and directory sync, advances
 // a prepared journal to installed, then removes the owned stage, syncs
 // the lane, removes the journal, syncs the lane and removes the empty
-// lane directory. A published slot whose empty lane directory remains
-// only has that directory removed. Every other state refuses unchanged.
+// lane directory. An empty lane on entry has no provenance and is
+// preserved. A journal-free cleanup tail requires manual intervention;
+// this API cannot infer its outstanding durability obligations.
 func Cleanup(root *os.Root, slot Slot, recheck Recheck) error {
 	if recheck == nil {
 		return refusef(CodeUsage, "recheck is required")
@@ -33,9 +34,14 @@ func Cleanup(root *os.Root, slot Slot, recheck Recheck) error {
 		return err
 	}
 	defer s.close()
-	emptyLane := s.state.Kind == StatePublished && s.laneExists()
-	if s.state.Kind != StatePostFinal && !emptyLane {
+	if (s.state.Kind == StatePublished || s.state.Kind == StateNone) && s.laneExists() {
+		return &Error{Code: CodeConflict, Reason: ReasonUnownedLane, Detail: "empty lane has no recovery provenance; preserved"}
+	}
+	if s.state.Kind != StatePostFinal {
 		return stateRefusal(s.state)
+	}
+	if _, err := s.decoded.withPhase(PhaseInstalled).encode(); err != nil {
+		return err
 	}
 	if err := recheck(s.state); err != nil {
 		return &Error{Code: CodeRecheckFailed, Detail: "the full recheck refused; nothing was cleaned", Err: err}
@@ -44,11 +50,9 @@ func Cleanup(root *os.Root, slot Slot, recheck Recheck) error {
 		return err
 	}
 	t := scanTxn(root, s, paths)
-	if emptyLane {
-		if err := t.removeLane(); err != nil {
-			return incomplete(err, "remove the empty lane directory")
-		}
-		return nil
+	defer t.close()
+	if err := t.syncReachability(); err != nil {
+		return uncertain(err, "restore ancestor durability")
 	}
 	if err := t.syncFinal(); err != nil {
 		return err
@@ -60,31 +64,36 @@ func Cleanup(root *os.Root, slot Slot, recheck Recheck) error {
 }
 
 // DiscardPrepared removes proved-owned prepublication evidence while the
-// final is absent: residue without a journal (temp, then stage), or a
-// pending prepared publication (stage, temp, then journal, each followed
-// by a lane sync), then the empty lane directory. An empty lane
-// directory left beside an absent final (an interrupted discard) is
-// only removed. It refuses for an installed journal, a present final,
-// or anything not proved owned. It never abandons or rewrites a
-// published receipt.
-func DiscardPrepared(root *os.Root, slot Slot) error {
-	paths, err := validateSlot(slot)
+// final is absent and a complete prepared journal matches req exactly.
+// The caller derives req from the explicitly reviewed plan, never just
+// a slot shared across generations. Stage, temp and journal are removed
+// in order, each with the necessary lane barrier. Prejournal residue,
+// partial temps and empty lanes are ambiguous and are preserved.
+func DiscardPrepared(root *os.Root, req Request) error {
+	v, err := validateRequest(req)
 	if err != nil {
 		return err
 	}
+	paths := v.paths
 	s, err := inspect(root, paths)
 	if err != nil {
 		return err
 	}
 	defer s.close()
-	emptyLane := s.state.Kind == StateNone && s.laneExists()
-	if s.state.Kind != StateResidue && s.state.Kind != StatePending && !emptyLane {
+	if (s.state.Kind == StateNone || s.state.Kind == StatePublished) && s.laneExists() {
+		return &Error{Code: CodeConflict, Reason: ReasonUnownedLane, Detail: "empty lane has no recovery provenance; preserved"}
+	}
+	if s.state.Kind != StatePending {
 		return stateRefusal(s.state)
+	}
+	if !s.decoded.matchesRequest(v) {
+		return refusef(CodeJournalMismatch, "discard request differs from the reviewed pending journal")
 	}
 	if err := qualifyPair(s.lane, s.finalDir); err != nil {
 		return err
 	}
 	t := scanTxn(root, s, paths)
+	defer t.close()
 	fail := func(err error, what string) error {
 		if c, ok := conflictErr(err); ok {
 			c.Detail = what + ": " + c.Detail
@@ -92,69 +101,76 @@ func DiscardPrepared(root *os.Root, slot Slot) error {
 		}
 		return &Error{Code: CodeCleanupIncomplete, Detail: what + "; DiscardPrepared may be rerun", Err: err}
 	}
+	if err := t.syncReachability(); err != nil {
+		return fail(err, "restore ancestor durability")
+	}
+	check := func() error {
+		if err := t.check(); err != nil {
+			return err
+		}
+		if _, err := t.finalDir.Lstat(paths.finalLeaf); !errors.Is(err, fs.ErrNotExist) {
+			return &Error{Code: CodeConflict, Reason: ReasonFinalDiffers, Detail: "the final is no longer absent; pending evidence is preserved", Err: err}
+		}
+		return nil
+	}
 	removeTemp := func() error {
 		if !t.hasTemp {
 			return nil
 		}
-		if err := removeOwned(t.lane, tempName, t.tempIno, paths.LaneRel+"/"+tempName); err != nil {
+		if err := check(); err != nil {
+			return err
+		}
+		if err := removeOwned(t.lane, t.tempSnap, t.journalLinks(), paths.LaneRel+"/"+tempName); err != nil {
 			return fail(err, "remove the owned journal temp")
 		}
-		t.hasTemp = false
+		t.hasTemp, t.tempSnap = false, nil
 		if err := syncDir(t.lane, syncTempRemoval); err != nil {
 			return fail(err, "sync the lane after temp removal")
 		}
 		return nil
 	}
 	removeStage := func() error {
-		if !t.hasStage {
-			return nil
+		if err := check(); err != nil {
+			return err
 		}
-		if err := removeOwned(t.lane, t.stageName, t.stageIno, paths.LaneRel+"/"+t.stageName); err != nil {
-			return fail(err, "remove the owned stage")
-		}
-		t.hasStage = false
-		if err := boundary(boundaryStageRemoved); err != nil {
-			return fail(err, "stopped after stage removal")
+		if t.hasStage {
+			if err := removeOwned(t.lane, t.stageSnap, 1, paths.LaneRel+"/"+t.stageName); err != nil {
+				return fail(err, "remove the owned stage")
+			}
+			t.hasStage = false
+			if err := boundary(boundaryStageRemoved); err != nil {
+				return fail(err, "stopped after stage removal")
+			}
 		}
 		if err := syncDir(t.lane, syncStageRemoval); err != nil {
 			return fail(err, "sync the lane after stage removal")
 		}
-		if err := boundary(boundaryStageRemovalSynced); err != nil {
+		if err := t.after(boundaryStageRemovalSynced); err != nil {
 			return fail(err, "stopped after stage removal sync")
 		}
 		return nil
 	}
-	switch {
-	case emptyLane:
-	case s.state.Kind == StateResidue:
-		if err := removeTemp(); err != nil {
-			return err
-		}
-		if err := removeStage(); err != nil {
-			return err
-		}
-	default:
-		if err := removeStage(); err != nil {
-			return err
-		}
-		if err := removeTemp(); err != nil {
-			return err
-		}
-		if _, err := t.finalDir.Lstat(paths.finalLeaf); !errors.Is(err, fs.ErrNotExist) {
-			return &Error{Code: CodeConflict, Reason: ReasonFinalDiffers, Detail: "the final is no longer absent; the pending journal is preserved", Err: err}
-		}
-		if err := removeOwned(t.lane, journalName, t.journalNo, paths.LaneRel+"/"+journalName); err != nil {
-			return fail(err, "remove the pending journal")
-		}
-		if err := boundary(boundaryJournalRemoved); err != nil {
-			return fail(err, "stopped after journal removal")
-		}
-		if err := syncDir(t.lane, syncJournalRemoval); err != nil {
-			return fail(err, "sync the lane after journal removal")
-		}
-		if err := boundary(boundaryJournalRemovalSynced); err != nil {
-			return fail(err, "stopped after journal removal sync")
-		}
+	if err := removeStage(); err != nil {
+		return err
+	}
+	if err := removeTemp(); err != nil {
+		return err
+	}
+	if err := check(); err != nil {
+		return err
+	}
+	if err := removeOwned(t.lane, t.journalSnap, 1, paths.LaneRel+"/"+journalName); err != nil {
+		return fail(err, "remove the pending journal")
+	}
+	t.journalSnap = nil
+	if err := boundary(boundaryJournalRemoved); err != nil {
+		return fail(err, "stopped after journal removal")
+	}
+	if err := syncDir(t.lane, syncJournalRemoval); err != nil {
+		return fail(err, "sync the lane after journal removal")
+	}
+	if err := t.after(boundaryJournalRemovalSynced); err != nil {
+		return fail(err, "stopped after journal removal sync")
 	}
 	if err := t.removeLane(); err != nil {
 		return fail(err, "remove the empty lane directory")

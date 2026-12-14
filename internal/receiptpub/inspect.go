@@ -1,6 +1,7 @@
 package receiptpub
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -15,9 +16,8 @@ type StateKind string
 const (
 	// StateNone: final absent, no lane entries.
 	StateNone StateKind = "none"
-	// StateResidue: final absent, no durable journal, only proved-owned
-	// prepublication residue (stage and/or journal temp). No acceptance;
-	// DiscardPrepared may clear it.
+	// StateResidue is reserved. Without a complete ownership journal,
+	// prepublication residue now classifies as StateConflict.
 	StateResidue StateKind = "residue"
 	// StatePending: owned prepared journal, final absent. No acceptance.
 	// Resume is a publication and needs explicit reconfirmation.
@@ -77,6 +77,7 @@ func Inspect(root *os.Root, slot Slot) (State, error) {
 // directories rather than re-resolved paths.
 type scan struct {
 	paths  slotPaths
+	pins   []directoryPin
 	tpatch *os.Root
 	tinfo  fs.FileInfo
 	// lane/finalDir are the deepest existing directories of each
@@ -99,6 +100,9 @@ func (s *scan) laneExists() bool  { return s.lane != nil && s.laneHave == len(s.
 func (s *scan) finalExists() bool { return s.finalDir != nil && s.finalHave == len(s.paths.finalDir) }
 
 func (s *scan) close() {
+	for _, f := range []*fileSnap{s.final, s.journal, s.temp, s.stage} {
+		f.close()
+	}
 	for _, r := range []*os.Root{s.lane, s.finalDir} {
 		if r != nil && r != s.tpatch {
 			_ = r.Close()
@@ -108,6 +112,8 @@ func (s *scan) close() {
 		_ = s.tpatch.Close()
 	}
 	s.lane, s.finalDir, s.tpatch = nil, nil, nil
+	closeDirectoryPins(s.pins)
+	s.pins = nil
 }
 
 func (s *scan) conflict(reason Reason, format string, args ...any) {
@@ -132,6 +138,15 @@ func inspect(root *os.Root, paths slotPaths) (*scan, error) {
 		return nil, ioError(err, "open .tpatch")
 	}
 	s.tpatch, s.tinfo = tpatch, tinfo
+	s.pins, err = pinDirectories(root, paths)
+	if err != nil {
+		if p, ok := conflictFrom(err); ok {
+			s.conflict(p.reason, "%s", p)
+			return s, nil
+		}
+		s.close()
+		return nil, ioError(err, "pin directory chains")
+	}
 	if err := s.read(); err != nil {
 		if p, ok := conflictFrom(err); ok {
 			s.conflict(p.reason, "%s", p)
@@ -227,7 +242,11 @@ func (s *scan) classify() {
 	} else if s.stage != nil || s.temp != nil {
 		s.classifyResidue()
 	} else if s.final != nil {
-		s.state.Kind = StatePublished
+		if identitySupported && s.final.id.Nlink != 1 {
+			s.conflict(ReasonAliases, "final has unaccounted links")
+		} else {
+			s.state.Kind = StatePublished
+		}
 	} else {
 		s.state.Kind = StateNone
 	}
@@ -245,7 +264,13 @@ func (s *scan) classifyJournal() {
 		s.conflict(ReasonIdentityUnavailable, "lane ownership cannot be proved on this platform")
 		return
 	}
-	if s.journal.id.Nlink != 1 {
+	sharedTemp := s.temp != nil && s.temp.id.dir() == s.journal.id.dir()
+	journalLinks := uint64(1)
+	if sharedTemp {
+		journalLinks = 2
+	}
+	laneID, _ := idOf(s.laneInfo)
+	if s.journal.id.Nlink != journalLinks || s.journal.mode() != 0o600 || s.journal.id.Dev != laneID.Dev {
 		s.conflict(ReasonJournalUnowned, "%s/%s has %d links", s.paths.LaneRel, journalName, s.journal.id.Nlink)
 		return
 	}
@@ -263,7 +288,6 @@ func (s *scan) classifyJournal() {
 		s.conflict(ReasonJournalMismatch, "journal binds another slot")
 		return
 	}
-	laneID, _ := idOf(s.laneInfo)
 	if laneID.dir() != j.LaneDir {
 		s.conflict(ReasonDirectoryReplaced, "lane directory identity differs from the journal")
 		return
@@ -285,21 +309,27 @@ func (s *scan) classifyJournal() {
 		switch {
 		case st.name != j.StageName:
 			s.conflict(ReasonForeignStage, "stage %s is not the journal's %s", st.name, j.StageName)
-		case st.id.Ino != j.StageIno:
+		case st.id.Ino != j.StageIno || st.id.Dev != j.LaneDir.Dev:
 			s.conflict(ReasonForeignStage, "stage inode differs from the journal")
 		case st.oversize || sha256Hex(st.data) != j.FinalSHA256 || uint64(len(st.data)) != j.FinalLength || st.mode() != j.FinalMode:
 			s.conflict(ReasonForeignStage, "stage bytes or mode differ from the journal")
 		case st.id.Nlink != allowedLinks:
 			s.conflict(ReasonForeignStage, "stage has %d links, want %d", st.id.Nlink, allowedLinks)
+		case checkEnvelope(st.data, j.Kind, j.Feature, j.ReceiptID) != nil:
+			s.conflict(ReasonJournalMismatch, "journal receipt ID disagrees with the stage envelope")
 		}
 		if s.state.Kind == StateConflict {
 			return
 		}
 	}
 	if s.temp != nil {
-		installed, err := j.withPhase(PhaseInstalled).encode()
-		if err != nil || j.Phase != PhasePrepared || s.temp.id.Nlink != 1 || s.temp.oversize || !prefixCompatible(s.temp.data, installed) {
-			s.conflict(ReasonForeignTemp, "journal temp is not a prefix of this journal's phase update")
+		expected := j.withPhase(PhaseInstalled)
+		if sharedTemp {
+			expected = j
+		}
+		encoded, err := expected.encode()
+		if err != nil || j.Phase != PhasePrepared || s.temp.id.Nlink != journalLinks || s.temp.id.Dev != j.LaneDir.Dev || s.temp.mode() != 0o600 || s.temp.oversize || !bytes.Equal(s.temp.data, encoded) {
+			s.conflict(ReasonForeignTemp, "journal temp is not a complete owned journal image")
 			return
 		}
 	}
@@ -316,18 +346,23 @@ func (s *scan) classifyJournal() {
 		s.conflict(ReasonFinalDiffers, "final bytes or mode differ from the journal")
 		return
 	}
+	if checkEnvelope(s.final.data, j.Kind, j.Feature, j.ReceiptID) != nil {
+		s.conflict(ReasonJournalMismatch, "journal receipt ID disagrees with the final envelope")
+		return
+	}
+	links := uint64(1)
+	if s.stage != nil && s.stage.id.dir() == s.final.id.dir() {
+		links = 2
+	}
+	if s.final.id.Nlink != links || s.final.id.Dev != j.FinalDir.Dev {
+		s.conflict(ReasonAliases, "final has unaccounted links")
+		return
+	}
 	s.state.Kind = StatePostFinal
 }
 
-// envelopeSkeleton is the canonical prefix every A3 envelope for the
-// slot shares: feature, kind, then object_format sort first.
-func envelopeSkeleton(p slotPaths) []byte {
-	return []byte(`{"feature":"` + p.Slug + `","kind":"` + p.Kind + `","object_format":"`)
-}
-
-// classifyResidue proves prepublication residue owned: lane entries of
-// the derived grammar with one link, within bounds, and whose bytes are
-// a prefix of (or complete) data this slot's publisher writes.
+// Without a complete journal there is no trusted ownership record.
+// Even exact request bytes or a plausible name are not provenance.
 func (s *scan) classifyResidue() {
 	if !identitySupported {
 		s.conflict(ReasonIdentityUnavailable, "lane ownership cannot be proved on this platform")
@@ -337,34 +372,9 @@ func (s *scan) classifyResidue() {
 		s.conflict(ReasonResidueBesideFinal, "prepublication residue beside a present final")
 		return
 	}
-	st := s.stage
-	if st != nil {
-		if st.id.Nlink != 1 || st.oversize || !prefixCompatible(st.data, envelopeSkeleton(s.paths)) {
-			s.conflict(ReasonForeignStage, "stage %s is not proved owned", st.name)
-			return
-		}
-		if n := len(st.data); n > 0 && st.data[n-1] == '\n' {
-			id := receiptPrefix + st.name[len(stagePrefix):]
-			if checkEnvelope(st.data, s.paths.Kind, s.paths.Slug, id) != nil {
-				s.conflict(ReasonForeignStage, "complete stage %s is not this slot's receipt", st.name)
-				return
-			}
-		}
-	}
 	if s.temp != nil {
-		if st == nil || !s.finalExists() || s.temp.id.Nlink != 1 || s.temp.oversize {
-			s.conflict(ReasonForeignTemp, "journal temp is not proved owned")
-			return
-		}
-		finalID, _ := idOf(s.finalInfo)
-		skeleton, err := residueSkeleton(Journal{
-			Feature: s.paths.Slug, FinalPath: s.paths.FinalRel, FinalSHA256: sha256Hex(st.data),
-			FinalLength: uint64(len(st.data)), FinalMode: st.mode(), FinalDir: finalID.dir(),
-		})
-		if err != nil || !prefixCompatible(s.temp.data, skeleton) {
-			s.conflict(ReasonForeignTemp, "journal temp does not bind this slot and stage")
-			return
-		}
+		s.conflict(ReasonForeignTemp, "prejournal temp has no ownership record")
+	} else {
+		s.conflict(ReasonForeignStage, "prejournal stage has no ownership record")
 	}
-	s.state.Kind = StateResidue
 }

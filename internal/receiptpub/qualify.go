@@ -2,8 +2,11 @@ package receiptpub
 
 import (
 	"bytes"
+	"fmt"
+	"io"
 	"os"
 	"strconv"
+	"strings"
 )
 
 // fsInfo is one statfs qualification result.
@@ -70,19 +73,65 @@ func linuxDevNumbers(dev uint64) (major, minor uint64) {
 
 // mountFSTypes returns the filesystem type of every /proc/self/mountinfo
 // entry whose major:minor matches.
+const maxMountinfoBytes = 8 << 20
+
+func readMountinfo(r io.Reader) ([]byte, error) {
+	b, err := io.ReadAll(io.LimitReader(r, maxMountinfoBytes+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(b) > maxMountinfoBytes {
+		return nil, fmt.Errorf("mountinfo exceeds %d bytes", maxMountinfoBytes)
+	}
+	return b, nil
+}
+
 func mountFSTypes(mountinfo []byte, major, minor uint64) []string {
+	if len(mountinfo) == 0 || len(mountinfo) > maxMountinfoBytes || mountinfo[len(mountinfo)-1] != '\n' {
+		return []string{"incomplete-mountinfo"}
+	}
 	want := strconv.FormatUint(major, 10) + ":" + strconv.FormatUint(minor, 10)
 	var types []string
-	for _, line := range bytes.Split(mountinfo, []byte("\n")) {
-		fields := bytes.Fields(line)
-		if len(fields) < 7 || string(fields[2]) != want {
-			continue
+	for _, line := range bytes.Split(mountinfo[:len(mountinfo)-1], []byte("\n")) {
+		// Kernel fields use ASCII spaces; path whitespace is octal-escaped.
+		fields := strings.Split(string(line), " ")
+		if len(fields) < 10 {
+			return []string{"malformed-mountinfo"}
 		}
-		for i := 6; i < len(fields)-1; i++ {
-			if string(fields[i]) == "-" {
-				types = append(types, string(fields[i+1]))
+		for _, f := range fields {
+			if f == "" || strings.ContainsAny(f, "\t\r\x00") {
+				return []string{"malformed-mountinfo"}
+			}
+		}
+		sep := -1
+		for i := 6; i < len(fields); i++ {
+			if fields[i] == "-" {
+				sep = i
 				break
 			}
+		}
+		if sep < 0 || len(fields) != sep+4 {
+			return []string{"malformed-mountinfo"}
+		}
+		if !strings.HasPrefix(fields[3], "/") || !strings.HasPrefix(fields[4], "/") {
+			return []string{"malformed-mountinfo"}
+		}
+		for _, f := range []string{fields[0], fields[1]} {
+			if n, err := strconv.ParseUint(f, 10, 64); err != nil || strconv.FormatUint(n, 10) != f {
+				return []string{"malformed-mountinfo"}
+			}
+		}
+		dev := strings.Split(fields[2], ":")
+		if len(dev) != 2 {
+			return []string{"malformed-mountinfo"}
+		}
+		for _, f := range dev {
+			if n, err := strconv.ParseUint(f, 10, 32); err != nil || strconv.FormatUint(n, 10) != f {
+				return []string{"malformed-mountinfo"}
+			}
+		}
+		if fields[2] == want {
+			types = append(types, fields[sep+1])
 		}
 	}
 	return types

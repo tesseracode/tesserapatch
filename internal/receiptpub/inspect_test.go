@@ -38,7 +38,7 @@ func TestReceiptPubInspectIsReadOnly(t *testing.T) {
 		}, StateConflict, ReasonForeignEntry, false},
 		{"stage-directory", func(f *fixture) { _ = os.MkdirAll(f.abs(stageRel), 0o700) }, StateConflict, ReasonForeignStage, false},
 		{"journal-directory", func(f *fixture) { _ = os.MkdirAll(f.abs(testLane+"/"+journalName), 0o700) }, StateConflict, ReasonJournalUnowned, false},
-		{"residue-stage", func(f *fixture) { writeFile(t, f.abs(stageRel), f.req.Final[:10], 0o600) }, StateResidue, "", true},
+		{"residue-stage", func(f *fixture) { writeFile(t, f.abs(stageRel), f.req.Final[:10], 0o600) }, StateConflict, ReasonForeignStage, true},
 		{"residue-beside-final", func(f *fixture) {
 			writeFile(t, f.abs(stageRel), nil, 0o600)
 			writeFile(t, f.abs(testFinal), f.req.Final, 0o644)
@@ -116,7 +116,7 @@ func TestReceiptPubInspectRefusesSymlinks(t *testing.T) {
 			wantState(t, f.inspect(), StateConflict, ReasonSymlink)
 			_, err := Publish(f.root, f.req, okRevalidate)
 			wantCode(t, err, CodeConflict)
-			wantCode(t, DiscardPrepared(f.root, f.req.Slot()), CodeConflict)
+			wantCode(t, DiscardPrepared(f.root, f.req), CodeConflict)
 			wantCode(t, Cleanup(f.root, f.req.Slot(), okRecheck), CodeConflict)
 			assertUnchanged(t, before, snapshot(t, f.dir))
 		})
@@ -213,7 +213,7 @@ func TestReceiptPubMountinfoQualification(t *testing.T) {
 		"24 22 0:21 / /tmp rw - tmpfs tmpfs rw",
 		"25 22 8:5 / /a rw - ext4 /dev/sda5 rw",
 		"26 22 8:5 /sub /b rw - ext2 /dev/sda5 rw",
-		"garbage",
+		"",
 	}, "\n"))
 	for _, c := range []struct {
 		dev  uint64
@@ -231,7 +231,7 @@ func TestReceiptPubMountinfoQualification(t *testing.T) {
 			t.Errorf("dev %#x: %q %v, want %q %v", c.dev, name, ok, c.name, c.ok)
 		}
 	}
-	if got := mountFSTypes([]byte("1 2 8:3 / / rw shared:1 master:2 - xfs /dev/x rw"), 8, 3); len(got) != 1 || got[0] != "xfs" {
+	if got := mountFSTypes([]byte("1 2 8:3 / / rw shared:1 master:2 - xfs /dev/x rw\n"), 8, 3); len(got) != 1 || got[0] != "xfs" {
 		t.Fatalf("optional fields: %v", got)
 	}
 }

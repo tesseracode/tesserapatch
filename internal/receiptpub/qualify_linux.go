@@ -1,17 +1,14 @@
-//go:build linux
+//go:build linux && !android
 
 package receiptpub
 
 import (
 	"fmt"
-	"io"
 	"os"
 	"syscall"
 )
 
 const ext4SuperMagic = 0xEF53
-
-const maxMountinfoBytes = 8 << 20
 
 func platformStatfs(f *os.File) (fsInfo, error) {
 	info, err := f.Stat()
@@ -42,7 +39,7 @@ func platformStatfs(f *os.File) (fsInfo, error) {
 		return fsInfo{}, err
 	}
 	defer mounts.Close()
-	table, err := io.ReadAll(io.LimitReader(mounts, maxMountinfoBytes))
+	table, err := readMountinfo(mounts)
 	if err != nil {
 		return fsInfo{}, err
 	}

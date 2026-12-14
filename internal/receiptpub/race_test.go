@@ -52,10 +52,14 @@ func TestReceiptPubCompetingPublishers(t *testing.T) {
 				}
 				loser := 1 - installed
 				if same {
-					if errs[loser] != nil || (results[loser].Outcome != OutcomeIdenticalExisting && results[loser].Outcome != OutcomeNoOp) {
+					if errs[loser] != nil {
+						if e := wantCode(t, errs[loser], CodeConflict); e.Reason != ReasonAliases {
+							t.Fatalf("iteration %d: loser %+v", i, e)
+						}
+					} else if results[loser].Outcome != OutcomeIdenticalExisting && results[loser].Outcome != OutcomeNoOp {
 						t.Fatalf("iteration %d: loser %+v, %v", i, results[loser], errs[loser])
 					}
-				} else if e := wantCode(t, errs[loser], CodeConflict); e.Reason != ReasonFinalDiffers {
+				} else if e := wantCode(t, errs[loser], CodeConflict); e.Reason != ReasonFinalDiffers && e.Reason != ReasonAliases {
 					t.Fatalf("iteration %d: loser reason %q", i, e.Reason)
 				}
 				data, err := os.ReadFile(f.abs(testFinal))

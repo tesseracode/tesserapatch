@@ -1,6 +1,7 @@
 package receiptpub
 
 import (
+	"bytes"
 	"errors"
 	"io/fs"
 	"os"
@@ -18,8 +19,9 @@ const (
 	// OutcomeIdenticalExisting: a competing publisher installed the
 	// exact bytes and mode first; this call finished its own cleanup.
 	OutcomeIdenticalExisting Outcome = "identical-existing"
-	// OutcomeNoOp: the slot already held the exact final with no lane
-	// entries; nothing was written and revalidate was not called.
+	// OutcomeNoOp is a checked equality result; revalidate was not called.
+	// It does not acknowledge durability or A5 acceptance. Literal A6
+	// timestamp stability remains unqualified (see package blockers).
 	OutcomeNoOp Outcome = "no-op"
 )
 
@@ -59,7 +61,7 @@ func stateRefusal(st State) error {
 	case StatePending:
 		return refusef(CodePending, "a prepared publication is pending with the final absent; Resume after explicit reconfirmation, or DiscardPrepared")
 	case StateResidue:
-		return refusef(CodeResidue, "owned prepublication residue is present; DiscardPrepared clears it")
+		return refusef(CodeResidue, "prepublication residue has no cleanup authority")
 	case StatePostFinal:
 		return refusef(CodeCleanupRequired, "the final is installed and its journal remains; run Cleanup")
 	case StateConflict:
@@ -70,7 +72,7 @@ func stateRefusal(st State) error {
 
 // Publish installs req.Final at req.FinalRel exactly once. The caller
 // must hold the locks listed in the package documentation for the whole
-// call. An already-published identical slot is a zero-write no-op;
+// call. An already-published identical slot returns an equality no-op;
 // every other existing state refuses with its code. Publication refuses
 // before creating anything unless the lane and final directories are on
 // one qualified filesystem.
@@ -90,7 +92,16 @@ func Publish(root *os.Root, req Request, revalidate Revalidate) (Result, error) 
 	switch s.state.Kind {
 	case StateNone:
 	case StatePublished:
-		if s.finalMatches(v.sum, uint64(len(v.req.Final)), v.req.FinalMode) {
+		if s.laneExists() {
+			return Result{}, &Error{Code: CodeConflict, Reason: ReasonUnownedLane, Detail: "empty lane has no recovery provenance"}
+		}
+		if s.finalMatches(v.sum, uint64(len(v.req.Final)), v.req.FinalMode) && bytes.Equal(s.final.data, v.req.Final) {
+			t := scanTxn(root, s, v.paths)
+			// This is equality only, not a durability or A5 acceptance proof.
+			t.laneRemoved = true
+			if err := t.check(); err != nil {
+				return Result{}, err
+			}
 			return v.result(OutcomeNoOp), nil
 		}
 		return Result{}, &Error{Code: CodeConflict, Reason: ReasonFinalDiffers, Detail: "a different final already occupies " + v.req.FinalRel}
@@ -136,50 +147,63 @@ func Resume(root *os.Root, req Request, revalidate Revalidate) (Result, error) {
 		return Result{}, err
 	}
 	t := scanTxn(root, s, v.paths)
+	defer t.close()
 	t.v = v
+	if err := t.restorePrepared(); err != nil {
+		return Result{}, ioError(err, "restore prepared durability")
+	}
 	return t.install(revalidate)
 }
 
 // txn carries one mutating operation's proved directory handles.
 type txn struct {
-	root      *os.Root
-	s         *scan
-	paths     slotPaths
-	v         validated
-	lane      *os.Root
-	laneInfo  fs.FileInfo
-	finalDir  *os.Root
-	finalInfo fs.FileInfo
-	opened    []*os.Root
-	stageName string
-	stageIno  uint64
-	hasStage  bool
-	tempIno   uint64
-	hasTemp   bool
-	journalNo uint64
-	phase     Phase
+	root        *os.Root
+	s           *scan
+	paths       slotPaths
+	v           validated
+	lane        *os.Root
+	laneInfo    fs.FileInfo
+	finalDir    *os.Root
+	finalInfo   fs.FileInfo
+	opened      []*os.Root
+	stageName   string
+	stageIno    uint64
+	hasStage    bool
+	hasTemp     bool
+	phase       Phase
+	stageSnap   *fileSnap
+	tempSnap    *fileSnap
+	journalSnap *fileSnap
+	finalSnap   *fileSnap
+	files       []*fileSnap
+	laneRemoved bool
+	pins        []directoryPin
 }
 
 // scanTxn builds a txn over an inspected slot whose lane and final
 // directories exist and whose journal state was proved owned.
 func scanTxn(root *os.Root, s *scan, p slotPaths) *txn {
 	t := &txn{root: root, s: s, paths: p, lane: s.lane, laneInfo: s.laneInfo, finalDir: s.finalDir, finalInfo: s.finalInfo}
+	t.stageSnap, t.tempSnap, t.journalSnap, t.finalSnap = s.stage, s.temp, s.journal, s.final
 	if s.decoded != nil {
 		t.stageName, t.phase, t.stageIno = s.decoded.StageName, s.decoded.Phase, s.decoded.StageIno
-	}
-	if s.journal != nil {
-		t.journalNo = s.journal.id.Ino
 	}
 	if s.stage != nil {
 		t.stageName, t.stageIno, t.hasStage = s.stage.name, s.stage.id.Ino, true
 	}
 	if s.temp != nil {
-		t.tempIno, t.hasTemp = s.temp.id.Ino, true
+		t.hasTemp = true
 	}
 	return t
 }
 
 func (t *txn) close() {
+	closeDirectoryPins(t.pins)
+	t.pins = nil
+	for _, f := range t.files {
+		f.close()
+	}
+	t.files = nil
 	for _, r := range t.opened {
 		_ = r.Close()
 	}
@@ -230,6 +254,13 @@ func (t *txn) prepare() error {
 	if err := qualifyPair(t.lane, t.finalDir); err != nil {
 		return err
 	}
+	t.pins, err = pinDirectories(t.root, p)
+	if err != nil {
+		return drift(err)
+	}
+	if err := t.syncReachability(); err != nil {
+		return ioError(err, "sync publication ancestors")
+	}
 	laneID, ok1 := idOf(t.laneInfo)
 	finalID, ok2 := idOf(t.finalInfo)
 	if !ok1 || !ok2 {
@@ -246,7 +277,7 @@ func (t *txn) prepare() error {
 }
 
 func (t *txn) writeStage() error {
-	f, err := t.lane.OpenFile(t.stageName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	f, err := t.lane.OpenFile(t.stageName, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 	if errors.Is(err, fs.ErrExist) {
 		return &Error{Code: CodeConflict, Reason: ReasonForeignStage, Detail: "the stage appeared concurrently", Err: err}
 	}
@@ -278,11 +309,18 @@ func (t *txn) writeStage() error {
 			return errors.New("stage identity unavailable")
 		}
 		t.stageIno, t.hasStage = id.Ino, true
+		t.stageSnap, err = snapshotFile(f, t.stageName, info, MaxFinalBytes)
+		if err != nil {
+			return err
+		}
+		t.files = append(t.files, t.stageSnap)
+		if !t.snapMatches(t.stageSnap) {
+			return drift(&pathError{ReasonForeignStage, t.stageName})
+		}
 		return boundary(boundaryStageSynced)
 	}()
-	cerr := f.Close()
-	if werr == nil {
-		werr = cerr
+	if t.stageSnap == nil {
+		_ = f.Close()
 	}
 	if werr != nil {
 		return ioError(werr, "write the owned stage")
@@ -290,8 +328,8 @@ func (t *txn) writeStage() error {
 	return nil
 }
 
-// writeJournal atomically and durably replaces the lane journal: owned
-// temp (O_EXCL), write, fsync, rename inside the lane, fsync the lane.
+// Initial installation is no-replace; phase updates replace only the
+// pinned old image under the caller's compatible holds.
 func (t *txn) writeJournal(j Journal) error {
 	enc, err := j.encode()
 	if err != nil {
@@ -303,25 +341,35 @@ func (t *txn) writeJournal(j Journal) error {
 		tempSync, dirSync = syncInstalledTemp, syncInstalledDir
 		bTemp, bRenamed, bDir = boundaryInstalledTempSynced, boundaryInstalledRenamed, boundaryInstalledDirSynced
 	}
-	f, err := t.lane.OpenFile(tempName, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
+	if err := t.check(); err != nil {
+		return err
+	}
+	f, err := t.lane.OpenFile(tempName, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
-	_, werr := f.Write(enc)
+	werr := f.Chmod(0o600)
+	if werr == nil {
+		_, werr = f.Write(enc)
+	}
 	if werr == nil {
 		werr = syncFile(f, tempSync)
 	}
-	var ino uint64
 	if werr == nil {
 		var info fs.FileInfo
 		if info, werr = f.Stat(); werr == nil {
-			id, _ := idOf(info)
-			ino = id.Ino
+			t.tempSnap, werr = snapshotFile(f, tempName, info, MaxJournalBytes)
+			if werr == nil {
+				t.files = append(t.files, t.tempSnap)
+				t.hasTemp = true
+				if !bytes.Equal(t.tempSnap.data, enc) || t.tempSnap.mode() != 0o600 || t.tempSnap.id.Nlink != 1 {
+					werr = &pathError{ReasonForeignTemp, tempName}
+				}
+			}
 		}
 	}
-	cerr := f.Close()
-	if werr == nil {
-		werr = cerr
+	if t.tempSnap == nil {
+		_ = f.Close()
 	}
 	if werr != nil {
 		return werr
@@ -334,48 +382,78 @@ func (t *txn) writeJournal(j Journal) error {
 			return err
 		}
 	}
-	if err := t.lane.Rename(tempName, journalName); err != nil {
+	if err := t.check(); err != nil {
 		return err
 	}
-	t.journalNo, t.phase = ino, j.Phase
+	if j.Phase == PhasePrepared {
+		if t.journalSnap != nil {
+			return drift(&pathError{ReasonJournalUnowned, journalName})
+		}
+		if err := t.lane.Link(tempName, journalName); err != nil {
+			return err
+		}
+		snap, err := readRegular(t.lane, journalName, journalName, MaxJournalBytes)
+		if err != nil {
+			return err
+		}
+		t.files = append(t.files, snap)
+		t.journalSnap = snap
+		if snap.id.dir() != t.tempSnap.id.dir() || !bytes.Equal(snap.data, enc) {
+			return drift(&pathError{ReasonJournalUnowned, journalName})
+		}
+		if err := t.after(boundaryPreparedLinked); err != nil {
+			return err
+		}
+		if err := removeOwned(t.lane, t.tempSnap, 2, tempName); err != nil {
+			return err
+		}
+	} else {
+		if t.journalSnap == nil || t.phase != PhasePrepared {
+			return refusef(CodeConflict, "phase update lacks prepared evidence")
+		}
+		old, err := decodeJournal(t.journalSnap.data)
+		if err != nil {
+			return err
+		}
+		want, err := old.withPhase(PhaseInstalled).encode()
+		if err != nil {
+			return err
+		}
+		if !bytes.Equal(want, enc) {
+			return refusef(CodeConflict, "phase update changes journal identity")
+		}
+		if err := t.lane.Rename(tempName, journalName); err != nil {
+			return err
+		}
+		t.journalSnap = t.tempSnap
+		t.journalSnap.name = journalName
+	}
+	t.hasTemp, t.tempSnap = false, nil
+	t.phase = j.Phase
 	if err := boundary(bRenamed); err != nil {
 		return err
 	}
 	if err := syncDir(t.lane, dirSync); err != nil {
 		return err
 	}
-	return boundary(bDir)
+	return t.after(bDir)
 }
 
 // reprove re-walks both chains from the held .tpatch handle and requires
 // the same directories and the owned stage before the link.
 func (t *txn) reprove() error {
-	replaced := func(what string) error {
-		return &Error{Code: CodeConflict, Reason: ReasonDirectoryReplaced, Detail: what + " changed since it was proved"}
-	}
-	info, err := t.root.Lstat(".tpatch")
-	if err != nil || info.Mode()&fs.ModeSymlink != 0 || !sameFile(info, t.s.tinfo) {
-		return replaced(".tpatch")
-	}
-	for _, c := range []struct {
-		comps []string
-		held  fs.FileInfo
-		what  string
-	}{{t.paths.laneComps, t.laneInfo, t.paths.LaneRel}, {t.paths.finalDir, t.finalInfo, "the final directory"}} {
-		r, info, n, err := walk(t.s.tpatch, t.s.tinfo, c.comps, ".tpatch")
-		if r != nil && r != t.s.tpatch {
-			_ = r.Close()
-		}
-		if err != nil || n != len(c.comps) || !sameFile(info, c.held) {
-			return replaced(c.what)
-		}
+	if err := t.checkDirs(); err != nil {
+		return drift(err)
 	}
 	st, err := t.lane.Lstat(t.stageName)
 	id, ok := idOf(st)
 	if err != nil || !st.Mode().IsRegular() || !ok || id.Ino != t.stageIno || id.Nlink != 1 {
 		return &Error{Code: CodeConflict, Reason: ReasonForeignStage, Detail: "the owned stage changed since it was proved"}
 	}
-	return nil
+	if !t.snapMatches(t.stageSnap) {
+		return drift(&pathError{ReasonForeignStage, t.stageName})
+	}
+	return t.check()
 }
 
 func (t *txn) snapMatches(snap *fileSnap) bool {
@@ -390,7 +468,7 @@ func uncertain(err error, what string) error {
 }
 
 func incomplete(err error, what string) error {
-	return &Error{Code: CodeCleanupIncomplete, FinalInstalled: true, Detail: what + "; the final is durable, run Cleanup", Err: err}
+	return &Error{Code: CodeCleanupIncomplete, FinalInstalled: true, Detail: what + "; the checked final was synchronized; journal-backed Cleanup or manual tail recovery is required", Err: err}
 }
 
 func (t *txn) link() error {
@@ -419,6 +497,9 @@ func (t *txn) install(revalidate Revalidate) (Result, error) {
 		switch {
 		case errors.Is(err, fs.ErrExist):
 			snap, rerr := readRegular(t.finalDir, p.finalLeaf, p.FinalRel, MaxFinalBytes)
+			if snap != nil {
+				t.files = append(t.files, snap)
+			}
 			if errors.Is(rerr, fs.ErrNotExist) {
 				return Result{}, &Error{Code: CodeLinkFailed, Detail: "link reported an existing final that is absent; the publication is pending", Err: err}
 			}
@@ -431,6 +512,10 @@ func (t *txn) install(revalidate Revalidate) (Result, error) {
 			if !t.snapMatches(snap) {
 				return Result{}, &Error{Code: CodeConflict, Reason: ReasonFinalDiffers, Detail: "a different final won the slot; this publication's lane is preserved as evidence", Err: err}
 			}
+			if snap.id.Nlink != 1 {
+				return Result{}, &Error{Code: CodeConflict, Reason: ReasonAliases, Detail: "the competing final has an unaccounted alias; retry only after its publisher finishes"}
+			}
+			t.finalSnap = snap
 			outcome = OutcomeIdenticalExisting
 		case errors.Is(err, syscall.EXDEV):
 			return Result{}, &Error{Code: CodeCrossDevice, Detail: "the no-replace link crossed devices; the publication is pending", Err: err}
@@ -442,6 +527,9 @@ func (t *txn) install(revalidate Revalidate) (Result, error) {
 		return Result{}, uncertain(err, "stopped after link")
 	}
 	snap, err := readRegular(t.finalDir, p.finalLeaf, p.FinalRel, MaxFinalBytes)
+	if snap != nil {
+		t.files = append(t.files, snap)
+	}
 	if c, ok := conflictErr(err); ok {
 		return Result{}, c
 	}
@@ -451,8 +539,15 @@ func (t *txn) install(revalidate Revalidate) (Result, error) {
 	if err != nil {
 		return Result{}, uncertain(err, "recheck the installed final")
 	}
-	if !t.snapMatches(snap) || (outcome == OutcomeInstalled && snap.id.Ino != t.stageIno) {
+	if !t.snapMatches(snap) || (outcome == OutcomeInstalled && snap.id.dir() != t.stageSnap.id.dir()) {
 		return Result{}, &Error{Code: CodeConflict, Reason: ReasonFinalDiffers, Detail: "the installed final is not this publication's bytes, mode and inode"}
+	}
+	if t.finalSnap != nil && snap.id.dir() != t.finalSnap.id.dir() {
+		return Result{}, drift(&pathError{ReasonUnstable, p.FinalRel})
+	}
+	t.finalSnap = snap
+	if err := t.check(); err != nil {
+		return Result{}, err
 	}
 	if err := boundary(boundaryFinalRechecked); err != nil {
 		return Result{}, uncertain(err, "stopped after recheck")
@@ -474,17 +569,12 @@ func (t *txn) install(revalidate Revalidate) (Result, error) {
 
 // syncFinal fsyncs the final file and its directory.
 func (t *txn) syncFinal() error {
-	p := t.paths
-	f, _, err := openRegular(t.finalDir, p.finalLeaf, p.FinalRel)
-	if err != nil {
-		return uncertain(err, "open the final for sync")
+	if err := t.check(); err != nil {
+		return err
 	}
-	err = syncFile(f, syncFinal)
-	if cerr := f.Close(); err == nil {
-		err = cerr
-	}
+	err := syncFile(t.finalSnap.file, syncFinal)
 	if err == nil {
-		err = boundary(boundaryFinalSynced)
+		err = t.after(boundaryFinalSynced)
 	}
 	if err != nil {
 		return uncertain(err, "sync the final")
@@ -492,7 +582,7 @@ func (t *txn) syncFinal() error {
 	if err := syncDir(t.finalDir, syncFinalDir); err != nil {
 		return uncertain(err, "sync the final directory")
 	}
-	if err := boundary(boundaryFinalDirSynced); err != nil {
+	if err := t.after(boundaryFinalDirSynced); err != nil {
 		return uncertain(err, "stopped after final directory sync")
 	}
 	return nil
@@ -501,21 +591,34 @@ func (t *txn) syncFinal() error {
 // advance durably moves a prepared journal to installed, removing an
 // owned stale temp first.
 func (t *txn) advance() error {
+	installed, err := t.installedJournal()
+	if err != nil {
+		return err
+	}
+	// Check phase growth before even removing a stale temp.
+	if _, err := installed.encode(); err != nil {
+		return err
+	}
+	if err := t.check(); err != nil {
+		return err
+	}
 	if t.phase == PhaseInstalled {
-		return nil
+		if err := syncFile(t.journalSnap.file, syncInstalledTemp); err != nil {
+			return incomplete(err, "sync the installed journal")
+		}
+		if err := syncDir(t.lane, syncInstalledDir); err != nil {
+			return incomplete(err, "sync the installed journal directory")
+		}
+		return t.check()
 	}
 	if t.hasTemp {
-		if err := removeOwned(t.lane, tempName, t.tempIno, t.paths.LaneRel+"/"+tempName); err != nil {
+		if err := removeOwned(t.lane, t.tempSnap, t.journalLinks(), t.paths.LaneRel+"/"+tempName); err != nil {
 			return incomplete(err, "remove the stale journal temp")
 		}
-		t.hasTemp = false
+		t.hasTemp, t.tempSnap = false, nil
 		if err := syncDir(t.lane, syncTempRemoval); err != nil {
 			return incomplete(err, "sync the lane after temp removal")
 		}
-	}
-	installed, err := t.installedJournal()
-	if err != nil {
-		return incomplete(err, "build the installed journal")
 	}
 	if err := t.writeJournal(installed); err != nil {
 		return incomplete(err, "advance the journal to installed")
@@ -539,31 +642,36 @@ func (t *txn) installedJournal() (Journal, error) {
 // syncs the lane (A6 order), then removes the empty lane directory.
 func (t *txn) cleanup() error {
 	p := t.paths
+	if err := t.check(); err != nil {
+		return err
+	}
 	if t.hasStage {
-		if err := removeOwned(t.lane, t.stageName, t.stageIno, p.LaneRel+"/"+t.stageName); err != nil {
+		if err := removeOwned(t.lane, t.stageSnap, t.stageLinks(), p.LaneRel+"/"+t.stageName); err != nil {
 			return incomplete(err, "remove the owned stage")
 		}
 		t.hasStage = false
 		if err := boundary(boundaryStageRemoved); err != nil {
 			return incomplete(err, "stopped after stage removal")
 		}
-		if err := syncDir(t.lane, syncStageRemoval); err != nil {
-			return incomplete(err, "sync the lane after stage removal")
-		}
-		if err := boundary(boundaryStageRemovalSynced); err != nil {
-			return incomplete(err, "stopped after stage removal sync")
-		}
 	}
-	if err := removeOwned(t.lane, journalName, t.journalNo, p.LaneRel+"/"+journalName); err != nil {
+	// Absence on retry is not proof that the unlink was synced.
+	if err := syncDir(t.lane, syncStageRemoval); err != nil {
+		return incomplete(err, "sync the lane after stage removal")
+	}
+	if err := t.after(boundaryStageRemovalSynced); err != nil {
+		return incomplete(err, "stopped after stage removal sync")
+	}
+	if err := removeOwned(t.lane, t.journalSnap, 1, p.LaneRel+"/"+journalName); err != nil {
 		return incomplete(err, "remove the journal")
 	}
+	t.journalSnap = nil
 	if err := boundary(boundaryJournalRemoved); err != nil {
 		return incomplete(err, "stopped after journal removal")
 	}
 	if err := syncDir(t.lane, syncJournalRemoval); err != nil {
 		return incomplete(err, "sync the lane after journal removal")
 	}
-	if err := boundary(boundaryJournalRemovalSynced); err != nil {
+	if err := t.after(boundaryJournalRemovalSynced); err != nil {
 		return incomplete(err, "stopped after journal removal sync")
 	}
 	if err := t.removeLane(); err != nil {
@@ -575,6 +683,9 @@ func (t *txn) cleanup() error {
 // removeLane removes the now-empty lane directory (never its contents)
 // so no idle lane outlives its publication, and syncs its parent.
 func (t *txn) removeLane() error {
+	if err := t.check(); err != nil {
+		return err
+	}
 	p := t.paths
 	parentComps := p.laneComps[:len(p.laneComps)-1]
 	parent, _, n, err := walk(t.s.tpatch, t.s.tinfo, parentComps, ".tpatch")
@@ -590,8 +701,12 @@ func (t *txn) removeLane() error {
 	if err := removeDir(parent, p.laneName, t.laneInfo, p.LaneRel); err != nil {
 		return err
 	}
+	t.laneRemoved = true
 	if err := boundary(boundaryLaneRemoved); err != nil {
 		return err
 	}
-	return syncDir(parent, syncLaneParent)
+	if err := syncDir(parent, syncLaneParent); err != nil {
+		return err
+	}
+	return t.check()
 }

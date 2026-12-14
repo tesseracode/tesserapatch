@@ -69,6 +69,13 @@ func guardSource(filename string, src []byte) (string, error) {
 		names[name] = p
 	}
 	isSeam := func(e ast.Expr) (string, bool) {
+		for {
+			p, ok := e.(*ast.ParenExpr)
+			if !ok {
+				break
+			}
+			e = p.X
+		}
 		id, ok := e.(*ast.Ident)
 		if !ok {
 			return "", false
@@ -122,6 +129,12 @@ func guardSource(filename string, src []byte) (string, error) {
 					bad = "assignment to seam " + s
 				}
 			}
+		case *ast.RangeStmt:
+			for _, lhs := range []ast.Expr{x.Key, x.Value} {
+				if s, ok := isSeam(lhs); ok {
+					bad = "range assignment to seam " + s
+				}
+			}
 		case *ast.IncDecStmt:
 			if s, ok := isSeam(x.X); ok {
 				bad = "assignment to seam " + s
@@ -131,13 +144,13 @@ func guardSource(filename string, src []byte) (string, error) {
 				bad = "address of seam " + s
 			}
 		case *ast.ValueSpec:
-			for i, id := range x.Names {
+			for _, id := range x.Names {
 				if _, ok := isSeam(id); !ok {
 					continue
 				}
 				if filename != "injection.go" {
 					bad = "seam " + id.Name + " declared outside injection.go"
-				} else if i < len(x.Values) {
+				} else if len(x.Values) != 0 {
 					bad = "seam " + id.Name + " has an initializer"
 				}
 			}
@@ -210,6 +223,10 @@ func TestReceiptPubSourceGuardSensitivity(t *testing.T) {
 		"ioutil":             {"x.go", `package p; import "io/ioutil"; var _ = ioutil.ReadFile`},
 		"seam-assign":        {"x.go", `package p; func f(){ linkFault = nil }`},
 		"seam-assign-multi":  {"x.go", `package p; func f(){ _, fsyncFault = 1, nil }`},
+		"seam-range":         {"x.go", `package p; func f(){ for _, linkFault = range hooks {} }`},
+		"seam-parens":        {"x.go", `package p; func f(){ (linkFault) = nil }`},
+		"seam-paren-address": {"x.go", `package p; var q = &(linkFault)`},
+		"seam-tuple-init":    {"injection.go", `package p; var x, linkFault = hooks()`},
 		"seam-address":       {"x.go", `package p; var q = &renameFault`},
 		"seam-declared":      {"x.go", `package p; var statfsFault func()`},
 		"seam-initialized":   {"injection.go", `package p; var boundaryHook = func(string) error { return nil }`},
