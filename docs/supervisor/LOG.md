@@ -48371,3 +48371,50 @@ Session ended pending supervisor approval.
 ### Action Taken
 Archived M10 handoff to HISTORY.md, wrote new M11 CURRENT, marked
 M11 ✅ in ROADMAP.
+## Review dispatch — C2b correction publication — 2026-12-14
+
+**OL-D117.** C2b implementer `f54bb844` pushed `v024/c2b-accept` at
+`7daf93667f8e59afaf01068ca8613314dc91d66a`, based on `d90f3f88`.
+Implementation is complete, not accepted or integrated on `main`.
+Independent exact-head review is the next phase.
+
+The implementer reports explicit acceptance, resume, cleanup/discard,
+correction-slot protection, linked-worktree scratch isolation and a shared
+proof budget across 34 files. Expected final mode is 0644. The command
+remains gated: only its named subject's own correction lane reaches strict
+inspection; recipe transactions and other subjects' nonempty lanes block;
+empty lanes report diagnostics without deletion.
+
+Two receiptpub changes require independent scrutiny: `ValidateFinal`
+allows strictly validated owned journal-backed finals (reported red test:
+`TestCorrectionConsumerValidatesJournalBackedFinal` at three publication
+boundaries); read-only `Qualify` runs before write-producing locks
+(`TestCorrectBindingsUnsupportedPublicationZeroWrite`).
+
+Unratified autonomous choices: an assessed `cleanup_plan_id` supplied
+through `--accept` distinguishes explicit sync-only cleanup from ordinary
+zero-write reruns; transaction infrastructure is excluded from plan hashing
+and separately inspected; context-only discard requires unchanged
+reconstructed receipt inputs. Review must adjudicate all three against
+ADR-024 A5/A6, not treat ADR-053 documentation as approval.
+
+Implementer evidence (not an independent verdict): 8,771 passing
+test/subtest executions, three skips, zero failures in final evidence;
+counts include repeated coverage. Full requested packages, CLI shard-1,
+both supplied guard families, documentation/discovered guards and
+receiptpub race coverage completed. Skips are the qualified-host
+`TestReceiptPubUnqualifiedPlatformRefuses` in native and race runs, and
+`TestRecordCollision_RecoveryHints_WorkingTree`. Formatting, diff check,
+native/Linux/Windows/FreeBSD vet and build are reported passing. Evidence:
+`bin/v024/c2b/validation-summary.json` and `validate-rest.sh` in implementer
+worktree `t3-0d9dac48`.
+
+The independent review covers `d90f3f88..7daf9366`, C1 supervisor fixes
+`527dce22..d9d999ad`, C2a supervisor fixes `f53d786c..a58bbb4b`, and their
+merge. It must reproduce A6 crash boundaries through the CLI; prove
+continuous compatible holds and full A5 recheck before writes; test
+no-op/refusal metadata, expected mode, barrier isolation, slot readers,
+scratch containment and budget exhaustion. No release, CI trigger or
+old-Mac gate is authorized by this dispatch. C3 waits for this review.
+Native Linux/power-loss qualification is not established; OL-D110 R5
+operator confirmation remains open.

@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D117: C2b implemented; independent review next.**
+`v024/c2b-accept` is pushed at `7daf9366`, not accepted or integrated.
+Review covers publication/recovery, the three autonomous choices
+(cleanup plan ID, transaction hash exclusions, context-only discard),
+receiptpub changes and the carried-forward C1/C2a supervisor fixes.
+C3 waits; R5 operator confirmation remains open.
+
 **2026-12-14, OL-D116: C1 accepted with supervisor fixes; C2b dispatched.**
 Closure review `bd62e678` of `527dce22` found two CI-red guard failures
 (Rev16 ADR-index pin; parser call-site inventory) and a non-canonical
@@ -562,10 +569,13 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D116). C1 accepted at `d9d999ad` (supervisor closure fixes); C2a accepted at `a58bbb4b`; C2b base `d90f3f88`; C2b implementation dispatched to `v024/c2b-accept`. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D117). C1 accepted at `d9d999ad`; C2a accepted at `a58bbb4b`; C2b implemented at `7daf9366` on base `d90f3f88`, awaiting independent review. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D117 records C2b completion, implementer evidence and autonomous
+choices, and moves to independent exact-head review before C3.
 
 OL-D116 records C1's closure verdict (NEEDS REVISION at `527dce22`), the
 supervisor's bounded fixes at `d9d999ad`, C1 acceptance, the twelve
@@ -722,6 +732,10 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D117 changes CURRENT, LOG and ROADMAP. C2b `7daf9366` changes 34 files
+across bindingcorrect, cli, recipereceipt, receiptpub, receiptslot, SPEC
+and ADR-053; no release assets or tracking docs changed in that branch.
+
 OL-D116 changes CURRENT, LOG and ROADMAP. Supervisor commit `d9d999ad` on
 `v024/c1-assess` changes 16 files: `internal/bindingcorrect` (evidence and
 build tags), `internal/cli` (Rev16 pin, build tags, a doc duplicate),
@@ -823,6 +837,13 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D117 (implementer evidence, not independent): 8,771 passing
+test/subtest executions including repeats, three skips, no final failures.
+Full requested packages, CLI shard, guard families and receiptpub race
+completed; formatting, diff check, four-platform vet and build passed.
+See LOG for skip identities and evidence paths. No native Linux or
+power-loss qualification.
 
 OL-D116 (supervisor, `d9d999ad`, Go lock, `-p=1 -count=1`): `fam-cli`
 family 766 pass; shard-1-equivalent CLI 3,069 pass, 1 pre-existing skip;
@@ -1067,8 +1088,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/116).** C1 is accepted at `d9d999ad` and C2a
-   at `a58bbb4b`; C2b is implementing on base `d90f3f88` with the OL-D113
+0. **v0.24.0 window (OL-D107/117).** C1 is accepted at `d9d999ad` and C2a
+   at `a58bbb4b`; C2b `7daf9366` awaits review on base `d90f3f88` with the OL-D113
    and OL-D116 obligations. Its independent review covers
    `f53d786c..a58bbb4b`, `527dce22..d9d999ad` and the merge. #25 rerun is recorded and commented (OL-D109).
    C3 follows C2b; each slice gets an independent review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
@@ -1094,7 +1115,8 @@ v0.23.1 evidence.
 
 C1 (`d9d999ad`) and C2a (`a58bbb4b`) are accepted but not on `main`;
 they integrate with C2b. The empty-lane barrier repair (decision C2b-1)
-is C2b scope.
+is implemented in C2b `7daf9366`, awaiting independent review along with
+publication/recovery and the three autonomous choices (OL-D117).
 Zero-write means no tpatch write; kernel atime on reads is excluded
 (OL-D110 R5, operator confirmation still open). Do not claim native
 Linux or power-loss qualification from package passes.

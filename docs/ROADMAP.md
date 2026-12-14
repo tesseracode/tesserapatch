@@ -51,6 +51,9 @@ dispatched.
 **OL-D116:** C1 closure review found two CI-red guards and a digest
 order defect; supervisor fixed them at `d9d999ad`; C1 accepted. C2b base
 `d90f3f88` (C1 + C2a); C2b dispatched with barrier decision C2b-1.
+**OL-D117:** C2b `7daf9366` implemented and pushed, not accepted;
+independent review next, including its autonomous choices and the
+carried-forward C1/C2a supervisor fixes. C3 waits.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
