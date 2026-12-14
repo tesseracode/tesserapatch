@@ -48,7 +48,7 @@ func TestCorrectionMissingStageDiscardSharesSessionBudget(t *testing.T) {
 		name      string
 		proofOnly bool
 		extra     int64
-	}{{"cap", false, 0}, {"cap+1", false, 1}, {"proof-cap+1", true, 1}} {
+	}{{"cap", false, 0}, {"cap+1", false, 1}, {"proof-cap+1", true, 1}, {"status-swap", false, 0}} {
 		t.Run(tc.name, func(t *testing.T) {
 			f, opts, preview := stopPrepared(t)
 			image := int64(len(preview.proposal.request.Final))
@@ -62,12 +62,17 @@ func TestCorrectionMissingStageDiscardSharesSessionBudget(t *testing.T) {
 			nested := Options{Path: f.root, Slug: demo, ArgCount: 1, discardReviewed: preview.PlanID}
 			measure := func() int64 {
 				t.Helper()
-				rep := assess(nested)
+				c, err := discover(nested.Path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				defer c.close()
+				rep := assessCaptured(nested, c)
 				if rep.Exit != 0 || rep.proposal == nil || rep.PlanID != preview.PlanID ||
 					int64(len(rep.proposal.request.Final)) != image {
 					t.Fatalf("full proof no longer reconstructs the reviewed receipt: %+v", rep.Blockers)
 				}
-				return rep.budgetUsed
+				return c.budget.Used()
 			}
 			target := recipereceipt.MaxTotalProofBytes + tc.extra
 			if !tc.proofOnly {
@@ -91,10 +96,10 @@ func TestCorrectionMissingStageDiscardSharesSessionBudget(t *testing.T) {
 			} else if used := measure(); used+image != recipereceipt.MaxTotalProofBytes+tc.extra {
 				t.Fatalf("fixture uses %d+%d", used, image)
 			}
-			for _, rel := range []string{".tpatch/locks/reconcile/demo.lock", ".tpatch/locks/worktree-mutation.lock"} {
-				if err := os.Remove(f.path(rel)); err != nil {
-					t.Fatal(err)
-				}
+			removeDiscardFixtureLocks(t, f)
+			if tc.name == "status-swap" {
+				checkReconstructionSwap(t, f, opts, relStatus)
+				return
 			}
 			before := treeState(t, f.dir)
 			rep := Run(opts)
@@ -108,6 +113,76 @@ func TestCorrectionMissingStageDiscardSharesSessionBudget(t *testing.T) {
 			assertSameTree(t, before, treeState(t, f.dir))
 		})
 	}
+}
+
+func removeDiscardFixtureLocks(t *testing.T, f *fixture) {
+	t.Helper()
+	for _, rel := range []string{".tpatch/locks/reconcile/demo.lock", ".tpatch/locks/worktree-mutation.lock"} {
+		if err := os.Remove(f.path(rel)); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestCorrectionMissingStageDiscardManifestSwap(t *testing.T) {
+	f, opts, preview := stopPrepared(t)
+	if err := os.Remove(f.path(LaneDir(demo) + "/stage-" + preview.ReceiptID[3:])); err != nil {
+		t.Fatal(err)
+	}
+	removeDiscardFixtureLocks(t, f)
+	checkReconstructionSwap(t, f, opts, relManifest)
+}
+
+// Present A to the ownership review, B only during reconstruction, then
+// restore A with its original inode. For status, B fits exactly and A does not.
+func checkReconstructionSwap(t *testing.T, f *fixture, opts Options, file string) {
+	t.Helper()
+	rel := featureRel(demo, file)
+	path, outer, inner := f.path(rel), f.dir+"/outer", f.dir+"/inner"
+	move := func(from, to string) {
+		t.Helper()
+		if err := os.Rename(from, to); err != nil {
+			t.Fatal(err)
+		}
+	}
+	b := f.read(rel)
+	move(path, inner)
+	f.write(rel, b+" ")
+	if file == relStatus {
+		before := treeState(t, f.dir)
+		wantBlocked(t, Run(opts), string(recipereceipt.CodeLimitExceeded), recipereceipt.ExitPolicy)
+		assertSameTree(t, before, treeState(t, f.dir))
+	}
+	var restored map[string]entryState
+	reviews := 0
+	testHookReconstruction = func(enter bool) {
+		if enter {
+			move(path, outer)
+			move(inner, path)
+			return
+		}
+		move(path, inner)
+		move(outer, path)
+		reviews++
+		if reviews == 1 {
+			restored = treeState(t, f.dir)
+		}
+	}
+	defer func() { testHookReconstruction = nil }()
+	rep := Run(opts)
+	if reviews != 1 {
+		t.Fatalf("expected refusal on first review, got %d reviews, exit %d, result %s", reviews, rep.Exit, rep.Result)
+	}
+	wantBlocked(t, rep, string(recipereceipt.CodeRecoveryConflict), recipereceipt.ExitPolicy)
+	for _, rel := range []string{".tpatch/locks/reconcile/demo.lock", ".tpatch/locks/worktree-mutation.lock"} {
+		if _, err := os.Lstat(f.path(rel)); !os.IsNotExist(err) {
+			t.Fatalf("expected no %s after refused reconstruction: %v", rel, err)
+		}
+	}
+	if _, err := os.Stat(f.path(LaneDir(demo) + "/journal.json")); err != nil {
+		t.Fatal(err)
+	}
+	assertSameTree(t, restored, treeState(t, f.dir))
 }
 
 func TestCorrectionDiscardBindsReviewedTransaction(t *testing.T) {

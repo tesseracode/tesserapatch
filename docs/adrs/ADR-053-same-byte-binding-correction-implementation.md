@@ -441,17 +441,22 @@ The following supersede the historical C1 preview-only limits above.
    authority, under all compatible native holds and immediately before
    removal. Cross-review observations bind the subject, journal/temp
    identities and directory pins, catching even same-byte replacement.
-   The existing `DiscardPrepared` receives the exact independently
-   constructed old `Request`, re-inspects and rechecks pins/final absence
-   before removals. Its exact-request validator is unchanged, as are
+   `DiscardPreparedCorrection` compares the reviewed observation with
+   the scan used for removal, in addition to validating the independently
+   constructed old `Request` and rechecking pins and final absence.
+   The generic exact-request validator is unchanged, as are
    resume/cleanup proof, filesystem qualification, scratch and mutual
    barriers. Changed recipe/patch/graph/dependents/HEAD admission can block
    acceptance without blocking a proved old discard. A changed subject
    entry/generation cannot select the old slot.
 
    If the stage is absent, the old full-proof route must reconstruct the
-   exact original receipt and journal-bound request. If it cannot (for
-   example, stage loss plus recipe drift), preserve the journal/current
+   exact original receipt and journal-bound request. Reconstruction reuses
+   the ownership review's capture, including cached status and manifest
+   bytes, and charges the image to that same proof budget. Matching paths
+   across separate snapshots would not establish identical observations.
+   Each successive lock review starts a fresh capture. If reconstruction
+   fails (for example, stage loss plus recipe drift), preserve the journal/current
    inputs for manual investigation; do not invent bytes or use a slot-only
    discard. The same rule governs interrupted discard. Once journal
    removal leaves an empty lane, no further removal by name is authorized.

@@ -64,31 +64,42 @@ func assess(opts Options) Report {
 		return blockedReport(rep, err)
 	}
 	rep.Feature = opts.Slug
-	a := &assessment{slug: opts.Slug, ev: map[string]*evidence{}, discardReviewed: opts.discardReviewed}
-	out, err := a.run(opts.Path, rep)
-	var used int64
-	if a.c != nil {
-		rep.HeadCommit = a.c.head
-		if a.c.repo != nil && a.c.head != "" {
-			rep.ObjectFormat = a.c.repo.ObjectFormat()
-		}
-		if testHookBeforeRecheck != nil {
-			testHookBeforeRecheck()
-		}
-		rerr := a.c.recheck()
-		if rerr == nil && a.publication != nil {
-			rerr = a.publication.recheck()
-		}
-		used = a.c.budget.Used()
-		a.c.close()
-		if rerr != nil {
+	if !hostSupported {
+		return blockedReport(rep, newRefusal(recipereceipt.CodeWorkspaceUnsafe, recipereceipt.ExitPolicy,
+			"this host's native snapshot (recipeinventory) is not qualified, so binding-correction assessment is limited to Linux and macOS (OL-D114)"))
+	}
+	c, err := discover(opts.Path)
+	if err != nil {
+		return blockedReport(rep, err)
+	}
+	defer c.close()
+	return assessCaptured(opts, c)
+}
+
+// The caller owns the capture. Reconstruction must use the same pinned
+// workspace, cached subject bytes and proof budget as its discard review.
+func assessCaptured(opts Options, c *capture) Report {
+	rep := Report{Schema: Schema, SchemaVersion: SchemaVersion, Feature: opts.Slug}
+	a := &assessment{c: c, slug: opts.Slug, ev: map[string]*evidence{}, discardReviewed: opts.discardReviewed}
+	out, err := a.run(rep)
+	rep.HeadCommit = c.head
+	if c.head != "" {
+		rep.ObjectFormat = c.repo.ObjectFormat()
+	}
+	if testHookBeforeRecheck != nil {
+		testHookBeforeRecheck()
+	}
+	if rerr := c.recheck(); rerr != nil {
+		return blockedReport(rep, rerr)
+	}
+	if a.publication != nil {
+		if rerr := a.publication.recheck(); rerr != nil {
 			return blockedReport(rep, rerr)
 		}
 	}
 	if err != nil {
 		return blockedReport(rep, err)
 	}
-	out.budgetUsed = used
 	return out
 }
 
@@ -109,26 +120,18 @@ func checkRequest(opts Options) error {
 // run performs every stage whose prerequisites hold and collects every
 // independently established blocker. A returned error is fatal: only
 // it is reported.
-func (a *assessment) run(path string, rep Report) (Report, error) {
-	if !hostSupported {
-		return rep, newRefusal(recipereceipt.CodeWorkspaceUnsafe, recipereceipt.ExitPolicy,
-			"this host's native snapshot (recipeinventory) is not qualified, so binding-correction assessment is limited to Linux and macOS (OL-D114)")
-	}
-	c, err := discover(path)
-	if c != nil {
-		a.c = c
-	}
-	if err != nil {
-		return rep, err
-	}
+func (a *assessment) run(rep Report) (Report, error) {
+	c := a.c
 	// The landing proof's private scratch must be creatable outside the
 	// repository; refuse before anything is created anywhere.
 	if _, err := c.repo.ScratchParent(); err != nil {
 		return rep, err
 	}
-	if c.head, err = c.repo.HeadCommit(); err != nil {
+	head, err := c.repo.HeadCommit()
+	if err != nil {
 		return rep, err
 	}
+	c.head = head
 	rep.HeadCommit, rep.ObjectFormat = c.head, c.repo.ObjectFormat()
 	if a.historyErr = c.repo.CheckHistory(); a.historyErr != nil {
 		a.issues = append(a.issues, issueOf("history", a.historyErr))

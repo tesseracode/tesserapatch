@@ -705,7 +705,8 @@ journal's inputs is not proof.
 
 Discard repeats this ownership review before write-producing locks,
 under continuous compatible workspace/native holds and immediately before
-removal, then supplies the exact old request to `DiscardPrepared`.
+removal, then supplies the exact old request and reviewed evidence to
+`DiscardPreparedCorrection`. The removal scan must match that observation.
 Filesystem qualification, scratch isolation and mutual barriers still
 apply. Replaced evidence or an appearing final stops removal and preserves
 remaining evidence. A successful `discarded-prepared` result establishes
@@ -716,7 +717,9 @@ recipe/proof problem.
 
 If the stage is already absent, discard is supported only when the
 existing full-proof assessment can independently reconstruct the exact
-original receipt and journal-bound request. Stage loss plus recipe drift,
+original receipt and journal-bound request. Reconstruction uses the same
+workspace snapshot and 64 MiB allowance as the ownership review, including
+the reconstructed receipt bytes. Stage loss plus recipe drift,
 for example, leaves no such proof: preserve the journal and current inputs
 for manual investigation. No bytes are invented and there is no slot-only
 discard. An interrupted discard has the same rule on retry; an empty

@@ -388,8 +388,6 @@ type Report struct {
 	Publication          *PublicationView  `json:"publication,omitempty"`
 	AdmissionDiagnostics []Blocker         `json:"admission_diagnostics,omitempty"`
 	proposal             *proposal
-	// budgetUsed is the successful assessment's session allowance use.
-	budgetUsed int64
 	// Note is a human-only reminder of what the result does not mean.
 	Note string `json:"-"`
 	// Exit is the process exit class: 0, 1 (usage/I/O) or 2 (blocked).

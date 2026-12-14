@@ -18,6 +18,9 @@ type discardObservation struct {
 	bindings []recipeinventory.Binding
 }
 
+// testHookReconstruction brackets missing-stage reconstruction (tests only).
+var testHookReconstruction func(enter bool)
+
 // assessDiscard proves only the old request's subject and owned pending
 // evidence. Today's recipe, landing proof and admission are not discard
 // authority. Nothing from this path can authorize Resume or Cleanup.
@@ -92,11 +95,23 @@ func assessDiscard(opts Options) (rep Report) {
 	if p.state.Journal.ContextDigest != context {
 		return fail(newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "discard requires the original reviewed context and receipt ID, not a new assessment plan"))
 	}
+	// Only the ownership inputs bind successive discard reviews. The full
+	// proof may extend this snapshot, but does not grant discard authority.
+	if err := a.bindModes(); err != nil {
+		return fail(err)
+	}
 	image := owned.Stage
 	if !owned.State.StagePresent {
 		// The journal binds a digest, not recoverable receipt bytes. Keep
 		// the former full-proof route only when it reproduces the old image.
-		again := assess(opts)
+		if testHookReconstruction != nil {
+			testHookReconstruction(true)
+		}
+		c.laneDiagnostics = nil // The full proof repeats the lane inventory.
+		again := assessCaptured(opts, c)
+		if testHookReconstruction != nil {
+			testHookReconstruction(false)
+		}
 		for _, b := range again.Blockers {
 			if b.Code == string(recipereceipt.CodeLimitExceeded) {
 				return fail(newRefusal(recipereceipt.CodeLimitExceeded, recipereceipt.ExitPolicy,
@@ -108,13 +123,6 @@ func assessDiscard(opts Options) (rep Report) {
 				"owned stage is absent and the exact original receipt cannot be reconstructed: %v; preserve journal and current inputs for manual investigation; no slot-only discard is available", again.Blockers))
 		}
 		image = again.proposal.request.Final
-		// The full proof repeats this review's identity reads; its actual use
-		// is the session use, so cached identity reads are not charged twice.
-		if more := again.budgetUsed - c.budget.Used(); more > 0 {
-			if err := c.budget.Charge(more); err != nil {
-				return fail(err)
-			}
-		}
 	}
 	if err := c.budget.Charge(int64(len(image))); err != nil {
 		return fail(err)
@@ -134,9 +142,6 @@ func assessDiscard(opts Options) (rep Report) {
 	}
 	proposed := p.proposal(opts.discardReviewed, actualID, image, inputs)
 	if err := proposed.checkReviewedState(); err != nil {
-		return fail(err)
-	}
-	if err := a.bindModes(); err != nil {
 		return fail(err)
 	}
 	if err := c.recheck(); err != nil {
