@@ -4,6 +4,10 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D121: C2b reconstruction repair in progress.** Review
+of `098acdfb` closed R2 and N1. R1 remains open when two captures read
+different status bytes at the same path. Use one capture per review.
+
 **2026-12-14, OL-D120: C2b closure needs revision; supervisor repair
 `098acdfb` awaits review.** The closure review closed F1, F3 and F4 and
 the F2 repro but found that missing-stage discard used a second proof
@@ -588,7 +592,7 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D120). C1 `d9d999ad` and C2a `a58bbb4b` accepted; their fixes and merge independently rechecked. C2b supervisor repair `098acdfb` (closure R1/R2/N1) awaiting independent closure review. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D121). C1 `d9d999ad` and C2a `a58bbb4b` accepted; their fixes and merge independently rechecked. C2b reopening R1 after review of `098acdfb`. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
@@ -1148,9 +1152,9 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/120).** Independently review
-   `7ddd48bb..098acdfb` on `v024/c2b-accept` against closure findings
-   R1, R2 and N1 before deciding C2b. #25 rerun is recorded and commented (OL-D109).
+0. **v0.24.0 window (OL-D107/121).** Repair the R1 overlap case and
+   independently review the delta from `098acdfb` before deciding C2b.
+   #25 rerun is recorded and commented (OL-D109).
    C3 follows C2b; each slice gets an independent review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
@@ -1173,8 +1177,7 @@ v0.23.1 evidence.
 ## Blockers
 
 C1 (`d9d999ad`) and C2a (`a58bbb4b`) are accepted but not on `main`;
-they integrate with C2b. The supervisor repair `098acdfb` must
-pass independent closure review before C3. If the original staged receipt is
+they integrate with C2b. R1 must close before C3. If the original staged receipt is
 missing and its exact bytes cannot be reconstructed, preserve the journal
 for manual investigation. Stale resume must still refuse.
 Zero-write means no tpatch write; kernel atime on reads is excluded

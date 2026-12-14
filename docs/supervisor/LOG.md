@@ -1,3 +1,18 @@
+## Review decision — C2b reconstruction overlap — 2026-12-14
+
+**OL-D121.** Review `0b5145c0` returned **NEEDS REVISION** at `098acdfb`.
+R2, N1, the stable budget boundaries and the guard checks are closed.
+R1 remains open: the outer discard and reconstruction captures can see
+different status bytes at one path. The reviewer's one-byte A/B/A case
+cleared the journal above the session cap. Report and probes:
+`t3-9a2832aa/bin/v024/c2b-r1-closure/report.txt`.
+
+Replace OL-D120's assumed overlap with a single capture and budget per
+discard assessment. Do not change the original-plan rule, waive a bound
+or combine successive lock reviews. Direct budget exhaustion remains fatal
+even with an identical installed receipt. Recheck the counterexample and
+stable boundaries before closure. C3 still waits.
+
 ## Review decision — C2b closure needs revision; supervisor repair — 2026-12-14
 
 **OL-D120.** Independent closure review `6481fe4c` returned **NEEDS

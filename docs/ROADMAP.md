@@ -63,6 +63,8 @@ closure review covers `7daf9366..7ddd48bb` (F1–F4); C3 awaits acceptance.
 **OL-D120:** closure review closed F1–F4 but found a second proof
 allowance on missing-stage discard and unbound final removal. Supervisor
 repair `098acdfb` awaits independent closure review; C3 waits.
+**OL-D121:** R2 and N1 closed. R1 remains open for different subject
+bytes observed at the same path; share one capture during reconstruction.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
