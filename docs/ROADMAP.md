@@ -31,6 +31,9 @@ is dispatched for this rejected head.
 original `t3code` parent drift, features still exit 2 at the current
 anchor; comment posted, #25 open. Main's owner-less `inventory-unreadable`
 advisories are slice 2a's intended rule (release-note item).
+**OL-D110:** C2a repair `372933bd`; R1/R2/R5 decided on the operator's
+behalf (R5 atime clarification flagged for confirmation); follow-up and
+fresh closure review next.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate

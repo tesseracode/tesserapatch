@@ -4,6 +4,15 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D110: C2a repair decisions.** Repair `372933bd`
+closes R3/R4/R6/R7 and the codec notes in code. The supervisor decided
+the three open contracts on the operator's behalf: R2 is within A6's
+"detectable, not prevented" scope; R1's journal-free tail closes with a
+sync-only explicit cleanup and an empty-lane diagnostic; R5 reads A6's
+timestamp clause as "no tpatch write", excluding kernel atime on reads
+(**operator to confirm**). A bounded follow-up then a fresh exact-head
+review follow.
+
 **2026-12-14, OL-D109: #25 rerun reviewed and reported.** On the
 public `t3code` pin and rc1, v0.23.1's default flags now explain the
 original parent drift; the features still exit 2 at the current anchor,
@@ -512,10 +521,14 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D109). C2a NEEDS REVISION (repair running); integration held. C1 running. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D110). C2a repair `372933bd` plus R1/R2/R5 decisions; follow-up then closure review; integration held. C1 running. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D110 records the C2a repair at `372933bd` and decides R1 (sync-only
+explicit cleanup), R2 (within A6 scope, full validation by consumers)
+and R5 (atime excluded as a kernel read effect; operator to confirm).
 
 OL-D109 reviews the read-only #25 rerun, posts the hedged comment and
 classifies main's new `inventory-unreadable` advisories as the slice 2a
@@ -725,6 +738,10 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D110 (implementer, `372933bd`): native and race 271 pass, 0 fail,
+1 platform skip; vets, build and Android/iOS selection pass. Two
+exact-source contract probes failed pending OL-D110 decisions.
 
 OL-D109: no product tests. The supervisor compared all paired
 v0.23.1/main JSON reports (identical apart from the two owner
@@ -952,8 +969,10 @@ v0.23.1 evidence.
 
 ## Blockers
 
-C2a `2c962ae7` is not qualified for integration: R1–R7 in LOG
-OL-D108 remain open. In particular, literal zero-write timestamp
+C2a is not qualified for integration until an exact-head closure review
+accepts the OL-D110 follow-up (R1/R2/R5 decided; R3/R4/R6/R7 reported
+closed at `372933bd`, unreviewed). Previously: R1–R7 in LOG
+OL-D108. In particular, literal zero-write timestamp
 stability on APFS and continuity of the checked install objects must
 not be claimed from ordinary package passes. Report an unsupported
 platform/primitive instead of weakening A6 without a separate decision.

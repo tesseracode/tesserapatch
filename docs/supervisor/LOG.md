@@ -1,3 +1,69 @@
+## Decision — C2a repair: R1/R2/R5 contract decisions — 2026-12-14
+
+**OL-D110.** The original implementer appended repair
+`372933bd867bd0e51a8cb42a041c035caf9a8bad` on `v024/c2a-publisher`
+(21 files, all `internal/receiptpub/`). Native and race suites: 271
+tests/subtests pass, 0 fail, 1 intentional platform skip; three-platform
+vet, CLI build and Android/iOS build selection pass. The implementer
+reports R3, R4, R6, R7 and both codec observations closed in code and
+left R1 (journal-free tail), R2 (link primitive) and R5 (atime) open
+for decision, with two exact-source contract probes still failing
+(`TestReviewerNoOpAccessTime`, `TestRepairContractJournalFreeTail`).
+It did not weaken A6, restore timestamps or change host settings.
+Report: `bin/v024/c2a-repair/report.txt` in the implementer worktree.
+
+Decisions taken on the operator's behalf under OL-D107 (no ADR-024
+rewrite; ADR-053 records them, SPEC states the user-visible parts):
+
+- **R2 — accepted within A6's stated scope.** A6 already says
+  "noncooperating edits remain detectable input drift, not prevented" and
+  disclaims atomic multi-file visibility. Path re-resolution by
+  `os.Root.Link` inside the compatible-hold window is that case.
+  Conditions: a post-link mismatch never acknowledges, never advances the
+  journal to `installed` and never rolls back; it reports a conflict and
+  preserves evidence. Every consumer of a final receipt (C2b rerun, C3
+  readers, verify) must fully validate it (self-describing ID over
+  content, kind, subject and bindings) before use, so substituted bytes
+  cannot be accepted. No new syscall, cgo or `x/sys` dependency.
+- **R1 tail — closed by an unconditional sync-only explicit cleanup, no
+  new durable record.** The final is synchronized before the journal may
+  become `installed`, so after journal deletion the only outstanding work
+  makes evidence removal durable. A crash can at most resurrect the
+  journal (ordinary journal-backed post-final cleanup) or an empty lane.
+  Publication reports a tail sync failure as nonzero
+  `CodeCleanupIncomplete`, never success. Explicit `Cleanup` on a
+  journal-free slot whose final fully validates and passes the fresh
+  P-owned recheck may fsync the existing pinned directory chain (lane
+  parent and final directory) and must not create, remove, rename or
+  chmod anything; it reports a typed sync-only result, not evidence
+  removal or another transaction's acknowledgement. An empty lane with no
+  journal is not evidence and not pending work: C2b's barrier and #19's
+  lane classifier report it as a non-blocking diagnostic, nobody deletes
+  it by name, and only a transaction that pinned that lane identity may
+  remove it. The ordinary identical rerun remains the A6 read-only
+  no-op.
+- **R5 — clarified, not narrowed (operator to confirm).** A6's "zero
+  writes ... including timestamps" means tpatch performs no write: no
+  content, mode, owner, link, entry, mtime, ctime or birth-time change and
+  no create, remove, rename, chmod, lock, stage or journal. Kernel
+  access-time updates caused by reading on a mount that records access
+  times are not tpatch writes; stdlib offers no portable no-atime read
+  (Darwin has no `O_NOATIME`; Linux `O_NOATIME` needs file ownership and
+  does not cover directory enumeration or Git). The same reading applies
+  to A4 preview, C1 assessment and existing `--no-write` paths. Tests must
+  assert every other attribute unchanged, and docs must name the atime
+  exclusion explicitly.
+
+Platform evidence: A6 requires native failure-injection evidence on Linux
+and macOS before any publication. macOS is native here; Linux comes from
+the candidate's hosted Ubuntu jobs (CI shard 1 runs `./...`), which the
+candidate review must check. Windows stays assessment-only.
+
+Action: send the implementer a bounded follow-up aligning code, `doc.go`
+and the two contract probes with these decisions, then dispatch a fresh
+independent exact-head closure review over `2c962ae7..<new head>`.
+C2b waits for that closure and for C1.
+
 ## Review and decision — #25 closure-options rerun on public t3code — 2026-12-14
 
 **OL-D109.** Read-only delegate `e6c3e9ee` reran the v0.23.1 historical-
