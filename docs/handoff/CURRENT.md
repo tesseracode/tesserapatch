@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D116: C1 accepted with supervisor fixes; C2b dispatched.**
+Closure review `bd62e678` of `527dce22` found two CI-red guard failures
+(Rev16 ADR-index pin; parser call-site inventory) and a non-canonical
+blob-set digest order. The supervisor fixed them and the minor notes at
+`d9d999ad` (shard-1 CLI, SPEC and command-tree families, full packages
+pass). C2b base `d90f3f88` merges C1 and C2a; C2b is dispatched with
+barrier decision C2b-1. Its review also re-checks `527dce22..d9d999ad`.
+
 **2026-12-14, OL-D115: C1 repair `527dce22` under closure review.** The
 implementer reports all OL-D114 findings fixed and the previous 63-probe
 harness passing. Fresh independent closure review `bd62e678` is running
@@ -554,10 +562,15 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D115). C1 repair `527dce22` under closure review; C2a approved with notes at `f53d786c`, notes fixed at `a58bbb4b`. Integration held for C2b. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D116). C1 accepted at `d9d999ad` (supervisor closure fixes); C2a accepted at `a58bbb4b`; C2b base `d90f3f88`; C2b implementation dispatched to `v024/c2b-accept`. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D116 records C1's closure verdict (NEEDS REVISION at `527dce22`), the
+supervisor's bounded fixes at `d9d999ad`, C1 acceptance, the twelve
+adjudications, barrier decision C2b-1, the C2b base merge `d90f3f88`
+and the C2b dispatch.
 
 OL-D115 records C1 repair `527dce22` and dispatches its independent
 closure review.
@@ -709,6 +722,13 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D116 changes CURRENT, LOG and ROADMAP. Supervisor commit `d9d999ad` on
+`v024/c1-assess` changes 16 files: `internal/bindingcorrect` (evidence and
+build tags), `internal/cli` (Rev16 pin, build tags, a doc duplicate),
+`internal/gitutil/recipe_authority_s0_pi12_test.go`,
+`internal/recipereceipt/correction_git{,_test}.go`, SPEC and ADR-053.
+Merge `d90f3f88` on `v024/c2b-base` adds no edits.
+
 OL-D115 changes CURRENT, LOG and ROADMAP only. Unintegrated C1 repair
 `a705a7c0`/`527dce22` changes 28 files on `v024/c1-assess`.
 
@@ -803,6 +823,16 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D116 (supervisor, `d9d999ad`, Go lock, `-p=1 -count=1`): `fam-cli`
+family 766 pass; shard-1-equivalent CLI 3,069 pass, 1 pre-existing skip;
+SPEC-reading guards 333; targeted guards 69; `./internal/gitutil` full ok;
+recipereceipt 719, bindingcorrect 121, receiptslot 65, recipeassess 506,
+assets 660; docs guards; gofmt, diff check, vets (native, Linux, Windows,
+FreeBSD) and build pass. Merge `d90f3f88`: vet, build and
+`./internal/receiptpub` pass. OL-D116 (closure review `bd62e678`,
+`527dce22`): previous harness 63/63; two CI-red guards; 18 golden checks
+match.
 
 OL-D115 (C1 implementer, `527dce22`, not independent): previous review
 harness 63 pass, 0 fail; packages, targeted CLI and SPEC-reading guards,
@@ -1037,12 +1067,11 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/115).** C1 repair `527dce22` is under
-   independent closure review `bd62e678`. C2a is approved with notes
-   (notes fixed at `a58bbb4b`); C2b builds on it, carries the OL-D113
-   obligations, and its review covers `f53d786c..a58bbb4b`. #25 rerun is recorded and commented (OL-D109).
-   C2b waits for accepted C1/C2a, then C3; each slice gets an independent
-   review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
+0. **v0.24.0 window (OL-D107/116).** C1 is accepted at `d9d999ad` and C2a
+   at `a58bbb4b`; C2b is implementing on base `d90f3f88` with the OL-D113
+   and OL-D116 obligations. Its independent review covers
+   `f53d786c..a58bbb4b`, `527dce22..d9d999ad` and the merge. #25 rerun is recorded and commented (OL-D109).
+   C3 follows C2b; each slice gets an independent review. Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
    The CHANGELOG must explain the slice 2a recipe-owner rule and its
@@ -1063,11 +1092,9 @@ v0.23.1 evidence.
 
 ## Blockers
 
-C1 is not accepted: repair `527dce22` of the OL-D114 findings awaits
-independent closure review (OL-D115). The
-empty-lane barrier remains a required C2b integration repair.
-
-C2a is approved with notes (OL-D113) but not integrated until C2b.
+C1 (`d9d999ad`) and C2a (`a58bbb4b`) are accepted but not on `main`;
+they integrate with C2b. The empty-lane barrier repair (decision C2b-1)
+is C2b scope.
 Zero-write means no tpatch write; kernel atime on reads is excluded
 (OL-D110 R5, operator confirmation still open). Do not claim native
 Linux or power-loss qualification from package passes.

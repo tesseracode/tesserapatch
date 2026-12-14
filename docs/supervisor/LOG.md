@@ -1,3 +1,86 @@
+## Review decision — C1 closure; C1 accepted with supervisor fixes; C2b dispatched — 2026-12-14
+
+**OL-D116.** Independent exact-head closure review `bd62e678` of C1 repair
+`527dce229220243370cae1013c016f19df7629a2` returned **NEEDS REVISION**
+(report `bin/v024/c1-closure/report.txt` in review worktree `t3-d74aaf90`).
+OL-D114 findings 1–6 and 8–10 and the extra items are closed; the previous
+63-probe harness passes 63/63 (29 failed at `e28f0c16`); the new
+adversarial probes pass apart from the items below; an independent Python
+recompute matches all 18 golden-vector checks; no existing test was
+weakened. Remaining defects:
+
+- **P1-a (CI red):** the ADR-053 index row changed the pinned Rev16
+  ADR-index hash, failing the two `TestS7Rev16…` ADR-index guards.
+- **P1-b (CI red):** `TestRGAS0PatchParserCallsiteInventory` failed on the
+  unregistered parser call in `bindingcorrect/evidence.go`.
+- **P2 (rest of finding 7):** `blob_set_sha256` hashed rows in raw-path
+  order, not canonical order, with no frozen vector.
+- Minor P3-1 to P3-6 and one informational note.
+
+Base `722f6973` was green on `main` CI, so both P1 failures were C1's; the
+implementer's SPEC run had timed out at 20 minutes before reaching them
+and neither cycle ran `./internal/gitutil` in full.
+
+**Supervisor bounded fixes** (rule: fix small findings directly), commit
+`d9d999adb7ca7385e0ccdf0b6c1e21058e5e3113` on `v024/c1-assess`:
+P1-a refreshes the pin (deliberate, new ADR row; precedent `06dd90ca`);
+P1-b registers `(*assessment).loadPatch` and raises the
+`NormalizePatchEffects` total from 15 to 16; P2 canonicalizes the blob-set
+rows under a named domain constant with a frozen-vector test in both input
+orders (reviewer's digests); P3-2, P3-3, P3-4 and P3-6 fixed; ADR-053 gains
+a digest-domain table, trailer normalization notes and the choice-2
+divergence. Red before green: the vector test and the `.TPATCH` cases fail
+on the old code. Validation (Go lock, `-p=1 -count=1`): reviewer's
+`fam-cli` family 766 pass; CI shard-1-equivalent CLI 3,069 pass, 1
+pre-existing intentional skip; SPEC-reading guards 333 pass; targeted
+guards 69 pass; `./internal/gitutil` full ok; recipereceipt 719,
+bindingcorrect 121, receiptslot 65, recipeassess 506, assets 660 pass;
+docs guards pass; gofmt, `git diff --check`, vet (native, Linux, Windows,
+FreeBSD) and build pass.
+
+**Decision: C1 accepted** at `d9d999ad`. The independent re-check of
+`527dce22..d9d999ad` is folded into the C2b review (precedent OL-D113).
+
+Adjudications of the implementer's twelve choices: all accepted.
+Choice 2 (an `upstream_merged` closure member whose patch no longer
+reverse-applies at HEAD blocks) is a recorded divergence from native
+verification, which skips `upstream_merged`; it is conservative and
+documented in ADR-053. Choice 3 (slot mode reported, not compared) is
+accepted for the read-only preview only; C2b must compare the mode.
+
+Minor-note dispositions: P3-1 (scratch inside another worktree of the same
+repository) becomes a C2b obligation for preview and accept; **P3-2
+decided**: `.tpatch` as the first path component refuses compared
+case-insensitively on every host (skill prefixes stay case-sensitive);
+P3-3, P3-4 and P3-6 fixed; P3-5 documented; the informational note (a
+dependent declaring the same parent hard and soft) is recorded for C3.
+
+**Decision C2b-1 (barrier).** An empty, unjournaled `binding-correction`
+lane is non-blocking and surfaces an `empty-lane` diagnostic. A nonempty
+one is pending receipt work and blocks gated commands exactly as a pending
+`recipe-txn` lane does. `correct-bindings` stays under
+`recipeDispatchBarrier`; its only admission is that slug's own correction
+lane, handed to strict `receiptpub.Inspect` handling. Other lanes,
+including any `recipe-txn` and other slugs' correction lanes, still block
+it. Nothing deletes a lane by name.
+
+**Process lesson.** Briefs touching SPEC, the ADR index or gitutil
+parse-authority callers must run the CI-equivalent shards (at least the
+shard-1 CLI partition and the SPEC/command-tree families) to completion;
+a timed-out run is not evidence. The C2b brief amends common rule 6 so.
+
+**C2b base and dispatch.** `v024/c2b-base` =
+`d90f3f8861c4f11026fab04b8af7eee496b3f9e3`, a no-conflict `--no-ff` merge
+of C1 `d9d999ad` and C2a `a58bbb4b` (disjoint files; merge-base
+`722f6973`); vet, build and `./internal/receiptpub` pass on it. C2b
+(`--accept`, `--discard-prepared`, resume/cleanup, barrier, correction
+slot protection, scratch-in-worktree refusal, session byte budget,
+ext4/APFS-only publication, SPEC and ADR-053) is dispatched with brief
+`files/v024-c2b-brief.md` to branch `v024/c2b-accept`. Its review must
+cover C2a `f53d786c..a58bbb4b`, C1 `527dce22..d9d999ad` and the merge.
+
+The R5 atime confirmation remains open with the operator.
+
 ## Dispatch — C1 repair closure review — 2026-12-14
 
 **OL-D115.** The C1 implementer pushed the OL-D114 repair to

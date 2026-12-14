@@ -48,6 +48,9 @@ Assessment hosts follow `recipeassess` (amends OL-D107 decision 7);
 `.tpatch/` patch paths refuse; fixed trailer grammar. Repair dispatched.
 **OL-D115:** C1 repair `527dce22` pushed; independent closure review
 dispatched.
+**OL-D116:** C1 closure review found two CI-red guards and a digest
+order defect; supervisor fixed them at `d9d999ad`; C1 accepted. C2b base
+`d90f3f88` (C1 + C2a); C2b dispatched with barrier decision C2b-1.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
