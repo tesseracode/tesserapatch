@@ -24104,3 +24104,19 @@ nonblocking Windows full suite still had baseline #17 failures. The
 operator authorized publication to `main` only. No tag, release, receipt
 writer or public typed verification; bound gate decoding (R2) before
 slice 2b uses the selector.
+
+## 2026-12-13 — #19 slice 2b P0–P3: barriers, slot protection and recovery inspection accepted (OL-D106)
+
+Range `a3bda795..e85a4e29` (32 commits): bounded gate decoding, pending
+recipe transaction barriers at dispatch and library boundaries,
+workspace-wide receipt-slot protection including accept's Git record
+preflight, typed refusal propagation through reconcile (pre-write,
+publication and post-write), and read-only `recipe recover`.
+Independent reviews closed the initial findings plus F1/F2/R1/R2;
+the last LOW SPEC wording note was applied.
+
+Run `49176834250` passed all five blocking jobs on `e85a4e29`. The
+nonblocking Windows suite failed the same eight packages as `main`, with
+no new names since `2af990c7`; its workflow package timed out at 40
+minutes. The operator authorized publication to `main` only. No tag,
+release, receipt writer or Windows cutover; P4 and slice 3 remain.

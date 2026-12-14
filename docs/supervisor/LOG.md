@@ -1,3 +1,16 @@
+## Decision — GH #19 slice 2b P0–P3 accepted for main — 2026-12-13
+
+**OL-D106.** The operator authorized a fast-forward of `main` from
+`a3bda795` to the reviewed candidate `e85a4e29` plus this tracking
+record. Both refs were rechecked immediately before the push. PR #37 was
+the CI vehicle; no merge commit is created. No tag or release.
+
+Slice 2b P0–P3 is complete; #19 is not. P4 (typed selection,
+participation preflight, reporting/persistence), slice 3 (writers,
+journals, recovery mutation, R13), native Windows qualification and
+downstream fixtures remain. Hosted CI on the pushed `main` commit must
+be checked before release planning.
+
 ## Decision — GH #19 slice 2b P0–P3 ready for operator authorization — 2026-12-13
 
 **OL-D105.** Candidate `e85a4e29acdc8628da128d8e689d3f05c5c8a127` passed all five

@@ -2,7 +2,13 @@
 
 ## Status
 
-**Cluster state**: APPROVED
+**Cluster state**: ACCEPTED
+
+**2026-12-13, OL-D106: slice 2b P0–P3 accepted for `main`.** The
+operator authorized a fast-forward from `a3bda795` through candidate
+`e85a4e29` and this tracking record. PR #37 was the CI vehicle; no
+separate merge commit is created. No tag or release. P4, slice 3 and
+native Windows qualification remain open, so #19 stays open.
 
 **2026-12-13, OL-D105: slice 2b P0–P3 approved for an operator merge decision; not integrated.**
 Draft PR #37 remains at `e85a4e29`: all five blocking jobs passed in
@@ -474,7 +480,7 @@ OL-D25); its implementation needs a new dispatch.
 - **Description**: Define and review the recipe contract, obtain acceptance,
   then implement and test the manual producer, adoption and verify paths.
   WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slice 2a accepted for main (OL-D86). Slice 2b P0–P3 passed independent closure and exact-head CI; awaiting operator authorization for `e85a4e29` (OL-D105). P4 is unimplemented, and nothing from 2b is integrated.
+- **Status**: Slices 2a (OL-D86) and 2b P0–P3 (OL-D106) accepted for main. P4 is unimplemented; #19 remains open.
 - **Assigned**: 2026-12-12
 
 ## Session Summary
@@ -578,15 +584,12 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
-`main` is `a3bda795` and contains none of slice 2b. The repaired
-candidate is on `gh19/slice2b-candidate` (draft PR #37), with the
-`f4153408` repair, `76afc9a2` registry fix, `64243538` Windows test
-corrections and the OL-D97 repairs (`a85d0b9e` accept record check,
-`a3ef3b53` reconcile refusal stop, `0f5e48f2` SPEC). The checkout at
-`bin/v023-gate/tracking` is back on the candidate branch with the OL-D98
-handoff and OL-D100 publication repair, pending push and new gates.
-It enables no receipt writer and adds no `--json`
-schema. The CLI's only new command is `recipe recover`.
+`main` contains slice 2b P0–P3 (`a3bda795..e85a4e29`) plus this
+tracking record: bounded gate decoding, pending-transaction barriers,
+receipt-slot protection (including accept's record preflight and typed
+post-write refusals) and read-only `recipe recover`. It enables no
+receipt writer and adds no `--json` schema. PR #37 was the CI vehicle;
+the commits are integrated by fast-forward.
 
 `main` carries v0.23.1 plus the accepted contract, host snapshot reader,
 recipe/receipt codec, literal proof and the two read-only assessments.
@@ -856,11 +859,8 @@ v0.23.1 evidence.
 
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
-2. **2b P0–P3: operator decision (OL-D105).** F1, F2, R1 and R2 are
-   closed, the LOW SPEC note is applied, and the exact-head CI gate is
-   complete. Only with explicit authorization and unchanged refs,
-   fast-forward `main` from `a3bda795` to the PR head `e85a4e29`.
-   No tag or release.
+2. **2b P0–P3 is complete (OL-D106).** Verify hosted CI on the pushed
+   `main` commit. Release timing is a separate operator decision.
 3. **2b P4 — still unimplemented.** Wire A7.5 participation preflight
    and typed selection together, retaining snapshot rechecks. Pin
    R7/R11/R12, 1.6/1.2 reports, released no-use shapes, A6 precedence,
