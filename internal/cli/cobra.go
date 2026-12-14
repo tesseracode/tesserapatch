@@ -105,7 +105,17 @@ func recipeDispatchBarrier(cmd *cobra.Command, args []string) error {
 	if !ok {
 		return nil
 	}
-	return recipereceipt.CheckPendingRecipeLanes(root)
+	subject := ""
+	if cmd.CommandPath() == "tpatch feature patch correct-bindings" && len(args) == 1 {
+		if canonical, err := recipereceipt.CanonicalSlug(args[0]); err == nil {
+			subject = canonical
+		}
+	}
+	diagnostics, err := recipereceipt.CheckCorrectionLanes(root, subject)
+	for _, diagnostic := range diagnostics {
+		fmt.Fprintf(cmd.ErrOrStderr(), "%s: %s\n", diagnostic.Code, diagnostic.Detail)
+	}
+	return err
 }
 
 // barrierWorkspace finds the workspace the command would open: init's

@@ -230,7 +230,7 @@ func TestCorrectBindingsCLIEligible(t *testing.T) {
 	m := raJSON(t, out)
 	plan, _ := m["plan_id"].(string)
 	receipt, _ := m["receipt_id"].(string)
-	if m["result"] != "eligible" || m["schema_version"] != float64(1) || m["publication_supported"] != false ||
+	if m["result"] != "eligible" || m["schema_version"] != float64(2) ||
 		!cbPlanID.MatchString(plan) || !strings.HasSuffix(plan, "."+receipt) {
 		t.Fatalf("report: %v", m)
 	}
@@ -298,8 +298,8 @@ func TestCorrectBindingsCLIHelp(t *testing.T) {
 		t.Fatalf("feature patch help (exit %d):\n%s", code, out)
 	}
 	out, _, code = runCmdExit("feature", "patch", "correct-bindings", "--help")
-	if code != 0 || !strings.Contains(out, "--json") || strings.Contains(out, "--accept") ||
-		strings.Contains(out, "--discard-prepared") || !strings.Contains(out, "publication_supported is always false") ||
+	if code != 0 || !strings.Contains(out, "--json") || !strings.Contains(out, "--accept") ||
+		!strings.Contains(out, "--discard-prepared") || !strings.Contains(out, "Linux ext4 or macOS APFS") ||
 		!strings.Contains(out, "Hosts other than macOS and Linux") || !strings.Contains(out, "prerequisite-statements/<parent>.md") {
 		t.Fatalf("correct-bindings help (exit %d):\n%s", code, out)
 	}

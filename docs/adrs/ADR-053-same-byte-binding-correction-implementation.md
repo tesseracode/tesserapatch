@@ -1,11 +1,12 @@
-# ADR-053: Same-byte binding correction — read-only assessment implementation
+# ADR-053: Same-byte binding correction — assessment and publication implementation
 
 **Status:** Proposed by the C1 implementer (2026-12-14, GH #29, v0.24.0
 window). Records OL-D107 decisions 5–9 as implemented in the read-only
 slice and the implementer's own choices, for independent review. Revised
 by the C1 repair for the OL-D114 review findings 1–10, with supervisor
-decisions D1–D3. No publisher, acceptance or recovery path exists in
-this slice.
+decisions D1–D3. Extended by C2b for publication and recovery (OL-D110,
+OL-D113 and OL-D116). The C1 decisions below are the historical assessment
+record; the C2b section supersedes their preview-only and barrier limits.
 
 ## Context
 
@@ -248,7 +249,7 @@ and reopens the repository to compare the answer; any change is
 | Resource | Cap | Over the cap |
 |---|---|---|
 | Captured file | 8 MiB (`MaxFileBytes`) | `limit-exceeded` |
-| Proof and capture bytes per feature | 64 MiB (`MaxTotalProofBytes`), one `Budget` | `limit-exceeded` |
+| Proof and capture bytes per assessment session | 64 MiB (`MaxTotalProofBytes`), one shared `Budget` across all features and replacement members | `limit-exceeded` |
 | Native snapshot | 4096 entries, 64 MiB (`recipeinventory`) | `limit-exceeded` |
 | Proposed parents, old rows, statements | 256 each (`MaxCorrectionParents`) | `limit-exceeded` |
 | Replacement closure | 256 features | `limit-exceeded` |
@@ -261,7 +262,7 @@ and reopens the repository to compare the answer; any change is
 
 Parent blobs for the postimage are deduplicated by OID and imported by
 one `git cat-file --batch` process per check. Each blob's declared size
-is checked against `MaxFileBytes` and charged to the feature's 64 MiB
+is checked against `MaxFileBytes` and charged to the session's 64 MiB
 budget before it is read, and its content address is verified. A cap
 reached is always `limit-exceeded`, distinct from `history-unavailable`
 or I/O failure.
@@ -281,7 +282,7 @@ compares `ls-files -s` per path.
 
 **Scratch isolation (finding 1).** The scratch parent is `os.TempDir()`
 resolved physically. Before anything is created, it is refused when it
-is inside the worktree or the private or common Git directory (compared
+is inside any registered worktree (main or linked) or the private or common Git directory (compared
 by file identity at every ancestor); a resolution failure fails closed.
 The command checks this right after workspace discovery, before HEAD or
 any feature evidence is read, so a refusal path cannot write either. Every scratch Git command runs
@@ -330,7 +331,7 @@ pending work.
 - The plan ID binds lane membership, so creating or removing an empty
   lane changes it.
 
-## Barrier finding for C2b
+## Historical C1 barrier finding (closed by C2b)
 
 `ClassifyRecipeLanes` (`internal/recipereceipt/pending.go`) reports any
 non-`recipe-txn` entry under `<slug>/` as `recovery-conflict`. The
@@ -343,6 +344,166 @@ That contradicts R1, and C2b owns the fix. C1 does not change the
 classifier. The command is not barrier-exempt:
 `TestRecipeBarrierCLIDispatchCoversTree` asserts the exempt set exactly,
 and the SPEC's list of commands the barrier does not gate is unchanged.
+
+## C2b implementation decisions (OL-D107, OL-D110, OL-D113, OL-D116)
+
+The following supersede the historical C1 preview-only limits above.
+
+1. **Explicit modes and report version.** Preview stays read-only.
+   `--accept <plan-id>` publishes, resumes or cleans; `--discard-prepared
+   <plan-id>` clears only an exactly reviewed owned prepared request.
+   The modes are mutually exclusive. Schema version 2 adds `publication`
+   (state, outcome, detail, optional `cleanup_plan_id`) and
+   `admission_diagnostics`; `publication_supported` now reports the
+   inspected slot's filesystem qualification rather than a constant.
+   No receipt changes verify authority, E4, V10, anchors or exit codes.
+2. **Continuous holds.** `bindingcorrect.mutate` first performs the
+   stable full assessment with private scratch. Wrong/stale/blocked
+   plans and unsupported filesystems refuse before file-lock setup.
+   A clean identical rerun returns here, with no lock or sync.
+   Mutations acquire `intentlock`'s workspace-root directory authority,
+   then the native `.tpatch/locks/reconcile/<slug>.lock` and
+   `.tpatch/locks/worktree-mutation.lock`, feature before global.
+   Another full assessment makes the deciding comparison under all
+   holds. All are retained through publication and cleanup; root
+   identity is checked before mutation and in callbacks. Publisher
+   callbacks rerun the full assessment and compare the exact request,
+   including context and inputs. Lock release errors are nonzero.
+3. **Plan context versus output state.** Plan schema version 2, under
+   the existing `tpatch.binding-correction-plan/v1` domain, excludes
+   native locks, local transaction infrastructure and the subject's
+   receipt-directory tree from the hashed workspace bindings and parent
+   memberships. These are separately inspected, not input authority.
+   This is necessary: hashing their original absence would make the
+   first lock or durable prepared journal invalidate its own plan.
+   Every observed snapshot identity is still rechecked within each
+   assessment. Every recipe lane and other slug's nonempty correction
+   lane blocks. Input file bytes, modes, identities, graph/config,
+   Git controls, HEAD and dependent inventory remain bound. Exact
+   receipt bytes are reconstructed from the proof, never accepted from
+   a caller or the plan text. The strict current subject derives the
+   slug and per-generation slot.
+4. **Mode and readers.** Expected final mode is **0644**, matching
+   native artifact writes. A 0600 or 0444 final is not equality, even
+   with identical bytes. Every consumed final goes through
+   `receiptpub.ValidateFinal` with expected ID and mode, and only its
+   returned bytes feed correction decoding/comparison. The full
+   kind-specific proof then recomputes the receipt. Post-final cleanup's
+   recheck compares `State.Final`'s ID, SHA-256, length and mode to the
+   exact proved image.
+5. **Resume and cleanup.** Prepared+absent requires the original
+   context digest, exact request, complete inventory and fresh full
+   proof; changed inputs refuse. Installed+absent is a conflict, never
+   resurrected. A matching final+owned journal is cleanup, with either
+   phase and with or without the stage. Dependent inventory failures
+   and subject admission state are diagnostics, not cleanup vetoes;
+   changed P-owned bindings/proof still refuse. The old context is
+   retained as journal evidence until cleanup removes it.
+6. **Journal-free retry versus zero-write rerun.** The ordinary
+   `--accept` of the current assessment plan is a zero-write no-op on
+   an identical clean final. Explicit `--accept` of
+   `publication.cleanup_plan_id` instead requests cleanup only,
+   including the journal-free sync-only tail. It cannot create a
+   final. This second reviewed plan resolves the otherwise ambiguous
+   spelling without a new flag or durable record. Its context digest
+   is SHA-256 of `tpatch.binding-correction-cleanup/v1`, NUL, receipt
+   ID, NUL, final raw SHA-256, NUL, `0644`; it uses the usual
+   `bc_<hex>.<ir_ID>` spelling. The full proof must pass on every use.
+   `accepted` is reserved for an `installed` outcome from this call;
+   `NoOp`, `Cleanup`, `SyncOnly` and an identical competing install
+   are not acceptance. Failures after visibility remain nonzero,
+   without rollback. Retry advice first checks `ConflictOf`; a nested
+   conflict means preserve evidence and inspect, not rerun cleanup.
+7. **Discard.** The final must be absent and the complete prepared
+   journal must match the reconstructed request exactly. Original
+   context-only drift (for example a changed dependent inventory or
+   comment in config) can be explicitly discarded using the journal's
+   original plan only when the freshly proved receipt and inputs still
+   match. Changed receipt inputs, malformed or foreign evidence, any
+   installed journal and any present final refuse. No lane is removed
+   merely because its name looks familiar.
+8. **Barrier and slot protection.** Both bound and native lane readers
+   recognize `binding-correction` alongside `recipe-txn`. Nonempty
+   correction lanes are pending; empty unjournaled lanes are
+   non-blocking `empty-lane` diagnostics. Unknown names/shapes remain
+   conflicts. `correct-bindings` is not barrier-exempt: only the named
+   subject's own correction lane is passed through to strict
+   inspection. A subject that cannot be strictly selected cannot
+   derive or act on a slot. The workspace-wide `receiptslot` leaf
+   guards per-generation correction slots through all existing writer
+   callers, including direct paths, missing paths, directory aliases,
+   symbolic links and hard links. Recipe `Kinds()` retains its
+   recipe-only API; the protection registry includes correction.
+9. **Scratch and session budget.** Before any scratch is created,
+   bounded read-only `git worktree list --porcelain -z` supplies all
+   worktrees, including the main worktree from a linked invocation.
+   `TMPDIR` inside any listed worktree or private/common Git directory
+   refuses by ancestor identity, in either direction. A missing
+   registered worktree fails closed. All feature and replacement
+   proofs share one 64 MiB `Budget`; distinct captured workspace
+   bytes are charged too, cached reads are not recharged. Existing
+   recipe/proof charges remain conservative (a recipe capture and its
+   validation both count). Over-budget is `limit-exceeded`, never
+   disguised as an unproved parent.
+
+### C2a library design folded into this record
+
+`receiptpub` takes no locks; its caller holds all cooperating authorities.
+It validates A3 envelopes; the correction codec owns payload semantics.
+The final is bounded at 1 MiB and the self-contained canonical journal at
+2 MiB, including worst-case prepared-to-installed growth before mutation.
+The journal binds slot, feature/kind/receipt ID, exact final hash/length/
+mode, reviewed context and inputs, original absence and stage/lane/final
+directory identities. Partial journals/temps and prejournal residue do
+not confer ownership. Exact complete phase-update temps are recoverable.
+
+Existing ancestors are qualified, missing chains created and synchronized,
+then an exclusive stage is written, chmodded and synchronized. Initial
+journal publication uses exclusive temp creation and a no-replace link;
+phase advancement verifies the old image before in-lane rename. Final
+installation is `os.Root.Link`, never overwrite-rename. Files remain pinned
+across revalidation, sync, phase advancement and evidence removal.
+Stage removal is synchronized before journal removal, including when the
+stage was already absent. Journal and lane removal have their own barriers.
+No visible phase or absence alone proves durability.
+
+Supported publication is only Linux ext4 and local Darwin APFS, on one
+device. Android, iOS and other hosts/filesystems refuse, with no fallback.
+Linux mountinfo is bounded and every matching device entry must say ext4.
+Native Darwin failure injection is exercised here; candidate hosted Linux
+qualification and power-loss claims are not inferred from cross-vet.
+No new dependency, syscall primitive or durable sidecar is introduced.
+
+`Root.Link` and compare/rename/unlink re-resolve paths: cooperating holds
+serialize cooperating writers, not hostile/noncooperating edits. A
+post-link mismatch never acknowledges, advances to installed or rolls back;
+it preserves conflict evidence. Every reader validates before use. Exact
+spellings and case-folded siblings are checked with a 65,536-entry bound.
+Only a proved stage/final pair accounts for two links; unrelated aliases
+refuse. An identical competitor's temporary pair is not assumed owned.
+
+OL-D110's journal-free tail uses explicit sync-only cleanup of existing
+pinned directories, not a new journal. An empty lane is not evidence and
+is never removed by name. No-op and read paths change no content, mode,
+owner, link, entry, mtime, ctime or birth time, and take no write-producing
+lock. Kernel atime is excluded, **pending operator confirmation**; no
+timestamps are restored and no host settings are changed.
+
+### C2b-proved receiptpub integration fixes
+
+- `TestCorrectionConsumerValidatesJournalBackedFinal` failed at linked,
+  installed-directory-synced and stage-removed boundaries because
+  `ValidateFinal` rejected every journal-backed final. A6 permits use
+  after full read-time validation. It now also accepts strictly
+  inspected `StatePostFinal`, with its proved link accounting, exact
+  expected ID/mode and final continuity check. It still refuses every
+  unowned/conflicting state and returns detached validated bytes.
+- `TestCorrectBindingsUnsupportedPublicationZeroWrite` failed because
+  qualification could only occur inside mutation, after caller-created
+  native locks. New read-only `receiptpub.Qualify(root, slot)` checks
+  both existing ancestor chains before lock setup. Mutation still
+  independently qualifies its held directories. No publication or
+  filesystem policy is relaxed.
 
 ## Risks and limits
 

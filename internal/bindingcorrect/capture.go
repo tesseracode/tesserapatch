@@ -42,6 +42,7 @@ type capture struct {
 	live                  map[string]liveRead
 	head                  string
 	laneDiagnostics       []LaneDiagnostic
+	budget                *recipereceipt.Budget
 	// historyAnswer is set once pinRepo has bound the repository.
 	historyAnswer string
 }
@@ -86,7 +87,7 @@ func contains(names []string, name string) bool {
 // directory holding `.tpatch`, keeping every lower level's membership
 // bound, then pins the Git repository and its directories.
 func discover(start string) (c *capture, err error) {
-	c = &capture{live: map[string]liveRead{}}
+	c = &capture{live: map[string]liveRead{}, budget: recipereceipt.NewBudget()}
 	defer func() {
 		if err != nil {
 			c.close()
@@ -208,6 +209,9 @@ func (c *capture) read(rel string, limit int64) (liveRead, error) {
 	if err != nil {
 		return liveRead{}, fsRefusal(rel, err)
 	}
+	if err := c.budget.Charge(int64(len(data))); err != nil {
+		return liveRead{}, err
+	}
 	r := liveRead{present: present, data: data}
 	c.live[rel] = r
 	return r, nil
@@ -288,12 +292,17 @@ func (c *capture) probeLanes(slugs []string) ([]issue, error) {
 		return names, present, nil
 	}
 
-	receipts, err := recipereceipt.ClassifyRecipeLanes(laneView{c})
+	receipts, diagnostics, err := recipereceipt.ClassifyCorrectionLanes(laneView{c}, slugs[0])
 	if err != nil {
 		return nil, err
 	}
 	if receipts != nil {
 		add(receipts.Code, recipereceipt.RecipeLaneRoot, "%s", receipts.Detail)
+	}
+	for _, f := range diagnostics {
+		if f.Code == recipereceipt.CodeEmptyLane {
+			c.laneDiagnostics = append(c.laneDiagnostics, LaneDiagnostic{Code: DiagnosticEmptyLane, Path: LaneDir(f.Slug), Detail: f.Detail})
+		}
 	}
 
 	subject := slugs[0]
@@ -314,7 +323,7 @@ func (c *capture) probeLanes(slugs []string) ([]issue, error) {
 		case !present:
 			// entryDir recorded the shape conflict.
 		case len(names) > 0:
-			add(recipereceipt.CodeRecoveryRequired, lane, "%s holds %d entries; pending binding-correction evidence is not decoded by this build", lane, len(names))
+			// Strict receiptpub inspection below owns this one lane.
 		default:
 			c.laneDiagnostics = append(c.laneDiagnostics, LaneDiagnostic{Code: DiagnosticEmptyLane, Path: lane,
 				Detail: "empty and unjournaled: neither evidence nor pending work (OL-D110); nothing removes it by name"})

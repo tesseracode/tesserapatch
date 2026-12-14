@@ -92,7 +92,7 @@ func (a *assessment) checkReplacements(closure []string, live []store.Dependency
 	for _, d := range live {
 		direct[d.Slug] = true
 	}
-	head, err := a.c.repo.ReadCommit(a.c.head, recipereceipt.NewBudget())
+	head, err := a.c.repo.ReadCommit(a.c.head, a.c.budget)
 	if err != nil {
 		a.globalErr("replacement", err)
 		return

@@ -406,7 +406,7 @@ func TestReceiptPubSyncOnlyRecheckAndFailures(t *testing.T) {
 }
 
 // R2 (OL-D110): ValidateFinal is the consumer entry point. It is
-// read-only and accepts only a journal-free published final.
+// read-only and also accepts a proved-owned journal-backed final (A6).
 func TestReceiptPubValidateFinal(t *testing.T) {
 	t.Run("published", func(t *testing.T) {
 		f := newFixture(t).native()
@@ -466,7 +466,7 @@ func TestReceiptPubValidateFinal(t *testing.T) {
 			_, err := f.publish()
 			wantCode(t, err, CodeUncertainDurability)
 			resetSeams()
-		}, CodeCleanupRequired},
+		}, ""},
 		{"foreign-entry", func(t *testing.T, f *fixture) {
 			f.mustPublish(OutcomeInstalled)
 			writeFile(t, f.abs(testLane+"/notes.txt"), nil, 0o600)
@@ -477,7 +477,13 @@ func TestReceiptPubValidateFinal(t *testing.T) {
 			c.setup(t, f)
 			before := snapshot(t, f.dir)
 			_, err := ValidateFinal(f.root, f.req.Slot(), Expect{ReceiptID: f.req.ReceiptID, Mode: f.req.FinalMode})
-			wantCode(t, err, c.code)
+			if c.code == "" {
+				if err != nil {
+					t.Fatal(err)
+				}
+			} else {
+				wantCode(t, err, c.code)
+			}
 			assertUnchanged(t, before, snapshot(t, f.dir))
 		})
 	}

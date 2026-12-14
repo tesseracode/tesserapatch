@@ -3,6 +3,7 @@ package recipereceipt
 import (
 	"errors"
 	"io/fs"
+	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/receiptslot"
 )
@@ -11,6 +12,7 @@ import (
 const (
 	CodeRecoveryRequired Code = "recovery-required"
 	CodeRecoveryConflict Code = "recovery-conflict"
+	CodeEmptyLane        Code = "empty-lane"
 )
 
 // RecipeLaneRoot is the workspace-relative parent of every #19 recipe
@@ -63,6 +65,14 @@ type LaneFinding struct {
 // (the view changed under the classifier), and any other error is
 // returned unchanged.
 func ClassifyRecipeLanes(read LaneReader) (*Refusal, error) {
+	r, _, err := ClassifyCorrectionLanes(read, "")
+	return r, err
+}
+
+// ClassifyCorrectionLanes admits only subject's own correction lane for
+// strict receiptpub inspection. All recipe lanes and other slugs still
+// participate in the ordinary barrier. Empty correction lanes are diagnostic.
+func ClassifyCorrectionLanes(read LaneReader, subject string) (*Refusal, []LaneFinding, error) {
 	red := newLaneReducer()
 	// dir lists a directory its parent listed; ok=false means its shape
 	// conflict is recorded and it is skipped.
@@ -81,7 +91,7 @@ func ClassifyRecipeLanes(read LaneReader) (*Refusal, error) {
 	}
 	names, _, err := read.ReadDir(RecipeLaneRoot)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	for _, name := range names {
 		rel := RecipeLaneRoot + "/" + name
@@ -91,13 +101,26 @@ func ClassifyRecipeLanes(read LaneReader) (*Refusal, error) {
 		}
 		inner, ok, err := dir(name, rel)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if !ok {
 			continue
 		}
 		hasTxn := false
 		for _, n := range inner {
+			if n == "binding-correction" {
+				if name == subject {
+					continue
+				}
+				children, ok, err := dir(name, rel+"/"+n)
+				if err != nil {
+					return nil, nil, err
+				}
+				if ok {
+					red.add(correctionFinding(name, rel+"/"+n, len(children) != 0))
+				}
+				continue
+			}
 			if n == "recipe-txn" {
 				hasTxn = true
 				continue
@@ -109,7 +132,7 @@ func ClassifyRecipeLanes(read LaneReader) (*Refusal, error) {
 		}
 		txn, ok, err := dir(name, rel+"/recipe-txn")
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if !ok {
 			continue
@@ -117,14 +140,21 @@ func ClassifyRecipeLanes(read LaneReader) (*Refusal, error) {
 		var kind fs.FileMode
 		if len(txn) == 1 && txn[0] == "journal.json" {
 			if kind, err = read.Kind(rel + "/recipe-txn/journal.json"); err != nil {
-				return nil, err
+				return nil, nil, err
 			}
 		}
 		if f, ok := txnFinding(name, rel, txn, kind); ok {
 			red.add(f)
 		}
 	}
-	return red.refusal(), nil
+	return red.refusal(), red.kept.sorted(), nil
+}
+
+func correctionFinding(slug, rel string, nonempty bool) LaneFinding {
+	if nonempty {
+		return LaneFinding{Code: CodeRecoveryRequired, Slug: slug, Detail: DisplayPath(rel) + " holds pending binding-correction evidence (not decoded)"}
+	}
+	return LaneFinding{Code: CodeEmptyLane, Slug: slug, Detail: DisplayPath(rel) + " is empty and unjournaled; neither evidence nor pending work"}
 }
 
 // LaneRefusal reduces findings, in any order, to the single refusal they
@@ -148,6 +178,9 @@ type BarrierError struct {
 }
 
 func (e *BarrierError) Error() string {
+	if strings.Contains(e.Refusal.Detail, "binding-correction") {
+		return e.Refusal.Error() + "; ordinary commands refuse while receipt work is pending; preserve evidence and inspect read-only with tpatch feature patch correct-bindings <slug>"
+	}
 	return e.Refusal.Error() + "; ordinary commands refuse while a recipe transaction lane is pending or unrecognized, and no command cleans it up; inspect it read-only with tpatch recipe recover <slug>"
 }
 
@@ -172,12 +205,30 @@ func AsBarrierError(err error) (*BarrierError, bool) {
 // lane present it returns nil. It is a probe, not exclusion: a later
 // writer must still hold the workspace authority.
 func CheckPendingRecipeLanes(root string) error {
-	o, r := observeLanes(root, "")
+	_, err := CheckCorrectionLanes(root, "")
+	return err
+}
+
+// CheckCorrectionLanes is the dispatch probe with the sole correction
+// admission. subject must be canonical, or empty for the ordinary barrier.
+func CheckCorrectionLanes(root, subject string) ([]LaneFinding, error) {
+	if subject != "" {
+		if _, err := CanonicalSlug(subject); err != nil {
+			return nil, err
+		}
+	}
+	o, r := observeCorrectionLanes(root, "", subject)
 	if r == nil {
 		r = o.red.refusal()
 	}
 	if r != nil {
-		return &BarrierError{Refusal: r}
+		return nil, &BarrierError{Refusal: r}
 	}
-	return nil
+	var diagnostics []LaneFinding
+	for _, f := range o.red.kept.sorted() {
+		if f.Code == CodeEmptyLane {
+			diagnostics = append(diagnostics, f)
+		}
+	}
+	return diagnostics, nil
 }

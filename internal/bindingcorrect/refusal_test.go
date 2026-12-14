@@ -240,16 +240,11 @@ func refusalCases() []refusalCase {
 			f.mkdir(".tpatch/features/Not_Canonical")
 			return demo
 		}, CodeDependentsUnavailable, policy},
-		{"empty binding-correction lane", func(t *testing.T, f *fixture) string {
-			landDemo(f, spec{})
-			f.mkdir(LaneDir(demo))
-			return demo
-		}, recipereceipt.CodeRecoveryConflict, policy},
 		{"nonempty binding-correction lane", func(t *testing.T, f *fixture) string {
 			landDemo(f, spec{})
 			f.write(LaneDir(demo)+"/journal.json", "{}\n")
 			return demo
-		}, recipereceipt.CodeRecoveryRequired, policy},
+		}, recipereceipt.CodeRecoveryConflict, policy},
 		{"pending land journal", func(t *testing.T, f *fixture) string {
 			landDemo(f, spec{})
 			f.write(".tpatch/local/land-journal/demo.json", "{}\n")
@@ -270,10 +265,7 @@ func TestRefusals(t *testing.T) {
 }
 
 // OL-D110 R1: an empty, unjournaled binding-correction lane is neither
-// evidence nor pending work. The subject's own empty lane is a
-// non-blocking diagnostic (the #19 classifier still reports the
-// unrecognized sibling in this build); a parent's empty lane is not
-// correction evidence, while any entry in it is.
+// evidence nor pending work, for the subject and every other slug.
 func TestEmptyBindingCorrectionLane(t *testing.T) {
 	t.Run("subject", func(t *testing.T) {
 		f := newFixture(t, "sha1")
@@ -283,10 +275,8 @@ func TestEmptyBindingCorrectionLane(t *testing.T) {
 		if hasCode(rep, string(recipereceipt.CodeRecoveryRequired)) {
 			t.Fatalf("empty lane reported as pending recovery: %+v", rep.Blockers)
 		}
-		// The #19 classifier still reports any binding-correction entry
-		// as a conflict (ADR-053's barrier finding for C2b).
-		if !hasCode(rep, string(recipereceipt.CodeRecoveryConflict)) || rep.Result != ResultBlocked {
-			t.Fatalf("classifier finding changed; update ADR-053: %s %+v", rep.Result, rep.Blockers)
+		if rep.Exit != 0 || rep.Result != ResultNotNeeded {
+			t.Fatalf("empty lane blocked assessment: %s %+v", rep.Result, rep.Blockers)
 		}
 		want := []LaneDiagnostic{{Code: DiagnosticEmptyLane, Path: LaneDir(demo),
 			Detail: "empty and unjournaled: neither evidence nor pending work (OL-D110); nothing removes it by name"}}
@@ -318,8 +308,8 @@ func TestEmptyBindingCorrectionLane(t *testing.T) {
 			if !hasCode(rep, string(tc.code)) {
 				t.Fatalf("want %s, got %+v", tc.code, rep.Blockers)
 			}
-			if rep.LaneDiagnostics != nil {
-				t.Fatalf("a parent lane produced a subject diagnostic: %+v", rep.LaneDiagnostics)
+			if !tc.entry && (len(rep.LaneDiagnostics) != 1 || rep.LaneDiagnostics[0].Path != LaneDir("parent")) {
+				t.Fatalf("empty parent lane missing diagnostic: %+v", rep.LaneDiagnostics)
 			}
 		})
 	}

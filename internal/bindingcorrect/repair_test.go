@@ -490,8 +490,8 @@ func TestRepairRows(t *testing.T) {
 }
 
 // TestRepairInstalledFinalMode: an installed identical final is
-// recognised by its bytes whatever its permission bits; the report
-// carries the installed mode beside the identity (OL-D114 finding 4).
+// accepted only with the publication mode; C2b closes OL-D116's
+// preview-only mode-reporting exception.
 func TestRepairInstalledFinalMode(t *testing.T) {
 	for _, mode := range []os.FileMode{0o644, 0o600, 0o444} {
 		f, _, _ := caseA(t, "sha1")
@@ -501,7 +501,11 @@ func TestRepairInstalledFinalMode(t *testing.T) {
 			t.Fatal(err)
 		}
 		r := f.run(demo)
-		if r.Result != ResultAlreadyPublished || r.Exit != 0 || r.Slot == nil || r.Slot.State != SlotIdentical || r.Slot.Mode != uint32(mode) {
+		if mode != FinalMode {
+			if r.Exit != 2 || r.Result != ResultBlocked || r.Slot.Mode != uint32(mode) {
+				t.Fatalf("mode %04o must refuse: %+v", mode, r)
+			}
+		} else if r.Result != ResultAlreadyPublished || r.Exit != 0 || r.Slot == nil || r.Slot.State != SlotIdentical || r.Slot.Mode != uint32(mode) {
 			t.Fatalf("mode %04o: result %s exit %d slot %+v", mode, r.Result, r.Exit, r.Slot)
 		}
 	}

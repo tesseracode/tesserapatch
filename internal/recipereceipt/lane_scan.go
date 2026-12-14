@@ -204,17 +204,18 @@ func txnFinding(slug, lane string, names []string, kind fs.FileMode) (LaneFindin
 // workspace-wide reduction and, when a feature is in focus, that
 // feature's own view, all from the same reads.
 type laneObservation struct {
-	red       *laneReducer
-	focus     string
-	state     LaneState
-	feature   string
-	entries   []LaneEntry
-	truncated bool
+	red               *laneReducer
+	focus             string
+	state             LaneState
+	feature           string
+	entries           []LaneEntry
+	truncated         bool
+	correctionSubject string
 }
 
 func (o *laneObservation) add(f LaneFinding) {
 	o.red.add(f)
-	if o.focus == "" || f.Slug != o.focus {
+	if o.focus == "" || f.Slug != o.focus || f.Code == CodeEmptyLane {
 		return
 	}
 	switch {
@@ -257,7 +258,11 @@ func sameEntries(a, b []LaneEntry) bool {
 // means the workspace could not be read safely, never that a lane is
 // pending: lane contents are findings.
 func observeLanes(root, focus string) (*laneObservation, *Refusal) {
-	o := &laneObservation{red: newLaneReducer(), focus: focus, state: LaneClean}
+	return observeCorrectionLanes(root, focus, "")
+}
+
+func observeCorrectionLanes(root, focus, subject string) (*laneObservation, *Refusal) {
+	o := &laneObservation{red: newLaneReducer(), focus: focus, state: LaneClean, correctionSubject: subject}
 	if !laneHostSupported {
 		return o, o.portable(root)
 	}
@@ -522,6 +527,23 @@ func (w *laneWalk) lane(receipts *os.File, info fs.FileInfo) *Refusal {
 		}
 		if m.Name() == "recipe-txn" {
 			txn = m
+		} else if m.Name() == "binding-correction" {
+			if name == w.obs.correctionSubject {
+				return nil
+			}
+			dir, r := w.member(lane, m, name, mrel)
+			if r != nil || dir == nil {
+				return r
+			}
+			defer dir.Close()
+			nonempty := false
+			if r := w.each(dir, mrel, 1, func(fs.FileInfo) *Refusal {
+				nonempty = true
+				return nil
+			}); r != nil {
+				return r
+			}
+			w.obs.add(correctionFinding(name, mrel, nonempty))
 		} else {
 			w.obs.add(LaneFinding{Code: CodeRecoveryConflict, Slug: name, Detail: DisplayPath(mrel) + " is not a recognized lane entry"})
 		}

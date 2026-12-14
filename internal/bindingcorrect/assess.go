@@ -1,8 +1,10 @@
 package bindingcorrect
 
 import (
+	"os"
 	"strings"
 
+	"github.com/tesseracode/tesserapatch/internal/receiptpub"
 	"github.com/tesseracode/tesserapatch/internal/recipeinventory"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
@@ -11,9 +13,12 @@ import (
 // Options is one assessment request. ArgCount is the number of
 // positional arguments the caller received.
 type Options struct {
-	Path     string
-	Slug     string
-	ArgCount int
+	Path            string
+	Slug            string
+	ArgCount        int
+	AcceptPlan      string
+	DiscardPlan     string
+	discardReviewed string
 }
 
 // testHookBeforeRecheck runs after the decision and before the final
@@ -38,20 +43,28 @@ type assessment struct {
 	trailers     []recipereceipt.TrailerCommit
 	trailersErr  error
 
-	wsBindings []recipeinventory.Binding
-	modes      map[string]uint32
+	wsBindings      []recipeinventory.Binding
+	modes           map[string]uint32
+	publication     *publication
+	discardReviewed string
 }
 
-// Run assesses one feature and returns its report. It never writes:
-// there is no publisher in this build, so publication_supported is
-// false and the plan ID is not persisted.
+// Run previews one feature or executes an explicitly reviewed publication
+// or discard request. Preview never writes.
 func Run(opts Options) Report {
+	if opts.AcceptPlan != "" || opts.DiscardPlan != "" {
+		return mutate(opts)
+	}
+	return assess(opts)
+}
+
+func assess(opts Options) Report {
 	rep := Report{Schema: Schema, SchemaVersion: SchemaVersion}
 	if err := checkRequest(opts); err != nil {
 		return blockedReport(rep, err)
 	}
 	rep.Feature = opts.Slug
-	a := &assessment{slug: opts.Slug, ev: map[string]*evidence{}}
+	a := &assessment{slug: opts.Slug, ev: map[string]*evidence{}, discardReviewed: opts.discardReviewed}
 	out, err := a.run(opts.Path, rep)
 	if a.c != nil {
 		rep.HeadCommit = a.c.head
@@ -62,6 +75,9 @@ func Run(opts Options) Report {
 			testHookBeforeRecheck()
 		}
 		rerr := a.c.recheck()
+		if rerr == nil && a.publication != nil {
+			rerr = a.publication.recheck()
+		}
 		a.c.close()
 		if rerr != nil {
 			return blockedReport(rep, rerr)
@@ -173,11 +189,13 @@ func (a *assessment) run(path string, rep Report) (Report, error) {
 	if a.fatal == nil && sub.entry != nil {
 		rel, err := recipereceipt.CorrectionSlotPath(uint64(sub.entry.Generation))
 		if err == nil {
-			r, rerr := c.read(featureRel(a.slug, rel), recipereceipt.MaxReceiptFileBytes)
+			r, pub, rerr := inspectPublication(c.root, a.slug, featureRel(a.slug, rel))
 			if rerr != nil {
-				a.globalErr(featureRel(a.slug, rel), rerr)
-			} else {
+				a.globalErr("slot", rerr)
+			}
+			if pub != nil {
 				slot = &r
+				a.publication = pub
 			}
 		}
 	}
@@ -277,7 +295,7 @@ func (a *assessment) finish(rep Report, sub *evidence, live, bindable []store.De
 			slotRel = featureRel(sub.slug, rel)
 			rep.Slot = &SlotView{Path: slotRel, State: SlotUnreadable}
 			if slot != nil && slot.present {
-				rep.Slot.Mode = a.identity(slotRel).Mode
+				rep.Slot.Mode = uint32(a.publication.state.Final.Mode)
 			}
 		}
 	}
@@ -286,14 +304,21 @@ func (a *assessment) finish(rep Report, sub *evidence, live, bindable []store.De
 	// dependents inventory blocks only a new publication (A10 Q5).
 	var own, inventory []issue
 	for _, is := range issues {
-		if is.code == CodeDependentsUnavailable {
+		if is.code == CodeStateIneligible && a.publication != nil && a.publication.state.Final != nil {
+			rep.AdmissionDiagnostics = append(rep.AdmissionDiagnostics, is.blocker())
+		} else if is.code == CodeDependentsUnavailable {
 			inventory = append(inventory, is)
 		} else {
 			own = append(own, is)
 		}
 	}
+	issues = append(append([]issue{}, own...), inventory...)
 	depsComplete := rep.Dependents != nil && rep.Dependents.State == DependentsComplete
 	decide := func() {
+		if a.publication != nil && a.publication.failure != nil {
+			rep.Slot.State, rep.Slot.Detail = SlotInvalid, a.publication.failure.Error()
+			return
+		}
 		if len(own) > 0 {
 			state, detail, is := slotShape(sub, *slot)
 			rep.Slot.State, rep.Slot.Detail = state, detail
@@ -341,17 +366,40 @@ func (a *assessment) finish(rep Report, sub *evidence, live, bindable []store.De
 			}
 			issues = own
 		case depsComplete:
+			rep.Result, rep.Note = ResultEligible, noteEligible
+			rep.WriteSet = []string{slotRel, LaneDir(sub.slug)}
+		}
+		if rep.Result == ResultEligible || rep.Result == ResultAlreadyPublished {
 			planID, err := a.buildPlan(id, rep.Dependents)
 			if err != nil {
 				issues = append(issues, issueOf("plan", err))
 				return
 			}
-			rep.Result, rep.Note, rep.PlanID = ResultEligible, noteEligible, planID
-			rep.WriteSet = []string{slotRel, LaneDir(sub.slug)}
+			rep.PlanID = planID
+			rep.proposal = a.publication.proposal(planID, id, image, receipt.InputsSHA256)
+			if a.discardReviewed != "" && a.publication.state.Journal != nil &&
+				a.discardReviewed == "bc_"+a.publication.state.Journal.ContextDigest+"."+id {
+				rep.proposal.request.ContextDigest = a.publication.state.Journal.ContextDigest
+				rep.PlanID = a.discardReviewed
+			}
+			if err := rep.proposal.checkReviewedState(); err != nil {
+				issues = append(issues, issueOf("publication", err))
+			}
 		}
 	}
 	if sub.entry != nil && slot != nil && rep.Slot != nil {
 		decide()
+	}
+	if a.publication != nil {
+		rep.Publication = &PublicationView{State: string(a.publication.state.Kind)}
+		if rep.proposal != nil && a.publication.state.Final != nil {
+			rep.Publication.CleanupPlanID = rep.proposal.cleanupPlanID()
+		}
+		if rep.proposal != nil && a.publication.state.Journal != nil && rep.Result == ResultAlreadyPublished {
+			// Post-final cleanup binds P's proof, not obsolete admission
+			// context. The original plan remains journal evidence only.
+			rep.PlanID = "bc_" + a.publication.state.Journal.ContextDigest + "." + rep.ReceiptID
+		}
 	}
 
 	rep.Blockers = []Blocker{}
@@ -376,6 +424,15 @@ func (a *assessment) finish(rep Report, sub *evidence, live, bindable []store.De
 			exit = recipereceipt.ExitPolicy
 		}
 		rep.Exit = exit
+	}
+	if rep.Exit == 0 && rep.proposal != nil {
+		err := withPublicationRoot(a.c.root, func(root *os.Root) error {
+			return receiptpub.Qualify(root, a.publication.slot)
+		})
+		rep.PublicationSupported = err == nil
+		if err != nil {
+			rep.Publication.Detail = err.Error()
+		}
 	}
 	return rep, nil
 }

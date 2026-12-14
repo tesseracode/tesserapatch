@@ -84,10 +84,9 @@ func (ev *evidence) add(code recipereceipt.Code, field, format string, args ...a
 	ev.issues = append(ev.issues, issue{code: code, field: field, detail: fmt.Sprintf(format, args...), exit: recipereceipt.ExitPolicy})
 }
 
-// note records err as an issue, or as the assessment's fatal stale-plan
-// refusal.
+// note records err as an issue, or a fatal drift/resource-bound refusal.
 func (a *assessment) note(ev *evidence, field string, err error) {
-	if isStale(err) {
+	if isStale(err) || recipereceipt.CodeOf(err) == recipereceipt.CodeLimitExceeded {
 		if a.fatal == nil {
 			a.fatal = err
 		}
@@ -124,7 +123,7 @@ func (a *assessment) evidenceOf(slug string, subject bool) *evidence {
 	if ev, ok := a.ev[slug]; ok {
 		return ev
 	}
-	ev := &evidence{slug: slug, subject: subject, checks: map[string]string{}, budget: recipereceipt.NewBudget()}
+	ev := &evidence{slug: slug, subject: subject, checks: map[string]string{}, budget: a.c.budget}
 	for _, name := range recipereceipt.CorrectionCheckNames() {
 		ev.checks[name] = resultNotEvaluated
 	}

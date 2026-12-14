@@ -1,11 +1,11 @@
-// Package bindingcorrect is the read-only assessment half of GH #29
+// Package bindingcorrect implements assessment and explicit publication for GH #29
 // (ADR-024 A3–A6, ADR-053): `tpatch feature patch correct-bindings
 // <slug>`. It captures one stable inventory of the workspace, proves the
 // subject's unchanged canonical patch and its proposed bindings against
 // a unique landing and every proposed parent, inventories dependents,
 // diagnoses the first inconsistent dependency edge and reports the exact
-// receipt and plan a publisher would bind. It never writes: publication
-// is a later slice.
+// receipt and reviewed plan. Preview never writes; explicit mutation
+// holds compatible authorities through publication or recovery.
 package bindingcorrect
 
 import (
@@ -21,7 +21,7 @@ import (
 // Schema names the report format; SchemaVersion is its version.
 const (
 	Schema        = "tpatch.binding-correction-assessment"
-	SchemaVersion = 1
+	SchemaVersion = 2
 )
 
 // Results.
@@ -30,6 +30,9 @@ const (
 	ResultAlreadyPublished = "already-published"
 	ResultNotNeeded        = "not-needed"
 	ResultBlocked          = "blocked"
+	ResultAccepted         = "accepted"
+	ResultCleaned          = "cleaned"
+	ResultDiscarded        = "discarded-prepared"
 )
 
 // Codes this package adds to the recipereceipt vocabulary (ADR-053).
@@ -332,11 +335,10 @@ const (
 	SlotPresent    = "present-not-compared"
 )
 
-// SlotView is the final receipt slot.
+// SlotView is the inspected final receipt slot before any requested mutation.
 //
-// Mode is the present slot file's permission bits. Identical is a byte
-// and receipt-identity determination only; the A6 exact final mode is
-// publication's journal rule and is never inferred from the bytes.
+// Mode is the present slot file's permission bits. Identical requires exact
+// bytes, receipt identity and FinalMode; mode is never inferred from bytes.
 type SlotView struct {
 	Path   string `json:"path"`
 	State  string `json:"state"`
@@ -356,7 +358,7 @@ type LaneDiagnostic struct {
 	Detail string `json:"detail,omitempty"`
 }
 
-// Report is the schema-v1 assessment report. Unavailable members are
+// Report is the schema-v2 assessment/publication report. Unavailable members are
 // omitted, never faked.
 type Report struct {
 	Schema               string            `json:"schema"`
@@ -383,6 +385,9 @@ type Report struct {
 	ReceiptID            string            `json:"receipt_id,omitempty"`
 	PlanID               string            `json:"plan_id,omitempty"`
 	PublicationSupported bool              `json:"publication_supported"`
+	Publication          *PublicationView  `json:"publication,omitempty"`
+	AdmissionDiagnostics []Blocker         `json:"admission_diagnostics,omitempty"`
+	proposal             *proposal
 	// Note is a human-only reminder of what the result does not mean.
 	Note string `json:"-"`
 	// Exit is the process exit class: 0, 1 (usage/I/O) or 2 (blocked).
@@ -391,10 +396,19 @@ type Report struct {
 
 // Result notes.
 const (
-	noteEligible  = "preview only: no publisher exists in this build and nothing was written; the plan ID is not persisted"
+	noteEligible  = "preview only: nothing was written; --accept requires this exact plan ID and a fresh full proof"
 	notePublished = "the final slot already holds exactly this receipt; nothing was written"
 	noteNotNeeded = "the recorded recipe digest and dependency rows already equal the proposal; nothing was written"
 )
+
+// PublicationView distinguishes acceptance from equality and recovery.
+// State is the inspected state before mutation; Outcome describes this call.
+type PublicationView struct {
+	State         string `json:"state"`
+	Outcome       string `json:"outcome,omitempty"`
+	Detail        string `json:"detail,omitempty"`
+	CleanupPlanID string `json:"cleanup_plan_id,omitempty"`
+}
 
 // remediation is per code. It names no writer and never suggests
 // copying a hash, editing a manifest or deleting evidence.
@@ -496,7 +510,11 @@ func issueOf(field string, err error) issue {
 }
 
 func (i issue) blocker() Blocker {
-	return Blocker{Code: string(i.code), Field: i.field, Detail: i.detail, Remediation: remediation[i.code]}
+	advice := remediation[i.code]
+	if advice == "" {
+		advice = "Inspect the reported condition and preserve publication evidence; no overwrite, rollback or automatic recovery is authorized."
+	}
+	return Blocker{Code: string(i.code), Field: i.field, Detail: i.detail, Remediation: advice}
 }
 
 // blockedReport is the report for a fatal refusal: only the stable
@@ -630,6 +648,22 @@ func (r Report) WriteHuman(w io.Writer) error {
 		fmt.Fprintf(&b, "plan id: %s\n", r.PlanID)
 	}
 	fmt.Fprintf(&b, "publication supported: %t\n", r.PublicationSupported)
+	for _, diagnostic := range r.AdmissionDiagnostics {
+		fmt.Fprintf(&b, "admission diagnostic %s: %s\n", diagnostic.Code, diagnostic.Detail)
+	}
+	if r.Publication != nil {
+		fmt.Fprintf(&b, "publication: %s", r.Publication.State)
+		if r.Publication.Outcome != "" {
+			fmt.Fprintf(&b, " (%s)", r.Publication.Outcome)
+		}
+		if r.Publication.Detail != "" {
+			fmt.Fprintf(&b, ": %s", r.Publication.Detail)
+		}
+		b.WriteByte('\n')
+		if r.Publication.CleanupPlanID != "" {
+			fmt.Fprintf(&b, "explicit cleanup plan id: %s\n", r.Publication.CleanupPlanID)
+		}
+	}
 	for _, bl := range r.Blockers {
 		fmt.Fprintf(&b, "blocker %s", bl.Code)
 		if bl.Field != "" {

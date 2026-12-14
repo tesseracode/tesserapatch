@@ -513,7 +513,7 @@ func wantEligible(t *testing.T, rep Report, slug string) {
 	if !receiptIDPattern.MatchString(rep.ReceiptID) || !planIDPattern.MatchString(rep.PlanID) || !strings.HasSuffix(rep.PlanID, "."+rep.ReceiptID) {
 		t.Fatalf("plan ID %q / receipt ID %q", rep.PlanID, rep.ReceiptID)
 	}
-	if rep.PublicationSupported || len(rep.NotEvaluated) != 0 {
+	if len(rep.NotEvaluated) != 0 {
 		t.Fatalf("eligible report: publication %t, not evaluated %v", rep.PublicationSupported, rep.NotEvaluated)
 	}
 	if rep.Subject == nil || rep.Slot == nil || rep.Slot.State != SlotAbsent || rep.Slot.Path != slotRel(slug, int(rep.Subject.Generation)) {

@@ -239,7 +239,7 @@ func (a *assessment) buildPlan(receiptID string, deps *Dependents) (string, erro
 		return "", errNames
 	}
 	var ws []recipereceipt.Value
-	for _, b := range a.wsBindings {
+	for _, b := range a.planBindings() {
 		ws = append(ws, bindingValue(b))
 	}
 	var levels []recipereceipt.Value
@@ -302,7 +302,7 @@ func (a *assessment) buildPlan(receiptID string, deps *Dependents) (string, erro
 	}
 	plan := recipereceipt.Obj(
 		recipereceipt.M("schema", recipereceipt.Str(planSchema)),
-		recipereceipt.M("schema_version", recipereceipt.Uint(1)),
+		recipereceipt.M("schema_version", recipereceipt.Uint(2)),
 		recipereceipt.M("feature", recipereceipt.Str(a.slug)),
 		recipereceipt.M("head_commit", recipereceipt.Str(a.c.head)),
 		recipereceipt.M("object_format", recipereceipt.Str(a.c.repo.ObjectFormat())),

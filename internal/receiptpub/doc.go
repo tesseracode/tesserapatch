@@ -29,7 +29,7 @@
 // guarantee. Before write-producing locks on an identical clean rerun, C2b
 // must perform its full stable A5 recheck in private scratch outside protected
 // workspace/Git storage, without lazy fetch. OutcomeNoOp is equality only,
-// not proof or a durability acknowledgement. Inspect, ValidateFinal and the
+// not proof or a durability acknowledgement. Inspect, Qualify, ValidateFinal and the
 // no-op write nothing in the OL-D110 sense below.
 //
 // # Layout and evidence
@@ -56,6 +56,9 @@
 // it as non-blocking.
 //
 // # Protocol and retry barriers
+//
+// Qualify checks existing ancestors read-only before a caller creates lock
+// files. Mutations independently qualify again under the caller's holds.
 //
 // Publish qualifies existing ancestors, creates missing directories, then
 // syncs both complete chains and their parents, including the workspace
@@ -118,7 +121,8 @@
 //     the final, stage and prepared journal as evidence, and every later
 //     operation refuses. Consumers (C2b rerun, C3 readers) must call
 //     ValidateFinal under their holds before use and use only its returned
-//     bytes. ValidateFinal checks a journal-free published slot: one link,
+//     bytes. ValidateFinal checks a published or owned post-final slot:
+//     one link, or only the proved journal-backed stage/final pair,
 //     a valid mode equal to Expect.Mode, and a canonical A3 envelope for the
 //     slot's kind and feature whose receipt_id equals its recomputed
 //     identity over content, kind, subject and bindings, and equals

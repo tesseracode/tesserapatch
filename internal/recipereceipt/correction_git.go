@@ -234,7 +234,11 @@ func (r *Repo) ScratchParent() (string, error) {
 	if parent, err = filepath.EvalSymlinks(parent); err != nil {
 		return "", ioFailure(CodeWorkspaceUnsafe, err, "resolve the temporary directory")
 	}
-	for _, guarded := range []string{r.root, private, common} {
+	roots, err := r.correctionWorktreeRoots()
+	if err != nil {
+		return "", err
+	}
+	for _, guarded := range append(roots, r.root, private, common) {
 		inside, err := isWithin(parent, guarded)
 		if err != nil {
 			return "", ioFailure(CodeWorkspaceUnsafe, err, "compare the temporary directory with %s", guarded)

@@ -137,8 +137,8 @@ func TestPlantedFinal(t *testing.T) {
 		if again.Result != ResultAlreadyPublished || again.Exit != 0 || again.Slot.State != SlotIdentical || again.ReceiptID != rep.ReceiptID {
 			t.Fatalf("want already-published, got %s %+v %+v", again.Result, again.Slot, again.Blockers)
 		}
-		if again.PlanID != "" || again.WriteSet != nil {
-			t.Fatalf("already-published carries a plan: %+v", again)
+		if again.PlanID != rep.PlanID || again.WriteSet != nil {
+			t.Fatalf("already-published lost the exact no-op plan: %+v", again)
 		}
 	})
 	t.Run("competing", func(t *testing.T) {

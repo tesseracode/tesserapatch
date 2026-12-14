@@ -68,8 +68,8 @@ type ValidatedFinal struct {
 // ValidateFinal is the consumer entry point (OL-D110): it fully
 // validates the published final of slot before a consumer (C2b rerun,
 // C3 readers) uses it, and writes nothing. It accepts only a
-// journal-free StatePublished slot whose final is a regular file with
-// exactly one link, a valid receipt mode equal to want.Mode, and a
+// StatePublished or proved-owned StatePostFinal slot whose final is a
+// regular file with no unaccounted links, mode equal to want.Mode, and a
 // canonical A3 envelope for the slot's kind and feature whose
 // receipt_id equals its recomputed identity and, when set,
 // want.ReceiptID. Every other state refuses with Publish's state codes.
@@ -91,7 +91,12 @@ func ValidateFinal(root *os.Root, slot Slot, want Expect) (ValidatedFinal, error
 		return ValidatedFinal{}, err
 	}
 	defer s.close()
-	id, err := s.validatePublished()
+	var id string
+	if s.state.Kind == StatePostFinal {
+		id, err = s.selfReceiptID()
+	} else {
+		id, err = s.validatePublished()
+	}
 	if err != nil {
 		return ValidatedFinal{}, err
 	}

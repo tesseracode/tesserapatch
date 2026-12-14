@@ -52,7 +52,7 @@ func (a *assessment) globalIssue(code recipereceipt.Code, field, format string, 
 }
 
 func (a *assessment) globalErr(field string, err error) {
-	if isStale(err) {
+	if isStale(err) || recipereceipt.CodeOf(err) == recipereceipt.CodeLimitExceeded {
 		if a.fatal == nil {
 			a.fatal = err
 		}

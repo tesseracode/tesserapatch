@@ -31,12 +31,15 @@ const Code = "receipt-slot-protected"
 
 // The two recipe receipt kinds; each owns one slot per feature.
 const (
-	ManualKind = "manual-recipe-acceptance"
-	LegacyKind = "legacy-recipe-adoption"
+	ManualKind     = "manual-recipe-acceptance"
+	LegacyKind     = "legacy-recipe-adoption"
+	CorrectionKind = "same-byte-binding-correction"
 )
 
 // Kinds returns both recipe slot kinds in reporting order.
 func Kinds() []string { return []string{ManualKind, LegacyKind} }
+
+func protectedKinds() []string { return []string{ManualKind, LegacyKind, CorrectionKind} }
 
 // FeatureRelPath is a kind's slot path relative to its feature
 // directory, in slash form.
@@ -254,7 +257,7 @@ func (c *check) refusal(kind, feature string, alias, dir bool) *ProtectedError {
 func (c *check) named() *ProtectedError {
 	if rel, ok := relInside(c.root, c.target); ok {
 		if parts := strings.Split(rel, "/"); len(parts) == slotDepth {
-			for _, kind := range Kinds() {
+			for _, kind := range protectedKinds() {
 				if spellsSlot(parts, kind) {
 					return c.refusal(kind, parts[featureIndex], false, false)
 				}
@@ -304,7 +307,7 @@ func (c *check) run() error {
 func (c *check) file(info fs.FileInfo) error {
 	links, counted := linkCount(info)
 	single := counted && links == 1
-	if single && !foldsTo(filepath.Base(c.target), slotLeaf) {
+	if single && !foldsTo(filepath.Base(c.target), slotLeaf) && !correctionLeaf(filepath.Base(c.target), c.windows) {
 		// A file with one name, which target still names directly and
 		// not through a link at its own name, has no other name a slot
 		// could be; a directory alias would still have to end in the
@@ -314,13 +317,18 @@ func (c *check) file(info fs.FileInfo) error {
 		}
 	}
 	return c.eachFeature(single, func(feature string) (*ProtectedError, error) {
-		for _, kind := range Kinds() {
-			same, _, err := c.compare(info, c.node(feature, kind, slotDepth), single)
-			if err != nil {
-				return nil, err
-			}
-			if same {
-				return c.refusal(kind, feature, true, false), nil
+		for _, kind := range protectedKinds() {
+			if p, err := c.eachSlot(feature, kind, single, func(node string) (*ProtectedError, error) {
+				same, _, err := c.compare(info, node, single)
+				if err != nil {
+					return nil, err
+				}
+				if same {
+					return c.refusal(kind, feature, true, false), nil
+				}
+				return nil, nil
+			}); p != nil || err != nil {
+				return p, err
 			}
 		}
 		return nil, nil
@@ -361,7 +369,7 @@ func (c *check) directory(info fs.FileInfo) error {
 				return nil, nil
 			}
 		}
-		for _, kind := range Kinds() {
+		for _, kind := range protectedKinds() {
 			same, gone, err := c.compare(info, c.node(feature, kind, kindIndex+1), true)
 			switch {
 			case err != nil:
@@ -371,12 +379,17 @@ func (c *check) directory(info fs.FileInfo) error {
 			case gone:
 				continue
 			}
-			same, _, err = c.compare(info, c.node(feature, kind, slotDepth), true)
-			if err != nil {
-				return nil, err
-			}
-			if same {
-				return c.refusal(kind, feature, true, false), nil
+			if p, err := c.eachSlot(feature, kind, true, func(node string) (*ProtectedError, error) {
+				same, _, err := c.compare(info, node, true)
+				if err != nil {
+					return nil, err
+				}
+				if same {
+					return c.refusal(kind, feature, true, false), nil
+				}
+				return nil, nil
+			}); p != nil || err != nil {
+				return p, err
 			}
 		}
 		return nil, nil
@@ -397,7 +410,7 @@ func (c *check) missing(anchor string, info fs.FileInfo, tail []string) error {
 	var fixed, perFeature []reach
 	for n := 1; n <= len(tail) && n <= slotDepth; n++ {
 		depth := slotDepth - n
-		for _, kind := range Kinds() {
+		for _, kind := range protectedKinds() {
 			matched, folded, diff := c.matchTail(tail[:n], kind, depth)
 			if !matched {
 				continue
@@ -451,6 +464,12 @@ func (c *check) matchTail(tail []string, kind string, depth int) (matched, folde
 	for i, got := range tail {
 		at := depth + i
 		if at == featureIndex {
+			continue
+		}
+		if kind == CorrectionKind && at == slotDepth-1 {
+			if !correctionLeaf(got, c.windows) {
+				return false, false, -1
+			}
 			continue
 		}
 		switch matchComponent(got, want[at], c.windows) {
@@ -683,11 +702,73 @@ func swapASCIICase(s string) string {
 func spellsSlot(parts []string, kind string) bool {
 	want := slotComponents(kind)
 	for i, part := range parts {
+		if kind == CorrectionKind && i == slotDepth-1 {
+			if !correctionLeaf(part, false) {
+				return false
+			}
+			continue
+		}
 		if i != featureIndex && part != want[i] {
 			return false
 		}
 	}
 	return true
+}
+
+func correctionLeaf(name string, windows bool) bool {
+	if windows {
+		name = windowsName(name)
+	}
+	name = strings.Map(func(r rune) rune {
+		if hfsIgnorable(r) {
+			return -1
+		}
+		return r
+	}, name)
+	if len(name) < 6 || !strings.EqualFold(name[len(name)-5:], ".json") {
+		return false
+	}
+	n := name[:len(name)-5]
+	if n[0] < '1' || n[0] > '9' {
+		return false
+	}
+	for _, b := range []byte(n) {
+		if b < '0' || b > '9' {
+			return false
+		}
+	}
+	return true
+}
+
+func (c *check) eachSlot(feature, kind string, skipDenied bool, visit func(string) (*ProtectedError, error)) (*ProtectedError, error) {
+	if kind != CorrectionKind {
+		return visit(c.node(feature, kind, slotDepth))
+	}
+	dir := c.node(feature, kind, kindIndex+1)
+	f, err := os.Open(dir)
+	if nodeAbsent(err) || skipDenied && searchDenied(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	for {
+		names, err := f.Readdirnames(256)
+		for _, name := range names {
+			if correctionLeaf(name, c.windows) {
+				if p, err := visit(filepath.Join(dir, name)); p != nil || err != nil {
+					return p, err
+				}
+			}
+		}
+		if errors.Is(err, io.EOF) {
+			return nil, nil
+		}
+		if err != nil {
+			return nil, err
+		}
+	}
 }
 
 // relInside returns target relative to root in slash form when it lies

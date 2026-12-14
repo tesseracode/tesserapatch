@@ -573,7 +573,7 @@ manual checkpoint is not replaced by receipt publication. Public verify
 still uses its released anchor sources and report/storage schemas; this
 change does not enable typed receipt verification or any receipt writer.
 
-#### Same-byte binding correction assessment (GH #29)
+#### Same-byte binding correction (GH #29)
 
 `tpatch feature patch correct-bindings <slug> [--json]` assesses, read-only,
 whether the feature's current patch generation is eligible for a same-byte
@@ -622,10 +622,10 @@ history. Native Superseder Rule 6 applies to the captured graph
 (`supersession-conflict`). Any feature state outside the native
 vocabulary is `graph-invalid`.
 
-The report has schema `tpatch.binding-correction-assessment`, version 1. It
+The report has schema `tpatch.binding-correction-assessment`, version 2. It
 gives:
 
-- the result: `eligible`, `already-published`, `not-needed` or `blocked`
+- the preview result: `eligible`, `already-published`, `not-needed` or `blocked`
 - the old and proposed bindings
 - the landing and the ordered proof scope
 - the facts no correction can assert
@@ -638,26 +638,73 @@ gives:
   `artifacts/identity-receipts/same-byte-binding-correction/<generation>.json`,
   classified on every path, with the installed mode
 - the proposed receipt ID, for `eligible` and `already-published`
-- for `eligible` only: a preview plan ID and the prospective write set
+- a plan ID for `eligible` and `already-published`; for `eligible`, the prospective write set
   (that slot and the lane
   `.tpatch/local/identity-receipts/<slug>/binding-correction/`)
 
-An installed final byte-identical to the proposal is `already-published`
+An installed final byte-identical to the proposal with mode **0644** is `already-published`
 even when the dependents inventory is unavailable; the inventory's
 reasons are then listed in `dependents.findings`. An unavailable
 inventory still blocks `eligible`. Reaching a resource cap (8 MiB per
-file, 64 MiB of proof bytes per feature, 256 parents, rows, statements
+file, one session-wide 64 MiB proof/capture budget across all features
+and the replacement closure, 256 parents, rows, statements
 or closure members; ADR-053 lists every cap) refuses with
 `limit-exceeded`, distinct from unavailable history.
 
 Reports carry identities (SHA-256, length, mode), never file bodies. The
-plan ID binds HEAD and every bound workspace identity and membership, with
-no clock or machine path. Identical state gives an identical ID. The ID is
-not persisted, and `publication_supported` is always `false`: this build
-has no publisher, `--accept` or `--discard-prepared`.
+plan ID binds HEAD and the reviewed input identities and memberships, with
+no clock or machine path. Publication-owned infrastructure (native locks,
+local transaction lanes and the subject's receipt directory) is checked
+separately, not hashed as an input that publication itself would invalidate.
+Identical reviewed state gives an identical ID. `publication_supported`
+reports whether the inspected slot qualifies for Linux ext4 or Darwin
+APFS publication; other filesystems refuse writes with no fallback.
 
-Exit codes: 0 for `eligible`, `already-published` or `not-needed`; 1 for a
-usage error, or a blocked report with any I/O blocker; 2 for any other
+Exactly one mode is allowed: preview (default), `--accept <plan-id>` or
+`--discard-prepared <plan-id>`. The report's slot and publication state
+describe the pre-operation assessment; `publication.outcome` describes
+this invocation's action. Accept repeats the full stable proof in
+private scratch before any write-producing lock, then reassesses under
+continuous compatible workspace authority and native feature/worktree
+locks. A wrong or stale plan, incomplete dependents inventory or blocked
+proof refuses. Only an `accepted` result with `publication.outcome` equal
+to `installed` reports this invocation's new acceptance. The final slot
+is derived from the strictly selected subject generation, never a flag
+or a pathname in a plan. No historical artifacts, graph, status, index,
+refs or products are publication targets.
+
+A complete owned `prepared` journal with an absent final resumes only
+with the identical reviewed request and fresh full proof. Changed inputs
+refuse; an `installed` journal with an absent final is a conflict, never
+resurrected. `--discard-prepared` removes only proved-owned prepared
+evidence for the reviewed request while the final is absent; it never
+clears an installed, foreign or malformed transaction. Context-only drift
+may be discarded using the journal's original plan if the exact proposed
+receipt and bound inputs still match; a changed receipt cannot be discarded
+by substituting a new request.
+
+A matching final and journal permit explicit post-final cleanup after a
+fresh full P-owned proof binding the final's ID, SHA-256 and mode.
+Unrelated HEAD/status context and dependent inventory diagnostics cannot
+veto this cleanup. `cleaned` (outcome `evidence-removed` or `sync-only`)
+and `already-published` (outcome `no-op` or `identical-existing`) never
+report acceptance. A clean identical rerun with its current plan is
+read-only, before any write-producing lock, including timestamps and
+modes except kernel atime. Mode 0600 is not an identical no-op.
+
+An interrupted cleanup is nonzero `cleanup-incomplete`, not success.
+After inspection, `publication.cleanup_plan_id` is the separately
+reviewed **cleanup-only** plan: `--accept` of that ID can finish owned
+cleanup, or synchronize only the existing directory chains when the
+journal is gone. It cannot publish a missing final. This distinguishes
+an explicit sync-only retry from the ordinary zero-write rerun without
+adding another durable record. Conflicts, including nested conflicts
+after visibility, preserve evidence and require inspection, not retry
+advice. No final is overwritten, chmodded or rolled back.
+
+Exit codes: 0 for `eligible`, `already-published`, `not-needed`, `accepted`,
+`cleaned` or `discarded-prepared`; 1 for usage, I/O, link failure,
+uncertain durability or incomplete cleanup; 2 for any other
 blocked report. A non-zero exit prints
 `correct-bindings: <result> (<code>[ and N more])` on stderr. A
 non-canonical slug refuses with `slug-invalid` (exit 2) before the
@@ -671,24 +718,28 @@ about host compatibility; the historical proof is still reported.
 
 The subject's `binding-correction` lane:
 
-- **Holds any entry:** `recovery-required`, because this build does not
-  decode pending correction evidence.
+- **Holds any entry:** pending receipt work for every ordinary gated
+  command. This command strictly inspects its own lane with `receiptpub`.
 - **Empty and unjournaled:** neither evidence nor pending work. It is
   reported as a non-blocking `lane_diagnostics` entry with code
   `empty-lane`, and nothing removes it.
 
-The command is gated by the recipe dispatch barrier like any other. Both
-the barrier and the assessment use the GH #19 lane classifier, which
-currently reports every non-`recipe-txn` lane entry, an empty
-`binding-correction` lane included, as `recovery-conflict`. So while such
-a lane exists, the barrier refuses this command, and a direct assessment
-is blocked even though the lane itself only adds the diagnostic.
+The command remains under the recipe dispatch barrier, not exempt.
+Its only admission is the named slug's own `binding-correction` lane,
+handed to strict inspection. Every `recipe-txn` and every other slug's
+nonempty correction lane still blocks it. Both recipe and correction
+readers recognize the other lane kind. Unknown lane entries remain
+`recovery-conflict`; an empty correction lane is non-blocking for all
+commands and surfaces `empty-lane`. No command deletes a lane by name.
+Every non-publication writer, including `edit`, protects all per-generation
+correction slots, including symbolic, hard-link and directory aliases.
 
-The command writes nothing to the work tree, `.tpatch/`, the index or Git
-storage, on every path, refusals included. Existing objects' timestamps
+Preview and clean identical reruns write nothing to the work tree,
+`.tpatch/`, the index or Git storage, refusals included. Existing objects' timestamps
 are not refreshed: the postimage is computed in a private object store
 outside the repository, removed afterwards. A temporary directory inside
-the worktree or the Git directory refuses with `workspace-unsafe` before
+any worktree of this repository (main or linked), or any private/common
+Git directory, refuses with `workspace-unsafe` before
 anything is created, and the private Git commands pin the configuration
 (split index, hooks, maintenance) that could otherwise write into the
 repository. The repository configuration and history answer the proof
