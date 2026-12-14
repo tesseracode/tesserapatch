@@ -1,3 +1,75 @@
+## Review decision — C1 assessment NEEDS REVISION — 2026-12-14
+
+**OL-D114.** Independent exact-head review `07c5cc3e` of C1 at
+`e28f0c1611676396615565c45ac3a46dcdd6942f` returned **NEEDS REVISION**.
+Report: `bin/v024/c1-review/report.txt` in review worktree `t3-3fdc8183`.
+Existing tests: 1,510 pass, 0 fail, 0 skip. Independent probes: 63 leaves,
+34 pass, 29 fail. Native Darwin build, vet, formatting and diff check pass.
+This head must not supply publication plans to C2b.
+
+Blocking findings:
+1. **Zero writes broken.** With `TMPDIR` inside the repository, the CLI
+   changed that directory's mtime and ctime before refusing; with
+   `core.splitIndex=true` it created two `.git/sharedindex.*` files before
+   returning `stale-plan`. Neither is a kernel atime effect. Scratch is
+   created before its containment check, Git still uses the real
+   administrative directory and local configuration, and scratch cleanup
+   errors are ignored.
+2. **Substitution without B's current closure.** Plans stayed eligible when
+   B's content no longer matched, when B's hard parent had no landing (the
+   same report named the failure), with two active superseders of one
+   target (Rule 6), and with a status outside the native vocabulary.
+
+High findings: incomplete or ambiguous inventories reported as complete and
+a wrong patch hash labelled `matches-old`; slot classification depending on
+unrelated admission checks (malformed final reported `not-needed`, an
+installed identical final unrecognised when the inventory was unreadable);
+Git config drift (`remote.origin.promisor`) not invalidating the plan and
+trailer grammar following `trailer.separators`; a missing `ensure-directory`
+postimage reported as a match, a baseline that is not historical and a
+missing parent tree OID; negative generations wrapping to unsigned and
+set arrays ordered by slug instead of canonical bytes (A3:445); misleading
+first-edge and unknown-versus-absent diagnostics and an incomplete human
+formatter; a host policy contradicting OL-D107's wording and a skipped host
+path preflight. Medium: duplicate subject selectors reported as malformed
+instead of ambiguous. Also required: bounded and deduplicated parent-blob
+imports, and a Linux test helper that does not report birth time as zero.
+
+Confirmed correct: the plan-ID spelling (OL-D107), independent proof of
+every direct parent of every kind, deterministic plans, the canonical
+byte vectors, the private-object-store `CheckLandingPatch` (additive, no
+existing recipe proof caller changed), and ordinary R5 behaviour. The empty
+`binding-correction` lane barrier remains a C2b obligation; both
+`pending.go` and `lane_scan.go` classifiers must change there, keeping the
+command under the dispatch barrier.
+
+Decisions taken on the operator's behalf:
+- **D1, assessment hosts (amends OL-D107 decision 7).** "Assessment runs
+  everywhere" was loose: the shipped #19 `recipeassess` also refuses on
+  hosts whose `recipeinventory` native snapshot is unqualified, and native
+  Windows qualification is outstanding (OL-D107). Correction assessment
+  follows that gate: Linux and macOS (not Android or iOS) assess; other
+  hosts refuse before reading, exit 2, naming the unqualified snapshot.
+  OL-D110's "Windows remains assessment-only" means Windows never
+  publishes. ADR-053 and SPEC cite this decision.
+- **D2, patch scope.** Native capture always excludes `.tpatch/`. A
+  canonical patch changing any `.tpatch/` path is refused with a distinct
+  scope code; other natively excluded skill-asset prefixes are reported as
+  a scope diagnostic. This is not A4's blanket "every landing change comes
+  from the patch" rule, and C1 need not pass D10 recipe coverage.
+- **D3, trailer grammar.** Landing proof uses the fixed producer grammar,
+  independent of repository `trailer.*` configuration, and counts empty
+  occurrences. Any change in the shared reader's results for recipe
+  assessment must be listed in ADR-053 for the CHANGELOG; no existing
+  refusal may weaken.
+
+Action: same-task repair sent to the C1 implementer thread with brief
+`files/v024-c1-repair-brief.md` (session files). All 29 failing probes must
+pass or be explained by D1–D3; essential reproductions become permanent
+tests with red-before-green for the blocking findings. A fresh independent
+closure review follows. C2b waits for an accepted C1. The R5 atime
+confirmation remains open.
+
 ## Review decision — C2a closure APPROVED WITH NOTES; notes fixed — 2026-12-14
 
 **OL-D113.** Independent closure review `373dc305` returned **APPROVED

@@ -42,6 +42,10 @@ remains C2b scope. Integration waits for accepted C1 and C2a.
 **OL-D113:** C2a approved with notes at `f53d786c`; supervisor fixed the
 four notes at `a58bbb4b` (C2b review re-checks them). Empty-lane no-op
 ratified. C2b waits for C1's review.
+**OL-D114:** C1 `e28f0c16` needs revision (writes on two refusal paths,
+substitution without B's closure or Rule 6, eight high findings).
+Assessment hosts follow `recipeassess` (amends OL-D107 decision 7);
+`.tpatch/` patch paths refuse; fixed trailer grammar. Repair dispatched.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate

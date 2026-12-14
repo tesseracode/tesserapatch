@@ -4,6 +4,15 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-14, OL-D114: C1 needs revision; repair dispatched.** Review
+`07c5cc3e` of `e28f0c16` found the preview writing into the repository on
+two refusal paths (in-repo `TMPDIR`; `core.splitIndex`) and eligible
+substitution plans without B's current closure or Rule 6, plus eight
+high-priority proof, inventory, diagnostic and host findings. Decisions:
+assessment hosts follow `recipeassess` (Linux/macOS; amends OL-D107 7),
+`.tpatch/` patch paths refuse, fixed trailer grammar. Repair is with the
+C1 implementer; a fresh closure review follows; C2b waits.
+
 **2026-12-14, OL-D113: C2a accepted with notes; notes fixed.**
 Closure review `373dc305` approved `f53d786c` with four nonblocking notes,
 fixed by the supervisor at `a58bbb4b` (wrapped-conflict visibility via
@@ -540,10 +549,14 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D113). C1 `e28f0c16` under independent review; C2a approved with notes at `f53d786c`, notes fixed at `a58bbb4b`. Integration held for C2b. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D114). C1 `e28f0c16` needs revision, repair dispatched; C2a approved with notes at `f53d786c`, notes fixed at `a58bbb4b`. Integration held for C2b. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D114 records C1's NEEDS REVISION verdict (two blocking findings, eight
+high, one medium), decides assessment hosts, `.tpatch/` patch scope and
+trailer grammar, and returns the repair to the C1 implementer.
 
 OL-D113 records the C2a closure verdict (APPROVED WITH NOTES at
 `f53d786c`), ratifies the empty-lane identical-Publish no-op, records
@@ -688,6 +701,9 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D114 changes CURRENT, LOG and ROADMAP only. The repair brief is
+session-local (`files/v024-c1-repair-brief.md`); its decisions are in LOG.
+
 OL-D113 changes CURRENT, LOG and ROADMAP in this tracking checkout. The
 notes fix `a58bbb4b` on `v024/c2a-publisher` changes
 `internal/receiptpub/{errors,publish,fsys,request,doc,repair_test}.go`
@@ -776,6 +792,11 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D114 tracking: `git diff --check` and the four documentation guards pass.
+OL-D114 (independent C1 review, `e28f0c16`): 1,510 existing tests pass;
+63 independent probes, 34 pass and 29 fail (blocking). Darwin build, vet
+and formatting pass. No CI, Linux or Windows run.
 
 OL-D113 tracking: `git diff --check` and the four targeted documentation
 guards passed (this also clears OL-D112's deferred guard run).
@@ -1001,8 +1022,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/113).** Obtain independent C1 review at
-   `e28f0c16`; repair and re-review findings. C2a is approved with notes
+0. **v0.24.0 window (OL-D107/114).** C1 repair of the OL-D114 findings is
+   with the implementer; then a fresh independent closure review. C2a is approved with notes
    (notes fixed at `a58bbb4b`); C2b builds on it, carries the OL-D113
    obligations, and its review covers `f53d786c..a58bbb4b`. #25 rerun is recorded and commented (OL-D109).
    C2b waits for accepted C1/C2a, then C3; each slice gets an independent
@@ -1027,8 +1048,8 @@ v0.23.1 evidence.
 
 ## Blockers
 
-C1 is not accepted pending independent review of its contract coverage,
-including Superseder Rule 6 and the other disclosed proof risks. The
+C1 `e28f0c16` NEEDS REVISION (OL-D114): zero-write breaks on refusal
+paths, substitution without B's closure or Rule 6, and the high findings. The
 empty-lane barrier remains a required C2b integration repair.
 
 C2a is approved with notes (OL-D113) but not integrated until C2b.
