@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-15, OL-D125: C3 needs revision.** Independent review
+`42c84277` found three HIGH and four MEDIUM diagnostic failures at
+`5305fecd`. Repair F1–F7 on `v024/c3-repair`, then obtain independent
+closure. No release candidate until C3 is accepted.
+
 **2026-12-14, OL-D124: C3 `5305fecd` awaits independent review.**
 Binding-only readers, edit/remove coverage and the C2b carryovers are
 pushed on `v024/c3-readers`. C3 is not accepted.
@@ -604,10 +609,15 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D124). C1 `d9d999ad`, C2a `a58bbb4b` and C2b `2cc027c2` accepted; their fixes and merges independently rechecked. C3 `5305fecd` on `v024/c3-readers` awaiting independent review. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D125). C1 `d9d999ad`, C2a `a58bbb4b` and C2b `2cc027c2` accepted; their fixes and merges independently rechecked. C3 `5305fecd` needs revision (F1–F7). #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D125 returns C3 for snapshot and binding repairs: pending lanes,
+`satisfied_by` ancestry, Git objects, manifest/patch consistency, ordinary
+parent source and owner, final identity and early refusals, and recorded
+landing and scope in dependency output. See LOG for the individual cases.
 
 OL-D124 moves C3 (`5305fecd`) to independent review against C3-1..C3-7.
 
@@ -789,6 +799,8 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D125 changes tracking only (LOG, CURRENT and ROADMAP).
+
 OL-D124: C3 `2cc027c2..5305fecd` changes 18 files: bindingcorrect reader
 (new `reader.go`, `reader_view.go`, tests; `bindingOnly` in assess and
 evidence), CLI status/doctor/DAG/deps and `correction_readers*.go`,
@@ -916,6 +928,10 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D125: 430 independent passes and one platform skip recovered; 21
+additional passes and seven failed probes. All eight mutations caught;
+85 compatibility comparisons matched and 17 positive controls passed.
 
 OL-D124 (implementer, clean `5305fecd`): 2,027 top-level passes, no
 failures, three expected skips; vet/build on four platforms clean; C3-7
@@ -1195,9 +1211,9 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/124).** Independent review of C3
-   `2cc027c2..5305fecd` (brief `files/v024-c3-review-brief.md` in the
-   supervisor session state), then the release candidate.
+0. **v0.24.0 window (OL-D107/125).** Reproduce and repair F1–F7 from
+   `5305fecd`, retain regression tests and independently review the
+   committed repair against OL-D123 and the original reviewer probes.
    #25 rerun is recorded and commented (OL-D109). Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
@@ -1218,6 +1234,8 @@ v0.23.1 evidence.
    remain outstanding. #20/#29 and #18 retain their order.
 
 ## Blockers
+
+C3-3 and C3-4 fail at `5305fecd` (OL-D125).
 
 C1 (`d9d999ad`), C2a (`a58bbb4b`) and C2b (`2cc027c2`) are accepted but
 not on `main`; they integrate with C3 at the candidate. If the original staged receipt is

@@ -1,3 +1,35 @@
+## Review — C3 binding-only readers — 2026-12-15
+
+**OL-D125. NEEDS REVISION.** Reviewer `42c84277` completed the interrupted
+independent review of `2cc027c2..5305fecd` (#29). Seven reproductions
+block C3-3/C3-4. The diagnostics can say bindings match when they do not;
+the reviewer found no change to verify authority or existing reader exits.
+
+- HIGH F1: capture and recheck workspace pending lanes, including absent
+  and empty lanes. A recipe journal appearing mid-read must invalidate
+  the snapshot, not just be caught by the next command's barrier.
+- HIGH F2/F3: check `satisfied_by` reachability at every depth and local
+  availability/type of required Git objects, including the recorded
+  parent tree. Recheck observations: loss during a read is `unstable`,
+  initial absence is `unavailable`. No lazy fetch or proof replay.
+- MEDIUM F4/F5: reconcile selected manifest path and digest with receipt
+  and patch; propagate ordinary parent owner and source inconsistencies
+  without treating unrelated status changes as binding drift.
+- MEDIUM F6/F7: detect same-byte final replacement and changes on early
+  refusal without exceeding budgets. Show recorded landing and proof
+  scope in `feature deps`.
+
+Recovered independent logs: 430 passes, one platform skip, four vets
+and build clean. Additional runs: 21 passes, seven failed contract probes;
+all eight mutations caught, 85/85 compatibility comparisons and 17/17
+positive controls passed. Darwin arm64 only. Evidence: `report.txt` and
+`probe.go` in reviewer `t3-df542d57`'s `bin/v024/c3-review/`.
+
+Return F1–F7 for one bounded repair on `v024/c3-repair` from `5305fecd`,
+with red-to-green regressions and fresh independent closure on the
+committed delta. Keep OL-D123, including the informational-only rule
+and bounds. No candidate integration, hosted CI or release gate yet.
+
 ## Review dispatch — C3 binding-only readers — 2026-12-14
 
 **OL-D124.** C3 is implemented and pushed on `v024/c3-readers` at
