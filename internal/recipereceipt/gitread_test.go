@@ -158,6 +158,42 @@ func TestCorrectionObjectRecheckBudget(t *testing.T) {
 	}
 }
 
+func TestCorrectionObservationLimit(t *testing.T) {
+	repo := fakeGitRepo(t)
+	head, base, missing := strings.Repeat("a", 40), strings.Repeat("b", 40), strings.Repeat("c", 40)
+	headType := gitReplyKey(head+"\n", "cat-file", "--batch-check")
+	replies := map[string]gitReply{
+		gitReplyKey("", "rev-parse", "--verify", "--quiet", "HEAD"): {Out: head + "\n"},
+		headType: {Out: head + " commit 100\n"},
+		gitReplyKey("", "merge-base", "--is-ancestor", base, head): {Exit: 128, Err: "error: Could not read " + missing + "\n"},
+		gitReplyKey(missing+"\n", "cat-file", "--batch-check"):     {Out: missing + " missing\n"},
+	}
+	setGitReplies(t, repo, replies)
+	s := repo.ObserveCorrectionObjects()
+	for i := range MaxOperations {
+		oid := fmt.Sprintf("%040x", i)
+		if err := s.observe(oid, oid+" blob 1"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Run("HEAD remains independently checked", func(t *testing.T) {
+		if got, err := repo.HeadCommit(); err != nil || got != head {
+			t.Fatalf("unchanged HEAD at capacity: %s, %v", got, err)
+		}
+		replies[headType] = gitReply{Out: head + " missing\n"}
+		setGitReplies(t, repo, replies)
+		_, err := repo.HeadCommit()
+		wantExit(t, err, CodeHistoryUnavailable, ExitPolicy)
+	})
+	t.Run("ancestry confirmation propagates limit", func(t *testing.T) {
+		_, err := repo.IsAncestor(base, head)
+		wantExit(t, err, CodeLimitExceeded, ExitPolicy)
+	})
+	if len(s.headers) != MaxOperations || s.changed {
+		t.Fatalf("unexpected snapshot: %d observations, changed=%t", len(s.headers), s.changed)
+	}
+}
+
 func TestGitObjectProtocolFailureClasses(t *testing.T) {
 	repo := fakeGitRepo(t)
 	oid, blob := batchReply("blob", "old")

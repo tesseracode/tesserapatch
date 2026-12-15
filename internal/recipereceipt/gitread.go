@@ -613,6 +613,10 @@ func (r *Repo) readObjectBatch(code Code, oid, want string, reserve func(int64) 
 // reading it (`cat-file --batch-check`, no peeling). Structured output
 // is classified first, whatever the exit status.
 func (r *Repo) objectType(code Code, oid string) (string, error) {
+	return r.lookupObjectType(code, oid, r.correctionRead)
+}
+
+func (r *Repo) lookupObjectType(code Code, oid string, observations *CorrectionObjects) (string, error) {
 	res, err := r.run(code, []byte(oid+"\n"), 1<<10, "cat-file", "--batch-check")
 	if err != nil {
 		return "", err
@@ -626,8 +630,8 @@ func (r *Repo) objectType(code Code, oid string) (string, error) {
 		return "", err
 	}
 	// An ancestry failure can be the only observation of a missing commit.
-	if r.correctionRead != nil {
-		if err := r.correctionRead.observe(oid, line); err != nil {
+	if observations != nil {
+		if err := observations.observe(oid, line); err != nil {
 			return "", err
 		}
 	}
@@ -870,6 +874,9 @@ func (r *Repo) historyFailure(command string, res gitOutput) error {
 	for _, oid := range oids {
 		if _, err := r.objectType(CodeHistoryUnavailable, oid); err != nil {
 			refusal, ok := AsRefusal(err)
+			if r.correctionRead != nil && ok && refusal.Code == CodeLimitExceeded {
+				return err
+			}
 			if !ok || refusal.Exit != ExitPolicy || refusal.Code != CodeHistoryUnavailable {
 				failure.Err = errors.Join(res.err, err)
 				return failure

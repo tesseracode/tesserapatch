@@ -652,7 +652,10 @@ CLI helpers are in `internal/cli/correction_readers.go`. C3 makes no
   commits. No patch parsing, index, replay or recursive tree enumeration.
   Object bodies are hash-verified against the shared budget. Cap distinct
   object observations and ancestry pairs at 4096 each, and paths at 4096
-  per entry and 4096 bytes each. At completion compare local unpeeled Git
+  per entry and 4096 bytes each. The separate HEAD capture and recheck
+  do not consume feature observation slots. Exceeding the observation
+  cap while confirming ancestry is a feature-local `limit-exceeded`,
+  not a history I/O error. At completion compare local unpeeled Git
   headers (including missing answers confirmed after ancestry failures)
   and repeat successful ancestry queries. A header alone can survive a
   truncated object. Reserve space for one additional hash-checked read

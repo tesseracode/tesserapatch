@@ -39,7 +39,9 @@ func (r *Repo) HeadCommit() (string, error) {
 	if !ok || !isLowerHex(head, r.oidLen) {
 		return "", ioFailure(CodeHistoryUnavailable, nil, "malformed HEAD answer %q", res.out)
 	}
-	typ, err := r.objectType(CodeHistoryUnavailable, head)
+	// HEAD has its own capture and recheck. Neither may consume a slot
+	// in the bounded set of objects observed for individual features.
+	typ, err := r.lookupObjectType(CodeHistoryUnavailable, head, nil)
 	if err != nil {
 		return "", err
 	}
