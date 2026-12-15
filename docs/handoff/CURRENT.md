@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-15, OL-D131: C3 ACCEPTED; assembling v0.24.0.** Independent
+review `cc681d24` approved `78eff79c` and closed R1/R2. All #29 slices
+are accepted. Candidate release notes, pin, skills and review are next.
+No change to `main`, release qualification or tag yet.
+
 **2026-12-15, OL-D130: C3 boundary repair ready for review.**
 `78eff79c` passes both independent 4,096-object fixtures. The remaining
 decision is C3-7 at capacity. No candidate has been integrated.
@@ -630,10 +635,12 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D130). C1 `d9d999ad`, C2a `a58bbb4b` and C2b `2cc027c2` accepted; their fixes and merges independently rechecked. C3 `78eff79c` awaits independent acceptance. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: Candidate assembly (OL-D131). C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D131 closes C3 and starts release integration on a separate branch.
 
 OL-D130 separates the HEAD check from per-feature observation capacity
 and preserves typed limits during ancestry confirmation.
@@ -813,6 +820,9 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
+OL-D131: the accepted product head is `78eff79c`. `origin/main` still
+names the release window base `722f6973`. Prior status follows.
+
 `main` contains slice 2b P0–P3 (`a3bda795..e85a4e29`) plus this
 tracking record: bounded gate decoding, pending-transaction barriers,
 receipt-slot protection (including accept's record preflight and typed
@@ -972,6 +982,9 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D131: 18 independent passes, no failures or skips; real SHA-256
+boundary fixture verified drift and feature-local limits. Darwin only.
 
 OL-D130: both protocol regressions red then green. 119 passes on
 `78eff79c`, including both reviewers' real-Git limit cases, no failures
@@ -1273,9 +1286,9 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/130).** Obtain independent C3 acceptance
-   on `78eff79c` for the remaining observation-limit question.
-   #25 rerun is recorded and commented (OL-D109). Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
+0. **v0.24.0 window (OL-D107/131).** Assemble the candidate from
+   `78eff79c` plus tracking. #25 rerun is recorded and commented
+   (OL-D109). Review SPEC/CHANGELOG/release pin/skills, then hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
    The CHANGELOG must explain the slice 2a recipe-owner rule and its
@@ -1296,10 +1309,8 @@ v0.23.1 evidence.
 
 ## Blockers
 
-C3-7 acceptance at the observation limit remains pending on `78eff79c`.
-
-C1 (`d9d999ad`), C2a (`a58bbb4b`) and C2b (`2cc027c2`) are accepted but
-not on `main`; they integrate with C3 at the candidate. If the original staged receipt is
+All four slices through C3 (`78eff79c`) are accepted but not on `main`.
+Candidate and release gates remain open. If the original staged receipt is
 missing and its exact bytes cannot be reconstructed, preserve the journal
 for manual investigation. Stale resume must still refuse.
 Zero-write means no tpatch write; kernel atime on reads is excluded

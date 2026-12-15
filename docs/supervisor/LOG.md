@@ -1,3 +1,24 @@
+## Decision — C3 accepted; v0.24.0 candidate assembly — 2026-12-15
+
+**OL-D131. APPROVED.** Reviewer `cc681d24` closed R1/R2 at
+`78eff79caf171b1ded2a143874bc5bd109a08d88`. In one SHA-256 fixture,
+the unaffected feature kept its projection, the missing ancestor in
+slot 4096 retained its exact diagnosis and only the feature needing
+slot 4097 hit `limit-exceeded`. Real HEAD movement and restoration of
+the missing object each discarded the entire snapshot. 18 independent
+passes, no failures or skips; the prior 119 passes were verified
+separately. Darwin arm64. Report: `t3-e9cc3e0e/bin/v024/c3-acceptance/`.
+
+Accept C3 on the prior closures plus this decision. All four #29
+slices are accepted for integration, not yet released. Assemble from
+that exact product head and this tracking history on a separate
+candidate branch. Include #19 assessment and ownership changes already
+on `main`, #29 diagnostics and publication boundaries, the release pin,
+skills, and parity tests. Require independent release-surface review,
+hosted CI including Linux, a current-window reviewed old-Mac runner,
+the serial gate and `make release-check` before tagging. OL-D110 R5
+operator confirmation remains outstanding.
+
 ## Review transition — C3 observation limits — 2026-12-15
 
 **OL-D130.** Supervisor repair `78eff79caf171b1ded2a143874bc5bd109a08d88`

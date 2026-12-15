@@ -82,6 +82,9 @@ F3a/F3b closure pending.
 limit; retain valid siblings and the typed limit diagnostic.
 **OL-D130:** `78eff79c` passes both real-Git observation-limit cases.
 Independent C3 acceptance pending.
+**✅ OL-D131:** C3 `2cc027c2..78eff79c` accepted by `cc681d24`, closing
+R1/R2. All #29 implementation slices are accepted. Assemble and review
+the v0.24.0 candidate; hosted CI and release gates remain open.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
