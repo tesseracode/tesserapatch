@@ -653,7 +653,13 @@ CLI helpers are in `internal/cli/correction_readers.go`. C3 makes no
   Object bodies are hash-verified against the shared budget. Cap distinct
   object observations and ancestry pairs at 4096 each, and paths at 4096
   per entry and 4096 bytes each. At completion compare local unpeeled Git
-  headers (including missing answers) and repeat the ancestry queries.
+  headers (including missing answers confirmed after ancestry failures)
+  and repeat successful ancestry queries. A header alone can survive a
+  truncated object. Reserve space for one additional hash-checked read
+  per distinct admitted object at first charge, within the same 64 MiB.
+  Recheck both loss and restoration of body readability; a stable failure
+  stays unavailable. Never schedule a body recheck on a header-only or
+  over-budget observation.
 - `feature deps` uses the same recorded landing and proof-scope formatter
   as status. `TestCorrectionReadersProofNotRechecked` compares its text
   with the recorded JSON fields.

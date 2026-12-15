@@ -11,6 +11,7 @@ import (
 type CorrectionObjects struct {
 	repo     *Repo
 	headers  map[string]string
+	readable map[string]bool
 	ancestry map[[2]string]bool
 	changed  bool
 }
@@ -18,8 +19,35 @@ type CorrectionObjects struct {
 // ObserveCorrectionObjects starts recording on this invocation's private Repo,
 // including commits read by the shared base/upper checks.
 func (r *Repo) ObserveCorrectionObjects() *CorrectionObjects {
-	r.correctionRead = &CorrectionObjects{repo: r, headers: make(map[string]string), ancestry: make(map[[2]string]bool)}
+	r.correctionRead = &CorrectionObjects{
+		repo: r, headers: make(map[string]string), readable: make(map[string]bool),
+		ancestry: make(map[[2]string]bool),
+	}
 	return r.correctionRead
+}
+
+// Reserve the first body and its single recheck together. Repeated reads
+// pay for their own bytes, but share the same recheck for this OID.
+func (s *CorrectionObjects) readBody(code Code, oid, want string, b *Budget) ([]byte, error) {
+	before, seen := s.readable[oid]
+	reserved := false
+	data, err := s.repo.readObjectBatch(code, oid, want, func(size int64) error {
+		if !seen {
+			size *= 2
+		}
+		if err := b.Charge(size); err != nil {
+			return err
+		}
+		reserved = true
+		return nil
+	})
+	if reserved {
+		if seen && before != (err == nil) {
+			s.changed = true
+		}
+		s.readable[oid] = err == nil
+	}
+	return data, err
 }
 
 func (s *CorrectionObjects) observe(oid, header string) error {
@@ -103,8 +131,8 @@ func (s *CorrectionObjects) CheckTree(root string, paths []string, budget *Budge
 	return nil
 }
 
-// Recheck compares the exact unpeeled type/size or missing response for
-// every observed OID, without importing object bodies a second time.
+// Recheck compares all headers, including negative answers. A truncated
+// object can retain its header, so also repeat each admitted body read.
 func (s *CorrectionObjects) Recheck() error {
 	if s.changed {
 		return refuse(CodeHistoryUnavailable, "object changed between reads")
@@ -133,6 +161,25 @@ func (s *CorrectionObjects) Recheck() error {
 		}
 		if out != "" {
 			return refuse(CodeHistoryUnavailable, "unexpected object recheck output")
+		}
+		for _, oid := range oids {
+			before, admitted := s.readable[oid]
+			if !admitted {
+				continue
+			}
+			typ, size, _, err := parseObjectHeader(CodeHistoryUnavailable, oid, s.headers[oid])
+			if err != nil {
+				return err
+			}
+			_, err = s.repo.readObjectBatch(CodeHistoryUnavailable, oid, typ, func(n int64) error {
+				if n != size {
+					return refuse(CodeHistoryUnavailable, "object %s changed size during recheck", oid)
+				}
+				return nil
+			})
+			if s.changed || before != (err == nil) {
+				return refuse(CodeHistoryUnavailable, "local object %s changed during body recheck", oid)
+			}
 		}
 	}
 	for pair, before := range s.ancestry {

@@ -4,7 +4,9 @@ package bindingcorrect
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
+	"strings"
 	"testing"
 	"time"
 
@@ -122,6 +124,51 @@ func TestReaderRepairObjectSnapshot(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestReaderObjectBodyContinuity(t *testing.T) {
+	f := newFixture(t, "sha1")
+	old := shaHex("old")
+	var content strings.Builder
+	for i := 0; i < 512; i++ {
+		fmt.Fprintln(&content, shaHex(fmt.Sprint(i)))
+	}
+	l := f.land(spec{slug: demo, recipe: true, recordedRecipe: &old, content: content.String()})
+	published(t, f, demo)
+	f.write(slotRel("audit", 1), "{}")
+	oid := f.git("rev-parse", l.commit+":"+l.src)
+	rel := looseObject(oid)
+	raw := f.read(rel)
+	header := func() string { return string(f.gitIn([]byte(oid+"\n"), "cat-file", "--batch-check")) }
+	before := header()
+	wantRead(t, readOne(t, f, demo), ReadProofNotRechecked, "")
+	wantReaderDrift(t, f, func() {
+		f.remove(rel)
+		f.write(rel, raw[:len(raw)/2])
+	}, demo, "audit")
+	if got := header(); got != before {
+		t.Fatalf("truncation changed the header: %q -> %q", before, got)
+	}
+	wantRead(t, readOne(t, f, demo), ReadUnavailable, "landing")
+	wantReaderDrift(t, f, func() { f.write(rel, raw) }, demo, "audit")
+	wantRead(t, readOne(t, f, demo), ReadProofNotRechecked, "")
+}
+
+func TestReaderMissingAncestryRestored(t *testing.T) {
+	f, _, _ := caseA(t, "sha1")
+	published(t, f, demo)
+	middle := f.land(spec{slug: "middle"})
+	f.land(spec{slug: "tip"})
+	f.write(slotRel("audit", 1), "{}")
+	rel := looseObject(middle.commit)
+	raw := f.read(rel)
+	f.remove(rel)
+	fc := readOne(t, f, demo)
+	if fc.Status != ReadUnavailable || fc.Active == nil || !strings.Contains(fc.Active.Detail, middle.commit) {
+		t.Fatalf("expected confirmed missing intermediate commit, got %+v", fc.Active)
+	}
+	wantReaderDrift(t, f, func() { f.write(rel, raw) }, demo, "audit")
+	wantRead(t, readOne(t, f, demo), ReadProofNotRechecked, "")
 }
 
 func TestReaderRepairSatisfiedBy(t *testing.T) {

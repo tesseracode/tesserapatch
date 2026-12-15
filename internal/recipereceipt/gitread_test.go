@@ -114,6 +114,50 @@ func batchReply(typ, data string) (string, gitReply) {
 	return oid, gitReply{Out: fmt.Sprintf("%s %s %d\n%s\n", oid, typ, len(data), data)}
 }
 
+func TestCorrectionObjectRecheckBudget(t *testing.T) {
+	repo := fakeGitRepo(t)
+	oid, blob := batchReply("blob", "old")
+	batch := gitReplyKey(oid+"\n", "cat-file", "--batch")
+	headers := gitReplyKey(oid+"\n", "cat-file", "--batch-check")
+	header := oid + " blob 3\n"
+	for _, available := range []int64{5, 6, 9} {
+		t.Run(fmt.Sprint(available), func(t *testing.T) {
+			setGitReplies(t, repo, map[string]gitReply{batch: blob})
+			s := repo.ObserveCorrectionObjects()
+			b := NewBudget()
+			if err := b.Charge(MaxTotalProofBytes - available); err != nil {
+				t.Fatal(err)
+			}
+			_, err := repo.readObject(CodeHistoryUnavailable, oid, "blob", b)
+			if available == 5 {
+				if ref, ok := AsRefusal(err); !ok || ref.Code != CodeLimitExceeded || b.Used() != MaxTotalProofBytes-5 {
+					t.Fatalf("failed reservation: used=%d, err=%v", b.Used(), err)
+				}
+				setGitReplies(t, repo, map[string]gitReply{headers: {Out: header}})
+				if err := s.Recheck(); err != nil {
+					t.Fatalf("refused body should only need a header: %v", err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if available == 9 {
+				if _, err := repo.readObject(CodeHistoryUnavailable, oid, "blob", b); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if b.Used() != MaxTotalProofBytes {
+				t.Fatalf("expected one recheck reservation, used=%d", b.Used())
+			}
+			setGitReplies(t, repo, map[string]gitReply{headers: {Out: header}, batch: blob})
+			if err := s.Recheck(); err != nil {
+				t.Fatalf("recheck at exact cap: %v", err)
+			}
+		})
+	}
+}
+
 func TestGitObjectProtocolFailureClasses(t *testing.T) {
 	repo := fakeGitRepo(t)
 	oid, blob := batchReply("blob", "old")

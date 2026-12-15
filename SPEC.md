@@ -831,7 +831,9 @@ change during the read makes every annotated feature `unstable`
 (`stale-plan`), including a feature whose first slot appeared during the
 read. No projections from that read are reported. One 64 MiB budget and
 C1's per-file caps cover the invocation, including finals that fail
-validation. If any slot exceeds a limit, that feature is `unavailable`
+validation. The first read of each Git object body also reserves its
+final availability recheck from that same budget. If any slot exceeds
+a limit, that feature is `unavailable`
 with `limit-exceeded`; other diagnostics still print. Hosts other than
 Linux and macOS report `unavailable` with
 `workspace-unsafe`. A final's physical identity and metadata are rechecked

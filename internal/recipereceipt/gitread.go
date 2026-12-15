@@ -524,6 +524,13 @@ func parseObjectHeader(code Code, oid, header string) (typ string, size int64, m
 // (policy: incomplete evidence is not absence); a child that cannot run
 // or speaks garbage (including a truncated batch response) is host I/O.
 func (r *Repo) readObject(code Code, oid, want string, b *Budget) ([]byte, error) {
+	if r.correctionRead != nil {
+		return r.correctionRead.readBody(code, oid, want, b)
+	}
+	return r.readObjectBatch(code, oid, want, b.Charge)
+}
+
+func (r *Repo) readObjectBatch(code Code, oid, want string, reserve func(int64) error) ([]byte, error) {
 	cmd := r.command("cat-file", "--batch")
 	cmd.Stdin = strings.NewReader(oid + "\n")
 	stderr := &capBuffer{limit: 4096}
@@ -573,7 +580,7 @@ func (r *Repo) readObject(code Code, oid, want string, b *Budget) ([]byte, error
 		stop(cmd)
 		return nil, refuse(CodeLimitExceeded, "%s %s is %d bytes, cap %d", want, oid, size, MaxFileBytes)
 	}
-	if err := b.Charge(size); err != nil {
+	if err := reserve(size); err != nil {
 		stop(cmd)
 		return nil, err
 	}
@@ -617,6 +624,12 @@ func (r *Repo) objectType(code Code, oid string) (string, error) {
 	typ, _, missing, err := parseObjectHeader(code, oid, line)
 	if err != nil {
 		return "", err
+	}
+	// An ancestry failure can be the only observation of a missing commit.
+	if r.correctionRead != nil {
+		if err := r.correctionRead.observe(oid, line); err != nil {
+			return "", err
+		}
 	}
 	if missing {
 		return "", refuse(code, "object %s is missing locally", oid)
