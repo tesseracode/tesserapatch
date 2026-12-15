@@ -1,3 +1,37 @@
+## CI repair — Windows receipt fixtures — 2026-12-15
+
+**OL-D138.** The slot check now compares the original physical file,
+mode, mtime and body, and verifies absent slots remain absent. Both
+snapshot helpers use `Lstat` rather than cached directory-entry
+metadata. The four scan diffs at OL-D137 showed only ancestor directory
+mtimes changing, not file bytes. Drive-letter paths must refuse scratch
+proof with the specific object-alternate policy error, no result, no
+repository drift and no scratch residue. A semicolon fixture exercises
+the refusal on Unix too. No production, CI, timeout or skip changes.
+
+Nine focused tests passed on Darwin arm64, including both Git formats.
+Native and Windows vet, native build, formatting and diff checks passed.
+Recheck the actual Windows inventory on the new candidate; cross-vet
+does not establish native behavior. Retain the OL-D137 landing hold.
+
+## Review — v0.24.0 Windows inventory — 2026-12-15
+
+**OL-D137. NEEDS REVISION.** PR #38 run `49619414499` on `3540c8ba`
+against `722f6973` passed all five blocking jobs; release skipped.
+Ubuntu and macOS shard 1 ran bindingcorrect, receiptpub (including
+crash-boundary and syscall-fault tables) and recipereceipt uncached.
+This is not a physical power-loss test.
+
+Nonblocking Windows job `152810659665` had 661 distinct failing names
+versus 608 at base job `151463001996`. The base workflow timed out;
+the candidate completed. All 29 extra workflow names and one gitutil
+leaf also failed in complete historical job `147412897403`. The other
+23 names are six new tests in receiptslot and recipereceipt. Hold
+landing. Compare actual created modes, capture fresh metadata rather
+than directory enumeration caches, and assert the existing refusal for
+drive-letter object alternates. Preserve zero-write checks, mtime,
+scratch cleanup, SHA-1/SHA-256 coverage and every blocking job.
+
 ## CI repair — v0.24.0 host path expectation — 2026-12-15
 
 **OL-D136.** PR #38 run `49616905127` at `2112c3e7`, Ubuntu job

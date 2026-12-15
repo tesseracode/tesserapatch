@@ -18,12 +18,13 @@ import (
 func repoImage(t *testing.T, dir string) string {
 	t.Helper()
 	var rows []string
-	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(dir, func(p string, _ fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
 		rel, _ := filepath.Rel(dir, p)
-		info, err := d.Info()
+		// Read current metadata, not Windows' cached directory listing.
+		info, err := os.Lstat(p)
 		if err != nil {
 			return err
 		}
@@ -245,16 +246,59 @@ func TestBlobSetDigestCanonicalOrder(t *testing.T) {
 	}
 }
 
+func scratchTempDir(t *testing.T) string {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	t.Setenv("TMP", dir)
+	t.Setenv("TEMP", dir)
+	return dir
+}
+
+func wantAlternateRefusal(t *testing.T, err error) {
+	t.Helper()
+	r := wantCode(t, err, CodeWorkspaceUnsafe)
+	if r.Exit != ExitPolicy || !strings.HasPrefix(r.Detail, "object directory path ") || !strings.HasSuffix(r.Detail, " cannot be named as an alternate") {
+		t.Fatalf("want object alternate refusal, got %+v", r)
+	}
+}
+
+// Exercise the same refusal as a drive-letter path on Unix hosts too.
+func TestCorrectionAlternateSeparator(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "repo;other")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	gitT(t, dir, "init", "-q")
+	repo := openT(t, dir)
+	scratch := scratchTempDir(t)
+	before := repoImage(t, dir)
+	got, err := repo.CheckLandingPatch(nil, nil, "", "", NewBudget())
+	wantAlternateRefusal(t, err)
+	present, detail, err := repo.PatchPresentAt(nil, "")
+	wantAlternateRefusal(t, err)
+	if got != (LandingPatchCheck{}) || present || detail != "" {
+		t.Fatalf("unexpected proof: %+v, %v %q", got, present, detail)
+	}
+	if repoImage(t, dir) != before {
+		t.Fatal("alternate refusal changed repository")
+	}
+	if left, err := os.ReadDir(scratch); err != nil || len(left) != 0 {
+		t.Fatalf("refused scratch: %v, %v", left, err)
+	}
+}
+
 func TestCheckLandingPatch(t *testing.T) {
 	for _, format := range formats() {
 		t.Run(format, func(t *testing.T) {
 			f := newLandingFixture(t, format)
 			repo := openT(t, f.dir)
-			scratchParent := t.TempDir()
-			t.Setenv("TMPDIR", scratchParent)
+			scratchParent := scratchTempDir(t)
 			before := repoImage(t, f.dir)
 
 			baseTree, landingTree, laterTree := treeOf(t, f.dir, f.base), treeOf(t, f.dir, f.landing), treeOf(t, f.dir, f.later)
+			// A drive colon cannot be used in the scratch alternate list.
+			drive := strings.HasSuffix(filepath.VolumeName(f.dir), ":")
 			cases := []struct {
 				name                        string
 				parent, landing             string
@@ -266,6 +310,13 @@ func TestCheckLandingPatch(t *testing.T) {
 			}
 			for _, tc := range cases {
 				got, err := repo.CheckLandingPatch(f.patch, f.paths, tc.parent, tc.landing, NewBudget())
+				if drive {
+					wantAlternateRefusal(t, err)
+					if got != (LandingPatchCheck{}) {
+						t.Fatalf("%s: refused proof returned %+v", tc.name, got)
+					}
+					continue
+				}
 				if err != nil {
 					t.Fatalf("%s: %v", tc.name, err)
 				}
@@ -279,6 +330,12 @@ func TestCheckLandingPatch(t *testing.T) {
 
 			if after := repoImage(t, f.dir); after != before {
 				t.Fatal("CheckLandingPatch wrote to the repository")
+			}
+			if drive {
+				if left, err := os.ReadDir(scratchParent); err != nil || len(left) != 0 {
+					t.Fatalf("refused scratch: %v, %v", left, err)
+				}
+				return
 			}
 
 			// A landing equal on the patch paths but different elsewhere
@@ -302,8 +359,8 @@ func TestCheckLandingPatch(t *testing.T) {
 			if after := repoImage(t, f.dir); after != before {
 				t.Fatal("CheckLandingPatch wrote to the repository")
 			}
-			if left, _ := os.ReadDir(scratchParent); len(left) != 0 {
-				t.Fatalf("scratch not removed: %v", left)
+			if left, err := os.ReadDir(scratchParent); err != nil || len(left) != 0 {
+				t.Fatalf("scratch not removed: %v, %v", left, err)
 			}
 		})
 	}

@@ -16,7 +16,8 @@ func TestCorrectionSlotProtection(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			w := newWS(t)
 			target := w.path(slot)
-			if kind != "missing" && kind != "missing under alias" {
+			missing := kind == "missing" || kind == "missing under alias"
+			if !missing {
 				w.write(slot, "unaltered")
 			} else {
 				w.mkdir(".tpatch/features/owner/artifacts/identity-receipts/same-byte-binding-correction")
@@ -33,6 +34,10 @@ func TestCorrectionSlotProtection(t *testing.T) {
 				target = w.path("alias/17.json")
 			case "ancestor":
 				target = filepath.Dir(target)
+			}
+			before, statErr := os.Lstat(w.path(slot))
+			if (missing && !errors.Is(statErr, fs.ErrNotExist)) || (!missing && statErr != nil) {
+				t.Fatalf("unexpected initial slot (missing=%v): %v", missing, statErr)
 			}
 			var err error
 			if kind == "opened" {
@@ -52,12 +57,18 @@ func TestCorrectionSlotProtection(t *testing.T) {
 			if p, ok := AsProtectedError(err); !ok || p.Exit() != 2 || p.Kind != CorrectionKind {
 				t.Fatalf("not protected: %v", err)
 			}
-			if kind != "missing" && kind != "missing under alias" {
-				data, err := os.ReadFile(w.path(slot))
-				info, serr := os.Stat(w.path(slot))
-				if err != nil || serr != nil || string(data) != "unaltered" || info.Mode().Perm() != 0o644 {
-					t.Fatalf("slot changed: %q %v %v", data, err, serr)
+			after, statErr := os.Lstat(w.path(slot))
+			if missing {
+				if !errors.Is(statErr, fs.ErrNotExist) {
+					t.Fatalf("slot no longer absent: %v", statErr)
 				}
+				return
+			}
+			if statErr != nil || !os.SameFile(before, after) || before.Mode() != after.Mode() || !before.ModTime().Equal(after.ModTime()) {
+				t.Fatalf("slot metadata changed: before=%v after=%v err=%v", before, after, statErr)
+			}
+			if data, err := os.ReadFile(w.path(slot)); err != nil || string(data) != "unaltered" {
+				t.Fatalf("slot changed: %q %v", data, err)
 			}
 		})
 	}
@@ -119,11 +130,12 @@ func TestCorrectionSlotScanBound(t *testing.T) {
 func treeImage(t *testing.T, root string) string {
 	t.Helper()
 	var b strings.Builder
-	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
+	err := filepath.WalkDir(root, func(p string, _ fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
-		info, err := d.Info()
+		// Windows directory enumeration can return stale parent mtimes.
+		info, err := os.Lstat(p)
 		if err != nil {
 			return err
 		}

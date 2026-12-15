@@ -4,6 +4,13 @@
 
 **Cluster state**: ACCEPTED
 
+**2026-12-15, OL-D138: Windows fixture repair ready for CI.** Require
+fresh blocking checks and inspect the nonblocking raw log before landing.
+
+**2026-12-15, OL-D137: product accepted, landing held.** Blocking CI
+passed at `3540c8ba`, but six new tests failed in Windows inventory.
+Repair the platform assertions and requalify before landing.
+
 **2026-12-15, OL-D136: PR #38 needs fresh CI.** Ubuntu rejected the
 test's unconditional macOS expectation at `2112c3e7`, not the product.
 The regression now checks historical proof and the applicable host limit.
@@ -661,10 +668,13 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In Progress (OL-D135); hosted qualification. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In Progress (OL-D137); Windows inventory repair. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D138: compare actual slot metadata, use fresh filesystem stats and
+pin unsupported alternate-path refusals without changing the product.
 
 OL-D135: the recipe parent help distinguishes read-only recipe
 assessment from correction publication and recovery. No behavior change.
@@ -896,6 +906,10 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D138: `internal/receiptslot/correction_test.go` and
+`internal/recipereceipt/{correction_git,correction_trailers}_test.go`,
+plus tracking.
+
 OL-D136: `internal/bindingcorrect/repair_test.go` and tracking only.
 
 OL-D135: `internal/cli/recipe_assess.go`, `recipe_assess_cli_test.go`
@@ -1049,6 +1063,9 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D138: nine native focused tests passed. Darwin and Windows vet,
+build, formatting and diff checks clean. Windows execution pending.
 
 OL-D136: Ubuntu job `152801245538` failed the host-path expectation.
 Both focused path test groups passed locally after repair; Darwin and
@@ -1376,7 +1393,7 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/135).** Qualify the draft PR, including
+0. **v0.24.0 window (OL-D107/138).** Requalify the draft PR, including
    native publisher failure paths and Windows inventory comparison.
    Hosted CI including Linux, a reviewed current-window runner, the
    old-Mac serial gate and `make release-check` remain outstanding.
@@ -1397,6 +1414,9 @@ v0.23.1 evidence.
    remain outstanding. #20/#29 and #18 retain their order.
 
 ## Blockers
+
+OL-D137: Windows job `152810659665` added 23 previously unseen failing
+names across six tests. Evidence under `bin/ci/` in the candidate checkout.
 
 OL-D134: no outstanding guidance review blocker.
 

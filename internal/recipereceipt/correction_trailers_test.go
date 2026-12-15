@@ -2,7 +2,9 @@ package recipereceipt
 
 import (
 	"os"
+	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -75,8 +77,7 @@ func TestPatchPresentAt(t *testing.T) {
 		t.Run(format, func(t *testing.T) {
 			f := newLandingFixture(t, format)
 			repo := openT(t, f.dir)
-			scratchParent := t.TempDir()
-			t.Setenv("TMPDIR", scratchParent)
+			scratchParent := scratchTempDir(t)
 			before := repoImage(t, f.dir)
 			for _, tc := range []struct {
 				name, commit string
@@ -87,6 +88,13 @@ func TestPatchPresentAt(t *testing.T) {
 				{"later edit on a patch line", f.later, false},
 			} {
 				present, detail, err := repo.PatchPresentAt(f.patch, treeOf(t, f.dir, tc.commit))
+				if strings.HasSuffix(filepath.VolumeName(f.dir), ":") {
+					wantAlternateRefusal(t, err)
+					if present || detail != "" {
+						t.Fatalf("%s: refused proof returned %v %q", tc.name, present, detail)
+					}
+					continue
+				}
 				if err != nil || present != tc.present || (detail == "") != tc.present {
 					t.Fatalf("%s: present %v detail %q err %v", tc.name, present, detail, err)
 				}
@@ -97,8 +105,8 @@ func TestPatchPresentAt(t *testing.T) {
 			if after := repoImage(t, f.dir); after != before {
 				t.Fatal("PatchPresentAt wrote to the repository")
 			}
-			if left, _ := os.ReadDir(scratchParent); len(left) != 0 {
-				t.Fatalf("scratch not removed: %v", left)
+			if left, err := os.ReadDir(scratchParent); err != nil || len(left) != 0 {
+				t.Fatalf("scratch not removed: %v, %v", left, err)
 			}
 		})
 	}
