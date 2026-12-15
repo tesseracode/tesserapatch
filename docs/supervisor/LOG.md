@@ -1,3 +1,35 @@
+## Review dispatch — C3 binding-only readers — 2026-12-14
+
+**OL-D124.** C3 is implemented and pushed on `v024/c3-readers` at
+`5305fecd44307969ca21fb360a194eb8bb6de09a` (six commits on accepted C2b
+`2cc027c2`; 18 files). It is not accepted yet. An independent review of
+`2cc027c2..5305fecd` is dispatched against decisions C3-1..C3-7 (OL-D123).
+
+Content: a binding-only reader in `internal/bindingcorrect` (labels
+`proof-not-rechecked`, `stale`, `invalid`, `unavailable`, `unstable`,
+`conflict`, `audit-only`; never `valid`); additive annotations in
+`status` (text, JSON `binding_correction`, DAG), `doctor` (JSON
+`binding_corrections`, only when D2 runs) and `feature deps` show;
+`edit`/`remove`/`--cascade` coverage with no `c1.go` change; typed lane
+advice (P3-6), bounded fail-closed slot enumeration (P3-7) and direct
+classifier tests (P3-11); SPEC and ADR-053. The changes to accepted C2b
+code are a `bindingOnly` flag and its early branch in `load`.
+
+Implementer autonomous choices for review: an empty slot directory means
+no correction; drift anywhere makes the whole read `unstable`; audit-slot
+overflow keeps the active projection's diagnostics. Self-reported open
+points: transitive memoisation, the doctor JSON writer dependency and
+unbounded feature-directory enumeration.
+
+Implementer evidence on the clean SHA, serial through the Go lock:
+2,027 top-level passes, no failures, three expected skips (full packages,
+receiptpub race, CLI shard 1, families, extra guards, SPEC, S7, AVP-141
+and docs); native and Linux/Windows/FreeBSD vet and build, gofmt and diff
+checks clean. C3-7: 14 commands compared BASE vs HEAD with identical
+stdout, stderr, exits and workspace contents, plus a positive control.
+These are implementer claims, not a verdict. Review brief:
+`files/v024-c3-review-brief.md` in the supervisor session state.
+
 ## Review decision — C2b accepted; C3 dispatched — 2026-12-14
 
 **OL-D123.** Independent review `d91a3d47` returned **APPROVED** on

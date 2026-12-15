@@ -69,6 +69,7 @@ bytes observed at the same path; share one capture during reconstruction.
 R1 closure review. C3 remains on hold.
 **OL-D123:** C2b accepted at `2cc027c2` (review `d91a3d47`, R1 closed).
 C3 dispatched on `v024/c3-readers` with decisions C3-1..C3-7.
+**OL-D124:** C3 `5305fecd` pushed; independent review dispatched.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
