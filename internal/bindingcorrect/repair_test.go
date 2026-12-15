@@ -12,6 +12,8 @@ import (
 	"encoding/json"
 	"os"
 	"reflect"
+	"runtime"
+	"slices"
 	"strings"
 	"testing"
 
@@ -321,6 +323,23 @@ func TestRepairProofPaths(t *testing.T) {
 			}
 			r := f.run(demo)
 			t.Logf("result=%s codes=%v checks=%+v", r.Result, codes(r), r.ProofScope)
+			if k == "host-path" {
+				// The same historical tree proves on both hosts. Only the
+				// resolved checkout path (including its NUL) is host-specific.
+				if !slices.Contains(r.ProofScope, CheckView{Name: checkPostimage, Result: "match"}) {
+					t.Fatal("host compatibility must not suppress the historical postimage proof")
+				}
+				limit := 1024 // Darwin, ADR-053
+				if runtime.GOOS == "linux" {
+					limit = 4096
+				}
+				if len(f.path(target))+1 <= limit {
+					if r.Result != ResultEligible || len(r.Blockers) != 0 {
+						t.Fatalf("representable path: want eligible, got %s %+v", r.Result, r.Blockers)
+					}
+					return
+				}
+			}
 			if k == "checked-gates" {
 				if len(r.Blockers) != 3 {
 					t.Error("separate invalid final and two unreadable inventories not listed")

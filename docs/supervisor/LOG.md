@@ -1,3 +1,18 @@
+## CI repair — v0.24.0 host path expectation — 2026-12-15
+
+**OL-D136.** PR #38 run `49616905127` at `2112c3e7`, Ubuntu job
+`152801245538`, failed only `TestRepairProofPaths/host-path`. The
+998-byte relative target resolved to 1053 bytes including NUL on Linux
+(fits 4096) and 1104 locally on macOS (exceeds 1024). Both historical
+postimage proofs matched. ADR-053 requires separate host compatibility,
+not a universal macOS limit. Keep the fixture; check the postimage on
+both hosts, require eligibility without blockers when the path fits,
+and retain `blocked/path-unsafe` otherwise. No production or CI change.
+
+Native `TestRepairProofPaths` and `TestAssessHostPathBoundary` passed,
+as did formatting, Darwin and Linux vet and a native build. Requalify
+the new head on all jobs; do not treat the failed run as qualification.
+
 ## Decision — v0.24.0 product candidate accepted for CI — 2026-12-15
 
 **OL-D135.** Close the OL-D134 help note. The `recipe` group now names

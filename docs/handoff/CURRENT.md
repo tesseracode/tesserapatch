@@ -4,6 +4,10 @@
 
 **Cluster state**: ACCEPTED
 
+**2026-12-15, OL-D136: PR #38 needs fresh CI.** Ubuntu rejected the
+test's unconditional macOS expectation at `2112c3e7`, not the product.
+The regression now checks historical proof and the applicable host limit.
+
 **2026-12-15, OL-D135: v0.24.0 product accepted for hosted CI, not
 released.** Guidance and parent help complete. Qualify the exact
 candidate on a draft PR; do not use the GitHub merge button.
@@ -892,6 +896,8 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D136: `internal/bindingcorrect/repair_test.go` and tracking only.
+
 OL-D135: `internal/cli/recipe_assess.go`, `recipe_assess_cli_test.go`
 and `recipe_recover_cli_test.go`, plus the four tracking documents.
 
@@ -1043,6 +1049,10 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D136: Ubuntu job `152801245538` failed the host-path expectation.
+Both focused path test groups passed locally after repair; Darwin and
+Linux vet, native build and formatting passed. Await replacement CI.
 
 OL-D135: both new assertions failed on the old text. After repair, 36
 focused CLI passes, native vet, build, help and formatting clean.
