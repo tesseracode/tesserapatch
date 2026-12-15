@@ -581,8 +581,8 @@ CLI helpers are in `internal/cli/correction_readers.go`. C3 makes no
 
 ### Decisions as implemented
 
-- **C3-1, informational only.** Each reader prints its unchanged output
-  first, then a separate block. `status --json` and `status --dag --json`
+- **C3-1, informational only.** Text readers add a separate block;
+  status detail can follow it. `status --json` and `status --dag --json`
   add an omitempty per-feature `binding_correction`. `doctor --json`
   appends a top-level `binding_corrections` array after the report's
   existing members, keeping the prefix bytes. No check, severity,
@@ -630,6 +630,33 @@ CLI helpers are in `internal/cli/correction_readers.go`. C3 makes no
   (`TestReaderBudgetIsPerFeature`, `TestReaderMalformedFinalBudget`,
   `TestReaderReservesBeforeFinalInspection`,
   `TestReaderAuditLimitPreservesActiveDiagnosis`).
+
+### OL-D125 reader repair
+
+- The ordinary lane classifier runs over the bounded workspace snapshot,
+  with no subject exemption. Pending evidence after clean dispatch or
+  changed membership (including empty and absent lanes) invalidates the
+  read. Static dispatch refusals are unchanged.
+- Rooted final metadata (device/inode, mode, size, modification and change
+  times) is bound before reservation. An oversized or unaffordable final
+  gets only a metadata recheck; metadata never supplies bytes for decode.
+- The selected entry must agree with the receipt's canonical patch path
+  and digest. A raw file change alone stays `stale`. Ordinary parent rows
+  check status ownership, base source when recorded and base/upper
+  availability, not unrelated lifecycle changes.
+- Each proposed `satisfied_by` must be a local commit reachable from the
+  captured HEAD, including in cited receipts. Check both landing trees and
+  follow only the manifest's literal `touched_paths` on each side. An
+  absent name can represent an addition or deletion; a listed local
+  object must resolve with its declared type. Gitlinks name external
+  commits. No patch parsing, index, replay or recursive tree enumeration.
+  Object bodies are hash-verified against the shared budget. Cap distinct
+  object observations and ancestry pairs at 4096 each, and paths at 4096
+  per entry and 4096 bytes each. At completion compare local unpeeled Git
+  headers (including missing answers) and repeat the ancestry queries.
+- `feature deps` uses the same recorded landing and proof-scope formatter
+  as status. `TestCorrectionReadersProofNotRechecked` compares its text
+  with the recorded JSON fields.
 
 ### Implementer choices, for review
 

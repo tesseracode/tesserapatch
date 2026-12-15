@@ -69,8 +69,10 @@ func ReadCorrections(opts ReadOptions) Readout {
 	if testHookReaderBeforeRecheck != nil {
 		testHookReaderBeforeRecheck()
 	}
-	if err == nil && r.c != nil {
-		err = r.recheck()
+	if r.c != nil {
+		if drift := r.recheck(); drift != nil {
+			err = drift
+		}
 	}
 	// Recheck even an entirely negative scan, without opening Git or
 	// retaining workspace handles for every uncorrected feature.
@@ -105,11 +107,21 @@ func (r *reader) readCandidates(candidates []string) (Readout, error) {
 		return Readout{}, err
 	}
 	r.c = c
+	// Ordinary dispatch admitted a clean workspace. Bind that same scope,
+	// including empty lanes and absent directories, without opening journals.
+	pending, err := recipereceipt.ClassifyRecipeLanes(laneView{c})
+	if err != nil {
+		return Readout{}, err
+	}
+	if pending != nil {
+		return Readout{}, newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "pending state changed after dispatch: %s", pending)
+	}
 	head, err := c.repo.HeadCommit()
 	if err != nil {
 		return Readout{}, err
 	}
 	c.head = head
+	r.objects = c.repo.ObserveCorrectionObjects()
 	if testHookReaderBudget != nil {
 		testHookReaderBudget(c.budget)
 	}
@@ -200,6 +212,20 @@ type inspectedSlot struct {
 	state receiptpub.State
 }
 
+type finalObservation struct {
+	path string
+	info fs.FileInfo
+}
+
+func (o finalObservation) unchanged(root *os.Root) bool {
+	now, err := root.Lstat(o.path)
+	if o.info == nil {
+		return errors.Is(err, fs.ErrNotExist)
+	}
+	return err == nil && os.SameFile(o.info, now) && o.info.Size() == now.Size() &&
+		o.info.Mode() == now.Mode() && o.info.ModTime().Equal(now.ModTime()) && sameChangeTime(o.info, now)
+}
+
 // reader is one binding-only read: one capture, one budget, one
 // assessment per feature and every inspected slot for the recheck.
 type reader struct {
@@ -208,6 +234,8 @@ type reader struct {
 	as         map[string]*assessment
 	memo       map[string]Projection
 	slots      []inspectedSlot
+	finals     []finalObservation
+	objects    *recipereceipt.CorrectionObjects
 	historyErr error
 	drift      error
 	modes      map[string]uint32
@@ -483,7 +511,13 @@ func (r *reader) validate(slug, final, cited string) (receiptpub.ValidatedFinal,
 		// Inspect itself reads and hashes the final, even if ValidateFinal
 		// will refuse the envelope, mode, links or cited ID. Reserve once
 		// before either scan; metadata alone never authorizes a final.
-		info, statErr := root.Lstat(filepath.FromSlash(final))
+		name := filepath.FromSlash(final)
+		info, statErr := root.Lstat(name)
+		if statErr == nil || errors.Is(statErr, fs.ErrNotExist) {
+			r.finals = append(r.finals, finalObservation{name, info})
+		} else {
+			return statErr
+		}
 		regular := statErr == nil && info.Mode().IsRegular()
 		if regular {
 			if info.Size() > receiptpub.MaxFinalBytes {
@@ -622,6 +656,7 @@ func (r *reader) judge(a *assessment, sub *evidence, p *Projection, corr reciper
 		ok   bool
 	}{
 		{"generation_id", corr.GenerationID == e.GenerationID},
+		{"patch", e.CanonicalPatch == relPatch && e.PatchSHA256 == corr.Patch.SHA256},
 		{"recomputed_generation_id", corr.RecomputedGenerationID == sub.recomputed},
 		{"base_commit", corr.BaseCommit == e.BaseCommit},
 		{"upper", corr.Upper == recipereceipt.CorrectionUpper{Kind: e.Upper.Kind, Ref: e.Upper.Ref, Commit: e.Upper.Commit}},
@@ -699,16 +734,7 @@ func (r *reader) judge(a *assessment, sub *evidence, p *Projection, corr reciper
 		p.set(ReadUnavailable, is.code, is.field, "%s", is.detail)
 		return
 	}
-	if !r.landing(p, "landing", corr.Landing.Commit, corr.Landing.Parent) {
-		return
-	}
-	parent, err := repo.ReadCommit(corr.Landing.Parent, r.c.budget)
-	if err != nil {
-		r.objectFailure(p, "landing.parent", err)
-		return
-	}
-	if parent.Tree != corr.LandingParentTree {
-		p.set(ReadInvalid, CodeLandingTopology, "landing_parent_tree", "landing parent tree is %s, receipt records %s", parent.Tree, corr.LandingParentTree)
+	if !r.landing(p, "landing", corr.Landing.Commit, corr.Landing.Parent, corr.LandingParentTree, e.TouchedPaths) {
 		return
 	}
 	ok, err := repo.IsAncestor(corr.BaseCommit, corr.Landing.Parent)
@@ -763,6 +789,9 @@ func (r *reader) parent(p *Projection, pr recipereceipt.CorrectionParent, stack 
 	}
 	man, ok := ids[relManifest]
 	if !ok {
+		if _, read := r.c.live[featureRel(pr.Slug, relStatus)]; !read {
+			return unavailable(featureRel(pr.Slug, relStatus))
+		}
 		return unavailable(featureRel(pr.Slug, relManifest))
 	}
 	var changed []string
@@ -785,6 +814,16 @@ func (r *reader) parent(p *Projection, pr recipereceipt.CorrectionParent, stack 
 	if pev.subj.EntryRaw != pr.Entry {
 		changed = append(changed, "entry")
 	}
+	if pr.Receipt == "" {
+		if !pev.statusOK {
+			changed = append(changed, "status owner or shape")
+		}
+		for _, is := range pev.issues {
+			if is.code == CodeBaseSourceMismatch {
+				changed = append(changed, "status.apply.base_commit")
+			}
+		}
+	}
 	for _, f := range []struct {
 		name, rel string
 		want      recipereceipt.Identity
@@ -799,6 +838,10 @@ func (r *reader) parent(p *Projection, pr recipereceipt.CorrectionParent, stack 
 	}
 	if len(changed) > 0 {
 		p.set(ReadStale, "", binding, "parent %s changed since publication: %s", pr.Slug, strings.Join(changed, ", "))
+		return false
+	}
+	if pev.entry.CanonicalPatch != relPatch || pev.entry.PatchSHA256 != pr.Patch.SHA256 {
+		p.set(ReadInvalid, recipereceipt.CodeBindingMalformed, binding, "parent %s patch disagrees with the unchanged manifest entry", pr.Slug)
 		return false
 	}
 	if pr.Receipt != "" {
@@ -829,12 +872,36 @@ func (r *reader) parent(p *Projection, pr recipereceipt.CorrectionParent, stack 
 		p.set(ReadUnavailable, is.code, "history", "%s", is.detail)
 		return false
 	}
-	return r.landing(p, binding, pr.Landing.Commit, pr.Landing.Parent)
+	if is := firstIssue(pev); is != nil {
+		p.set(ReadUnavailable, is.code, binding, "%s: %s", is.field, is.detail)
+		return false
+	}
+	if pr.SatisfiedBy != "" {
+		field := "satisfied_by:" + pr.Slug
+		if _, err := r.c.repo.ReadCommit(pr.SatisfiedBy, r.c.budget); err != nil {
+			if recipereceipt.IsWrongObjectType(err) {
+				p.set(ReadInvalid, CodeGraphInvalid, field, "%v", err)
+			} else {
+				r.objectFailure(p, field, err)
+			}
+			return false
+		}
+		ok, err := r.c.repo.IsAncestor(pr.SatisfiedBy, r.c.head)
+		if err != nil {
+			r.objectFailure(p, field, err)
+			return false
+		}
+		if !ok {
+			p.set(ReadUnavailable, CodeGraphInvalid, field, "satisfied_by %s is not reachable from HEAD %s", pr.SatisfiedBy, r.c.head)
+			return false
+		}
+	}
+	return r.landing(p, binding, pr.Landing.Commit, pr.Landing.Parent, "", pev.entry.TouchedPaths)
 }
 
 // landing checks a recorded landing's availability, single parent and
 // reachability from HEAD; it reports false after setting p's failure.
-func (r *reader) landing(p *Projection, field, commit, parent string) bool {
+func (r *reader) landing(p *Projection, field, commit, parent, parentTree string, paths []string) bool {
 	if r.historyErr != nil {
 		is := issueOf("history", r.historyErr)
 		p.set(ReadUnavailable, is.code, "history", "%s", is.detail)
@@ -859,6 +926,21 @@ func (r *reader) landing(p *Projection, field, commit, parent string) bool {
 		p.set(ReadUnavailable, CodeLandingAbsent, field, "landing %s is not reachable from HEAD %s", commit, r.c.head)
 		return false
 	}
+	base, err := repo.ReadCommit(parent, r.c.budget)
+	if err != nil {
+		r.objectFailure(p, field, err)
+		return false
+	}
+	if parentTree != "" && base.Tree != parentTree {
+		p.set(ReadInvalid, CodeLandingTopology, "landing_parent_tree", "landing parent tree is %s, receipt records %s", base.Tree, parentTree)
+		return false
+	}
+	for _, tree := range []string{base.Tree, info.Tree} {
+		if err := r.objects.CheckTree(tree, paths, r.c.budget); err != nil {
+			r.objectFailure(p, field, err)
+			return false
+		}
+	}
 	return true
 }
 
@@ -875,16 +957,26 @@ func (r *reader) objectFailure(p *Projection, field string, err error) {
 	}
 }
 
-// recheck is the read's final drift check: the capture, then every
-// inspected slot's state.
+// Metadata comes before any repeat inspection. A refused reservation
+// only schedules a metadata check, never an over-budget body read.
 func (r *reader) recheck() error {
+	if r.objects != nil {
+		if err := r.objects.Recheck(); err != nil {
+			return newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "Git object recheck: %v", err)
+		}
+	}
 	if err := r.c.recheck(); err != nil {
 		return err
 	}
-	if len(r.slots) == 0 {
+	if len(r.finals) == 0 && len(r.slots) == 0 {
 		return nil
 	}
 	return withPublicationRoot(r.c.root, func(root *os.Root) error {
+		for _, o := range r.finals {
+			if !o.unchanged(root) {
+				return newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "correction final %s changed during the read", o.path)
+			}
+		}
 		for _, s := range r.slots {
 			st, err := receiptpub.Inspect(root, s.slot)
 			if err != nil {

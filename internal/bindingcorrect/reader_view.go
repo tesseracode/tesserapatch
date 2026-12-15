@@ -225,6 +225,16 @@ func (fc FeatureCorrections) writeText(w io.Writer, indent string) {
 	}
 }
 
+func (p Projection) writeRecorded(w io.Writer, in string) {
+	if rec := p.Recorded; rec != nil {
+		var scope []string
+		for _, c := range rec.ProofScope {
+			scope = append(scope, c.Name+"="+c.Result)
+		}
+		fmt.Fprintf(w, "%srecorded landing %s (parent %s), not rechecked; proof scope: %s\n", in, rec.Landing.Commit, rec.Landing.Parent, strings.Join(scope, ", "))
+	}
+}
+
 func (p Projection) writeText(w io.Writer, in string) {
 	fmt.Fprintf(w, "%sactive %s", in, p.Path)
 	if p.ReceiptID != "" {
@@ -234,13 +244,7 @@ func (p Projection) writeText(w io.Writer, in string) {
 	if p.Detail != "" {
 		fmt.Fprintf(w, "%s%s\n", in, p.Detail)
 	}
-	if rec := p.Recorded; rec != nil {
-		var scope []string
-		for _, c := range rec.ProofScope {
-			scope = append(scope, c.Name+"="+c.Result)
-		}
-		fmt.Fprintf(w, "%srecorded landing %s (parent %s), not rechecked; proof scope: %s\n", in, rec.Landing.Commit, rec.Landing.Parent, strings.Join(scope, ", "))
-	}
+	p.writeRecorded(w, in)
 	if o := p.Original; o != nil {
 		fmt.Fprintf(w, "%soriginal: recipe_sha256 %s, %d dependency row(s)\n", in, orNone(o.RecipeSHA256), len(o.Dependencies))
 	}
@@ -281,6 +285,7 @@ func (fc FeatureCorrections) WriteDependencyViews(w io.Writer) {
 		if p.Detail != "" {
 			fmt.Fprintf(w, "    %s\n", p.Detail)
 		}
+		p.writeRecorded(w, "    ")
 		if o := p.Original; o != nil {
 			fmt.Fprintf(w, "    historical (original): %d row(s)\n", len(o.Dependencies))
 			for _, d := range o.Dependencies {

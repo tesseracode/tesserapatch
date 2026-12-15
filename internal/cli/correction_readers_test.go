@@ -354,7 +354,13 @@ func TestCorrectionReadersProofNotRechecked(t *testing.T) {
 		t.Fatalf("doctor json %+v", doc["binding_corrections"])
 	}
 	deps := after["deps"].out
+	var scope []string
+	for _, check := range rec["proof_scope"].([]any) {
+		row := check.(map[string]any)
+		scope = append(scope, row["name"].(string)+"="+row["result"].(string))
+	}
 	for _, want := range []string{"Binding correction: proof-not-rechecked (generation 1)", "receipt " + id,
+		"recorded landing " + rec["landing"].(map[string]any)["commit"].(string), "not rechecked; proof scope: " + strings.Join(scope, ", "),
 		"historical (original): 0 row(s)", "prospective: 0 parent(s)", "recomputed dependents (diagnostic): complete"} {
 		if !strings.Contains(deps, want) {
 			t.Fatalf("deps lacks %q:\n%s", want, deps)

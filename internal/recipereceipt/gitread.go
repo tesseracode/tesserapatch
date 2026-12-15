@@ -33,7 +33,8 @@ type Repo struct {
 	oidLen       int
 	// historyErr is the deferred ladder row 6 refusal found when the
 	// repository was opened; see CheckHistory.
-	historyErr error
+	historyErr     error
+	correctionRead *CorrectionObjects
 }
 
 // ObjectFormat returns "sha1" or "sha256", or "" when Git rejected the
@@ -544,6 +545,12 @@ func (r *Repo) readObject(code Code, oid, want string, b *Budget) ([]byte, error
 	if err != nil {
 		stop(cmd)
 		return nil, err
+	}
+	if r.correctionRead != nil {
+		if err := r.correctionRead.observe(oid, header); err != nil {
+			stop(cmd)
+			return nil, err
+		}
 	}
 	if missing {
 		if _, err := br.ReadByte(); !errors.Is(err, io.EOF) {

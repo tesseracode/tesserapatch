@@ -825,7 +825,8 @@ still refuses them.
 
 A read writes nothing. It takes no write-producing lock, creates no
 scratch and reruns no proof. It captures the subjects, cited parents,
-slots and dependents in one read snapshot and rechecks it at the end; a
+slots, workspace-wide recipe and correction lane membership, local Git
+object observations and dependents in one snapshot and rechecks it at the end; a
 change during the read makes every annotated feature `unstable`
 (`stale-plan`), including a feature whose first slot appeared during the
 read. No projections from that read are reported. One 64 MiB budget and
@@ -833,7 +834,9 @@ C1's per-file caps cover the invocation, including finals that fail
 validation. If any slot exceeds a limit, that feature is `unavailable`
 with `limit-exceeded`; other diagnostics still print. Hosts other than
 Linux and macOS report `unavailable` with
-`workspace-unsafe`. Every final is read with `receiptpub.ValidateFinal`
+`workspace-unsafe`. A final's physical identity and metadata are rechecked
+even when its size or the remaining budget precludes reading its bytes.
+Every decoded final comes from `receiptpub.ValidateFinal`
 (mode 0644 and, for a cited parent receipt, the cited ID) and decoded
 for its slot's slug and generation.
 
@@ -846,12 +849,14 @@ this order, and the first failure is reported:
 
 1. Receipt-internal agreement with the unchanged manifest entry
    (`entry`, `object_format`, `generation_id`, the recomputed generation
-   ID, `base_commit`, `upper`, the old recipe digest and dependency rows):
+   ID, canonical patch path and digest, `base_commit`, `upper`, the old
+   recipe digest and dependency rows):
    `invalid` with `binding-malformed`.
 2. P-owned bindings: the manifest's mode, the patch and recipe bytes,
    `status.apply.base_commit`, the outgoing `depends_on` edges, each
    prerequisite statement, and each recorded parent's manifest,
-   generation, generation ID, entry, patch and recipe: `stale`, naming
+   generation, generation ID, entry, patch, recipe, status owner and
+   recorded base source: `stale`, naming
    the binding (`manifest`, `patch`, `recipe`, `depends_on`,
    `statement:<parent>`, `parent:<slug>`). A cited parent correction
    receipt is read by the same policy, transitively. A parent receipt
@@ -861,7 +866,11 @@ this order, and the first failure is reported:
    citation cycle is `invalid`.
 3. Object availability and ancestry: each recorded landing must exist,
    have its single recorded parent and be reachable from HEAD
-   (`unavailable`, `landing-absent`, otherwise). The landing parent's tree
+   (`unavailable`, `landing-absent`, if unreachable). Each proposed
+   `satisfied_by` must name a local commit reachable from HEAD. Both
+   landing trees and the local objects along the selected entry's
+   `touched_paths` must be available on the applicable sides. Initial
+   absence is `unavailable`; observed loss is `unstable`. The landing parent's tree
    and the base's ancestry of the landing parent must match the receipt
    (`invalid`).
 
@@ -869,11 +878,12 @@ When every check passes, the status is `proof-not-rechecked`. It names
 the recorded landing and proof scope, which are never rerun, and it is
 never `valid` and never implies eligibility. A slot that is not a cleanly
 published final is `conflict` with its `receiptpub` code; a bad envelope
-is `invalid`. A remaining post-final journal adds a note. Absent a
+is `invalid`. Pending work still blocks ordinary dispatch. Absent a
 feature-level failure, the feature's status is the active projection's
 status, or `audit-only` when no slot belongs to the selected generation.
 
-Output, always after the reader's unchanged output:
+Annotations are separate from the existing output. In text mode, status
+detail can follow the correction block.
 
 - **`status`**: a `Binding corrections (bindings rechecked; recorded
   proof not rechecked):` block, then one line per feature, its raw
@@ -887,7 +897,8 @@ Output, always after the reader's unchanged output:
   `binding_corrections` array after the report's members. D2, D7 and D10
   stay independent and unmasked.
 - **`feature deps <slug>`**: after the unchanged live view, a `Binding
-  correction:` section. It shows each slot's historical (original) rows
+  correction:` section. It shows the recorded landing and proof scope,
+  each slot's historical (original) rows
   and prospective parents with full receipt IDs, then the recomputed
   dependents as a separate diagnostic. Dependents are never read from or
   written into a receipt.

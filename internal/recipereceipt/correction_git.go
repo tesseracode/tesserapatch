@@ -64,6 +64,24 @@ func (r *Repo) IsAncestor(a, d string) (bool, error) {
 	if a == d {
 		return true, nil
 	}
+	if s := r.correctionRead; s != nil {
+		key := [2]string{a, d}
+		if answer, ok := s.ancestry[key]; ok {
+			return answer, nil
+		}
+		if len(s.ancestry) >= MaxOperations {
+			return false, refuse(CodeLimitExceeded, "too many correction ancestry checks")
+		}
+		ok, err := r.isAncestor(a, d)
+		if err == nil {
+			s.ancestry[key] = ok
+		}
+		return ok, err
+	}
+	return r.isAncestor(a, d)
+}
+
+func (r *Repo) isAncestor(a, d string) (bool, error) {
 	res, err := r.run(CodeHistoryUnavailable, nil, 1<<12, "merge-base", "--is-ancestor", a, d)
 	if err != nil {
 		return false, err
