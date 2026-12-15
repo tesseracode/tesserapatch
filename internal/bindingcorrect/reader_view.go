@@ -45,7 +45,7 @@ const (
 )
 
 // Readout is one binding-only read over the requested features. A
-// feature without a nonempty correction slot directory is absent.
+// feature with a stable missing or empty slot directory is absent.
 type Readout struct {
 	Features []FeatureCorrections `json:"features"`
 }
@@ -64,8 +64,8 @@ func (r Readout) Find(slug string) *FeatureCorrections {
 }
 
 // FeatureCorrections is one feature's correction annotation. Status is
-// the active projection's, else audit-only when every slot is
-// audit-only, else the feature-level failure in Code and Detail. The
+// the feature-level failure (including a limit on any slot), otherwise
+// the active projection's status, or audit-only with no active slot. The
 // raw manifest result, the active projection, audit-only projections
 // and the recomputed dependents are separate fields; none changes the
 // feature's lifecycle, freshness or verdicts.
@@ -150,7 +150,7 @@ type ParentReceipt struct {
 
 // Summary is a one-line result: status, then code or failing binding.
 func (fc FeatureCorrections) Summary() string {
-	if p := fc.Active; p != nil {
+	if p := fc.Active; p != nil && (fc.Code == "" || fc.Code == p.Code) {
 		return p.summary()
 	}
 	s := fc.Status
@@ -211,6 +211,9 @@ func (fc FeatureCorrections) writeText(w io.Writer, indent string) {
 		fmt.Fprintln(w)
 	}
 	if p := fc.Active; p != nil {
+		if fc.Code != "" && fc.Code != p.Code {
+			fmt.Fprintf(w, "%sactive status: %s\n", in, p.summary())
+		}
 		p.writeText(w, in)
 	}
 	for _, p := range fc.AuditOnly {

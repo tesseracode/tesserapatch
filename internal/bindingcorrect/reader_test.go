@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tesseracode/tesserapatch/internal/receiptpub"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
@@ -439,6 +440,130 @@ func TestReaderDriftIsUnstable(t *testing.T) {
 				t.Fatalf("drift %+v", out)
 			}
 		})
+	}
+}
+
+func TestReaderNegativeSlotDrift(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		empty bool
+		mixed bool
+	}{
+		{"missing", false, false},
+		{"empty", true, false},
+		{"missing alongside published", false, true},
+		{"empty alongside published", true, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f, _, _ := caseA(t, "sha1")
+			published(t, f, demo)
+			rel := slotRel(demo, 1)
+			image := f.read(rel)
+			if tc.empty {
+				f.remove(rel)
+			} else {
+				f.remove(filepath.Dir(rel))
+			}
+			want := []string{demo}
+			if tc.mixed {
+				drifted(f, "other")
+				published(t, f, "other")
+				want = append(want, "other")
+			}
+			before := treeState(t, f.dir)
+			testHookReaderBeforeRecheck = func() {
+				assertSameTree(t, before, treeState(t, f.dir))
+				f.write(rel, image)
+				before = treeState(t, f.dir)
+			}
+			t.Cleanup(func() { testHookReaderBeforeRecheck = nil })
+			out := ReadCorrections(ReadOptions{Path: f.root, Features: append(want, "unchanged")})
+			assertSameTree(t, before, treeState(t, f.dir))
+			if len(out.Features) != len(want) {
+				t.Fatalf("want unstable for %v only, got %+v", want, out)
+			}
+			for _, slug := range want {
+				fc := out.Find(slug)
+				if fc == nil || fc.Status != ReadUnstable || fc.Code != string(CodeStalePlan) ||
+					fc.Active != nil || len(fc.AuditOnly) != 0 || fc.Manifest != nil {
+					t.Fatalf("slot appeared during the read: %+v", out)
+				}
+			}
+		})
+	}
+}
+
+func TestReaderMalformedFinalBudget(t *testing.T) {
+	f := newFixture(t, "sha1")
+	// With no other subject files these are the only captured bytes.
+	// Alpha leaves one byte, bravo is one over, charlie still fits.
+	f.write(slotRel("alpha", 1), "{}\n")
+	f.write(slotRel("bravo", 1), "{}")
+	f.write(slotRel("charlie", 1), "!")
+	var budget *recipereceipt.Budget
+	testHookReaderBudget = func(b *recipereceipt.Budget) {
+		budget = b
+		if err := b.Charge(recipereceipt.MaxTotalProofBytes - b.Used() - 4); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Cleanup(func() { testHookReaderBudget = nil })
+	out := readAll(t, f, false, "charlie", "bravo", "alpha")
+	for _, slug := range []string{"alpha", "charlie"} {
+		fc := out.Find(slug)
+		if fc == nil || len(fc.AuditOnly) != 1 || fc.AuditOnly[0].Status != ReadInvalid || fc.AuditOnly[0].Code != "envelope-invalid" {
+			t.Fatalf("%s: %+v", slug, fc)
+		}
+	}
+	fc := out.Find("bravo")
+	if fc == nil || fc.Status != ReadUnavailable || fc.Code != string(recipereceipt.CodeLimitExceeded) ||
+		len(fc.AuditOnly) != 1 || fc.AuditOnly[0].Status != ReadUnavailable || fc.AuditOnly[0].Code != fc.Code {
+		t.Fatalf("over-budget final: %+v", fc)
+	}
+	if budget.Used() != recipereceipt.MaxTotalProofBytes {
+		t.Fatalf("malformed bytes not charged exactly once: used %d", budget.Used())
+	}
+}
+
+func TestReaderReservesBeforeFinalInspection(t *testing.T) {
+	f, _, _ := caseA(t, "sha1")
+	published(t, f, demo)
+	rel := slotRel(demo, 1)
+	size := int64(len(f.read(rel)))
+	if err := os.Chmod(f.path(rel), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	before := treeState(t, f.dir)
+	b := recipereceipt.NewBudget()
+	if err := b.Charge(recipereceipt.MaxTotalProofBytes - size); err != nil {
+		t.Fatal(err)
+	}
+	r := reader{c: &capture{root: f.root, budget: b}}
+	if _, _, err := r.validate(demo, rel, ""); receiptpub.ReasonOf(err) != receiptpub.ReasonFinalDiffers {
+		t.Fatalf("expected a mode conflict at the exact bound: %v", err)
+	}
+	if _, _, err := r.validate(demo, rel, ""); recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded ||
+		b.Used() != recipereceipt.MaxTotalProofBytes || len(r.slots) != 1 {
+		t.Fatalf("over-budget attempt must not read or schedule another inspection: %v, used %d, slots %d", err, b.Used(), len(r.slots))
+	}
+	assertSameTree(t, before, treeState(t, f.dir))
+}
+
+func TestReaderAuditLimitPreservesActiveDiagnosis(t *testing.T) {
+	f, _, _ := caseA(t, "sha1")
+	published(t, f, demo)
+	f.write(slotRel(demo, 2), strings.Repeat("x", receiptpub.MaxFinalBytes+1))
+	fc := readOne(t, f, demo)
+	if fc.Status != ReadUnavailable || fc.Code != string(recipereceipt.CodeLimitExceeded) ||
+		fc.Active == nil || fc.Active.Status != ReadProofNotRechecked ||
+		len(fc.AuditOnly) != 1 || fc.AuditOnly[0].Code != fc.Code || fc.AuditOnly[0].Reason != string(receiptpub.ReasonOversize) {
+		t.Fatalf("feature %+v active %+v", fc, fc.Active)
+	}
+	var text bytes.Buffer
+	fc.writeText(&text, "")
+	if !strings.Contains(text.String(), "demo: unavailable (limit-exceeded)") ||
+		!strings.Contains(text.String(), "active status: proof-not-rechecked (generation 1)") {
+		t.Fatalf("missing limit or active diagnosis: %s", text.String())
 	}
 }
 

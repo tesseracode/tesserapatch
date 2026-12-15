@@ -595,7 +595,10 @@ CLI helpers are in `internal/cli/correction_readers.go`. C3 makes no
   proof. Subject, parent, slot and dependent observations go into one
   capture, rechecked once at the end. Any drift returns the whole read
   as `unstable` (`stale-plan`) for every candidate, with nothing reported
-  from the read (`TestReaderDriftIsUnstable`).
+  from the read (`TestReaderDriftIsUnstable`). The snapshot includes
+  negative slot observations. Recheck absence or the same empty directory
+  even if there were no candidates; newly occupied features join the
+  `unstable` result (`TestReaderNegativeSlotDrift`).
 - **C3-4, binding-only.** `assess.bindingOnly` short-circuits evidence
   before history replay and proof. The judge order is: role, then
   receipt-internal agreement (`invalid`/`binding-malformed`), then
@@ -612,13 +615,21 @@ CLI helpers are in `internal/cli/correction_readers.go`. C3 makes no
 - **C3-6, roles.** The selected generation's slot is `active` when the
   recorded manifest bytes still match. Every other slot is `audit-only`.
 - **C3-7, invariance and budget.** Candidates are the feature directory
-  names with a non-empty slot directory, found by one bounded existence
-  check per feature. With no candidates the readers emit nothing.
+  names with a non-empty slot directory, found by a bounded existence
+  probe per feature. A stable negative probe and recheck need no subject
+  load or Git discovery. With no candidates the readers emit nothing.
   `crAdditive` proves each reader's output is the no-slot output plus
   only the annotation, with the same stderr and exit code. Existing
   golden tests are unchanged. One 64 MiB budget covers the invocation.
-  Exhausting it makes only the affected feature `unavailable` with
-  `limit-exceeded` (`TestReaderBudgetIsPerFeature`).
+  Reserve each regular final's size by rooted metadata before `Inspect`
+  reads any bytes, including on envelope, link, mode or ID refusal. Check
+  the reservation against the inspected identity; the metadata never
+  authorizes content. A refusal to reserve consumes no remaining bytes.
+  Exceeding a bound, even on an audit slot, makes the affected feature
+  `unavailable` with `limit-exceeded` without hiding the other projections
+  (`TestReaderBudgetIsPerFeature`, `TestReaderMalformedFinalBudget`,
+  `TestReaderReservesBeforeFinalInspection`,
+  `TestReaderAuditLimitPreservesActiveDiagnosis`).
 
 ### Implementer choices, for review
 

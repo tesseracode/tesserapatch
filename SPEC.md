@@ -817,9 +817,9 @@ more entries. The annotation is **informational only**. It changes no
 existing verdict, check result, severity, fixability, lifecycle state,
 freshness label, ordering or exit code. `doctor --fix` never touches a
 receipt, lane, journal or dependency edge, and verify is unchanged.
-Without such a directory, a feature costs one bounded existence check and
-every reader's text, JSON and DAG output is byte-identical to the output
-without correction support; an empty directory counts as none. The
+For a missing or empty directory the reader performs only a bounded
+existence check and recheck. If it stays missing or empty, text, JSON and
+DAG output is byte-identical to the output without correction support. The
 readers stay under the recipe dispatch barrier, so pending lane work
 still refuses them.
 
@@ -827,10 +827,12 @@ A read writes nothing. It takes no write-producing lock, creates no
 scratch and reruns no proof. It captures the subjects, cited parents,
 slots and dependents in one read snapshot and rechecks it at the end; a
 change during the read makes every annotated feature `unstable`
-(`stale-plan`), and nothing from that read is reported. One 64 MiB budget
-and C1's per-file caps cover the invocation; a feature that exceeds them
-is `unavailable` with `limit-exceeded`, and the rest of the output still
-prints. Hosts other than Linux and macOS report `unavailable` with
+(`stale-plan`), including a feature whose first slot appeared during the
+read. No projections from that read are reported. One 64 MiB budget and
+C1's per-file caps cover the invocation, including finals that fail
+validation. If any slot exceeds a limit, that feature is `unavailable`
+with `limit-exceeded`; other diagnostics still print. Hosts other than
+Linux and macOS report `unavailable` with
 `workspace-unsafe`. Every final is read with `receiptpub.ValidateFinal`
 (mode 0644 and, for a cited parent receipt, the cited ID) and decoded
 for its slot's slug and generation.
@@ -867,9 +869,9 @@ When every check passes, the status is `proof-not-rechecked`. It names
 the recorded landing and proof scope, which are never rerun, and it is
 never `valid` and never implies eligibility. A slot that is not a cleanly
 published final is `conflict` with its `receiptpub` code; a bad envelope
-is `invalid`. A remaining post-final journal adds a note. The feature's
-status is the active projection's status, or `audit-only` when no slot
-belongs to the selected generation.
+is `invalid`. A remaining post-final journal adds a note. Absent a
+feature-level failure, the feature's status is the active projection's
+status, or `audit-only` when no slot belongs to the selected generation.
 
 Output, always after the reader's unchanged output:
 

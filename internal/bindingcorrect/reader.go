@@ -43,67 +43,108 @@ var testHookReaderBudget func(*recipereceipt.Budget)
 // canonical identity, the subject, raw bindings and modes, the source
 // field, object availability and ancestry and the subject's own
 // outgoing edges, transitively for cited parent correction receipts.
-// Success is ReadProofNotRechecked, never valid. A feature without a
-// nonempty correction slot directory costs one existence check and is
-// absent from the result, so callers print nothing new for it.
+// Success is ReadProofNotRechecked, never valid. A stable missing or
+// empty slot directory costs only a bounded probe and its recheck.
 func ReadCorrections(opts ReadOptions) Readout {
 	var candidates []string
+	var negatives []negativeSlot
 	seen := map[string]bool{}
 	for _, slug := range opts.Features {
 		if seen[slug] || !canonical(slug) {
 			continue
 		}
 		seen[slug] = true
-		if hasSlotEntries(opts.Path, slug) {
+		if empty, candidate := probeSlotDir(opts.Path, slug); candidate {
 			candidates = append(candidates, slug)
+		} else {
+			negatives = append(negatives, negativeSlot{slug, empty})
 		}
 	}
-	if len(candidates) == 0 {
-		return Readout{}
-	}
 	sort.Strings(candidates)
-	if !hostSupported {
-		return failedReadout(candidates, newRefusal(recipereceipt.CodeWorkspaceUnsafe, recipereceipt.ExitPolicy,
-			"this host's native snapshot (recipeinventory) is not qualified, so correction reads are limited to Linux and macOS (OL-D114)"))
+	r := reader{opts: opts}
+	out, err := r.readCandidates(candidates)
+	if r.c != nil {
+		defer r.c.close()
 	}
-	c, err := discover(opts.Path)
+	if testHookReaderBeforeRecheck != nil {
+		testHookReaderBeforeRecheck()
+	}
+	if err == nil && r.c != nil {
+		err = r.recheck()
+	}
+	// Recheck even an entirely negative scan, without opening Git or
+	// retaining workspace handles for every uncorrected feature.
+	for _, n := range negatives {
+		if !n.unchanged(opts.Path) {
+			candidates = append(candidates, n.slug)
+			if r.drift == nil {
+				r.drift = newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "correction slot directory for %s changed during the read", n.slug)
+			}
+		}
+	}
+	if r.drift != nil {
+		sort.Strings(candidates)
+		return failedReadout(candidates, r.drift)
+	}
 	if err != nil {
 		return failedReadout(candidates, err)
 	}
-	defer c.close()
+	return out
+}
+
+func (r *reader) readCandidates(candidates []string) (Readout, error) {
+	if len(candidates) == 0 {
+		return Readout{}, nil
+	}
+	if !hostSupported {
+		return Readout{}, newRefusal(recipereceipt.CodeWorkspaceUnsafe, recipereceipt.ExitPolicy,
+			"this host's native snapshot (recipeinventory) is not qualified, so correction reads are limited to Linux and macOS (OL-D114)")
+	}
+	c, err := discover(r.opts.Path)
+	if err != nil {
+		return Readout{}, err
+	}
+	r.c = c
 	head, err := c.repo.HeadCommit()
 	if err != nil {
-		return failedReadout(candidates, err)
+		return Readout{}, err
 	}
 	c.head = head
 	if testHookReaderBudget != nil {
 		testHookReaderBudget(c.budget)
 	}
-	r := &reader{c: c, opts: opts, as: map[string]*assessment{}, memo: map[string]Projection{}, historyErr: c.repo.CheckHistory()}
+	r.as = map[string]*assessment{}
+	r.memo = map[string]Projection{}
+	r.historyErr = c.repo.CheckHistory()
 	out := Readout{}
 	for _, slug := range candidates {
 		out.Features = append(out.Features, r.feature(slug))
 	}
-	if testHookReaderBeforeRecheck != nil {
-		testHookReaderBeforeRecheck()
-	}
-	if err := r.recheck(); err != nil {
-		return failedReadout(candidates, err)
-	}
-	if r.drift != nil {
-		return failedReadout(candidates, r.drift)
-	}
-	return out
+	return out, nil
 }
 
-// hasSlotEntries is the bounded per-feature existence check: a missing
-// or empty correction slot directory is no correction. Anything else,
-// including an entry that is not a plain directory or cannot be
-// listed, is a candidate the full reader diagnoses.
-func hasSlotEntries(root, slug string) bool {
+type negativeSlot struct {
+	slug  string
+	empty fs.FileInfo // nil for a missing directory
+}
+
+func (n negativeSlot) unchanged(root string) bool {
+	now, candidate := probeSlotDir(root, n.slug)
+	if candidate {
+		return false
+	}
+	if n.empty == nil || now == nil {
+		return n.empty == now
+	}
+	return os.SameFile(n.empty, now) && n.empty.Mode() == now.Mode() && n.empty.ModTime().Equal(now.ModTime())
+}
+
+// Only a missing directory or a proved empty directory is negative.
+// The full reader diagnoses non-directories and listing failures.
+func probeSlotDir(root, slug string) (empty fs.FileInfo, candidate bool) {
 	dir, err := correctionSlotDir()
 	if err != nil {
-		return false
+		return nil, true
 	}
 	if root == "" {
 		root = "."
@@ -111,21 +152,22 @@ func hasSlotEntries(root, slug string) bool {
 	p := filepath.Join(root, filepath.FromSlash(featureRel(slug, dir)))
 	info, err := os.Lstat(p)
 	if errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR) {
-		return false
+		return nil, false
 	}
 	if err != nil || !info.IsDir() {
-		return true
+		return nil, true
 	}
-	f, err := os.Open(p)
+	// Require a directory even if a different entry replaces it after Lstat.
+	f, err := os.Open(p + string(os.PathSeparator) + ".")
 	if err != nil {
-		return true
+		return nil, true
 	}
 	defer f.Close()
 	names, err := f.Readdirnames(1)
 	if errors.Is(err, io.EOF) && len(names) == 0 {
-		return false
+		return info, false
 	}
-	return true
+	return nil, true
 }
 
 // failedReadout reports every candidate with one read-wide failure:
@@ -279,6 +321,9 @@ func (r *reader) feature(slug string) FeatureCorrections {
 	var audit []Projection
 	for _, s := range slots {
 		p := r.project(slug, s.gen, "", nil)
+		if p.Status == ReadUnavailable && p.Code == string(recipereceipt.CodeLimitExceeded) {
+			fc.Status, fc.Code = p.Status, p.Code
+		}
 		if p.Role == RoleActive && fc.Active == nil {
 			pp := p
 			fc.Active = &pp
@@ -288,10 +333,11 @@ func (r *reader) feature(slug string) FeatureCorrections {
 		}
 	}
 	fc.AuditOnly = append(audit, fc.AuditOnly...)
-	if fc.Active != nil {
-		fc.Status = fc.Active.Status
-	} else {
+	if fc.Status == "" {
 		fc.Status = ReadAuditOnly
+		if fc.Active != nil {
+			fc.Status = fc.Active.Status
+		}
 	}
 	if r.opts.Dependents {
 		fc.Dependents = r.dependents(a, sub)
@@ -434,9 +480,30 @@ func (r *reader) validate(slug, final, cited string) (receiptpub.ValidatedFinal,
 	var v receiptpub.ValidatedFinal
 	var post bool
 	err := withPublicationRoot(r.c.root, func(root *os.Root) error {
+		// Inspect itself reads and hashes the final, even if ValidateFinal
+		// will refuse the envelope, mode, links or cited ID. Reserve once
+		// before either scan; metadata alone never authorizes a final.
+		info, statErr := root.Lstat(filepath.FromSlash(final))
+		regular := statErr == nil && info.Mode().IsRegular()
+		if regular {
+			if info.Size() > receiptpub.MaxFinalBytes {
+				return &receiptpub.Error{Code: receiptpub.CodeLimitExceeded, Reason: receiptpub.ReasonOversize,
+					Detail: fmt.Sprintf("%s exceeds %d bytes", final, receiptpub.MaxFinalBytes)}
+			}
+			if err := r.c.budget.Charge(info.Size()); err != nil {
+				return err
+			}
+		}
 		st, err := receiptpub.Inspect(root, slot)
 		if err != nil {
 			return err
+		}
+		changed := regular && (st.Kind == receiptpub.StateNone || st.Kind == receiptpub.StatePending || st.Reason == receiptpub.ReasonOversize)
+		if id := st.Final; id != nil {
+			changed = !regular || id.Length != uint64(info.Size()) || id.Mode != info.Mode()
+		}
+		if changed {
+			return &receiptpub.Error{Code: receiptpub.CodeConflict, Reason: receiptpub.ReasonUnstable, Detail: "the final changed between sizing and inspection"}
 		}
 		r.slots = append(r.slots, inspectedSlot{slot: slot, state: st})
 		if v, err = receiptpub.ValidateFinal(root, slot, receiptpub.Expect{ReceiptID: cited, Mode: FinalMode}); err != nil {
@@ -449,9 +516,6 @@ func (r *reader) validate(slug, final, cited string) (receiptpub.ValidatedFinal,
 		return nil
 	})
 	if err != nil {
-		return v, false, err
-	}
-	if err := r.c.budget.Charge(int64(len(v.Final))); err != nil {
 		return v, false, err
 	}
 	return v, post, nil

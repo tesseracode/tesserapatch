@@ -29,8 +29,8 @@ func featureSlugs(features []store.FeatureStatus) []string {
 // is informational only: no verdict, check, severity, label, lifecycle,
 // ordering or exit code depends on it (C3-1). It writes nothing, takes
 // no lock and reruns no proof (C3-3). Without a nonempty correction
-// slot directory it returns an empty readout after one bounded
-// existence check per feature, and every caller then emits exactly
+// slot directory it returns an empty readout after a bounded existence
+// check and recheck per feature, and every caller then emits exactly
 // what it emitted before (C3-7).
 func readCorrections(s *store.Store, slugs []string, dependents bool) bindingcorrect.Readout {
 	return bindingcorrect.ReadCorrections(bindingcorrect.ReadOptions{Path: s.Root, Features: slugs, Dependents: dependents})
