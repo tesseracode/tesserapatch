@@ -74,6 +74,8 @@ C3 dispatched on `v024/c3-readers` with decisions C3-1..C3-7.
 dependency-output findings, then obtain independent closure before
 candidate integration.
 **OL-D126:** Repair `6f510e73` pushed; independent F1–F7 closure pending.
+**OL-D127:** Six findings closed. F3 still misses a truncated object
+body and restoration of a commit confirmed missing during ancestry.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate

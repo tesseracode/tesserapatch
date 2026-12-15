@@ -1,3 +1,21 @@
+## Review — C3 closure — 2026-12-15
+
+**OL-D127. NEEDS REVISION.** Independent reviewer `8bfde29d` closed
+F1, F2 and F4–F7 at `6f510e73`. F3 still fails two snapshot checks:
+
+- HIGH F3a: a touched blob truncated during the read retains a matching
+  Git header but no readable body. The reader still reports a match.
+- MEDIUM F3b: ancestry can confirm a missing commit without recording
+  that response. Restoring it during the read leaves sibling projections
+  intact instead of marking the whole read unstable.
+
+The reviewer recorded 82 passing executions and four failed scratch
+assertions, no skips. Build, vet, selected guards and formatting passed.
+Evidence: `t3-13903d9f/bin/v024/c3-closure/{report.txt,extra.go}`.
+Supervisor repair on `v024/c3-objects` must distinguish stable refusal
+from changed availability, preserve the original budget and avoid
+proof replay. Independent closure still required.
+
 ## Review dispatch — C3 repair F1–F7 — 2026-12-15
 
 **OL-D126.** `v024/c3-repair` is pushed at
