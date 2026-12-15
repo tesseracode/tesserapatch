@@ -24144,3 +24144,14 @@ required its removal to recover the historical guides without replacing
 their hashes. Reviewer `0aa87de1` approved with 92 top-level passes,
 no failures or skips. Follow-up: distinguish recipe identity and
 correction lanes in parent help. Candidate CI and release gates remain.
+
+## 2026-12-15 — v0.24.0 candidate accepted for main (OL-D135–139)
+
+`722f6973..b1c67f43`: C1, C2a, C2b and C3 approved; guidance approved
+with the parent help note closed. The first candidate assumed a macOS
+path limit on Linux. The second passed blocking checks but the raw
+Windows inventory exposed six new test failures. The third passed
+five blocking jobs and removed all 23 new failing test/subtest names.
+The two CI fixes changed only tests and tracking. OL-D139 records the
+exact jobs and comparison. No release tag: the guarded serial gate,
+R5 confirmation and release-check remain pending.

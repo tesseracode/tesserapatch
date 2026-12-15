@@ -15,13 +15,15 @@
 
 **2026-11-29 operator priorities (after ON)**
 
-**🔨 In progress (2026-12-14, OL-D107): v0.24.0 window — #29 same-byte
-binding correction.** The operator moved #29 ahead of the rest of #19
+**✅ Candidate accepted (2026-12-15, OL-D139): v0.24.0 — #29 same-byte
+binding correction.** `722f6973..b1c67f43` passed hosted qualification.
+Release pending ADR-052 serial validation, R5 and release-check.
+The operator moved #29 ahead of the rest of #19
 because it blocks another team. Slices: C1 read-only assessment, C2a
 kind-generic A6 publisher, C2b publication/recovery, C3 binding-only
 readers; release with the #19 slices already on `main`. #19 P4/slice 3
-and #20 follow in the next release. A read-only #25 rerun runs in
-parallel. `WAVE_BASE` `722f6973`.
+and #20 follow in the next release. The read-only #25 rerun was
+completed under OL-D109. `WAVE_BASE` `722f6973`.
 **OL-D108:** C2a `2c962ae7` needs revision (R1–R7: retry durability,
 checked-object continuity, evidence ownership, timestamps and platform/
 alias qualification). Not integrated; bounded repair and a fresh review

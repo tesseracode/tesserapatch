@@ -1,3 +1,31 @@
+## Decision — v0.24.0 candidate accepted for main, release deferred — 2026-12-15
+
+**OL-D139. APPROVED for main.** Lift the OL-D137 hold. PR #38
+[run 49638374360](https://github.com/tesseracode/tesserapatch/actions/runs/49638374360)
+at `b1c67f4394d46a884eeb26f36c0339b912090811` against WAVE_BASE
+`722f69737daa01425c796bf403843a31584bd7f0` passed all five blocking
+jobs. Release skipped. Ubuntu `152878171275` and macOS `152878171321`
+ran the uncached first shard including bindingcorrect, receiptslot,
+recipereceipt and receiptpub's crash and syscall injection tables.
+This is not a physical power-loss qualification.
+
+Windows `152878171235` passed all blocking surfaces. Its nonblocking
+#17 suite still failed in eight packages. Both repaired packages
+completed successfully; all 23 new failing names disappeared. Of 635
+distinct failing (package, test) pairs, 606 match base `151463001996`.
+The remaining 29 workflow pairs all failed in `147412897403` too;
+the base timed out, this run did not. Two absent gitutil leaves do not
+establish fixes. Raw logs: `bin/v024/candidate/bin/ci/` locally.
+
+Under OL-D107 §11 fast-forward main to the exact candidate plus this
+tracking record. PR #38 was the CI vehicle. The candidate range has
+56 trailers for 56 commits, no gate, workflow, allowlist or dependency
+changes. No tag. Check push CI separately. Use `b1c67f43` as the
+intended serial gate input, not as an already gated SHA. ADR-052 needs
+explicit start/stop times and a newly reviewed runner; the prior
+window and delivery expired. R5 awaits owner confirmation. Only after
+a successful guarded gate may release-check be used for publication.
+
 ## CI repair — Windows receipt fixtures — 2026-12-15
 
 **OL-D138.** The slot check now compares the original physical file,
