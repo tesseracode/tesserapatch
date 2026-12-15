@@ -1,3 +1,22 @@
+## Review dispatch — C3 Git availability repair — 2026-12-15
+
+**OL-D128.** Supervisor repair `b1d3fb17328acd3ace27d08b83f235967a3c4f8e`
+is pushed on `v024/c3-objects` from `6f510e73`. The first admitted
+body read reserves one further hash-checked read of that OID in the
+same 64 MiB budget. Repeated reads share the recheck, and rejected
+reservations admit no body. The reader retains structured object-type
+responses, including missing commits confirmed after ancestry failures.
+This is a change to C3 diagnostics, not a new proof or verification rule.
+
+Regression tests for body loss/restoration, ancestry restoration and
+exact-cap accounting failed before the fix and passed after it. On the
+committed tree, both independent overlays ran unchanged (19 passes),
+plus two new integration cases and 146 package, reader, CLI and guard
+executions. No failures or skips. Native vet, CLI build, gofmt and diff
+checks clean. Darwin arm64 only. Evidence: `bin/v024/c3-objects/bin/f3/`.
+Independent review of F3a/F3b and the reservation behavior is required
+before accepting C3.
+
 ## Review — C3 closure — 2026-12-15
 
 **OL-D127. NEEDS REVISION.** Independent reviewer `8bfde29d` closed

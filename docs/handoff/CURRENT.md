@@ -4,6 +4,10 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-15, OL-D128: C3 F3a/F3b repair awaits independent closure.**
+`v024/c3-objects` at `b1d3fb17` passes both reviewers' cases. This
+does not yet qualify C3 for integration.
+
 **2026-12-15, OL-D127: F3 needs revision.** Review `8bfde29d` closed
 the other six findings. Repair body loss and confirmed missing ancestry
 restoration from `6f510e73` before C3 acceptance.
@@ -617,10 +621,13 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D127). C1 `d9d999ad`, C2a `a58bbb4b` and C2b `2cc027c2` accepted; their fixes and merges independently rechecked. C3 repair `6f510e73` needs F3a/F3b follow-up. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D128). C1 `d9d999ad`, C2a `a58bbb4b` and C2b `2cc027c2` accepted; their fixes and merges independently rechecked. C3 `b1d3fb17` awaits independent F3 closure. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D128 rechecks body readability as well as headers, and records
+missing objects observed through ancestry diagnostics.
 
 OL-D127 returns F3a and F3b for a focused supervisor repair.
 
@@ -812,6 +819,9 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D128: recipereceipt Git reads and correction observations, protocol
+and bindingcorrect regression tests, SPEC and ADR-053.
+
 OL-D126: `5305fecd..6f510e73` changes bindingcorrect readers and host
 metadata helpers, recipereceipt Git observations, bindingcorrect and CLI
 tests, SPEC and ADR-053.
@@ -945,6 +955,9 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D128: 167 passing top-level executions on `b1d3fb17`, no failures or
+skips, including all 19 original and closure reviewer cases. See LOG.
 
 OL-D127: independent review ran 82 passing tests and four failing
 scratch cases for the two remaining object-availability gaps.
@@ -1236,8 +1249,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/127).** Repair F3a/F3b on `v024/c3-objects`
-   and independently review against the closure reproductions.
+0. **v0.24.0 window (OL-D107/128).** Independently review F3a/F3b
+   `6f510e73..b1d3fb17` against the closure reproductions and C3 limits.
    #25 rerun is recorded and commented (OL-D109). Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
@@ -1259,7 +1272,7 @@ v0.23.1 evidence.
 
 ## Blockers
 
-C3 still fails two Git availability cases at `6f510e73` (OL-D127).
+Independent F3a/F3b closure remains open at `b1d3fb17`.
 
 C1 (`d9d999ad`), C2a (`a58bbb4b`) and C2b (`2cc027c2`) are accepted but
 not on `main`; they integrate with C3 at the candidate. If the original staged receipt is

@@ -76,6 +76,8 @@ candidate integration.
 **OL-D126:** Repair `6f510e73` pushed; independent F1–F7 closure pending.
 **OL-D127:** Six findings closed. F3 still misses a truncated object
 body and restoration of a commit confirmed missing during ancestry.
+**OL-D128:** `b1d3fb17` passes both sets of reviewer probes. Independent
+F3a/F3b closure pending.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
