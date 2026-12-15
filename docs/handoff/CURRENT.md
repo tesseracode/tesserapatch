@@ -4,6 +4,10 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-15, OL-D130: C3 boundary repair ready for review.**
+`78eff79c` passes both independent 4,096-object fixtures. The remaining
+decision is C3-7 at capacity. No candidate has been integrated.
+
 **2026-12-15, OL-D129: C3 observation-limit repair.** F3a is closed;
 F3b restoration passes, but at capacity an unchanged HEAD can invalidate
 the whole read and ancestry can hide a limit refusal. Fix R1/R2 at
@@ -626,10 +630,13 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D129). C1 `d9d999ad`, C2a `a58bbb4b` and C2b `2cc027c2` accepted; their fixes and merges independently rechecked. C3 `b1d3fb17` needs R1/R2 observation-limit repair. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D130). C1 `d9d999ad`, C2a `a58bbb4b` and C2b `2cc027c2` accepted; their fixes and merges independently rechecked. C3 `78eff79c` awaits independent acceptance. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D130 separates the HEAD check from per-feature observation capacity
+and preserves typed limits during ancestry confirmation.
 
 OL-D129 closes F3a and narrows F3b to two observation-limit defects.
 
@@ -826,6 +833,9 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D130: recipereceipt `gitread.go`, `gitread_commit.go`,
+`gitread_test.go` and ADR-053.
+
 OL-D128: recipereceipt Git reads and correction observations, protocol
 and bindingcorrect regression tests, SPEC and ADR-053.
 
@@ -962,6 +972,10 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D130: both protocol regressions red then green. 119 passes on
+`78eff79c`, including both reviewers' real-Git limit cases, no failures
+or skips. Native vet and CLI build passed.
 
 OL-D129: reviewer `924e7bd8` reports 34 passes and two failing
 capacity cases (R1/R2).
@@ -1259,8 +1273,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/129).** Repair and verify R1/R2 at the
-   4,096-object ceiling without losing F3b restoration detection.
+0. **v0.24.0 window (OL-D107/130).** Obtain independent C3 acceptance
+   on `78eff79c` for the remaining observation-limit question.
    #25 rerun is recorded and commented (OL-D109). Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
@@ -1282,7 +1296,7 @@ v0.23.1 evidence.
 
 ## Blockers
 
-R1/R2 at the observation limit remain open at `b1d3fb17`.
+C3-7 acceptance at the observation limit remains pending on `78eff79c`.
 
 C1 (`d9d999ad`), C2a (`a58bbb4b`) and C2b (`2cc027c2`) are accepted but
 not on `main`; they integrate with C3 at the candidate. If the original staged receipt is

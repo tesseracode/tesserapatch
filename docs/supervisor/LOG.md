@@ -1,3 +1,24 @@
+## Review transition — C3 observation limits — 2026-12-15
+
+**OL-D130.** Supervisor repair `78eff79caf171b1ded2a143874bc5bd109a08d88`
+is pushed on `v024/c3-objects`. HEAD still resolves and must be a local
+commit, but its independent capture/recheck never adds a feature object.
+Ancestry confirmation preserves a correction reader's typed limit refusal.
+Ordinary readers retain their previous history error classification.
+
+Both new protocol subtests reproduced R1/R2 before repair. The committed
+head passed 112 recipereceipt tests and seven reader executions, including
+the unchanged `TestF3FullSnapshotLaterHead` and `TestF3FullSnapshotAncestry`.
+In both real-Git cases alpha retained `proof-not-rechecked` and only demo
+reported `unavailable/limit-exceeded`. The body-loss, restoration, drift
+and byte-limit controls passed. Native vet, build, gofmt and diff checks
+passed. Evidence: `bin/v024/c3-objects/bin/f3/limit-*.log`. Darwin arm64.
+
+Request the independent C3 acceptance decision on the remaining C3-7
+question only: can genuine HEAD drift still be distinguished from
+observation pressure, including negative ancestry at capacity? Prior
+closures stand. No integration or release gate until approval.
+
 ## Review — C3 object availability — 2026-12-15
 
 **OL-D129. NEEDS REVISION.** Reviewer `924e7bd8` closed F3a at
