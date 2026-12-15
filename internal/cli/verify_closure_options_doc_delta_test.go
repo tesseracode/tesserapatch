@@ -128,8 +128,8 @@ func TestA6T48DanglingDocProjectionAndSensitivity(t *testing.T) {
 	if err := validateS7APDanglingOwnedSurfaces(surfaces); err != nil {
 		t.Fatalf("A6 current bodies failed the AP validator: %v", err)
 	}
-	// The sentence is the only change: removing it from each current body
-	// gives exactly the ON digest, and the validator then refuses.
+	// Undo only the later release insertion before checking the A6-to-ON
+	// delta. The negative control still edits the current guide in place.
 	for path := range a6ReviewedSkillDigests {
 		t.Run("A6-T48/sentence-only/"+path, func(t *testing.T) {
 			body, ok := surfaces[path]
@@ -139,12 +139,16 @@ func TestA6T48DanglingDocProjectionAndSensitivity(t *testing.T) {
 			if n := strings.Count(body, a6ClosureOptionsSkillSentence); n != 1 {
 				t.Fatalf("%s carries the D65 sentence %d times, want 1", path, n)
 			}
-			stripped := strings.Replace(body, a6ClosureOptionsSkillSentence, "", 1)
+			a6Body, err := v024RemoveGuideSection(body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			stripped := strings.Replace(a6Body, a6ClosureOptionsSkillSentence, "", 1)
 			if got := s7APNormalizedContentHash(stripped); got != before[path] {
 				t.Fatalf("%s without the D65 sentence hashes %s, want the ON digest %s", path, got, before[path])
 			}
 			stale := s7APCloneStringMap(surfaces)
-			stale[path] = stripped
+			stale[path] = strings.Replace(body, a6ClosureOptionsSkillSentence, "", 1)
 			if err := validateS7APDanglingOwnedSurfaces(stale); err == nil ||
 				!strings.Contains(err.Error(), "prose surface content drift") {
 				t.Fatalf("AP validator accepted %s without the D65 sentence: %v", path, err)

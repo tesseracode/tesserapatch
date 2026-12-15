@@ -1,3 +1,31 @@
+## Review dispatch — v0.24.0 guidance and historical guard — 2026-12-15
+
+**OL-D133.** Review `1536e25e..v024/guide-projection`, including
+`67f32e3e`. The five failures reproduced on the latter commit. The
+follow-up pins the new section and all six normalized guide hashes;
+removing only that section must reconstruct each A6 digest. The D65
+control still independently removes the sentence to recover ON and
+mutates the actual installed guide to check rejection.
+
+All 14 targeted CLI tests and 26 assets tests passed, including 30
+new deletion, duplication, relocation and content mutations. Native
+build, affected vet, formatting and diff checks passed. Extraction
+using the CI invocation reproduced the 72-line section exactly. Evidence
+in `bin/v024/guide-projection/bin/guide-tests/`. No production code or
+workflow changes. Independent review precedes integration and hosted CI.
+
+## Implementation — v0.24.0 release guidance — 2026-12-15
+
+**OL-D132.** Implementer `46474186` delivered `67f32e3e` on the
+integration base `1536e25e` (accepted product `78eff79c` plus tracking
+`fe88d693`). Notes, SPEC, all six installed guides and release parity
+tests are updated. The supervisor reproduced five CLI guard failures:
+PIB-459 and S6/MW/ON/A6 share a validator that pins the A6 guides.
+The intended change is one identical section before recipe generation
+authority. Extend the guard after A6, retaining the previous hashes and
+proving the exact insertion is the only change. Review both deltas
+together before candidate integration. No hosted CI or gate yet.
+
 ## Decision — C3 accepted; v0.24.0 candidate assembly — 2026-12-15
 
 **OL-D131. APPROVED.** Reviewer `cc681d24` closed R1/R2 at

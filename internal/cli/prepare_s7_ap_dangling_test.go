@@ -582,6 +582,10 @@ func validateS7APDanglingOwnedSurfaces(surfaces map[string]string) error {
 	if err != nil {
 		return err
 	}
+	expectedSurfaces, err = v024ExpectedDanglingSurfaces(expectedSurfaces, surfaces)
+	if err != nil {
+		return fmt.Errorf("dangling prose surface content drift: %w", err)
+	}
 	if !reflect.DeepEqual(surfaceHashes, expectedSurfaces) {
 		return fmt.Errorf("dangling prose surface content drift:\ngot  %#v\nwant %#v",
 			surfaceHashes, expectedSurfaces)

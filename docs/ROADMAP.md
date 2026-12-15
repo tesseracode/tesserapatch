@@ -85,6 +85,9 @@ Independent C3 acceptance pending.
 **✅ OL-D131:** C3 `2cc027c2..78eff79c` accepted by `cc681d24`, closing
 R1/R2. All #29 implementation slices are accepted. Assemble and review
 the v0.24.0 candidate; hosted CI and release gates remain open.
+**OL-D132–133:** Candidate guidance `67f32e3e` plus its historical CLI
+digest projection await independent review on `v024/guide-projection`.
+Release integration base `1536e25e`; no main landing or tag.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
