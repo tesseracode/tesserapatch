@@ -88,6 +88,10 @@ the v0.24.0 candidate; hosted CI and release gates remain open.
 **OL-D132–133:** Candidate guidance `67f32e3e` plus its historical CLI
 digest projection await independent review on `v024/guide-projection`.
 Release integration base `1536e25e`; no main landing or tag.
+**OL-D134: ✅ Guidance accepted with notes** (`1536e25e..be7af017`).
+Clarify the recipe parent help before hosted candidate validation.
+**OL-D135: ✅ Product accepted for CI.** Help note closed; hosted
+qualification, main landing, serial gate and release-check pending.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate

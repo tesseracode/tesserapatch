@@ -227,6 +227,9 @@ func TestRecipeRecoverHelp(t *testing.T) {
 	}
 	if !strings.Contains(group, "recipe recover <slug>           inspect the feature's transaction lane") ||
 		!strings.Contains(group, "recover only inspects it and changes\nnothing") ||
+		!strings.Contains(group, "No command resumes, rolls back or removes a recipe-txn lane") ||
+		!strings.Contains(group, "tpatch feature patch correct-bindings --help") ||
+		strings.Contains(group, "No command in this build resumes, rolls back or removes a lane") ||
 		!strings.Contains(group, "Assess and adopt each capture") || strings.Contains(group, "Each command captures") {
 		t.Fatalf("recipe help:\n%s", group)
 	}

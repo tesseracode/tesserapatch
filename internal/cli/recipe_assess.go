@@ -16,7 +16,7 @@ func recipeCmd() *cobra.Command {
 		Use:   "recipe",
 		Short: "Assess recipe identity receipts and inspect transaction lanes (read-only)",
 		Long: `Read-only assessment of a feature's apply-recipe identity, and read-only
-inspection of its recipe transaction lane.
+inspection of its recipe and binding-correction lanes.
 
   recipe assess <slug> --manual   assess a fresh manual recipe checkpoint at HEAD
   recipe adopt <slug>             assess historical adoption at the recorded base
@@ -36,15 +36,17 @@ When --path starts below the workspace root, the plan also binds the
 discovery directories' identities and membership, not just the feature.
 
 Assessment writes nothing: no receipt, status, index, derived artifact,
-lock, Git object or metadata. This build has no qualified publisher, so
-publication_supported is always false. Hosts other than macOS and Linux
-refuse (workspace-unsafe, exit 2) before reading anything.
+lock, Git object or metadata. No recipe identity receipts are published:
+publication_supported is always false for assess and adopt.
+Hosts other than macOS and Linux refuse assessment (workspace-unsafe,
+exit 2) before reading anything.
 
 While any feature's transaction lane is pending or unrecognized, every
 ordinary command in the workspace refuses before it reads or writes
 (recovery-required or recovery-conflict, exit 2). Assessment reports the
 same state as its own blocker; recover only inspects it and changes
-nothing. No command in this build resumes, rolls back or removes a lane.
+nothing. No command resumes, rolls back or removes a recipe-txn lane.
+For binding-correction recovery, see tpatch feature patch correct-bindings --help.
 
 Exit 0 for eligible, already-accepted or not-needed; 1 for usage or I/O;
 2 for a policy refusal.`,

@@ -330,7 +330,9 @@ func TestRecipeAssessCLIGitEnvironment(t *testing.T) {
 func TestRecipeAssessCLIHelp(t *testing.T) {
 	out, _, code := runCmdExit("recipe", "--help")
 	if code != 0 || !strings.Contains(out, "assess") || !strings.Contains(out, "adopt") || !strings.Contains(out, "publication_supported is always false") ||
-		!strings.Contains(out, "Hosts other than macOS and Linux") {
+		!strings.Contains(out, "Hosts other than macOS and Linux") ||
+		!strings.Contains(out, "No recipe identity receipts are published") ||
+		strings.Contains(out, "This build has no qualified publisher") {
 		t.Fatalf("recipe help (exit %d):\n%s", code, out)
 	}
 	for _, sub := range []string{"assess", "adopt"} {

@@ -2,7 +2,15 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
+
+**2026-12-15, OL-D135: v0.24.0 product accepted for hosted CI, not
+released.** Guidance and parent help complete. Qualify the exact
+candidate on a draft PR; do not use the GitHub merge button.
+
+**2026-12-15, OL-D134: guidance accepted with notes.** Review
+`0aa87de1` approved `1536e25e..be7af017`. The release checkout now
+includes both commits. Scope the parent help to recipe transactions.
 
 **2026-12-15, OL-D133: v0.24.0 guidance and CLI guard ready for review.**
 All five historical guard failures are resolved locally. Review both
@@ -649,10 +657,16 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: Review (OL-D133); candidate guidance and CLI guard together. C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In Progress (OL-D135); hosted qualification. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D135: the recipe parent help distinguishes read-only recipe
+assessment from correction publication and recovery. No behavior change.
+
+OL-D134: accepted and archived the guidance and parity fix. Parent
+help still describes the old build-wide restriction on publication.
 
 OL-D133 preserves A6 and all earlier digests, adds the exact v0.24
 guide section and six whole-guide hashes, and tests the inverse change.
@@ -844,6 +858,11 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
+OL-D135: candidate on `release/v0.24.0`. Base CI `49233578041`
+passed; compare Windows inventory against job `151463001996`.
+
+OL-D134: `release/v0.24.0` fast-forwarded locally to `be7af017`.
+
 OL-D133: local release guidance and historical guards pass. The release
 branch remains at `1536e25e` pending independent review.
 
@@ -872,6 +891,9 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D135: `internal/cli/recipe_assess.go`, `recipe_assess_cli_test.go`
+and `recipe_recover_cli_test.go`, plus the four tracking documents.
 
 OL-D133: CLI tests `prepare_s7_ap_dangling_test.go`,
 `recipe_identity_doc_delta_test.go`, `verify_closure_options_doc_delta_test.go`
@@ -1021,6 +1043,12 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D135: both new assertions failed on the old text. After repair, 36
+focused CLI passes, native vet, build, help and formatting clean.
+
+OL-D134: independent Darwin arm64 review, 92 top-level passes without
+failure or skip. Native build, vet, formatting and diff checks clean.
 
 OL-D133: five failures before repair, then all seven historical and
 new projection tests green. 14 CLI and 26 assets passes overall, no
@@ -1338,8 +1366,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/131–133).** Independently review the
-   release surfaces and CLI digest guard together before integration.
+0. **v0.24.0 window (OL-D107/135).** Qualify the draft PR, including
+   native publisher failure paths and Windows inventory comparison.
    Hosted CI including Linux, a reviewed current-window runner, the
    old-Mac serial gate and `make release-check` remain outstanding.
    The notes include OL-D109's recipe-owner rule and `inventory-unreadable`
@@ -1360,8 +1388,7 @@ v0.23.1 evidence.
 
 ## Blockers
 
-OL-D133: the previous PIB-459 and S6/MW/ON/A6 conflict is fixed locally.
-Independent release review is pending.
+OL-D134: no outstanding guidance review blocker.
 
 All four slices through C3 (`78eff79c`) are accepted but not on `main`.
 Candidate and release gates remain open. If the original staged receipt is

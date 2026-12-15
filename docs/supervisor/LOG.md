@@ -1,3 +1,38 @@
+## Decision — v0.24.0 product candidate accepted for CI — 2026-12-15
+
+**OL-D135.** Close the OL-D134 help note. The `recipe` group now names
+both inspected lanes, scopes non-publication to assess/adopt and the
+recovery restriction to `recipe-txn`, and points to correction help.
+Both help assertions failed before the text change. All 36 targeted CLI
+tests then passed (assessment, recovery, barrier, corrections, guides,
+release and shard guards), plus native vet, build, real CLI help and
+formatting. No execution path changed.
+
+Use a draft PR for CI only against `722f69737daa01425c796bf403843a31584bd7f0`.
+Require all five blocking jobs and compare Windows failures to base
+run `49233578041`, job `151463001996` (eight packages including the
+workflow timeout). Inspect native publisher evidence before landing.
+Do not infer approval to tag from this product acceptance. R5, the
+reviewed current-window ADR-052 runner, serial gate and release-check
+remain outstanding.
+
+## Review — v0.24.0 guidance and historical guard — 2026-12-15
+
+**OL-D134. APPROVED WITH NOTES.** Reviewer `0aa87de1` verified
+`1536e25e..be7af017` on Darwin arm64: 92 top-level passes, none
+failed or skipped, native vet, build, formatting and diff clean. The
+72-line notes match the release extractor, prior sections are unchanged,
+and all six guides reconstruct the A6 and ON text. The five failures
+reproduced before the repair. All seven projection tests, 30 new
+mutations, six sentence-only controls and 27 independent mutations
+passed. Report: `t3-fe220763/bin/v024/surfaces-review/report.txt`.
+
+Accept and archive the reviewed guidance. Fast-forward the candidate;
+before CI, scope the old `recipe --help` publisher and recovery denials
+to recipe identity transactions. The correction command can publish and
+resume its own evidence. No change to dispatch or authority. R5 remains
+open; approval is not release qualification.
+
 ## Review dispatch — v0.24.0 guidance and historical guard — 2026-12-15
 
 **OL-D133.** Review `1536e25e..v024/guide-projection`, including

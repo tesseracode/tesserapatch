@@ -24134,3 +24134,13 @@ The key distinction: unchanged Git headers do not establish body
 availability, and an exhausted feature budget is not evidence that HEAD
 moved. See the supervisor log for the individual probes and decisions.
 No hosted CI, main landing or release claimed by this acceptance.
+
+## 2026-12-15 — v0.24.0 guidance accepted with notes (OL-D132–134)
+
+`1536e25e..be7af017`: `46474186` prepared release notes, SPEC, six
+installed guides and parity fixtures. The new common section invalidated
+five historical CLI checks. The supervisor pinned the insertion and
+required its removal to recover the historical guides without replacing
+their hashes. Reviewer `0aa87de1` approved with 92 top-level passes,
+no failures or skips. Follow-up: distinguish recipe identity and
+correction lanes in parent help. Candidate CI and release gates remain.
