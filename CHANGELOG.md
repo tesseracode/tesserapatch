@@ -2,6 +2,78 @@
 
 All notable changes to tpatch are recorded here.
 
+## v0.24.0 — 2026-12-15 — recipe identity checks and same-byte binding corrections
+
+### Recipe assessment and ownership (#19)
+
+- `tpatch recipe assess <slug> --manual` checks a manual recipe at HEAD.
+  `tpatch recipe adopt <slug>` checks only the recorded apply base. Both
+  are read-only (`--json` optional). They publish no recipe receipt.
+  Eligibility is not replay permission. The existing `implement --manual`
+  checkpoint stays on every platform. Typed receipt verification (P4),
+  recipe publication and recovery mutation (slice 3), and native Windows
+  qualification remain outstanding.
+- Recipe consumers (`implement`, `cycle`, recipe-based `apply`,
+  `reconcile` and `verify`) refuse missing, ambiguous or foreign recipe
+  owners (`owner-mismatch`, exit 2). Reconcile checks the effective batch,
+  including planner-added hard parents, before writes. Verify checks the
+  participating closure and stores no owner-refused run. An **unrelated**
+  recipe missing its `feature` owner can now trigger an
+  `inventory-unreadable` advisory: it is excluded from later-touch ordering.
+- Pending or unrecognized receipt lanes block ordinary commands workspace-wide.
+  `tpatch recipe recover <slug> --inspect` reports names, metadata and
+  barrier state; it neither decodes journals nor repairs anything. Ordinary writers
+  protect receipt slots and aliases. In `reconcile --resolve`, a resolver
+  or pre-write accept barrier/slot refusal stops the run, preserving the
+  shadow and earlier results. After resolved files are written, such an
+  accept refusal or a coverage publication failure keeps the shadow,
+  records a blocked result where possible and lets later features continue.
+  The run still returns the error; a refused status write leaves no shadow pointer.
+
+### Same-byte binding corrections (#29)
+
+- `tpatch feature patch correct-bindings <slug> [--json]` gives a read-only
+  preview of live recipe and dependency bindings for an **unchanged** canonical
+  patch. It checks the landing, patch, recipe and parents, distinguishes
+  the first inconsistent edge from a child patch failure, and reports
+  blockers, affected dependents and the eligible plan ID. Substituting a
+  hard prerequisite requires a reviewed statement. The command never
+  edits the graph, rewrites history or fixes changed patch bytes.
+- `--accept <plan-id>` publishes a per-generation receipt after fresh full
+  proof. A prepared journal with no final can resume only with the original
+  reviewed plan, identical inputs and fresh proof. An installed journal
+  with no final is a conflict. Only `accepted` with `installed` means new
+  acceptance. A clean identical rerun is read-only. After `cleanup-incomplete`
+  (nonzero), inspect again: `--accept` with `publication.cleanup_plan_id`
+  can only finish cleanup. No final is overwritten or rolled back.
+- Preserve evidence first; there is no automatic backup. With no final,
+  `--discard-prepared <original-plan-id>` can clear only proved-owned
+  prepared work, even after input drift. A missing stage requires exact
+  reconstruction. Discard grants no eligibility or acceptance. Preserve
+  conflicts and unjournaled residue for investigation; never delete a lane
+  by name or automate acceptance or discard.
+- `status`, `doctor` (D2) and `feature deps <slug>` show **prospective
+  diagnostics only**. `proof-not-rechecked` means the bindings match, not
+  that proof ran again. Corrections confer no authority and change no
+  `verify` verdict, anchor, V10, E4 or exit code.
+
+Recipe and correction assessments require Linux or macOS. Windows cannot
+assess or publish.
+Correction writes additionally require Linux ext4 or local macOS APFS,
+with no fallback. Read-only guarantees exclude kernel atime updates on reads.
+
+### Unchanged safeguards
+
+Recipe coverage is necessary, not sufficient, for future replay eligibility; it is not cross-base safety.
+A warn/exit0 coverage row is not eligibility and never grants replay permission.
+
+**Editor failures:** `tpatch edit` returns a non-zero exit when the editor
+process fails, even if coverage publication succeeds. It still inspects
+bound-artifact changes and attempts coverage publication for changed canonical
+recipe/patch bytes before returning the editor error. A non-zero exit does not
+imply that saved edits were rolled back. An editor-only failure normally
+returns tpatch exit 1, not the editor's exact exit code.
+
 ## v0.23.1 — 2026-12-11 — historical-closure options for a human-requested investigation
 
 ### Added

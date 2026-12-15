@@ -141,6 +141,37 @@ Phase → artifact → state contract (the `--manual` flag validates this):
 | explore | `exploration.md` | `defined` |
 | implement | `artifacts/apply-recipe.json` (JSON-validated) | `implementing` |
 
+## Recipe identity and same-byte corrections
+
+- On Linux or macOS, `tpatch recipe assess <slug> --manual` checks HEAD;
+  `tpatch recipe adopt <slug>` checks only the recorded apply base. Both
+  are read-only, not acceptance or replay permission. Keep the existing
+  `tpatch implement <slug> --manual` checkpoint. Stop on `owner-mismatch`;
+  check the recipe `feature` and status `slug` against the directory.
+- Pending or unknown lanes block ordinary commands workspace-wide.
+  `tpatch recipe recover <slug> --inspect` only lists names and shapes;
+  it never decodes journals or repairs anything. Preserve every entry
+  before recovery. There is no automatic backup. Never delete a lane by name.
+- For unchanged patch bytes, use the read-only Linux/macOS preview:
+  `tpatch feature patch correct-bindings <slug> --json`. Review the first
+  inconsistent edge, blockers, live recipe, proposed parents and affected
+  dependents. A hard-parent substitution needs a reviewed statement at
+  `.tpatch/features/<slug>/artifacts/prerequisite-statements/<parent>.md`.
+  The command never edits the graph.
+  `tpatch status`, `tpatch doctor` (D2) and `tpatch feature deps <slug>`
+  show prospective diagnostics only: `proof-not-rechecked` means bindings
+  match, not fresh proof. Corrections grant no authority and change no
+  verify verdict, anchor or exit code.
+- Never automate `--accept` or `--discard-prepared`. Stop for human review
+  of the exact plan. Correction writes require Linux ext4 or local macOS APFS.
+  `--accept <plan-id>` publishes or resumes prepared work only with the
+  original plan, identical inputs and fresh full proof. After `cleanup-incomplete`,
+  inspect again: `--accept` with `publication.cleanup_plan_id` can only
+  finish cleanup, never install a missing final.
+  `--discard-prepared <original-plan-id>` clears only proved-owned prepared
+  evidence with no final. Discard grants no acceptance or eligibility.
+  Preserve conflicts and unjournaled residue for manual investigation.
+
 ## Recipe generation and coverage authority
 
 Recipe coverage is necessary, not sufficient, for future replay eligibility; it is not cross-base safety.

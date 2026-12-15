@@ -81,6 +81,7 @@ of scope; see `docs/adrs/ADR-031-rejected-feature-state-data-model.md` D6.
 | `tpatch recipe assess <slug> --manual [--json] [--path]` | Read-only assessment of a manual recipe acceptance at HEAD; writes nothing (GH #19) |
 | `tpatch recipe adopt <slug> [--json] [--path]` | Read-only assessment of historical recipe adoption at the recorded apply base; writes nothing (GH #19) |
 | `tpatch recipe recover <slug> [--inspect] [--path]` | Read-only inspection of a feature's recipe and correction transaction lanes; changes nothing (GH #19, #29) |
+| `tpatch feature patch correct-bindings <slug> [--json] [--accept <plan-id>\|--discard-prepared <original-plan-id>] [--path]` | Preview a same-byte correction by default; explicitly publish, resume, clean up or discard owned prepared work (GH #29) |
 | `tpatch apply <slug> [--mode auto\|prepare\|started\|execute\|done] [--dry-run] [--path]` | Execute recipe or record session |
 | `tpatch prepare <slug> [mode and report flags] [--path]` | Complete, adopt, regenerate, inspect, or abandon an intent-bundle transaction; unrelated to `apply --mode prepare` |
 | `tpatch feature intent-archive list <slug> [--json] [--quiet] [--path]` | Inspect retained prior intent bytes and archive repair state |
@@ -405,7 +406,9 @@ finishes. It reports a result (`eligible`, `already-accepted`,
 the proposed receipt ID and a plan ID; `--json` emits the schema-v1
 report on stdout. Validating against a base is not evidence that the
 recipe was generated there or that applying it now is safe. This build
-has no receipt writer, so `publication_supported` is always `false`.
+has no recipe acceptance or adoption receipt writer, so `publication_supported`
+is always `false` for these two commands. Same-byte binding corrections
+have a separate publication contract below.
 
 The manual assessment refuses with `proof-unsupported` (exit 2) when the
 feature's current `post-apply.patch` has effects: their working-tree
@@ -414,14 +417,15 @@ Linux refuse with `workspace-unsafe` (exit 2) before reading anything.
 Exit 0 means `eligible`, `already-accepted` or `not-needed`; exit 1 is a
 usage or I/O error; exit 2 is a policy refusal.
 
-**Pending recipe transactions.** A recipe transaction lane is
-`.tpatch/local/identity-receipts/<slug>/recipe-txn/`. While any lane in
-the workspace holds a regular `journal.json` (`recovery-required`), or
-anything this build does not recognize — a non-canonical lane name, a
-lane entry other than `recipe-txn`, a journal that is not a regular file,
-or more than one pending journal (`recovery-conflict`) — every ordinary
-command refuses with exit 2 before it reads or writes, for every feature
-alike. Cobra's flag and argument checks, including `verify`'s invocation
+**Pending recipe transactions.** Under `.tpatch/local/identity-receipts/<slug>/`,
+`recipe-txn/` holds recipe work and `binding-correction/` holds correction
+work. A `recipe-txn/` containing only a regular `journal.json` or a
+nonempty `binding-correction/` is pending (`recovery-required`). Empty
+directories of either kind do not block. Unrecognized names or shapes,
+other contents of `recipe-txn/`, or multiple pending lanes mean
+`recovery-conflict`. Either refusal stops ordinary commands workspace-wide
+with exit 2 before they read or write feature state.
+Cobra's flag and argument checks, including `verify`'s invocation
 rules (slug shape, `--start` with `--all`, closure options without
 `--no-write`), run first, so an invocation that could not read the
 workspace keeps its released diagnostic (ADR-013 Amendment 6 D63).
@@ -460,7 +464,8 @@ recover` are not gated: assessment reports the same state as its own
 blocker. The barrier only reads lane membership and takes no lock; it is
 a probe, not exclusion. This build has no `recipe-txn` writer or recovery
 mutation. Correction publication and recovery use the narrowly scoped
-`correct-bindings` admission below, not a general barrier bypass.
+`correct-bindings` admission below, not a general barrier bypass. Only
+that command inspects its own correction lane strictly, including in preview.
 
 `recipe recover` (`--inspect` is the default and only mode) reports the
 lane's state (`clean`, `pending` or `conflict`), each entry in the lane
@@ -559,9 +564,11 @@ also refuses. A foreign, missing or ambiguous owner is an
 `owner-mismatch` integrity refusal (exit 2), not a supersession warning or
 permission to generate a replacement. Default auto refuses before packet
 preparation even without coverage; cycle checks before its first phase.
-Verify checks participating closure
-recipes as well as the target, including nested consumption, and persists
-no owner-refused run; aggregate owner preflight precedes any stored row.
+Verify checks participating closure recipes as well as the target, including
+nested consumption, and persists no owner-refused run; aggregate owner
+preflight precedes any stored row. A missing `feature` owner in an
+unrelated recipe can instead produce an `inventory-unreadable` advisory:
+verify excludes that feature from later-touch ordering.
 Reconcile admits the entire effective batch before dirty-tree preflight,
 provider probing, candidate preparation or lifecycle writes. When DAG
 planning runs (dependency DAG enabled and `--cumulative-legacy` off), the
@@ -583,9 +590,13 @@ in memory and are discarded on owner refusal; admitted runs retain their
 diagnostics. The existing
 manual checkpoint is not replaced by receipt publication. Public verify
 still uses its released anchor sources and report/storage schemas; this
-change does not enable typed receipt verification or any receipt writer.
+change does not enable typed recipe receipt verification or recipe
+receipt publication.
 
 #### Same-byte binding correction (GH #29)
+
+Corrections are prospective diagnostics only. They do not change verify
+verdicts, anchors, V10, E4, exit codes or the authority of recorded evidence.
 
 `tpatch feature patch correct-bindings <slug> [--json]` assesses, read-only,
 whether the feature's current patch generation is eligible for a same-byte
@@ -670,7 +681,7 @@ and the subject's `artifacts/identity-receipts` directory, including their
 descendants. The lock, pending-lane and final-slot checks run separately,
 so publication does not invalidate its own plan.
 Identical reviewed state gives an identical ID. `publication_supported`
-reports whether the inspected slot qualifies for Linux ext4 or Darwin
+reports whether the inspected slot qualifies for Linux ext4 or local Darwin
 APFS publication; other filesystems refuse writes with no fallback.
 
 Exactly one mode is allowed: preview (default), `--accept <plan-id>` or
@@ -779,7 +790,7 @@ The subject's `binding-correction` lane:
 
 The command remains under the recipe dispatch barrier, not exempt.
 Its only admission is the named slug's own `binding-correction` lane,
-handed to strict inspection. Every `recipe-txn` and every other slug's
+handed to strict inspection. Every pending `recipe-txn` and every other slug's
 nonempty correction lane still blocks it. Both recipe and correction
 readers recognize the other lane kind. Unknown lane entries remain
 `recovery-conflict`; an empty correction lane is non-blocking for all

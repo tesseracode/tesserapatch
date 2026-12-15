@@ -13,7 +13,7 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/patchobs"
 )
 
-const rgaCurrentChangelogRelease = "0.23.1"
+const rgaCurrentChangelogRelease = "0.24.0"
 
 // RGA-359 checks installed bytes and current public guidance with the same
 // validator used by the wrong-input cases below. Changelog releases older
@@ -883,8 +883,8 @@ func TestRecipeAuthorityVersionedChangelogScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	good := string(raw)
-	const heading = "## v0.23.1 — 2026-12-11 — historical-closure options for a human-requested investigation"
-	boundary := strings.Index(good, "\n## v0.23.0 ")
+	const heading = "## v0.24.0 — 2026-12-15 — recipe identity checks and same-byte binding corrections"
+	boundary := strings.Index(good, "\n## v0.23.1 ")
 	if strings.Count(good, heading) != 1 || boundary < 0 {
 		t.Fatal("versioned mutation fixture must pin the actual current and historical headings")
 	}
@@ -894,7 +894,7 @@ func TestRecipeAuthorityVersionedChangelogScope(t *testing.T) {
 		t.Fatalf("actual versioned baseline: %v", err)
 	}
 	for _, alternative := range []string{
-		"## v0.23.1", "## [0.23.1]", "## [v0.23.1] - 2026-12-11",
+		"## v0.24.0", "## [0.24.0]", "## [v0.24.0] - 2026-12-15",
 	} {
 		if err := validate(strings.Replace(good, heading, alternative, 1)); err != nil {
 			t.Fatalf("supported version heading %q: %v", alternative, err)
@@ -902,22 +902,26 @@ func TestRecipeAuthorityVersionedChangelogScope(t *testing.T) {
 	}
 	for name, wrong := range map[string]string{
 		"missing-current":                 "# Changelog\n" + history,
-		"wrong-version":                   strings.Replace(good, heading, "## v0.22.9", 1),
-		"unreleased-only-is-not-v0231":    strings.Replace(good, heading, "## Unreleased", 1),
+		"wrong-version":                   strings.Replace(good, heading, "## v0.23.9", 1),
+		"unreleased-only-is-not-v0240":    strings.Replace(good, heading, "## Unreleased", 1),
 		"unexpected-unreleased-before":    strings.Replace(good, heading, "## Unreleased\n\n"+heading, 1),
 		"unexpected-unreleased-after":     good + "\n## Unreleased\n",
 		"duplicate-current":               current + "\n" + heading + "\n" + history,
-		"duplicate-current-after-history": good + "\n## [v0.23.1]\n",
-		"linked-current-after-history":    good + "\n## [v0.23.1](#release)\nCoverage is replay-safe.\n",
-		"unsupported-current-suffix":      good + "\n## v0.23.1-rc1\nCoverage is replay-safe.\n",
-		"newer-minor-false-history":       current + "\n## v0.24.0\nCoverage is replay-safe.\n" + history,
-		"newer-patch-false-history":       current + "\n## v0.23.2\nCoverage is replay-safe.\n" + history,
+		"duplicate-current-after-history": good + "\n## [v0.24.0]\n",
+		"linked-current-after-history":    good + "\n## [v0.24.0](#release)\nCoverage is replay-safe.\n",
+		"unsupported-current-suffix":      good + "\n## v0.24.0-rc1\nCoverage is replay-safe.\n",
+		"newer-minor-false-history":       current + "\n## v0.25.0\nCoverage is replay-safe.\n" + history,
+		"newer-patch-false-history":       current + "\n## v0.24.1\nCoverage is replay-safe.\n" + history,
 		"newer-major-false-history":       current + "\n## v1.0.0\nCoverage is replay-safe.\n" + history,
-		"newer-after-history":             good + "\n## v0.24.0\nCoverage is replay-safe.\n",
-		"linked-newer-after-history":      good + "\n## [v0.24.0](#release)\nCoverage is replay-safe.\n",
+		"newer-after-history":             good + "\n## v0.25.0\nCoverage is replay-safe.\n",
+		"linked-newer-after-history":      good + "\n## [v0.25.0](#release)\nCoverage is replay-safe.\n",
+		"newer-patch-after-history":       good + "\n## v0.24.1\n",
 		"numeric-version-overflow":        current + "\n## v999999999999999999999999.0.0\n" + history,
-		"equal-version-leading-zero":      good + "\n## v0.023.1\n",
-		"current-after-older-version":     strings.Replace(good, heading, "## v0.22.9\n\n"+heading, 1),
+		"equal-version-leading-zero":      good + "\n## v0.024.0\n",
+		"equal-patch-leading-zero":        good + "\n## v0.24.00\n",
+		"newer-patch-leading-zero":        current + "\n## v0.24.01\n" + history,
+		"newer-minor-leading-zero":        good + "\n## [v0.025.0]\n",
+		"current-after-older-version":     strings.Replace(good, heading, "## v0.23.9\n\n"+heading, 1),
 		"unknown-current-boundary":        current + "\n## Release notes\nCoverage is replay-safe.\n" + history,
 		"fenced-current-heading":          strings.Replace(good, heading, "```markdown\n"+heading+"\n```", 1),
 	} {
@@ -930,7 +934,7 @@ func TestRecipeAuthorityVersionedChangelogScope(t *testing.T) {
 	for name, addition := range map[string]string{
 		"versioned-replay-overclaim": "Coverage is replay-safe.",
 		"versioned-editor-overclaim": "tpatch edit exits zero even when the editor process fails.",
-		"fenced-false-history":       "```markdown\n## v0.23.0\nCoverage is replay-safe.\n```",
+		"fenced-false-history":       "```markdown\n## v0.23.1\nCoverage is replay-safe.\n```",
 	} {
 		t.Run(name, func(t *testing.T) {
 			if err := validate(current + "\n\n" + addition + "\n" + history); err == nil {
@@ -965,7 +969,7 @@ func TestRecipeAuthorityVersionedChangelogScope(t *testing.T) {
 	if err := validate(current + history + "\nCoverage is replay-safe.\n"); err != nil {
 		t.Fatalf("genuinely older release prose became current authority: %v", err)
 	}
-	for _, older := range []string{"0.17.99", "0.16.99", "0.9.0", "0.0.0"} {
+	for _, older := range []string{"0.23.99", "0.23.1", "0.17.99", "0.16.99", "0.9.0", "0.0.0"} {
 		if err := validate(current + "\n## v" + older + "\nCoverage is replay-safe.\n"); err != nil {
 			t.Fatalf("numeric older-version boundary %s rejected: %v", older, err)
 		}

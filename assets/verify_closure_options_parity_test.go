@@ -97,8 +97,8 @@ func a6ReadRepoDoc(t *testing.T, rel string) string {
 
 func TestA6T48DocsAndParity(t *testing.T) {
 	t.Run("A6-T48/release-pin", func(t *testing.T) {
-		if rgaCurrentChangelogRelease != "0.23.1" {
-			t.Fatalf("release pin = %q, want 0.23.1", rgaCurrentChangelogRelease)
+		if rgaCurrentChangelogRelease != "0.24.0" {
+			t.Fatalf("release pin = %q, want 0.24.0", rgaCurrentChangelogRelease)
 		}
 	})
 	t.Run("A6-T48/parity-anchor", func(t *testing.T) {

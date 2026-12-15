@@ -2,7 +2,13 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**2026-12-15, OL-D132: v0.24.0 release surfaces await review.**
+`v024/release-surfaces` starts at verified `origin/release/v0.24.0`
+`1536e25e`. Notes, SPEC, six installed guides and asset guards updated.
+Integration blocked by five CLI document tests pinning the previous
+guide bodies (see Blockers). No production changes or release decision.
 
 **2026-12-15, OL-D131: C3 ACCEPTED; assembling v0.24.0.** Independent
 review `cc681d24` approved `78eff79c` and closed R1/R2. All #29 slices
@@ -635,10 +641,17 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: Candidate assembly (OL-D131). C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: Review (OL-D132); CLI document guard follow-up required. C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D132: candidate notes, release pin and mutation cases updated. SPEC
+distinguishes recipe and correction transactions. All guides add the
+same assessment, inspection, prospective authority and recovery guidance.
+The parent `recipe --help` still describes no lane mutation without
+scoping that claim to recipe work. Follow the specific `recipe recover`
+and `feature patch correct-bindings` help for correction recovery.
 
 OL-D131 closes C3 and starts release integration on a separate branch.
 
@@ -820,6 +833,9 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
+OL-D132: release-facing delta only, on the separate candidate baseline.
+The historical A6 option schema references still name v0.23.1.
+
 OL-D131: the accepted product head is `78eff79c`. `origin/main` still
 names the release window base `722f6973`. Prior status follows.
 
@@ -842,6 +858,11 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D132: CHANGELOG, SPEC, all six embedded guides (Claude, Copilot,
+Copilot prompt, Cursor, Windsurf and generic), `assets/assets_test.go`,
+`assets/recipe_authority_parity_test.go`,
+`assets/verify_closure_options_parity_test.go` and this handoff.
 
 OL-D130: recipereceipt `gitread.go`, `gitread_commit.go`,
 `gitread_test.go` and ADR-053.
@@ -982,6 +1003,15 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D132 (Darwin): full assets (26 top-level), targeted workflow (11),
+CLI (44, including release script fixtures), four intent document guard
+rows, gofmt, affected-package vet, native build and diff check passed.
+Rechecked changelog and release-note tests after final edits. Canonical
+`scripts/release-notes.sh v0.24.0` extracted exactly the new section;
+preamble and all earlier sections are byte-identical. Separate CLI
+dangling-doc run: 6/6 passed on baseline, 1/6 after guide edits. Logs,
+extracted notes, help and normalized hashes: `bin/v024/release-surfaces/`.
 
 OL-D131: 18 independent passes, no failures or skips; real SHA-256
 boundary fixture verified drift and feature-local limits. Darwin only.
@@ -1286,13 +1316,12 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/131).** Assemble the candidate from
-   `78eff79c` plus tracking. #25 rerun is recorded and commented
-   (OL-D109). Review SPEC/CHANGELOG/release pin/skills, then hosted CI, a
-   runner reviewed for this window, the old-Mac serial gate,
-   `make release-check`, tag. Items 3–4 below wait for the next release.
-   The CHANGELOG must explain the slice 2a recipe-owner rule and its
-   `inventory-unreadable` advisory (OL-D109). #25 follow-ups
+0. **v0.24.0 window (OL-D107/131/132).** Independently review the
+   release surfaces and resolve the CLI digest guard before integration.
+   Hosted CI including Linux, a reviewed current-window runner, the
+   old-Mac serial gate and `make release-check` remain outstanding.
+   The notes include OL-D109's recipe-owner rule and `inventory-unreadable`
+   advisory. Items 3–4 wait for the next release. #25 follow-ups
    (`merge-in-range` on empty-diff merges; single-direct-child
    explanation) are unscheduled.
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
@@ -1308,6 +1337,13 @@ v0.23.1 evidence.
    remain outstanding. #20/#29 and #18 retain their order.
 
 ## Blockers
+
+OL-D132: PIB-459 and S6/MW/ON/A6 dangling-doc tests fail on the AP
+validator's A6 guide digests. The CLI tests are outside this edit scope.
+Add a separately reviewed projection after A6 in
+`internal/cli/prepare_s7_ap_dangling_test.go`; for A6's sentence-only
+control first reverse the exact new insertion, preserving its ON check
+and all historical hashes. See `cli-docs.log` and `skills.log`.
 
 All four slices through C3 (`78eff79c`) are accepted but not on `main`.
 Candidate and release gates remain open. If the original staged receipt is
