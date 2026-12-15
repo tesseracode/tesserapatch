@@ -2,7 +2,160 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+**2026-12-15, OL-D131: C3 ACCEPTED; assembling v0.24.0.** Independent
+review `cc681d24` approved `78eff79c` and closed R1/R2. All #29 slices
+are accepted. Candidate release notes, pin, skills and review are next.
+No change to `main`, release qualification or tag yet.
+
+**2026-12-15, OL-D130: C3 boundary repair ready for review.**
+`78eff79c` passes both independent 4,096-object fixtures. The remaining
+decision is C3-7 at capacity. No candidate has been integrated.
+
+**2026-12-15, OL-D129: C3 observation-limit repair.** F3a is closed;
+F3b restoration passes, but at capacity an unchanged HEAD can invalidate
+the whole read and ancestry can hide a limit refusal. Fix R1/R2 at
+`b1d3fb17` and exercise both real-Git boundary cases.
+
+**2026-12-15, OL-D128: C3 F3a/F3b repair awaits independent closure.**
+`v024/c3-objects` at `b1d3fb17` passes both reviewers' cases. This
+does not yet qualify C3 for integration.
+
+**2026-12-15, OL-D127: F3 needs revision.** Review `8bfde29d` closed
+the other six findings. Repair body loss and confirmed missing ancestry
+restoration from `6f510e73` before C3 acceptance.
+
+**2026-12-15, OL-D126: C3 repair awaits independent review.** The
+F1–F7 repair is pushed at `6f510e73` on `v024/c3-repair`. The original
+probes pass locally. C3 is not accepted.
+
+**2026-12-15, OL-D125: C3 needs revision.** Independent review
+`42c84277` found three HIGH and four MEDIUM diagnostic failures at
+`5305fecd`. Repair F1–F7 on `v024/c3-repair`, then obtain independent
+closure. No release candidate until C3 is accepted.
+
+**2026-12-14, OL-D124: C3 `5305fecd` awaits independent review.**
+Binding-only readers, edit/remove coverage and the C2b carryovers are
+pushed on `v024/c3-readers`. C3 is not accepted.
+
+**2026-12-14, OL-D123: C2b accepted at `2cc027c2`; C3 dispatched.**
+Review `d91a3d47` approved the single-capture repair; every C2b finding
+is closed. C3 (binding-only readers, edit/remove coverage, C2b
+carryovers) runs on `v024/c3-readers` under decisions C3-1..C3-7.
+
+**2026-12-14, OL-D122: C2b `2cc027c2` awaits independent R1 review.**
+Reconstruction shares the discard capture. C3 waits for acceptance.
+
+**2026-12-14, OL-D121: C2b reconstruction repair in progress.** Review
+of `098acdfb` closed R2 and N1. R1 remains open when two captures read
+different status bytes at the same path. Use one capture per review.
+
+**2026-12-14, OL-D120: C2b closure needs revision; supervisor repair
+`098acdfb` awaits review.** The closure review closed F1, F3 and F4 and
+the F2 repro but found that missing-stage discard used a second proof
+allowance (R1) and that final removal did not bind the reviewed prepared
+transaction (R2). The supervisor fixed both and N1. C2b is not accepted;
+C3 waits.
+
+**2026-12-14, OL-D119: C2b repair `7ddd48bb` ready for closure review.**
+The repair separates deliberate discard of proved-owned prepared evidence
+from publication after input drift. Independent review covers all four
+OL-D118 findings. C2b is not accepted; C3 waits.
+
+**2026-12-14, OL-D118: C2b needs revision; recovery repair is next.**
+The supervisor fixed AVP-141 and the lock-boundary and command-barrier
+test gaps at `7420b53d`. An operator with the original plan must be able
+to discard a proved-owned prepared transaction after recipe drift, without
+ever allowing stale resume. Unproved prejournal residue stays untouched.
+C1/C2a fix rechecks are closed; C3 and release gates still wait for C2b.
+
+**2026-12-14, OL-D117: C2b implemented; independent review next.**
+`v024/c2b-accept` is pushed at `7daf9366`, not accepted or integrated.
+Review covers publication/recovery, the three autonomous choices
+(cleanup plan ID, transaction hash exclusions, context-only discard),
+receiptpub changes and the carried-forward C1/C2a supervisor fixes.
+C3 waits; R5 operator confirmation remains open.
+
+**2026-12-14, OL-D116: C1 accepted with supervisor fixes; C2b dispatched.**
+Closure review `bd62e678` of `527dce22` found two CI-red guard failures
+(Rev16 ADR-index pin; parser call-site inventory) and a non-canonical
+blob-set digest order. The supervisor fixed them and the minor notes at
+`d9d999ad` (shard-1 CLI, SPEC and command-tree families, full packages
+pass). C2b base `d90f3f88` merges C1 and C2a; C2b is dispatched with
+barrier decision C2b-1. Its review also re-checks `527dce22..d9d999ad`.
+
+**2026-12-14, OL-D115: C1 repair `527dce22` under closure review.** The
+implementer reports all OL-D114 findings fixed and the previous 63-probe
+harness passing. Fresh independent closure review `bd62e678` is running
+with new adversarial probes and twelve autonomous choices to adjudicate.
+
+**2026-12-14, OL-D114: C1 needs revision; repair dispatched.** Review
+`07c5cc3e` of `e28f0c16` found the preview writing into the repository on
+two refusal paths (in-repo `TMPDIR`; `core.splitIndex`) and eligible
+substitution plans without B's current closure or Rule 6, plus eight
+high-priority proof, inventory, diagnostic and host findings. Decisions:
+assessment hosts follow `recipeassess` (Linux/macOS; amends OL-D107 7),
+`.tpatch/` patch paths refuse, fixed trailer grammar. Repair is with the
+C1 implementer; a fresh closure review follows; C2b waits.
+
+**2026-12-14, OL-D113: C2a accepted with notes; notes fixed.**
+Closure review `373dc305` approved `f53d786c` with four nonblocking notes,
+fixed by the supervisor at `a58bbb4b` (wrapped-conflict visibility via
+`ConflictOf`, stronger drift tests, exact 65,536-entry scan bound,
+comment move). The empty-lane identical-Publish no-op is ratified.
+C2b builds on `a58bbb4b`, and its review must cover `f53d786c..a58bbb4b`.
+C2b still waits for C1's review.
+
+**2026-12-14, OL-D112: C1 `e28f0c16` under independent review.**
+The read-only assessment, codec, CLI and ADR-053 are pushed, not accepted
+or integrated. Review must adjudicate disclosed proof omissions, including
+Superseder Rule 6, and the private Git object-store change. The empty-lane
+dispatch-barrier repair belongs to C2b; C2b still waits for both reviews.
+
+**2026-12-14, OL-D111: C2a follow-up `f53d786c` under closure review.**
+OL-D110 is implemented (`ValidateFinal`, sync-only `Cleanup`, full-attribute
+no-op test excluding atime). A fresh independent exact-head closure review
+is running. C1 has since completed implementation (OL-D112).
+
+**2026-12-14, OL-D110: C2a repair decisions.** Repair `372933bd`
+closes R3/R4/R6/R7 and the codec notes in code. The supervisor decided
+the three open contracts on the operator's behalf: R2 is within A6's
+"detectable, not prevented" scope; R1's journal-free tail closes with a
+sync-only explicit cleanup and an empty-lane diagnostic; R5 reads A6's
+timestamp clause as "no tpatch write", excluding kernel atime on reads
+(**operator to confirm**). A bounded follow-up then a fresh exact-head
+review follow.
+
+**2026-12-14, OL-D109: #25 rerun reviewed and reported.** On the
+public `t3code` pin and rc1, v0.23.1's default flags now explain the
+original parent drift; the features still exit 2 at the current anchor,
+and the opt-in options change nothing. `t3code` `main` refuses at
+`merge-in-range`. The reviewed comment is posted on #25 (kept open).
+Main's two new `inventory-unreadable` advisories are slice 2a's intended
+missing-owner rule, not a regression; the v0.24.0 CHANGELOG must note it.
+
+**2026-12-14, OL-D108: C2a publisher NEEDS REVISION; integration held.**
+The first independent review of `v024/c2a-publisher` at `2c962ae7`
+found R1–R4 (P1: retry durability, checked-object continuity, journal
+replacement and residue ownership) and R5–R7 (P2: atime, platform/mount
+qualification and aliases). The package's native/race suites passed,
+but four independent sync-order assertions and one atime assertion
+failed on APFS. Return the package for a bounded repair, then a fresh
+exact-head review. No C2b integration or long gate yet; C1 and #25
+remain independent. LOG OL-D108 records all findings, caller
+obligations and the rule not to weaken the timestamp/ownership
+contracts silently. No code from C2a is accepted or integrated.
+
+**2026-12-14, OL-D107: v0.24.0 unattended window dispatched.** Scope:
+the #19 slices already on `main` plus #29 same-byte binding correction
+(C1 assessment, C2a publisher, C2b publication, C3 readers), the
+operator's priority because it blocks another team. #19 P4/slice 3 and
+#20 wait for the next release. The twelve decisions taken on the
+operator's behalf are in LOG OL-D107. A read-only #25 rerun on public
+`t3code` runs in parallel. `WAVE_BASE` `722f6973`; window tracking on
+branch `ol/v024-window`. No tag until C1–C3, CI, the old-Mac gate and
+`make release-check` all pass.
 
 **2026-12-13, OL-D106: slice 2b P0–P3 accepted for `main`.** The
 operator authorized a fast-forward from `a3bda795` through candidate
@@ -475,15 +628,98 @@ OL-D25); its implementation needs a new dispatch.
 
 ## Active Task
 
-- **Task ID**: GH #19 — manual recipe acceptance and historical adoption
+- **Task ID**: v0.24.0 — GH #29 same-byte binding correction (plus #19 slices on `main`)
 - **Milestone**: Post-v0.23.1
-- **Description**: Define and review the recipe contract, obtain acceptance,
-  then implement and test the manual producer, adoption and verify paths.
-  WAVE_BASE `17f263242a66abd9a4c50060c65272055f896549`.
-- **Status**: Slices 2a (OL-D86) and 2b P0–P3 (OL-D106) accepted for main. P4 is unimplemented; #19 remains open.
-- **Assigned**: 2026-12-12
+- **Description**: Implement the accepted ADR-024 A1–A11 correction
+  contract in slices C1 (read-only assessment), C2a (kind-generic A6
+  publisher), C2b (publication and recovery) and C3 (binding-only
+  readers), review each, then release v0.24.0 (OL-D107).
+  WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
+- **Status**: Candidate assembly (OL-D131). C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D131 closes C3 and starts release integration on a separate branch.
+
+OL-D130 separates the HEAD check from per-feature observation capacity
+and preserves typed limits during ancestry confirmation.
+
+OL-D129 closes F3a and narrows F3b to two observation-limit defects.
+
+OL-D128 rechecks body readability as well as headers, and records
+missing objects observed through ancestry diagnostics.
+
+OL-D127 returns F3a and F3b for a focused supervisor repair.
+
+OL-D126 moves the C3 repair to review. Object bodies are hash-checked
+on first read; rechecks compare headers and repeat ancestry queries.
+
+OL-D125 returns C3 for snapshot and binding repairs: pending lanes,
+`satisfied_by` ancestry, Git objects, manifest/patch consistency, ordinary
+parent source and owner, final identity and early refusals, and recorded
+landing and scope in dependency output. See LOG for the individual cases.
+
+OL-D124 moves C3 (`5305fecd`) to independent review against C3-1..C3-7.
+
+OL-D123 accepts C2b at `2cc027c2` (review `d91a3d47`, R1 closed) and
+dispatches C3 with supervisor decisions C3-1..C3-7 (informational,
+barrier-gated, zero-write, binding-only readers).
+
+OL-D121/122 replace inferred overlap with a single capture for ownership
+and reconstruction. R2 and N1 are closed; only R1 needs a verdict.
+
+OL-D120 records the C2b closure verdict (NEEDS REVISION at `7ddd48bb`)
+and the supervisor repair `098acdfb`: one session proof allowance with
+typed `limit-exceeded`, and discard bound to the reviewed prepared
+observation. A fresh closure review decides C2b.
+
+OL-D119 moves the C2b repair to independent review. Only the original
+plan may authorize clearing proved-owned evidence after input drift;
+the repair makes no change to publication authority.
+
+OL-D118 records the C2b review and the decision to retain ADR-024 A6
+explicit clearing. The supervisor fixed F1/F3/F4; F2 goes back to the
+implementer, then a fresh exact-head review.
+
+OL-D117 records C2b completion, implementer evidence and autonomous
+choices, and moves to independent exact-head review before C3.
+
+OL-D116 records C1's closure verdict (NEEDS REVISION at `527dce22`), the
+supervisor's bounded fixes at `d9d999ad`, C1 acceptance, the twelve
+adjudications, barrier decision C2b-1, the C2b base merge `d90f3f88`
+and the C2b dispatch.
+
+OL-D115 records C1 repair `527dce22` and dispatches its independent
+closure review.
+
+OL-D114 records C1's NEEDS REVISION verdict (two blocking findings, eight
+high, one medium), decides assessment hosts, `.tpatch/` patch scope and
+trailer grammar, and returns the repair to the C1 implementer.
+
+OL-D113 records the C2a closure verdict (APPROVED WITH NOTES at
+`f53d786c`), ratifies the empty-lane identical-Publish no-op, records
+the supervisor's F1–F4 fixes at `a58bbb4b` and the C2b obligations.
+
+OL-D112 records C1's implementation and dispatches independent exact-head
+review, with its disclosed proof gaps explicitly unaccepted. OL-D111
+dispatched the C2a closure review at `f53d786c`; main CI `49233578041`
+passed all five blocking jobs on `722f6973`.
+
+OL-D110 records the C2a repair at `372933bd` and decides R1 (sync-only
+explicit cleanup), R2 (within A6 scope, full validation by consumers)
+and R5 (atime excluded as a kernel read effect; operator to confirm).
+
+OL-D109 reviews the read-only #25 rerun, posts the hedged comment and
+classifies main's new `inventory-unreadable` advisories as the slice 2a
+missing-owner rule (diagnostic only; a v0.24.0 release-note item).
+
+OL-D108 records C2a's independent NEEDS REVISION verdict at `2c962ae7`
+and returns R1–R7 to the implementer. No C2a source is integrated.
+Repair scope stays inside `internal/receiptpub/`; future C2b work must
+carry the review's explicit ownership, full-recheck and lane-barrier
+obligations. Literal atime and install-primitive qualification failures
+must be reported as blockers, not hidden by weaker assertions.
 
 OL-D105 completes the CI and raw Windows comparison after the R2 closure
 and SPEC clarification. No product or test changes were needed.
@@ -584,6 +820,9 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
+OL-D131: the accepted product head is `78eff79c`. `origin/main` still
+names the release window base `722f6973`. Prior status follows.
+
 `main` contains slice 2b P0–P3 (`a3bda795..e85a4e29`) plus this
 tracking record: bounded gate decoding, pending-transaction barriers,
 receipt-slot protection (including accept's record preflight and typed
@@ -603,6 +842,75 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D130: recipereceipt `gitread.go`, `gitread_commit.go`,
+`gitread_test.go` and ADR-053.
+
+OL-D128: recipereceipt Git reads and correction observations, protocol
+and bindingcorrect regression tests, SPEC and ADR-053.
+
+OL-D126: `5305fecd..6f510e73` changes bindingcorrect readers and host
+metadata helpers, recipereceipt Git observations, bindingcorrect and CLI
+tests, SPEC and ADR-053.
+
+OL-D125 changes tracking only (LOG, CURRENT and ROADMAP).
+
+OL-D124: C3 `2cc027c2..5305fecd` changes 18 files: bindingcorrect reader
+(new `reader.go`, `reader_view.go`, tests; `bindingOnly` in assess and
+evidence), CLI status/doctor/DAG/deps and `correction_readers*.go`,
+recipereceipt pending/lane scan and tests, receiptslot, SPEC, ADR-053.
+
+OL-D123 updates LOG, CURRENT and ROADMAP only.
+
+OL-D122: `2cc027c2` changes bindingcorrect assessment, discard, report,
+and continuity tests, SPEC and ADR-053. Tracking remains on `ol/v024-window`.
+
+OL-D120 updates LOG, CURRENT and ROADMAP. `098acdfb` changes
+bindingcorrect (assess, discard, graph, publication, report and tests)
+and receiptpub (recover, correction_prepared and its test).
+
+OL-D119 updates LOG, CURRENT and ROADMAP. C2b `7420b53d..7ddd48bb`
+changes 19 files across bindingcorrect, receiptpub, recipereceipt, CLI,
+SPEC and ADR-053, including the new prepared-correction reader.
+
+OL-D118 updates LOG, CURRENT and ROADMAP. On `v024/c2b-accept`,
+`7420b53d` changes SPEC, bindingcorrect assessment/publication and its
+lock-boundary test, the capture comment, and the CLI barrier/AVP tests.
+
+OL-D117 changes CURRENT, LOG and ROADMAP. C2b `7daf9366` changes 34 files
+across bindingcorrect, cli, recipereceipt, receiptpub, receiptslot, SPEC
+and ADR-053; no release assets or tracking docs changed in that branch.
+
+OL-D116 changes CURRENT, LOG and ROADMAP. Supervisor commit `d9d999ad` on
+`v024/c1-assess` changes 16 files: `internal/bindingcorrect` (evidence and
+build tags), `internal/cli` (Rev16 pin, build tags, a doc duplicate),
+`internal/gitutil/recipe_authority_s0_pi12_test.go`,
+`internal/recipereceipt/correction_git{,_test}.go`, SPEC and ADR-053.
+Merge `d90f3f88` on `v024/c2b-base` adds no edits.
+
+OL-D115 changes CURRENT, LOG and ROADMAP only. Unintegrated C1 repair
+`a705a7c0`/`527dce22` changes 28 files on `v024/c1-assess`.
+
+OL-D114 changes CURRENT, LOG and ROADMAP only. The repair brief is
+session-local (`files/v024-c1-repair-brief.md`); its decisions are in LOG.
+
+OL-D113 changes CURRENT, LOG and ROADMAP in this tracking checkout. The
+notes fix `a58bbb4b` on `v024/c2a-publisher` changes
+`internal/receiptpub/{errors,publish,fsys,request,doc,repair_test}.go`
+and adds `closure_notes_test.go`.
+
+OL-D112 changes CURRENT, LOG and ROADMAP only in this tracking checkout.
+Unintegrated C1 changes are on `v024/c1-assess`: `internal/bindingcorrect/`,
+subject/correction files in `internal/recipereceipt/`, the feature-patch
+CLI registration and new command/tests, SPEC, ADR-053 and the ADR index.
+
+OL-D109 changes CURRENT, LOG and ROADMAP only. The #25 comment text is
+the untracked `bin/v024/gh25-comment.md` in the primary checkout.
+
+OL-D108 changes CURRENT, LOG and ROADMAP only in this tracking
+checkout. C2a's unaccepted candidate has 24 new files under
+`internal/receiptpub/` on `v024/c2a-publisher` at `2c962ae7`;
+the repair stays on that branch. The reviewer left no tracked edits.
 
 OL-D100 changes `SPEC.md`, the existing workflow accept/reconcile source,
 workflow/CLI admission-refusal tests and the publication source guard.
@@ -674,6 +982,127 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D131: 18 independent passes, no failures or skips; real SHA-256
+boundary fixture verified drift and feature-local limits. Darwin only.
+
+OL-D130: both protocol regressions red then green. 119 passes on
+`78eff79c`, including both reviewers' real-Git limit cases, no failures
+or skips. Native vet and CLI build passed.
+
+OL-D129: reviewer `924e7bd8` reports 34 passes and two failing
+capacity cases (R1/R2).
+
+OL-D128: 167 passing top-level executions on `b1d3fb17`, no failures or
+skips, including all 19 original and closure reviewer cases. See LOG.
+
+OL-D127: independent review ran 82 passing tests and four failing
+scratch cases for the two remaining object-availability gaps.
+
+OL-D126 (implementer): seven regression groups red before repair; 244
+passing executions including the original nine reviewer cases on the
+repair, no failures or skips. Four vets and build passed. Darwin arm64
+runtime only.
+
+OL-D125: 430 independent passes and one platform skip recovered; 21
+additional passes and seven failed probes. All eight mutations caught;
+85 compatibility comparisons matched and 17 positive controls passed.
+
+OL-D124 (implementer, clean `5305fecd`): 2,027 top-level passes, no
+failures, three expected skips; vet/build on four platforms clean; C3-7
+BASE vs HEAD comparison identical over 14 commands. Not yet reviewed.
+
+OL-D123 (independent review `d91a3d47`, clean `2cc027c2`): 429 passes,
+no failures or skips; native vet, build, gofmt and diff checks clean.
+Darwin arm64 only.
+
+OL-D122: status and manifest swap cases failed before repair, then
+refused before locks with the journal retained. On clean `2cc027c2`,
+808 targeted passes including repeats, no skips or failures. See LOG.
+
+OL-D120 (supervisor, clean `098acdfb`): the same 22 serial invocations
+as OL-D119 exit 0; 8,937 passing test/subtest executions including
+repeats, three expected skips. Four repair mutations go red. Independent
+closure review remains outstanding.
+
+OL-D119 (implementer evidence): all 22 invocations at `7ddd48bb`
+succeeded, including AVP-141 and the tracked-source guards. 8,917 passing
+test/subtest executions including repeats, three skips. See LOG for the
+evidence location; independent review remains outstanding.
+
+OL-D118 supersedes OL-D117's tracked-source guard evidence. The reviewer
+reproduced AVP-141 on clean `7daf9366`; the supervisor reproduced it too.
+The new tests fail as expected for all three removed/narrowed-check
+mutations (M6, M6b, M12) and pass with the checks intact. Review details,
+skips, limitations and the clean-commit evidence requirement are in LOG.
+
+OL-D117 (implementer evidence, not independent): 8,771 passing
+test/subtest executions including repeats, three skips, no final failures.
+Full requested packages, CLI shard, guard families and receiptpub race
+completed; formatting, diff check, four-platform vet and build passed.
+See LOG for skip identities and evidence paths. No native Linux or
+power-loss qualification.
+
+OL-D116 (supervisor, `d9d999ad`, Go lock, `-p=1 -count=1`): `fam-cli`
+family 766 pass; shard-1-equivalent CLI 3,069 pass, 1 pre-existing skip;
+SPEC-reading guards 333; targeted guards 69; `./internal/gitutil` full ok;
+recipereceipt 719, bindingcorrect 121, receiptslot 65, recipeassess 506,
+assets 660; docs guards; gofmt, diff check, vets (native, Linux, Windows,
+FreeBSD) and build pass. Merge `d90f3f88`: vet, build and
+`./internal/receiptpub` pass. OL-D116 (closure review `bd62e678`,
+`527dce22`): previous harness 63/63; two CI-red guards; 18 golden checks
+match.
+
+OL-D115 (C1 implementer, `527dce22`, not independent): previous review
+harness 63 pass, 0 fail; packages, targeted CLI and SPEC-reading guards,
+formatting, vets (native, Linux, Windows, FreeBSD) and builds pass.
+
+OL-D114 tracking: `git diff --check` and the four documentation guards pass.
+OL-D114 (independent C1 review, `e28f0c16`): 1,510 existing tests pass;
+63 independent probes, 34 pass and 29 fail (blocking). Darwin build, vet
+and formatting pass. No CI, Linux or Windows run.
+
+OL-D113 tracking: `git diff --check` and the four targeted documentation
+guards passed (this also clears OL-D112's deferred guard run).
+OL-D113 (supervisor, `a58bbb4b`): native and race each 318 pass, 0 fail,
+1 intentional skip; gofmt, diff check, native/Linux/Windows vet and CLI
+build pass; four reverted mutations each failed the new tests.
+Closure review (`f53d786c`): 304/0/1 native and race; codec probes
+10/0/0 before and after reverting two detected mutations.
+
+OL-D112 tracking: `git diff --check` passed; targeted documentation
+guards deferred (Go lock busy, exit 75, no tests executed).
+
+OL-D112 (C1 implementer, `e28f0c16`): 58 bindingcorrect, 693 recipereceipt,
+258 targeted CLI, 1159 SPEC-reading CLI, 75 workflow guards and 660 assets
+tests passed, no skips/failures. Formatting, native vet/build, Linux vet
+and Windows build passed. Independent review remains required.
+OL-D111 (C2a implementer, `f53d786c`): native and race each 304 pass,
+1 expected skip. Main CI `49233578041` passed all five blocking jobs.
+
+OL-D110 (implementer, `372933bd`): native and race 271 pass, 0 fail,
+1 platform skip; vets, build and Android/iOS selection pass. Two
+exact-source contract probes failed pending OL-D110 decisions.
+
+OL-D109: no product tests. The supervisor compared all paired
+v0.23.1/main JSON reports (identical apart from the two owner
+advisories) and reproduced both owner-less targets read-only (exit 2 on
+both binaries). Tracking-only validation: `git diff --check` and the
+documentation guards (see the commit).
+
+OL-D108 (independent C2a review at `2c962ae7`): native and race
+package runs each reported 202 passes, zero failures and one intentional
+platform skip. Formatting, CLI build and Darwin/Linux/Windows vet
+passed. Independent retry probes failed four sync-order assertions and
+one APFS atime assertion. These negative probes block acceptance.
+No native Linux, power-loss, hosted candidate CI or full-gate evidence
+is claimed. Reviewer evidence: `bin/v024/c2a-review/report.txt` in the
+review checkout.
+
+OL-D108 tracking-only validation: `git diff --check` and the targeted
+ACL135, A6T48, ROCON and RecipeAuthorityPublicParity documentation guards
+passed through the shared Go lock. No product tests were rerun by the
+supervisor during this dispatch.
 
 OL-D105: all five blocking jobs passed at `e85a4e29`; macOS S7 AQ
 passed in 61.682 s. The #17 nonblocking Windows suite exited 1 with
@@ -857,6 +1286,15 @@ v0.23.1 evidence.
 
 ## Next Steps
 
+0. **v0.24.0 window (OL-D107/131).** Assemble the candidate from
+   `78eff79c` plus tracking. #25 rerun is recorded and commented
+   (OL-D109). Review SPEC/CHANGELOG/release pin/skills, then hosted CI, a
+   runner reviewed for this window, the old-Mac serial gate,
+   `make release-check`, tag. Items 3–4 below wait for the next release.
+   The CHANGELOG must explain the slice 2a recipe-owner rule and its
+   `inventory-unreadable` advisory (OL-D109). #25 follow-ups
+   (`merge-in-range` on empty-diff merges; single-direct-child
+   explanation) are unscheduled.
 1. **2a is complete (OL-D86).** Keep the selector internal and retain the
    owner-before-consumption guarantees when adding new consumers.
 2. **2b P0–P3 is complete (OL-D106).** Verify hosted CI on the pushed
@@ -871,9 +1309,18 @@ v0.23.1 evidence.
 
 ## Blockers
 
+All four slices through C3 (`78eff79c`) are accepted but not on `main`.
+Candidate and release gates remain open. If the original staged receipt is
+missing and its exact bytes cannot be reconstructed, preserve the journal
+for manual investigation. Stale resume must still refuse.
+Zero-write means no tpatch write; kernel atime on reads is excluded
+(OL-D110 R5, operator confirmation still open). Do not claim native
+Linux or power-loss qualification from package passes.
+
 The #19 recipe contract is accepted (OL-D59). Writers stay disabled until
 their recovery, readers and runbook ship together.
-No downstream changes, old-Mac gate, tag or release are in this dispatch.
+The v0.24.0 window (OL-D107) authorizes the #29 receipt writer on
+Linux/macOS only after C2a/C2b review; no downstream writes.
 
 ## Context for Next Agent
 

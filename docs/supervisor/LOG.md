@@ -1,3 +1,1057 @@
+## Decision — C3 accepted; v0.24.0 candidate assembly — 2026-12-15
+
+**OL-D131. APPROVED.** Reviewer `cc681d24` closed R1/R2 at
+`78eff79caf171b1ded2a143874bc5bd109a08d88`. In one SHA-256 fixture,
+the unaffected feature kept its projection, the missing ancestor in
+slot 4096 retained its exact diagnosis and only the feature needing
+slot 4097 hit `limit-exceeded`. Real HEAD movement and restoration of
+the missing object each discarded the entire snapshot. 18 independent
+passes, no failures or skips; the prior 119 passes were verified
+separately. Darwin arm64. Report: `t3-e9cc3e0e/bin/v024/c3-acceptance/`.
+
+Accept C3 on the prior closures plus this decision. All four #29
+slices are accepted for integration, not yet released. Assemble from
+that exact product head and this tracking history on a separate
+candidate branch. Include #19 assessment and ownership changes already
+on `main`, #29 diagnostics and publication boundaries, the release pin,
+skills, and parity tests. Require independent release-surface review,
+hosted CI including Linux, a current-window reviewed old-Mac runner,
+the serial gate and `make release-check` before tagging. OL-D110 R5
+operator confirmation remains outstanding.
+
+## Review transition — C3 observation limits — 2026-12-15
+
+**OL-D130.** Supervisor repair `78eff79caf171b1ded2a143874bc5bd109a08d88`
+is pushed on `v024/c3-objects`. HEAD still resolves and must be a local
+commit, but its independent capture/recheck never adds a feature object.
+Ancestry confirmation preserves a correction reader's typed limit refusal.
+Ordinary readers retain their previous history error classification.
+
+Both new protocol subtests reproduced R1/R2 before repair. The committed
+head passed 112 recipereceipt tests and seven reader executions, including
+the unchanged `TestF3FullSnapshotLaterHead` and `TestF3FullSnapshotAncestry`.
+In both real-Git cases alpha retained `proof-not-rechecked` and only demo
+reported `unavailable/limit-exceeded`. The body-loss, restoration, drift
+and byte-limit controls passed. Native vet, build, gofmt and diff checks
+passed. Evidence: `bin/v024/c3-objects/bin/f3/limit-*.log`. Darwin arm64.
+
+Request the independent C3 acceptance decision on the remaining C3-7
+question only: can genuine HEAD drift still be distinguished from
+observation pressure, including negative ancestry at capacity? Prior
+closures stand. No integration or release gate until approval.
+
+## Review — C3 object availability — 2026-12-15
+
+**OL-D129. NEEDS REVISION.** Reviewer `924e7bd8` closed F3a at
+`b1d3fb17` and confirmed the original F3b restoration case. Two MEDIUM
+findings remain at the 4,096-object ceiling. R1: final HEAD validation
+tries to add an observation, classifying capacity as movement and
+discarding healthy siblings. R2: the missing-ancestry confirmation
+wraps `limit-exceeded` as history I/O. Preserve actual HEAD checks and
+confirmed missing answers, and report limits on the affected feature.
+
+34 passes and two failing real-Git boundary probes, no skips; native
+build, vet, formatting and diff checks passed. Evidence:
+`t3-7e28ff7a/bin/v024/f3-closure/`. Supervisor repair follows on
+`v024/c3-objects`. C3 is not accepted.
+
+## Review dispatch — C3 Git availability repair — 2026-12-15
+
+**OL-D128.** Supervisor repair `b1d3fb17328acd3ace27d08b83f235967a3c4f8e`
+is pushed on `v024/c3-objects` from `6f510e73`. The first admitted
+body read reserves one further hash-checked read of that OID in the
+same 64 MiB budget. Repeated reads share the recheck, and rejected
+reservations admit no body. The reader retains structured object-type
+responses, including missing commits confirmed after ancestry failures.
+This is a change to C3 diagnostics, not a new proof or verification rule.
+
+Regression tests for body loss/restoration, ancestry restoration and
+exact-cap accounting failed before the fix and passed after it. On the
+committed tree, both independent overlays ran unchanged (19 passes),
+plus two new integration cases and 146 package, reader, CLI and guard
+executions. No failures or skips. Native vet, CLI build, gofmt and diff
+checks clean. Darwin arm64 only. Evidence: `bin/v024/c3-objects/bin/f3/`.
+Independent review of F3a/F3b and the reservation behavior is required
+before accepting C3.
+
+## Review — C3 closure — 2026-12-15
+
+**OL-D127. NEEDS REVISION.** Independent reviewer `8bfde29d` closed
+F1, F2 and F4–F7 at `6f510e73`. F3 still fails two snapshot checks:
+
+- HIGH F3a: a touched blob truncated during the read retains a matching
+  Git header but no readable body. The reader still reports a match.
+- MEDIUM F3b: ancestry can confirm a missing commit without recording
+  that response. Restoring it during the read leaves sibling projections
+  intact instead of marking the whole read unstable.
+
+The reviewer recorded 82 passing executions and four failed scratch
+assertions, no skips. Build, vet, selected guards and formatting passed.
+Evidence: `t3-13903d9f/bin/v024/c3-closure/{report.txt,extra.go}`.
+Supervisor repair on `v024/c3-objects` must distinguish stable refusal
+from changed availability, preserve the original budget and avoid
+proof replay. Independent closure still required.
+
+## Review dispatch — C3 repair F1–F7 — 2026-12-15
+
+**OL-D126.** `v024/c3-repair` is pushed at
+`6f510e73c2f060609b26da5e4fffcac02f223d47`, one commit on `5305fecd`.
+The repair captures workspace lanes and final metadata, checks parent
+sources, patch agreement, local objects and ancestry, and shows recorded
+landing and scope in `feature deps`. No dispatch or verify change.
+
+Implementer `6e8b3685` reports all seven regression groups failed on
+the base, then passed on the committed repair, along with all nine
+original reviewer probes and controls. The 244 passing test executions
+include both sets. Native and three cross-vets, build and format checks
+passed. Evidence: `t3-c657cf0c/bin/v024/c3-repair/`. The supervisor
+verified the remote tip, parent, trailer, validation summary and diff
+check. This is not acceptance.
+
+Independent closure must adjudicate F1–F7 against OL-D123. Check in
+particular whether comparing Git type/size after initial body hashing
+and repeating ancestry queries meets the snapshot contract. Exercise
+stable refusals, mixed-feature budgets and untouched output as controls.
+No candidate integration or long gate until the verdict.
+
+## Review — C3 binding-only readers — 2026-12-15
+
+**OL-D125. NEEDS REVISION.** Reviewer `42c84277` completed the interrupted
+independent review of `2cc027c2..5305fecd` (#29). Seven reproductions
+block C3-3/C3-4. The diagnostics can say bindings match when they do not;
+the reviewer found no change to verify authority or existing reader exits.
+
+- HIGH F1: capture and recheck workspace pending lanes, including absent
+  and empty lanes. A recipe journal appearing mid-read must invalidate
+  the snapshot, not just be caught by the next command's barrier.
+- HIGH F2/F3: check `satisfied_by` reachability at every depth and local
+  availability/type of required Git objects, including the recorded
+  parent tree. Recheck observations: loss during a read is `unstable`,
+  initial absence is `unavailable`. No lazy fetch or proof replay.
+- MEDIUM F4/F5: reconcile selected manifest path and digest with receipt
+  and patch; propagate ordinary parent owner and source inconsistencies
+  without treating unrelated status changes as binding drift.
+- MEDIUM F6/F7: detect same-byte final replacement and changes on early
+  refusal without exceeding budgets. Show recorded landing and proof
+  scope in `feature deps`.
+
+Recovered independent logs: 430 passes, one platform skip, four vets
+and build clean. Additional runs: 21 passes, seven failed contract probes;
+all eight mutations caught, 85/85 compatibility comparisons and 17/17
+positive controls passed. Darwin arm64 only. Evidence: `report.txt` and
+`probe.go` in reviewer `t3-df542d57`'s `bin/v024/c3-review/`.
+
+Return F1–F7 for one bounded repair on `v024/c3-repair` from `5305fecd`,
+with red-to-green regressions and fresh independent closure on the
+committed delta. Keep OL-D123, including the informational-only rule
+and bounds. No candidate integration, hosted CI or release gate yet.
+
+## Review dispatch — C3 binding-only readers — 2026-12-14
+
+**OL-D124.** C3 is implemented and pushed on `v024/c3-readers` at
+`5305fecd44307969ca21fb360a194eb8bb6de09a` (six commits on accepted C2b
+`2cc027c2`; 18 files). It is not accepted yet. An independent review of
+`2cc027c2..5305fecd` is dispatched against decisions C3-1..C3-7 (OL-D123).
+
+Content: a binding-only reader in `internal/bindingcorrect` (labels
+`proof-not-rechecked`, `stale`, `invalid`, `unavailable`, `unstable`,
+`conflict`, `audit-only`; never `valid`); additive annotations in
+`status` (text, JSON `binding_correction`, DAG), `doctor` (JSON
+`binding_corrections`, only when D2 runs) and `feature deps` show;
+`edit`/`remove`/`--cascade` coverage with no `c1.go` change; typed lane
+advice (P3-6), bounded fail-closed slot enumeration (P3-7) and direct
+classifier tests (P3-11); SPEC and ADR-053. The changes to accepted C2b
+code are a `bindingOnly` flag and its early branch in `load`.
+
+Implementer autonomous choices for review: an empty slot directory means
+no correction; drift anywhere makes the whole read `unstable`; audit-slot
+overflow keeps the active projection's diagnostics. Self-reported open
+points: transitive memoisation, the doctor JSON writer dependency and
+unbounded feature-directory enumeration.
+
+Implementer evidence on the clean SHA, serial through the Go lock:
+2,027 top-level passes, no failures, three expected skips (full packages,
+receiptpub race, CLI shard 1, families, extra guards, SPEC, S7, AVP-141
+and docs); native and Linux/Windows/FreeBSD vet and build, gofmt and diff
+checks clean. C3-7: 14 commands compared BASE vs HEAD with identical
+stdout, stderr, exits and workspace contents, plus a positive control.
+These are implementer claims, not a verdict. Review brief:
+`files/v024-c3-review-brief.md` in the supervisor session state.
+
+## Review decision — C2b accepted; C3 dispatched — 2026-12-14
+
+**OL-D123.** Independent review `d91a3d47` returned **APPROVED** on
+`2cc027c24dad01f6ce42b5be970dfa8efd416b6c` (`v024/c2b-accept`): R1 is
+closed and the delta from `098acdfb` introduces no regression. Report:
+`t3-846621b5/bin/v024/c2b-overlap-review/report.txt`. **C2b is accepted**
+at that SHA, with every finding from `7daf9366` onwards closed (F1–F4, R1,
+R2, N1). It is not on `main`; it integrates with C3 at the candidate.
+
+The reviewer confirmed that ownership is frozen before the proof extends
+the capture and that reconstruction borrows that capture and budget, with
+no second discovery or inferred overlap. Independent probes: one-byte and
+32 KiB status A/B/A, manifest swap and a same-byte inode swap all refuse
+`recovery-conflict` on the first review with no native locks, the journal
+retained and the tree unchanged. The exact 67,108,864-byte allowance
+discards; stable cap+1 and proof-only overflow refuse `limit-exceeded`.
+Stale resume and wrong discard context refuse before locks. A transient
+restored before any production observation discards, as ADR-024 A6
+permits. Counts: 429 passes, no failures or skips (157 bindingcorrect,
+149 CLI, 15 probes, 108 guards); native vet, build, gofmt and diff checks
+clean. Darwin arm64 only; no native Linux, power-loss, hosted CI or gate.
+
+**C3 dispatched** on branch `v024/c3-readers` from `2cc027c2` (OL-D107
+decision 4). Supervisor decisions for C3, each overridable:
+
+- **C3-1** Correction annotations are informational: no change to any
+  existing verdict, check, severity, `Fixable`, lifecycle, freshness or
+  exit code of `status`, `doctor` or `feature deps`; `doctor --fix`
+  never touches receipts, lanes, journals or edges; verify gains nothing.
+- **C3-2** These readers stay under the dispatch barrier; no exemptions.
+- **C3-3** Readers write nothing and take no write-producing locks, create
+  no scratch and run no proof. One immutable read snapshot; drift during
+  the read is `unstable`.
+- **C3-4** Binding-only policy (ADR-024 A5), transitively for referenced
+  parent receipts: passing checks report `proof-not-rechecked` with the
+  recorded proof scope and landing, never `valid`; failures report their
+  cause. Receipt status, recorded landing and recomputed dependents stay
+  separate.
+- **C3-5** Finals are read only through `ValidateFinal` with mode 0644
+  and, where held, the cited receipt ID; only the returned bytes are
+  decoded.
+- **C3-6** The selected generation's slot is the active projection; other
+  generations are diagnosed as audit-only, never skipped.
+- **C3-7** No correction slot means byte-identical reader output. Cost is
+  bounded per invocation; overflow reports `unavailable` with
+  `limit-exceeded` for that feature only.
+
+C3 also covers `edit`/`remove`/`--cascade` tests (completed-parent removal
+leaves the child receipt `stale`, unchanged), and the C2b carryovers:
+typed lane advice (P3-6), bounded fail-closed slot enumeration (P3-7) and
+direct classifier tests (P3-11). Brief:
+`files/v024-c3-brief.md` in the supervisor session state. R5 operator
+confirmation of the atime exclusion and native Linux evidence remain open.
+
+## Review dispatch — C2b single-capture reconstruction — 2026-12-14
+
+**OL-D122.** `v024/c2b-accept` is pushed at
+`2cc027c24dad01f6ce42b5be970dfa8efd416b6c`. Review the delta from
+`098acdfb` for R1 only, including effects on preview, ownership and
+the existing drift checks. C2b is not accepted yet.
+
+Missing-stage reconstruction now borrows the discard review's open
+capture. The root, subject cache and proof budget are shared by construction;
+there is no overlap credit or report-side usage counter. Pin the ownership
+inputs before extending the snapshot with the proof. Recheck the extended
+snapshot, charge the receipt and retain the independent journal comparison.
+Each lock review still starts fresh. A stable overrun is `limit-exceeded`;
+observed drift prevents reconstruction and preserves the journal.
+
+Before repair, temporary status and manifest substitutions both yielded
+four reviews and a successful discard. At the pushed SHA both refuse on
+the first review with no native locks and the journal retained. Targeted
+serial Go-lock evidence: 157 bindingcorrect, 266 CLI (including AVP-141),
+52 documentation/parser and 333 SPEC passes, including repeats; no skips
+or failures. Native vet/build, Linux/Windows/FreeBSD cross-vet of
+bindingcorrect, gofmt and diff checks passed. Evidence in the supervisor
+repair checkout under `bin/v024/overlap-2cc027c2/`. No hosted CI, wave
+gate, native Linux or power-loss claim. R5 remains provisional.
+
+## Review decision — C2b reconstruction overlap — 2026-12-14
+
+**OL-D121.** Review `0b5145c0` returned **NEEDS REVISION** at `098acdfb`.
+R2, N1, the stable budget boundaries and the guard checks are closed.
+R1 remains open: the outer discard and reconstruction captures can see
+different status bytes at one path. The reviewer's one-byte A/B/A case
+cleared the journal above the session cap. Report and probes:
+`t3-9a2832aa/bin/v024/c2b-r1-closure/report.txt`.
+
+Replace OL-D120's assumed overlap with a single capture and budget per
+discard assessment. Do not change the original-plan rule, waive a bound
+or combine successive lock reviews. Direct budget exhaustion remains fatal
+even with an identical installed receipt. Recheck the counterexample and
+stable boundaries before closure. C3 still waits.
+
+## Review decision — C2b closure needs revision; supervisor repair — 2026-12-14
+
+**OL-D120.** Independent closure review `6481fe4c` returned **NEEDS
+REVISION** on `7ddd48bba9391aa3dd09ac8deb54af152b7b8957`. Report and
+reproductions: `bin/v024/c2b-closure/report.txt` in review worktree
+`t3-b8ec9712`. F1, F3 and F4 are closed and the original F2 changed-recipe
+repro is fixed; M6, M6b and M12 were caught. Two new medium findings block
+closure. This is not acceptance of C2b.
+
+| Finding | Decision and action |
+|---|---|
+| R1: missing-stage discard ran its exact-original proof on a second 64 MiB allowance; a nested overflow surfaced as `dependents-unavailable` then `recovery-conflict` | Supervisor fix. The full proof's actual use is charged to the discard session's one allowance before the reconstructed image. Shared identity reads are counted once, so the session total is max(outer, nested) plus the image. Budget exhaustion in the dependents inventory is fatal and typed, and discard refuses `limit-exceeded` before any lock or write. |
+| R2: the final generic discard re-inspected only the logical request, so a noncooperating writer could substitute another genuine prepared transaction, journal or ancestor | Supervisor fix. New `receiptpub.DiscardPreparedCorrection` compares the held removal scan with the reviewed prepared observation before qualification, sync or removal, and removes only on that scan. Mismatch is a conflict that preserves evidence. Generic `DiscardPrepared` and its API are unchanged. |
+| N1: slot line said "byte identity only, mode not compared" on a validated no-op | Parenthetical removed; identical and wrong-mode texts pinned. |
+
+Supervisor repair: `098acdfba67c3cc283a369b509321a20149faa04` on
+`v024/c2b-accept`. New tests cover the exact allowance, image cap+1 and
+proof-only cap+1 with no preexisting locks and the full tree compared;
+two genuine attempts exchanged at `before-discard` and the new
+`after-discard-review` cut; the hold matrix at that cut; a library-level
+same-byte journal swap; and the human slot text. Four mutations go red:
+reverting to `DiscardPrepared`, dropping the dependents limit fatal,
+dropping the nested-usage charge and disabling the observation check.
+
+Validation on the clean committed SHA, serial and through the Go lock:
+the same 22 invocations as OL-D119 (AVP-141, docs, full packages,
+receiptpub race, spec, families, extra guards, shard-1 CLI, vet, build and
+list on Darwin, Linux, Windows and FreeBSD) all exit 0. 8,937 test/subtest
+passes including repeats and the same three expected skips; gofmt and
+`git diff --check 7ddd48bb..098acdfb` are clean. Evidence:
+`files/v024-c2b-r1/098acdfb…/` in the supervisor session state. These are
+supervisor checks, not an independent verdict.
+
+Next: a fresh independent closure review of `7ddd48bb..098acdfb`, which
+also adjudicates the max(outer, nested) accounting. C3 carryovers from the
+closure report: typed lane guidance, fail-closed bounded slot enumeration,
+direct classifier tests, the binding-only readers (`proof-not-rechecked`,
+expected ID and mode validation), edit/remove/cascade coverage,
+completed-parent removal and child-stale behaviour. R5 operator
+confirmation and native Linux evidence remain open; no power-loss
+qualification is claimed.
+
+## Review dispatch — C2b explicit clearing repair — 2026-12-14
+
+**OL-D119.** The C2b implementer pushed `38ed7461` and `7ddd48bb`
+on top of the OL-D118 supervisor fixes `7420b53d`. The review target is
+`7ddd48bba9391aa3dd09ac8deb54af152b7b8957` on `v024/c2b-accept`.
+This is a repair awaiting independent review, not acceptance.
+
+The implementer reports that the original reviewed plan can now clear
+proved-owned prepared evidence after live recipe or proof drift. A new
+correction-only rooted reader supplies the old stage and evidence
+identities. Discard must independently bind the canonical receipt, inputs,
+subject, generation, directories and absent final to the reviewed request.
+It must never authorize publication. If the stage is missing, the old
+receipt must be independently reconstructible; otherwise preserve the
+journal for manual investigation. Prejournal residue remains unproved.
+
+Implementer evidence: the changed-proof regression failed before repair.
+An obsolete guidance assertion was corrected in the second commit and
+validation repeated. The summary in `t3-0d9dac48` under
+`bin/v024/c2b-revision/7ddd48bba9391aa3dd09ac8deb54af152b7b8957/`
+lists 22 successful invocations at the target SHA, 8,917 test/subtest
+passes including repeats and three skips (unqualified-platform refusal
+on a qualified host twice, working-tree collision fixture once). The
+supervisor checked summary totals, SHA, ancestry, trailers and diff
+whitespace; those checks do not constitute an independent verdict.
+
+Closure review covers `7daf9366..7ddd48bb`: F1 AVP-141 inventory and
+sensitivity on a clean commit; F2 drift, ownership, interruption and
+refusal guidance; F3 both lock-boundary rechecks; F4 single-subject
+barrier scoping. Check the new reader and missing-stage fallback, including
+the gap between last observation and removal, against A6. C3 and the
+release gates wait. R5 operator confirmation and native Linux evidence
+remain open; no power-loss qualification is claimed.
+
+## Review decision — C2b needs revision; keep explicit clearing — 2026-12-14
+
+**OL-D118.** Independent review `04971507` returned **NEEDS REVISION** on
+`7daf93667f8e59afaf01068ca8613314dc91d66a`. Report and A6 crash matrix:
+`bin/v024/c2b-review/report.txt` in review worktree `t3-41db9cc5`.
+The reviewer found no data loss, overwrite, resurrection, or writes on an
+identical rerun. They independently closed the C1 and C2a supervisor
+fixes and verified merge `d90f3f88`. This is not acceptance of C2b.
+
+| Finding | Decision and action |
+|---|---|
+| F1: AVP-141 counts ten tracked `os.OpenRoot` sites, expects seven | Supervisor reproduced it on clean `7daf9366` and registered the three lifetime-checked publication sites without relaxing sensitivity. OL-D117's pre-commit tracked-file guard evidence is not evidence for the committed tree. |
+| F2: a crash with a prepared journal followed by a recipe change strands the workspace | **Choose explicit clearing, not a manual-deletion exception.** Return the substantive recovery change to the C2b implementer; see below. |
+| F3: removing either lock-boundary assessment survived tests | Supervisor added drift at workspace and native lock acquisition; compare the whole fixture after injection, including Git and metadata other than kernel atime. Both removed-check mutations now fail. |
+| F4: broadening subject admission to any one-argument command survived tests | Supervisor pinned `record demo` and `feature deps demo` against their own pending lane. Both fail under the broadened admission mutation. |
+
+Supervisor fixes: `7420b53d094e2e2c49af758daa36bb6e071a605c` on
+`v024/c2b-accept`, including the P3-3 shared-budget comment and P3-4
+SPEC hash-exclusion wording. On the clean committed SHA the full
+bindingcorrect package, targeted AVP-141/sensitivity and mutual barrier,
+native vet of bindingcorrect/cli and CLI build passed. Acceptance still requires the recovery
+repair and independent review of the entire `7daf9366..<repair>` delta.
+
+**Recovery decision (OL-D107 #5, ADR-024 A6).** Resume is a publication:
+it still requires the original plan, fresh full passing proof and inventory.
+Discard is not publication. After preserving evidence, the operator may
+explicitly discard a complete, proved-owned `prepared` transaction with
+no final using its **original** reviewed plan even when live inputs
+changed. Prove the old request independently of new-publication eligibility,
+using the owned evidence: strictly derived subject/slot, original context
+and receipt ID, verified bytes/mode/inputs, pinned directories and exact
+journal. Re-inspect under compatible holds. Do not weaken the exact-request
+publisher API or use journal-supplied paths as authority. Preserve the
+existing proved discard route if the stage is already gone; if the old
+request cannot be proved, refuse. Never create a receipt, resume, or report
+acceptance on discard. Explicitly distinguish an unproved prejournal crash
+from an owned changed-input journal: preserve ambiguous evidence, explain
+why `--accept` or repeated preview will not clear it, and do not recommend
+deleting a lane by name.
+
+**Other adjudications.** Ratify the distinct cleanup-only plan ID (choice
+1), the separately checked hash exclusions (choice 2), and final mode
+0644. Reject context-only discard (choice 3). Post-final admission-state
+changes are diagnostic only for an already installed correction whose
+P-owned proof and exact final still validate; not permission to accept a
+new receipt. Keep the cleanup identity check (P3-1) and expected-ID plus
+independently reconstructed-byte checks (P3-2). Include P3-5 recovery help
+in F2. For C3, carry typed lane advice (P3-6), fail-closed bounded slot
+enumeration (P3-7), and direct classifier coverage (P3-11); reconcile the
+historical ADR/multiset wording and persistent-lock note (P3-8–10) in the
+repair or candidate docs. The ADR index stays pin-protected.
+
+**Evidence.** Review: 40 independent probes passed; 14 mutations, nine
+caught. Full packages 2,926 pass/1 skip, receiptpub race 322/1 skip,
+CLI shard-1 3,135/1 skip; SPEC 333 pass. AVP-141 and its sensitivity
+failed in the family, discovered-guard and isolated runs. The skips
+match OL-D117. Native and three cross-vets, build and formatting passed.
+Require family, extra and all tracked-population guards from the **clean
+committed repair SHA**, with the SHA and status recorded; repeat on any
+subsequent edit. No hosted CI or old-Mac gate now. C3 waits. The R5
+operator confirmation and native Linux evidence remain outstanding.
+
+## Review dispatch — C2b correction publication — 2026-12-14
+
+**OL-D117.** C2b implementer `f54bb844` pushed `v024/c2b-accept` at
+`7daf93667f8e59afaf01068ca8613314dc91d66a`, based on `d90f3f88`.
+Implementation is complete, not accepted or integrated on `main`.
+Independent exact-head review is the next phase.
+
+The implementer reports explicit acceptance, resume, cleanup/discard,
+correction-slot protection, linked-worktree scratch isolation and a shared
+proof budget across 34 files. Expected final mode is 0644. The command
+remains gated: only its named subject's own correction lane reaches strict
+inspection; recipe transactions and other subjects' nonempty lanes block;
+empty lanes report diagnostics without deletion.
+
+Two receiptpub changes require independent scrutiny: `ValidateFinal`
+allows strictly validated owned journal-backed finals (reported red test:
+`TestCorrectionConsumerValidatesJournalBackedFinal` at three publication
+boundaries); read-only `Qualify` runs before write-producing locks
+(`TestCorrectBindingsUnsupportedPublicationZeroWrite`).
+
+Unratified autonomous choices: an assessed `cleanup_plan_id` supplied
+through `--accept` distinguishes explicit sync-only cleanup from ordinary
+zero-write reruns; transaction infrastructure is excluded from plan hashing
+and separately inspected; context-only discard requires unchanged
+reconstructed receipt inputs. Review must adjudicate all three against
+ADR-024 A5/A6, not treat ADR-053 documentation as approval.
+
+Implementer evidence (not an independent verdict): 8,771 passing
+test/subtest executions, three skips, zero failures in final evidence;
+counts include repeated coverage. Full requested packages, CLI shard-1,
+both supplied guard families, documentation/discovered guards and
+receiptpub race coverage completed. Skips are the qualified-host
+`TestReceiptPubUnqualifiedPlatformRefuses` in native and race runs, and
+`TestRecordCollision_RecoveryHints_WorkingTree`. Formatting, diff check,
+native/Linux/Windows/FreeBSD vet and build are reported passing. Evidence:
+`bin/v024/c2b/validation-summary.json` and `validate-rest.sh` in implementer
+worktree `t3-0d9dac48`.
+
+The independent review covers `d90f3f88..7daf9366`, C1 supervisor fixes
+`527dce22..d9d999ad`, C2a supervisor fixes `f53d786c..a58bbb4b`, and their
+merge. It must reproduce A6 crash boundaries through the CLI; prove
+continuous compatible holds and full A5 recheck before writes; test
+no-op/refusal metadata, expected mode, barrier isolation, slot readers,
+scratch containment and budget exhaustion. No release, CI trigger or
+old-Mac gate is authorized by this dispatch. C3 waits for this review.
+Native Linux/power-loss qualification is not established; OL-D110 R5
+operator confirmation remains open.
+
+## Review decision — C1 closure; C1 accepted with supervisor fixes; C2b dispatched — 2026-12-14
+
+**OL-D116.** Independent exact-head closure review `bd62e678` of C1 repair
+`527dce229220243370cae1013c016f19df7629a2` returned **NEEDS REVISION**
+(report `bin/v024/c1-closure/report.txt` in review worktree `t3-d74aaf90`).
+OL-D114 findings 1–6 and 8–10 and the extra items are closed; the previous
+63-probe harness passes 63/63 (29 failed at `e28f0c16`); the new
+adversarial probes pass apart from the items below; an independent Python
+recompute matches all 18 golden-vector checks; no existing test was
+weakened. Remaining defects:
+
+- **P1-a (CI red):** the ADR-053 index row changed the pinned Rev16
+  ADR-index hash, failing the two `TestS7Rev16…` ADR-index guards.
+- **P1-b (CI red):** `TestRGAS0PatchParserCallsiteInventory` failed on the
+  unregistered parser call in `bindingcorrect/evidence.go`.
+- **P2 (rest of finding 7):** `blob_set_sha256` hashed rows in raw-path
+  order, not canonical order, with no frozen vector.
+- Minor P3-1 to P3-6 and one informational note.
+
+Base `722f6973` was green on `main` CI, so both P1 failures were C1's; the
+implementer's SPEC run had timed out at 20 minutes before reaching them
+and neither cycle ran `./internal/gitutil` in full.
+
+**Supervisor bounded fixes** (rule: fix small findings directly), commit
+`d9d999adb7ca7385e0ccdf0b6c1e21058e5e3113` on `v024/c1-assess`:
+P1-a refreshes the pin (deliberate, new ADR row; precedent `06dd90ca`);
+P1-b registers `(*assessment).loadPatch` and raises the
+`NormalizePatchEffects` total from 15 to 16; P2 canonicalizes the blob-set
+rows under a named domain constant with a frozen-vector test in both input
+orders (reviewer's digests); P3-2, P3-3, P3-4 and P3-6 fixed; ADR-053 gains
+a digest-domain table, trailer normalization notes and the choice-2
+divergence. Red before green: the vector test and the `.TPATCH` cases fail
+on the old code. Validation (Go lock, `-p=1 -count=1`): reviewer's
+`fam-cli` family 766 pass; CI shard-1-equivalent CLI 3,069 pass, 1
+pre-existing intentional skip; SPEC-reading guards 333 pass; targeted
+guards 69 pass; `./internal/gitutil` full ok; recipereceipt 719,
+bindingcorrect 121, receiptslot 65, recipeassess 506, assets 660 pass;
+docs guards pass; gofmt, `git diff --check`, vet (native, Linux, Windows,
+FreeBSD) and build pass.
+
+**Decision: C1 accepted** at `d9d999ad`. The independent re-check of
+`527dce22..d9d999ad` is folded into the C2b review (precedent OL-D113).
+
+Adjudications of the implementer's twelve choices: all accepted.
+Choice 2 (an `upstream_merged` closure member whose patch no longer
+reverse-applies at HEAD blocks) is a recorded divergence from native
+verification, which skips `upstream_merged`; it is conservative and
+documented in ADR-053. Choice 3 (slot mode reported, not compared) is
+accepted for the read-only preview only; C2b must compare the mode.
+
+Minor-note dispositions: P3-1 (scratch inside another worktree of the same
+repository) becomes a C2b obligation for preview and accept; **P3-2
+decided**: `.tpatch` as the first path component refuses compared
+case-insensitively on every host (skill prefixes stay case-sensitive);
+P3-3, P3-4 and P3-6 fixed; P3-5 documented; the informational note (a
+dependent declaring the same parent hard and soft) is recorded for C3.
+
+**Decision C2b-1 (barrier).** An empty, unjournaled `binding-correction`
+lane is non-blocking and surfaces an `empty-lane` diagnostic. A nonempty
+one is pending receipt work and blocks gated commands exactly as a pending
+`recipe-txn` lane does. `correct-bindings` stays under
+`recipeDispatchBarrier`; its only admission is that slug's own correction
+lane, handed to strict `receiptpub.Inspect` handling. Other lanes,
+including any `recipe-txn` and other slugs' correction lanes, still block
+it. Nothing deletes a lane by name.
+
+**Process lesson.** Briefs touching SPEC, the ADR index or gitutil
+parse-authority callers must run the CI-equivalent shards (at least the
+shard-1 CLI partition and the SPEC/command-tree families) to completion;
+a timed-out run is not evidence. The C2b brief amends common rule 6 so.
+
+**C2b base and dispatch.** `v024/c2b-base` =
+`d90f3f8861c4f11026fab04b8af7eee496b3f9e3`, a no-conflict `--no-ff` merge
+of C1 `d9d999ad` and C2a `a58bbb4b` (disjoint files; merge-base
+`722f6973`); vet, build and `./internal/receiptpub` pass on it. C2b
+(`--accept`, `--discard-prepared`, resume/cleanup, barrier, correction
+slot protection, scratch-in-worktree refusal, session byte budget,
+ext4/APFS-only publication, SPEC and ADR-053) is dispatched with brief
+`files/v024-c2b-brief.md` to branch `v024/c2b-accept`. Its review must
+cover C2a `f53d786c..a58bbb4b`, C1 `527dce22..d9d999ad` and the merge.
+
+The R5 atime confirmation remains open with the operator.
+
+## Dispatch — C1 repair closure review — 2026-12-14
+
+**OL-D115.** The C1 implementer pushed the OL-D114 repair to
+`v024/c1-assess`: interim `a705a7c0`, then
+`527dce229220243370cae1013c016f19df7629a2` (28 files across
+`internal/bindingcorrect`, `internal/recipereceipt`, `internal/cli`, SPEC,
+ADR-053 and the ADR index). It is not accepted or integrated.
+
+Implementer-reported (not an independent verdict): all ten findings, the
+resource bounds, the stat facility and the docs fixed; all 29 previously
+failing review probes pass (harness 63/0), with no D1–D3 exception needed.
+Red-before-green: 28 new permanent tests and 8/8 binary zero-write cases
+fail on `e28f0c16`. The shared trailer reader is unchanged, so recipe
+assessment results do not change. Packages `bindingcorrect`,
+`recipereceipt`, `recipeassess` and `./assets`, the targeted CLI guards,
+67 SPEC-reading CLI and 9 workflow guards pass (S7AR split as CI splits it);
+gofmt, native and Linux vets, Windows and FreeBSD vet and build, and the CLI
+build pass after adding a missing build tag to `repair_test.go`.
+
+Dispatched fresh independent exact-head closure review `bd62e678` (worktree
+isolation) with brief `files/v024-c1-closure-brief.md`. It reruns the
+previous 63-probe harness, adds new adversarial probes (other Git config
+and environment that can write into the repository, symlinked scratch
+parents, linked worktrees, Rule 6 variants, further inventory ambiguity,
+set order for every array, D2 path boundaries), recomputes the changed
+golden vectors outside Go and checks that no test was weakened.
+
+It must adjudicate the implementer's twelve autonomous choices, notably:
+the slot file mode is reported rather than compared (the prior review asked
+for an expected-mode check before C2b); an `upstream_merged` closure member
+whose patch no longer reverse-applies at HEAD blocks; config/history
+recheck semantics; a separate `path-unsafe` finding; per-architecture
+`statx` numbers; Android and iOS refuse under D1.
+
+C2b still waits for an accepted C1. The R5 atime confirmation remains open.
+
+## Review decision — C1 assessment NEEDS REVISION — 2026-12-14
+
+**OL-D114.** Independent exact-head review `07c5cc3e` of C1 at
+`e28f0c1611676396615565c45ac3a46dcdd6942f` returned **NEEDS REVISION**.
+Report: `bin/v024/c1-review/report.txt` in review worktree `t3-3fdc8183`.
+Existing tests: 1,510 pass, 0 fail, 0 skip. Independent probes: 63 leaves,
+34 pass, 29 fail. Native Darwin build, vet, formatting and diff check pass.
+This head must not supply publication plans to C2b.
+
+Blocking findings:
+1. **Zero writes broken.** With `TMPDIR` inside the repository, the CLI
+   changed that directory's mtime and ctime before refusing; with
+   `core.splitIndex=true` it created two `.git/sharedindex.*` files before
+   returning `stale-plan`. Neither is a kernel atime effect. Scratch is
+   created before its containment check, Git still uses the real
+   administrative directory and local configuration, and scratch cleanup
+   errors are ignored.
+2. **Substitution without B's current closure.** Plans stayed eligible when
+   B's content no longer matched, when B's hard parent had no landing (the
+   same report named the failure), with two active superseders of one
+   target (Rule 6), and with a status outside the native vocabulary.
+
+High findings: incomplete or ambiguous inventories reported as complete and
+a wrong patch hash labelled `matches-old`; slot classification depending on
+unrelated admission checks (malformed final reported `not-needed`, an
+installed identical final unrecognised when the inventory was unreadable);
+Git config drift (`remote.origin.promisor`) not invalidating the plan and
+trailer grammar following `trailer.separators`; a missing `ensure-directory`
+postimage reported as a match, a baseline that is not historical and a
+missing parent tree OID; negative generations wrapping to unsigned and
+set arrays ordered by slug instead of canonical bytes (A3:445); misleading
+first-edge and unknown-versus-absent diagnostics and an incomplete human
+formatter; a host policy contradicting OL-D107's wording and a skipped host
+path preflight. Medium: duplicate subject selectors reported as malformed
+instead of ambiguous. Also required: bounded and deduplicated parent-blob
+imports, and a Linux test helper that does not report birth time as zero.
+
+Confirmed correct: the plan-ID spelling (OL-D107), independent proof of
+every direct parent of every kind, deterministic plans, the canonical
+byte vectors, the private-object-store `CheckLandingPatch` (additive, no
+existing recipe proof caller changed), and ordinary R5 behaviour. The empty
+`binding-correction` lane barrier remains a C2b obligation; both
+`pending.go` and `lane_scan.go` classifiers must change there, keeping the
+command under the dispatch barrier.
+
+Decisions taken on the operator's behalf:
+- **D1, assessment hosts (amends OL-D107 decision 7).** "Assessment runs
+  everywhere" was loose: the shipped #19 `recipeassess` also refuses on
+  hosts whose `recipeinventory` native snapshot is unqualified, and native
+  Windows qualification is outstanding (OL-D107). Correction assessment
+  follows that gate: Linux and macOS (not Android or iOS) assess; other
+  hosts refuse before reading, exit 2, naming the unqualified snapshot.
+  OL-D110's "Windows remains assessment-only" means Windows never
+  publishes. ADR-053 and SPEC cite this decision.
+- **D2, patch scope.** Native capture always excludes `.tpatch/`. A
+  canonical patch changing any `.tpatch/` path is refused with a distinct
+  scope code; other natively excluded skill-asset prefixes are reported as
+  a scope diagnostic. This is not A4's blanket "every landing change comes
+  from the patch" rule, and C1 need not pass D10 recipe coverage.
+- **D3, trailer grammar.** Landing proof uses the fixed producer grammar,
+  independent of repository `trailer.*` configuration, and counts empty
+  occurrences. Any change in the shared reader's results for recipe
+  assessment must be listed in ADR-053 for the CHANGELOG; no existing
+  refusal may weaken.
+
+Action: same-task repair sent to the C1 implementer thread with brief
+`files/v024-c1-repair-brief.md` (session files). All 29 failing probes must
+pass or be explained by D1–D3; essential reproductions become permanent
+tests with red-before-green for the blocking findings. A fresh independent
+closure review follows. C2b waits for an accepted C1. The R5 atime
+confirmation remains open.
+
+## Review decision — C2a closure APPROVED WITH NOTES; notes fixed — 2026-12-14
+
+**OL-D113.** Independent closure review `373dc305` returned **APPROVED
+WITH NOTES** at `f53d786c56acabce398fbd0d3eb9a045938ef27b`. R1–R7, the
+codec notes and the new OL-D110 surface (`ValidateFinal`, sync-only
+`Cleanup`, diagnostics) are closed with evidence. The reviewer
+independently showed that Publish and Resume enforce the installed
+journal size bound before any filesystem inspection, with exact-bound
+2 MiB probes that fail if the preflight is removed. All seven A6
+crash-table rows map to code paths and tests. Native and race: 304 pass,
+0 fail, 1 intentional skip. Exact-head Ubuntu CI and power-loss
+qualification are still not claimed. Report:
+`bin/v024/c2a-closure/report.txt` in review worktree `t3-1e2cda3f`.
+
+Decision: the implementer's autonomous choice is ratified. An identical
+Publish beside an empty unjournaled lane is a read-only no-op with an
+`empty-lane` diagnostic, not a conflict, because nothing may delete that
+lane and refusing would block the slot permanently (OL-D110 R1, A6/A7).
+
+Four nonblocking notes were fixed by the supervisor directly (small
+review findings; no new implementer dispatched) at
+`a58bbb4bd880ffd649624b42d6b4d541ab047104` on `v024/c2a-publisher`:
+
+- **F1 (P3):** a conflict detected after the final is visible was hidden
+  under the outer uncertain-durability, cleanup-incomplete or I/O code,
+  with misleading "rerun" advice. New exported `ConflictOf(err)` walks
+  the error chain; the outer codes are unchanged, but the advice now says
+  evidence is preserved and to inspect before any rerun. Resume's
+  prepared-restore conflict now returns `CodeConflict` directly instead
+  of an I/O error.
+- **F2 (P3):** RepairDrift/JournalDrift now require a conflict (and a
+  direct `CodeConflict` before final sync). The reviewer's pre-sync drift
+  probe is adopted; it kills mutation D3.
+- **F3 (P3):** the exact-spelling scan bound is now exact. The old loop
+  refused at about 65,280 entries because `Readdirnames(256)` reports EOF
+  only on an empty batch; a directory now passes with at most 65,536
+  entries and refuses above that. A unit test pins the boundary with small
+  limits. This is a deliberate precision change, documented in `doc.go`.
+- **F4 (nit):** `checkEnvelope`'s doc comment moved to its function.
+
+Validation (supervisor, under the Go lock): native and race each 318
+pass, 0 fail, 1 intentional skip; gofmt, `git diff --check`, native/Linux/
+Windows vet and CLI build pass. Red-before-green by four temporary
+mutations, each reverted: Resume I/O wrapping, D3 (dropping the post-link
+check and `syncFinal`'s precheck), the old 256-step scan loop and dropping
+the conflict advice. Each failed the new tests.
+
+C2a is accepted as a library at `f53d786c` with notes. Integration
+remains held for C2b. Because `a58bbb4b` changes production error and
+scan-bound behavior, the C2b independent review must also review
+`f53d786c..a58bbb4b`; C2b builds on `a58bbb4b`.
+
+C2b obligations (closure report section 5): derive slot and lane from the
+strictly assessed subject and accept only the reviewed plan ID;
+continuously hold compatible intentlock workspace authority plus
+feature/worktree locks; run a stable full A5 recheck in private scratch
+before any write-producing lock; Publish and Resume take identical
+reviewed inputs with fresh proofs and reconfirmation; Resume and
+`DiscardPrepared` take the exact reviewed `Request`; Cleanup, NoOp and
+SyncOnly are not acceptance; Cleanup's recheck binds `State.Final`
+(receipt ID, SHA-256, mode) to the plan; consumers call `ValidateFinal`
+with expected ID and mode and use only its bytes; surface `empty-lane`
+as non-blocking; rerun Cleanup only on cleanup-incomplete and check
+`ConflictOf` before advising any rerun; make `pending.go` and
+`lane_scan.go` treat an empty correction lane as non-blocking and a
+nonempty one as blocked; add correction-kind slot protection.
+
+The R5 atime confirmation remains open for the operator. C1 review
+`07c5cc3e` is still running.
+
+## Dispatch — C1 assessment independent review — 2026-12-14
+
+**OL-D112.** C1 implementation is pushed on `v024/c1-assess` at
+`e28f0c1611676396615565c45ac3a46dcdd6942f` (preceded by library commit
+`a3c7ecad`). It adds the strict subject reader, correction codec/digests,
+read-only assessment and `feature patch correct-bindings` preview, plus
+ADR-053 and its SPEC subsection. It is not accepted or integrated.
+
+Dispatched fresh independent exact-head review `07c5cc3e` against base `722f6973`,
+using the original C1 brief and ADR-024 A1-A11 as the requirements, with
+OL-D107 and OL-D110/111 as explicit decisions. Review the disclosed
+omissions rather than accepting them as limitations: Superseder Rule 6,
+current closure validation, path-length checks, inventory/per-feature
+limits, lenient status reads and repository trailer configuration. Review
+the private-object-store change to `CheckLandingPatch` for zero writes
+and regressions to existing recipe proof consumers. Require adversarial
+proof and deterministic-plan tests, not only existing-suite passes.
+
+The empty binding-correction lane is non-blocking by OL-D110 policy, but
+the current dispatch barrier still refuses it. This is a known C2b
+integration obligation, not a reason to exempt the command from barriers
+or claim the user-visible empty-lane behavior already works. The reviewer
+must distinguish this scheduled integration gap from C1 proof omissions.
+Plan ID `bc_<hex>.ir_<hex>` is OL-D107's existing format, not a new
+decision. Other autonomous choices remain subject to review. The R5
+operator-confirmation item remains open.
+
+Implementer-reported validation (not an independent verdict): 58
+bindingcorrect, 693 recipereceipt, 258 targeted CLI, 1159 SPEC-reading CLI,
+75 workflow guards and 660 assets tests passed, with no failures or skips;
+formatting, native vet/build, Linux vet and Windows build passed.
+No new candidate CI or long gate is authorized at this phase. C2b waits
+for accepted C1 and C2a; C2a's closure review remains independent.
+
+Tracking validation: `git diff --check` passed. The four targeted
+documentation guards were deferred because `golock.sh` returned 75
+(lock busy); no guard test ran and the lock was not bypassed.
+
+## Dispatch — C2a OL-D110 follow-up and closure review — 2026-12-14
+
+**OL-D111.** The implementer appended
+`f53d786c56acabce398fbd0d3eb9a045938ef27b` (OL-D110 follow-up, only
+`internal/receiptpub/`): new `ValidateFinal(root, slot, Expect)` binding
+an expected receipt ID; a sync-only explicit `Cleanup` returning
+`(CleanupResult, error)` with an `empty-lane` diagnostic;
+`TestReceiptPubNoOpWritesNothing` asserting every attribute except kernel
+atime (a same-mode chmod mutation was caught as a ctime change); and a
+"Decisions (OL-D110)" section in `doc.go`. Native and race: 304 pass,
+1 platform skip. The old atime probe still fails and is kept as history.
+The journal-free-tail contract now passes in the package.
+
+The implementer chose, and the supervisor provisionally accepts, that an
+identical `Publish` rerun beside an empty unjournaled lane returns a
+no-op with the `empty-lane` diagnostic, not a conflict: under OL-D110 an
+empty lane is not evidence or pending work, and refusing would block the
+slot permanently because nothing may delete it. The closure reviewer
+adjudicates this. New C2b obligations: `Cleanup`'s recheck must bind
+`State.Final` (receipt ID, SHA, mode) to the reviewed plan, because a
+self-consistent foreign final passes slot validation; readers call
+`ValidateFinal` with `Expect.ReceiptID` whenever they hold an expected ID.
+
+Dispatched a fresh independent exact-head closure review (task
+`373dc305`) over the whole package at `f53d786c`, closing OL-D108 R1–R7
+and the codec observations one by one, verifying OL-D110 exactly and
+looking for regressions in the new surface. Brief:
+`v024-c2a-closure-brief.md` (session files). C2b waits for this verdict
+and for C1.
+
+Hosted CI `49233578041` on `main` `722f6973` (OL-D106 fast-forward)
+completed: all five blocking jobs passed (release job skipped, untagged).
+
+## Decision — C2a repair: R1/R2/R5 contract decisions — 2026-12-14
+
+**OL-D110.** The original implementer appended repair
+`372933bd867bd0e51a8cb42a041c035caf9a8bad` on `v024/c2a-publisher`
+(21 files, all `internal/receiptpub/`). Native and race suites: 271
+tests/subtests pass, 0 fail, 1 intentional platform skip; three-platform
+vet, CLI build and Android/iOS build selection pass. The implementer
+reports R3, R4, R6, R7 and both codec observations closed in code and
+left R1 (journal-free tail), R2 (link primitive) and R5 (atime) open
+for decision, with two exact-source contract probes still failing
+(`TestReviewerNoOpAccessTime`, `TestRepairContractJournalFreeTail`).
+It did not weaken A6, restore timestamps or change host settings.
+Report: `bin/v024/c2a-repair/report.txt` in the implementer worktree.
+
+Decisions taken on the operator's behalf under OL-D107 (no ADR-024
+rewrite; ADR-053 records them, SPEC states the user-visible parts):
+
+- **R2 — accepted within A6's stated scope.** A6 already says
+  "noncooperating edits remain detectable input drift, not prevented" and
+  disclaims atomic multi-file visibility. Path re-resolution by
+  `os.Root.Link` inside the compatible-hold window is that case.
+  Conditions: a post-link mismatch never acknowledges, never advances the
+  journal to `installed` and never rolls back; it reports a conflict and
+  preserves evidence. Every consumer of a final receipt (C2b rerun, C3
+  readers, verify) must fully validate it (self-describing ID over
+  content, kind, subject and bindings) before use, so substituted bytes
+  cannot be accepted. No new syscall, cgo or `x/sys` dependency.
+- **R1 tail — closed by an unconditional sync-only explicit cleanup, no
+  new durable record.** The final is synchronized before the journal may
+  become `installed`, so after journal deletion the only outstanding work
+  makes evidence removal durable. A crash can at most resurrect the
+  journal (ordinary journal-backed post-final cleanup) or an empty lane.
+  Publication reports a tail sync failure as nonzero
+  `CodeCleanupIncomplete`, never success. Explicit `Cleanup` on a
+  journal-free slot whose final fully validates and passes the fresh
+  P-owned recheck may fsync the existing pinned directory chain (lane
+  parent and final directory) and must not create, remove, rename or
+  chmod anything; it reports a typed sync-only result, not evidence
+  removal or another transaction's acknowledgement. An empty lane with no
+  journal is not evidence and not pending work: C2b's barrier and #19's
+  lane classifier report it as a non-blocking diagnostic, nobody deletes
+  it by name, and only a transaction that pinned that lane identity may
+  remove it. The ordinary identical rerun remains the A6 read-only
+  no-op.
+- **R5 — clarified, not narrowed (operator to confirm).** A6's "zero
+  writes ... including timestamps" means tpatch performs no write: no
+  content, mode, owner, link, entry, mtime, ctime or birth-time change and
+  no create, remove, rename, chmod, lock, stage or journal. Kernel
+  access-time updates caused by reading on a mount that records access
+  times are not tpatch writes; stdlib offers no portable no-atime read
+  (Darwin has no `O_NOATIME`; Linux `O_NOATIME` needs file ownership and
+  does not cover directory enumeration or Git). The same reading applies
+  to A4 preview, C1 assessment and existing `--no-write` paths. Tests must
+  assert every other attribute unchanged, and docs must name the atime
+  exclusion explicitly.
+
+Platform evidence: A6 requires native failure-injection evidence on Linux
+and macOS before any publication. macOS is native here; Linux comes from
+the candidate's hosted Ubuntu jobs (CI shard 1 runs `./...`), which the
+candidate review must check. Windows stays assessment-only.
+
+Action: send the implementer a bounded follow-up aligning code, `doc.go`
+and the two contract probes with these decisions, then dispatch a fresh
+independent exact-head closure review over `2c962ae7..<new head>`.
+C2b waits for that closure and for C1.
+
+## Review and decision — #25 closure-options rerun on public t3code — 2026-12-14
+
+**OL-D109.** Read-only delegate `e6c3e9ee` reran the v0.23.1 historical-
+closure options on public `t3code` with released v0.23.1 (`f15d1618`)
+and `main` `722f6973`. It made no commits, pushes, comments or tracked
+edits. Its no-write proof (HEAD, status including ignored files, index
+hash, `.tpatch/` tree hash, refs, worktrees and non-object `.git` hash)
+held across all 33 runs. Checkouts: the pin `2e458960`, public `main`
+`0490e7bb` (an older line that does not contain the pin) and
+`release/v0.1.11-fork-rc1` `1cf43447` (a descendant of the pin).
+
+Supervisor adjudication (spot-checked in the raw JSON):
+
+- **Pin and rc1.** With default flags, the original `parent-landing-drift`
+  refusal for Fusion (`copilot-fusion-model-selection`) and the split
+  client (`copilot-fusion-client-presentation`) is gone:
+  `closure_explanations` explains `copilot-cli-provider` through
+  recorded landings, with `explained-by-recorded-landings` warnings. All
+  three features still exit 2 at `landed-content-absent` (current anchor).
+  Fusion is `invalid-or-missing-evidence` (E6 on five descendants); the
+  client is `unexplained-content-loss`; the provider has E1/E6
+  descendants. The opt-in options record `closure_options` (schema 1.5)
+  but change no outcome, because historical closure already passes.
+- **`t3code` `main`.** Six dependents refuse at `merge-in-range`
+  `0a21b4d3`; every recorded provider landing precedes that merge, so no
+  option helps. rc1's `attention-notifications` refuses the same way at
+  `273481c6`.
+- **Candidate limitations (unscheduled, not v0.24.0):** `merge-in-range`
+  refuses merges with an empty first-parent diff (`0a21b4d3`,
+  `e9692dbd`), and current-anchor overlap explanation accepts only a
+  single direct hard child (`verify_overlap.go:183,760`). The delegate's
+  claim that later landings explain the content loss rests on
+  `Tpatch-Feature` trailers only, with no byte-level reproduction, so it
+  is recorded as unverified, not as "no real drift".
+- **`inventory-unreadable` on `main` only (release note, not a
+  regression).** The two new advisories come from
+  `desktop-managed-environments-connections` and `readme-copilot-notice`,
+  whose `apply-recipe.json` lacks a `feature` owner (and already failed
+  v0.23.1's V2 with `unknown field "version"`). Slice 2a `7b84d3eb`
+  (OL-D75, ADR-024 A7) makes a missing owner an `owner-mismatch` read
+  error, so unrelated verifies now report their exclusion from later-touch
+  ordering. Every other advisory, `failed_at`, `overlap_assessment` and
+  `closure_explanations` matched v0.23.1 in all 10 paired runs
+  (compared as decoded JSON).
+  Targeting either slug exits 2 on both binaries: v0.23.1 at V2, main as
+  an owner-mismatch abort without a stored report (SPEC "Recipe
+  consumption owner check"). The v0.24.0 CHANGELOG must describe this
+  owner rule and the new advisory for downstream users.
+- **Gotcha:** a checkout reached through macOS `/tmp` refuses with
+  `noncanonical-root`, which resembles the old failure.
+
+Action (decision 12 of OL-D107): posted the reviewed comment
+[#25 comment 7692456212](https://github.com/tesseracode/tesserapatch/issues/25#issuecomment-7692456212),
+hedged on the trailer-only evidence, and asked the reporter to rerun
+v0.23.1 on their checkout. #25 stays open. Evidence:
+`/private/tmp/v024-gh25.1QH2Rf/` (`FINDINGS.md`, `runs/*`); posted text
+`bin/v024/gh25-comment.md` in the primary checkout (untracked).
+
+## Review and decision — v0.24.0 C2a publisher needs revision — 2026-12-14
+
+**OL-D108.** Independent reviewer `37c7f0a6` returned **NEEDS
+REVISION** for `2c962ae7488f261d2389f56feabb76e4c709acb9`
+(`v024/c2a-publisher`, base `722f6973`). The 24-file new
+`internal/receiptpub/` package is not accepted or integrated. The ordinary
+no-replace collision preserves an occupied final; that does not establish
+recovery durability or safe evidence cleanup.
+
+The full report separates seven findings (the returned summary grouped
+them into five rows):
+
+| ID | Severity | Required repair |
+|---|---|---|
+| R1 | P1 | Retry every outstanding file/directory and ancestor sync before its dependent operation; visible entries or journal phases do not prove durability. |
+| R2 | P1 | Bind installation and acknowledgement to the checked files/directories across callbacks; detect drift and preserve evidence, without rollback or an overwrite fallback. |
+| R3 | P1 | Preserve changed journal/temp evidence; initial journal installation must be no-replace and phase advancement must re-prove the existing image. |
+| R4 | P1 | Bind discard to the reviewed request and proven ownership; a shared prefix, expected name or previously unowned empty lane is insufficient. |
+| R5 | P2 | Resolve read-induced atime changes against A6's literal timestamp promise; the current mtime-only snapshots do not establish it. |
+| R6 | P2 | Refuse Android/iOS publication and incomplete or malformed Linux mount qualification evidence. |
+| R7 | P2 | Reject unaccounted final hard links and coordinate case/alias handling with the correction slot guard. |
+
+Reviewer validation: native and race package runs each reported 202
+passes, zero failures and one intentional platform skip; three platform
+vets, CLI build and formatting passed. Independent retry probes failed
+four sync-order assertions and one atime assertion on APFS. A source
+guard caught the scratch mutation. No native Linux or power-loss
+qualification was performed. These package passes do not override the
+negative probes or qualify publication.
+
+Supervisor decision: return the same package to its implementer for a
+bounded repair, with red-before-green retry/drift/ownership regressions
+and targeted validation only. Include the report's encoded phase-growth
+bound and embedded receipt-ID consistency observations. Then obtain a
+fresh independent exact-head closure review; no C2b integration, PR/CI
+launch or long gate until this is resolved. C1 and the read-only #25
+rerun remain independent.
+
+No timestamp promise or path-safety contract is weakened by this
+dispatch. If the literal atime guarantee or a proven install primitive
+cannot be implemented on a proposed platform under the existing
+dependency policy, record that qualification blocker instead of
+silently narrowing the promise or restoring timestamps with writes.
+Unprovable empty lanes remain evidence; C2b must handle their barrier
+classification explicitly rather than deleting them by name.
+
+Caller obligations retained for C2b: perform the full stable A5 recheck
+before write-producing locks on an identical clean rerun; an equality
+result is not proof. Resume requires explicit reconfirmation and the
+identical reviewed inputs/inventory. Post-final cleanup requires fresh
+P-owned proof, not an unchanged dependents inventory. ADR-053 must record
+the reviewed allocation and any separately adjudicated limitations.
+
+Evidence: review scratch `bin/v024/c2a-review/report.txt` in the
+reviewer's checkout, exact head above; no raw host paths are tracked.
+
+## Decision — v0.24.0 unattended window dispatched (#29 first, #25 rerun in parallel) — 2026-12-14
+
+**OL-D107.** The operator opened an unattended release window on
+2026-12-14 for the next release: the #19 work already on `main`, plus
+#29 as the priority because it blocks another team, plus related issues
+that can run in parallel. The operator asked the supervisor to record the
+decisions it would otherwise have asked, implement through reviewed
+slices, iterate on targeted tests and keep hosted CI and the old-Mac gate
+for a ready candidate. `WAVE_BASE` is `722f6973` (`origin/main` at
+dispatch). Window tracking lives on branch `ol/v024-window` until a
+candidate is accepted, so `main` CI is not cancelled by tracking pushes.
+
+Decisions recorded on the operator's behalf (each may be overridden):
+
+1. **Release target `v0.24.0`.** Minor bump: new commands. Content: #19
+   slices 1a–2b P0–P3 already on `main` (assessment-only for #19, so
+   the old manual checkpoint stays on every platform, ADR-013 A7.6),
+   plus #29 slices C1–C3 below.
+2. **Order.** The operator's instruction moves #29 ahead of the rest of
+   #19, superseding ADR-024 A10 Q1's #19-before-#29 order for #29 only.
+   #19 P4 and slice 3 are not in this release: P4 shares verify and
+   assess surfaces, and splitting review capacity would put #29 at risk.
+   #20 adoption is deferred to the next release; the C2 publisher is
+   built kind-generic so #20 can reuse it. #18 stays later.
+3. **Authority stays as accepted (A10 Q4).** A correction is
+   prospective diagnostics only. It does not change any verify verdict,
+   anchor, V10, E4 or exit code. The 2026-12-11 downstream request is
+   met by a read-only diagnostic naming the first inconsistent
+   dependency edge and separating it from a failing patch in the newly
+   recorded child. Release notes and the #29 comment state plainly that
+   verify outcomes are unchanged. Verify authority would need a new
+   companion contract.
+4. **Slices.** C1: strict subject reader, correction payload codec,
+   per-generation slot, read-only assessment/preview with plan ID and
+   the inconsistent-edge diagnostic. C2a (parallel, new package only):
+   kind-generic A6 publisher. C2b: `--accept` publication, resume,
+   post-final cleanup, pending barrier and slot protection. C3:
+   binding-only readers (`doctor`, `feature deps`, `status`) reporting
+   `proof-not-rechecked`, and `edit`/`remove` refusals. Verify gains no
+   annotation in this release (report-schema review deferred, A5).
+5. **CLI spelling.** `tpatch feature patch correct-bindings <slug>`:
+   read-only preview by default (text or `--json`); `--accept <plan-id>`
+   is the only write path (publish, identical-plan resume, post-final
+   cleanup; identical rerun after cleanup is the zero-write no-op);
+   `--discard-prepared <plan-id>` clears proved-owned prepublication
+   residue only (A6 explicit clearing). Plan IDs are
+   `bc_<64hex>.<ir_ID>`. The proposal is the live state: current
+   recipe bytes and live `status.depends_on` (edited first with
+   `feature deps`); the command never edits the graph.
+6. **Prerequisite statement for A-to-B substitution.** An
+   operator-written file at
+   `.tpatch/features/<slug>/artifacts/prerequisite-statements/<parent>.md`
+   (regular, rooted no-follow, nonempty UTF-8, at most 64 KiB). The
+   command reads it and never writes it; its digest is bound in
+   `bindings`, so editing it stales the receipt.
+7. **Publication platforms.** Linux and macOS local filesystems on an
+   explicit `statfs` allowlist; every other filesystem and Windows
+   refuse publication with no fallback (A10 Q6). Assessment runs
+   everywhere. No-replace install is stdlib `os.Link` from the owned
+   stage, then removal of the stage link; no new dependency. The
+   qualification is native failure injection at every A6 boundary,
+   run locally on macOS and in hosted CI on Linux and macOS.
+8. **Lane.** Correction pending state lives under
+   `.tpatch/local/identity-receipts/<slug>/binding-correction/`, beside
+   #19's `recipe-txn/`; both barriers must recognise each other's lanes.
+9. **ADR.** Implementation allocations (spelling, plan ID, statement
+   path, lane, filesystem allowlist, primitive) go in a new ADR-053;
+   ADR-024 is not rewritten.
+10. **Validation.** Targeted package tests through the Go lock while
+    iterating; independent review per slice; hosted CI only on a
+    candidate; one old-Mac guarded serial gate on the final candidate,
+    through a runner prepared and independently reviewed for this
+    window. If the host is unreachable the gate is deferred and no tag
+    is cut.
+11. **Release rule.** Tag only after C1–C3 are approved, CI and the
+    old-Mac gate pass and `make release-check` passes. Otherwise land
+    approved slices on `main`, do not tag, and report. Post release
+    comments on #19 and #29; keep both open for reporter confirmation.
+12. **#25.** A read-only delegate reruns verify with the v0.23.1 options
+    on public `tesseracode/t3code` (pin `2e458960` and current `main`).
+    A comment is posted only after supervisor review of the evidence.
+
 ## Decision — GH #19 slice 2b P0–P3 accepted for main — 2026-12-13
 
 **OL-D106.** The operator authorized a fast-forward of `main` from

@@ -24120,3 +24120,17 @@ nonblocking Windows suite failed the same eight packages as `main`, with
 no new names since `2af990c7`; its workflow package timed out at 40
 minutes. The operator authorized publication to `main` only. No tag,
 release, receipt writer or Windows cutover; P4 and slice 3 remain.
+
+## 2026-12-15 — #29 C3 binding-only readers accepted (OL-D123–131)
+
+Accepted `2cc027c2..78eff79c` for candidate integration. C1 `d9d999ad`,
+C2a `a58bbb4b` and C2b `2cc027c2` precede C3. Status, doctor and
+dependency views show bindings separately from historical proof; no
+change to verify authority. Review `42c84277` found seven issues;
+`8bfde29d` closed six, `924e7bd8` closed body continuity, and
+`cc681d24` approved the remaining observation-boundary fixes. The
+final 119 supervisor and 18 independent executions passed on macOS.
+The key distinction: unchanged Git headers do not establish body
+availability, and an exhausted feature budget is not evidence that HEAD
+moved. See the supervisor log for the individual probes and decisions.
+No hosted CI, main landing or release claimed by this acceptance.

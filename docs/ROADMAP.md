@@ -15,6 +15,77 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**🔨 In progress (2026-12-14, OL-D107): v0.24.0 window — #29 same-byte
+binding correction.** The operator moved #29 ahead of the rest of #19
+because it blocks another team. Slices: C1 read-only assessment, C2a
+kind-generic A6 publisher, C2b publication/recovery, C3 binding-only
+readers; release with the #19 slices already on `main`. #19 P4/slice 3
+and #20 follow in the next release. A read-only #25 rerun runs in
+parallel. `WAVE_BASE` `722f6973`.
+**OL-D108:** C2a `2c962ae7` needs revision (R1–R7: retry durability,
+checked-object continuity, evidence ownership, timestamps and platform/
+alias qualification). Not integrated; bounded repair and a fresh review
+precede C2b. C1 and #25 remain independent. No candidate CI or long gate
+is dispatched for this rejected head.
+**OL-D109:** #25 rerun reviewed; default v0.23.1 flags now explain the
+original `t3code` parent drift, features still exit 2 at the current
+anchor; comment posted, #25 open. Main's owner-less `inventory-unreadable`
+advisories are slice 2a's intended rule (release-note item).
+**OL-D110:** C2a repair `372933bd`; R1/R2/R5 decided on the operator's
+behalf (R5 atime clarification flagged for confirmation); follow-up and
+fresh closure review next.
+**OL-D111:** follow-up `f53d786c` implements OL-D110; exact-head closure
+review dispatched.
+**OL-D112:** C1 assessment `e28f0c16` pushed, independent review dispatched.
+Disclosed proof omissions are not accepted; empty-lane barrier repair
+remains C2b scope. Integration waits for accepted C1 and C2a.
+**OL-D113:** C2a approved with notes at `f53d786c`; supervisor fixed the
+four notes at `a58bbb4b` (C2b review re-checks them). Empty-lane no-op
+ratified. C2b waits for C1's review.
+**OL-D114:** C1 `e28f0c16` needs revision (writes on two refusal paths,
+substitution without B's closure or Rule 6, eight high findings).
+Assessment hosts follow `recipeassess` (amends OL-D107 decision 7);
+`.tpatch/` patch paths refuse; fixed trailer grammar. Repair dispatched.
+**OL-D115:** C1 repair `527dce22` pushed; independent closure review
+dispatched.
+**OL-D116:** C1 closure review found two CI-red guards and a digest
+order defect; supervisor fixed them at `d9d999ad`; C1 accepted. C2b base
+`d90f3f88` (C1 + C2a); C2b dispatched with barrier decision C2b-1.
+**OL-D117:** C2b `7daf9366` implemented and pushed, not accepted;
+independent review next, including its autonomous choices and the
+carried-forward C1/C2a supervisor fixes. C3 waits.
+**OL-D118:** C2b `7daf9366` needs revision. C1/C2a rechecks closed;
+AVP-141 and two test gaps fixed at `7420b53d`. Repair explicit
+changed-input discard for proved-owned prepared work, then re-review on
+the committed tree. No change to resume authority; C3 remains on hold.
+**OL-D119:** C2b explicit clearing repair `7ddd48bb` pushed. Independent
+closure review covers `7daf9366..7ddd48bb` (F1–F4); C3 awaits acceptance.
+**OL-D120:** closure review closed F1–F4 but found a second proof
+allowance on missing-stage discard and unbound final removal. Supervisor
+repair `098acdfb` awaits independent closure review; C3 waits.
+**OL-D121:** R2 and N1 closed. R1 remains open for different subject
+bytes observed at the same path; share one capture during reconstruction.
+**OL-D122:** Single-capture repair `2cc027c2` pushed for independent
+R1 closure review. C3 remains on hold.
+**OL-D123:** C2b accepted at `2cc027c2` (review `d91a3d47`, R1 closed).
+C3 dispatched on `v024/c3-readers` with decisions C3-1..C3-7.
+**OL-D124:** C3 `5305fecd` pushed; independent review dispatched.
+**OL-D125:** C3 needs revision. Repair the seven snapshot, binding and
+dependency-output findings, then obtain independent closure before
+candidate integration.
+**OL-D126:** Repair `6f510e73` pushed; independent F1–F7 closure pending.
+**OL-D127:** Six findings closed. F3 still misses a truncated object
+body and restoration of a commit confirmed missing during ancestry.
+**OL-D128:** `b1d3fb17` passes both sets of reviewer probes. Independent
+F3a/F3b closure pending.
+**OL-D129:** F3a closed. Repair two F3b regressions at the 4,096-object
+limit; retain valid siblings and the typed limit diagnostic.
+**OL-D130:** `78eff79c` passes both real-Git observation-limit cases.
+Independent C3 acceptance pending.
+**✅ OL-D131:** C3 `2cc027c2..78eff79c` accepted by `cc681d24`, closing
+R1/R2. All #29 implementation slices are accepted. Assemble and review
+the v0.24.0 candidate; hosted CI and release gates remain open.
+
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate
 ADR-013 recipe amendment first; implement only after acceptance. Proposed
