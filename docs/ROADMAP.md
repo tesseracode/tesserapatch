@@ -73,6 +73,7 @@ C3 dispatched on `v024/c3-readers` with decisions C3-1..C3-7.
 **OL-D125:** C3 needs revision. Repair the seven snapshot, binding and
 dependency-output findings, then obtain independent closure before
 candidate integration.
+**OL-D126:** Repair `6f510e73` pushed; independent F1–F7 closure pending.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate

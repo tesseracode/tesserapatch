@@ -1,3 +1,25 @@
+## Review dispatch — C3 repair F1–F7 — 2026-12-15
+
+**OL-D126.** `v024/c3-repair` is pushed at
+`6f510e73c2f060609b26da5e4fffcac02f223d47`, one commit on `5305fecd`.
+The repair captures workspace lanes and final metadata, checks parent
+sources, patch agreement, local objects and ancestry, and shows recorded
+landing and scope in `feature deps`. No dispatch or verify change.
+
+Implementer `6e8b3685` reports all seven regression groups failed on
+the base, then passed on the committed repair, along with all nine
+original reviewer probes and controls. The 244 passing test executions
+include both sets. Native and three cross-vets, build and format checks
+passed. Evidence: `t3-c657cf0c/bin/v024/c3-repair/`. The supervisor
+verified the remote tip, parent, trailer, validation summary and diff
+check. This is not acceptance.
+
+Independent closure must adjudicate F1–F7 against OL-D123. Check in
+particular whether comparing Git type/size after initial body hashing
+and repeating ancestry queries meets the snapshot contract. Exercise
+stable refusals, mixed-feature budgets and untouched output as controls.
+No candidate integration or long gate until the verdict.
+
 ## Review — C3 binding-only readers — 2026-12-15
 
 **OL-D125. NEEDS REVISION.** Reviewer `42c84277` completed the interrupted
