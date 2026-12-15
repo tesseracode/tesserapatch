@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-15, OL-D129: C3 observation-limit repair.** F3a is closed;
+F3b restoration passes, but at capacity an unchanged HEAD can invalidate
+the whole read and ancestry can hide a limit refusal. Fix R1/R2 at
+`b1d3fb17` and exercise both real-Git boundary cases.
+
 **2026-12-15, OL-D128: C3 F3a/F3b repair awaits independent closure.**
 `v024/c3-objects` at `b1d3fb17` passes both reviewers' cases. This
 does not yet qualify C3 for integration.
@@ -621,10 +626,12 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In progress (OL-D128). C1 `d9d999ad`, C2a `a58bbb4b` and C2b `2cc027c2` accepted; their fixes and merges independently rechecked. C3 `b1d3fb17` awaits independent F3 closure. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In progress (OL-D129). C1 `d9d999ad`, C2a `a58bbb4b` and C2b `2cc027c2` accepted; their fixes and merges independently rechecked. C3 `b1d3fb17` needs R1/R2 observation-limit repair. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D129 closes F3a and narrows F3b to two observation-limit defects.
 
 OL-D128 rechecks body readability as well as headers, and records
 missing objects observed through ancestry diagnostics.
@@ -956,6 +963,9 @@ identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
 
+OL-D129: reviewer `924e7bd8` reports 34 passes and two failing
+capacity cases (R1/R2).
+
 OL-D128: 167 passing top-level executions on `b1d3fb17`, no failures or
 skips, including all 19 original and closure reviewer cases. See LOG.
 
@@ -1249,8 +1259,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/128).** Independently review F3a/F3b
-   `6f510e73..b1d3fb17` against the closure reproductions and C3 limits.
+0. **v0.24.0 window (OL-D107/129).** Repair and verify R1/R2 at the
+   4,096-object ceiling without losing F3b restoration detection.
    #25 rerun is recorded and commented (OL-D109). Then the release candidate: SPEC/CHANGELOG/release pin/skills, hosted CI, a
    runner reviewed for this window, the old-Mac serial gate,
    `make release-check`, tag. Items 3–4 below wait for the next release.
@@ -1272,7 +1282,7 @@ v0.23.1 evidence.
 
 ## Blockers
 
-Independent F3a/F3b closure remains open at `b1d3fb17`.
+R1/R2 at the observation limit remain open at `b1d3fb17`.
 
 C1 (`d9d999ad`), C2a (`a58bbb4b`) and C2b (`2cc027c2`) are accepted but
 not on `main`; they integrate with C3 at the candidate. If the original staged receipt is

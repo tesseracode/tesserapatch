@@ -78,6 +78,8 @@ candidate integration.
 body and restoration of a commit confirmed missing during ancestry.
 **OL-D128:** `b1d3fb17` passes both sets of reviewer probes. Independent
 F3a/F3b closure pending.
+**OL-D129:** F3a closed. Repair two F3b regressions at the 4,096-object
+limit; retain valid siblings and the typed limit diagnostic.
 
 **In progress (2026-12-12, OL-D51): #19 manual recipe provenance.**
 The legacy PRD records ADR-024 acceptance. Draft and review the separate

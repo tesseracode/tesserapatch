@@ -1,3 +1,18 @@
+## Review — C3 object availability — 2026-12-15
+
+**OL-D129. NEEDS REVISION.** Reviewer `924e7bd8` closed F3a at
+`b1d3fb17` and confirmed the original F3b restoration case. Two MEDIUM
+findings remain at the 4,096-object ceiling. R1: final HEAD validation
+tries to add an observation, classifying capacity as movement and
+discarding healthy siblings. R2: the missing-ancestry confirmation
+wraps `limit-exceeded` as history I/O. Preserve actual HEAD checks and
+confirmed missing answers, and report limits on the affected feature.
+
+34 passes and two failing real-Git boundary probes, no skips; native
+build, vet, formatting and diff checks passed. Evidence:
+`t3-7e28ff7a/bin/v024/f3-closure/`. Supervisor repair follows on
+`v024/c3-objects`. C3 is not accepted.
+
 ## Review dispatch — C3 Git availability repair — 2026-12-15
 
 **OL-D128.** Supervisor repair `b1d3fb17328acd3ace27d08b83f235967a3c4f8e`
