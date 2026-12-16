@@ -24168,3 +24168,11 @@ Implementation `fe02d0ca` and review `a8bda8f8` each passed all 324
 offline executions. The conservative prior-process exclusion cannot
 grant authority. Supervisor verified both manifests before authorizing
 the guarded validation sequence. No deployment or gate result inferred.
+
+## 2026-12-16 UTC — rev16 stopped before tests (OL-D143–144)
+
+The single invocation ran 01:19:19–01:26:12 UTC. Install, preflight,
+ambient baseline, admission and checks 1–7 passed. The watchdog stopped
+command 04 before backend spawn. No unresolved cleanup. Evidence retained,
+qualification blocked. The operator authorized one separately reviewed
+replacement attempt without extending the window.

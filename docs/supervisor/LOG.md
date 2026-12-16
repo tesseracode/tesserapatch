@@ -1,3 +1,23 @@
+## Decision — rev16 failed; new authorization for rev17 — 2026-12-16 UTC
+
+**OL-D144.** Rev16 is spent. The attached invocation exited 1 at
+01:26:12 UTC; report exit 0, no retries. Checks 1–7 passed on
+`b1c67f43` (clean before and after). At check 8, the supervisor
+reported a command wall-time violation before command 04 spawned its
+backend. No tests ran. All three completed commands fit within 100 s
+combined, far below the 4,500 s per-command limit. No monitor stop,
+unresolved identities or observed survivors. Private receipts archive
+SHA-256 `c1cd39bd66ace8594afcf9ad284b737d12e83ce7c67e594cc5b8741b915ade9c`.
+
+The watchdog samples time before reading concurrently published
+records. A new start after that sample makes the computed age negative.
+Reproduce and repair this race across all watchdog bounds in a new
+private delivery; preserve true future-time refusals and exact limits.
+The operator authorized **one new attempt only after fresh independent
+approval** within the unchanged OL-D142 deadlines. Dispatch local
+implementation only. Preserve rev16 and earlier evidence. Keep main
+frozen. No release-check until actual PASS; no tag or issue changes.
+
 ## Validation — rev16 admitted — 2026-12-16T01:25Z
 
 **OL-D143.** Dry plan matched the reviewed stdout. Install exited 0,

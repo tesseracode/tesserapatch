@@ -4,10 +4,9 @@
 
 **Cluster state**: ACCEPTED
 
-**2026-12-16 UTC, OL-D143: single rev16 gate in progress.** The Mac
-completed ambient capture and started the serial commands. Keep main
-frozen. Do not relaunch. Verify final receipts and cleanup before
-release-check.
+**2026-12-16 UTC, OL-D144: rev16 failed; rev17 implementation.**
+Never reuse rev16. One new guarded attempt authorized only after
+fresh independent approval in the original window. Keep main frozen.
 
 **2026-12-16 UTC, OL-D142: runner approved; guarded validation phase.**
 Keep main frozen at `895bad68`. One attempt only on `b1c67f43`.
@@ -687,7 +686,7 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In Progress (OL-D142); guarded validation. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In Progress (OL-D144); repair the validation runner. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
@@ -903,8 +902,9 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
-OL-D143: attached gate started 01:19:19 UTC. Raw receipts under
-`bin/v024/runner-work/hosted-rev16/`. Main observer retry accepted.
+OL-D144: attached gate ended 01:26:12 UTC. Receipts under
+`bin/v024/runner-work/hosted-rev16/` and `bin/v024/supervisor-rev16/`.
+Use `bin/v024/runner-work-rev17/` for the new local delivery.
 
 OL-D142: no outstanding runner findings. Approval is not admission.
 
@@ -1119,7 +1119,9 @@ identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
 
-OL-D143: install and standalone preflight passed. No gate verdict yet.
+OL-D144: rev16 install, preflight and checks 1–7 passed. Gate failed
+before the first test backend spawned. Cleanup reported no unresolved
+processes. Require regression coverage for concurrent stage publication.
 
 OL-D142: independent offline validation 324/324, no skips or retries.
 Approval and material manifests verified. No gate result yet.
@@ -1463,8 +1465,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/142).** Resolve main observer CI. Follow
-   the approved rev16 sequence for one guarded serial gate at +10 with
+0. **v0.24.0 window (OL-D107/144).** Resolve main observer CI. Require
+   independently approved rev17 for one guarded serial gate at +10 with
    `WAVE_CLOSE_TEST_LANES=0`. Require PASS before `make release-check`.
    The notes include OL-D109's recipe-owner rule and `inventory-unreadable`
    advisory. Items 3–4 wait for the next release. #25 follow-ups
@@ -1484,9 +1486,9 @@ v0.23.1 evidence.
 
 ## Blockers
 
-OL-D142: require host admission. Capture before 03:57 UTC on Dec 16,
-admit before 04:10; tail 08:25, hard stop 08:40. Do not reuse the
-v0.23.1 launcher. No tag or release comments.
+OL-D144: rev16 stopped on a watchdog timing check. Require rev17 review
+and fresh host admission. Capture before 03:57 UTC on Dec 16, admit
+before 04:10; tail 08:25, hard stop 08:40. No tag or release comments.
 If the original staged receipt is
 missing and its exact bytes cannot be reconstructed, preserve the journal
 for manual investigation. Stale resume must still refuse.
