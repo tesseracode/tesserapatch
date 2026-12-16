@@ -2,7 +2,14 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**2026-12-16 UTC, OL-D150: #39 needs revision.** Before implementation,
+review a proposed contract for pin-wide prerequisite evidence, independently
+derived producer lineage, graph and resource policy, exact direct receipt
+identity, committed-but-drifted outcomes and cross-clone CLI qualification.
+Keep both real historical #29 cases separate from prospective substitution.
+Do not publish or unfreeze main. Rev17 remains attached to its original owner.
 
 **2026-12-16 UTC, OL-D149: #39 under independent review.** Existing
 candidate accepted, not released. Preserve the attached rev17 gate and

@@ -1,3 +1,17 @@
+## Review — OL-D150 — 2026-12-16 UTC
+
+**Reviewer**: 0963373e, static review of #39 `895bad68..1029eb6d`.
+
+### Verdict: NEEDS REVISION
+
+One surviving shared file does not prove the replacement closure at
+the pin. OLD's status is not independent producer evidence. No accepted
+contract covers graph conflicts, blocked ancestors or expanded budgets.
+Direct blob identity, post-publication HEAD drift and CLI/independent
+replay coverage are incomplete. Historical refusal remains correct.
+No build or test verdict from this review. Hold publication; request
+a proposed contract and evidence matrix for independent review first.
+
 ## Decision — supervision transfer and #39 review — 2026-12-16 UTC
 
 **OL-D149.** Operator transferred supervision here including the missed
