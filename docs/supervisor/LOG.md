@@ -1,3 +1,33 @@
+## Review — OL-D171 — 2026-12-16 UTC
+
+**Reviewer**: Copilot, independent historical #29 review
+**Task**: `992d4e04..89b8ae3e` on `91a89bb2`, ADR-053 OL-D163
+
+### Verdict: APPROVED
+
+Compared with `77e91786..b04394b1`. Ordinary code and test deltas
+match except for adapting landing selection to main: recorded base
+equality and ancestry remain mandatory. Replacement members stay
+native-only. Loose discovery only refuses; malformed siblings precede
+uniqueness. Positive attribution uses the bounded, hash-checked original
+object, reachable OID and matching parents, not recoded log bytes.
+
+Citations require independent recursive reconstruction, exact effective
+outgoing rows, generation, canonical 0644 bytes and full ID. Active-path
+and shared proof limits remain in force. Finals bind the plan; lanes
+are rechecked separately. Locked assessment and installation revalidation
+cover resume; cleanup and binding-only readers retain separate authority.
+No #39, budget, shard, asset or secret changes. SPEC and handoff agree.
+
+Uncached +10 serial controls (`GOMAXPROCS=1`, `-p=1`) passed:
+recipereceipt 24.585s, bindingcorrect 427.392s, CLI correction and
+recipe-assessment selection 377.752s. Changed Go formatting and wave
+diff checks passed. Rejected an incorrectly stamped build; explicit
+landing Git paths produced Go 1.26.5 `vcs.modified=false` at
+`89b8ae3ed86d7ab16d7076f94d6a5ad704180992`, CLI SHA-256
+`08629f2560839fae9f05aa37a80c089f26df2dd3080db48da9543e5a86e1c1a9`.
+Independent historical replay follows this verdict. No gate or push.
+
 ## Decision — OL-D171 — 2026-12-16 UTC
 
 Isolate historical correction from the unapproved prospective writer.
