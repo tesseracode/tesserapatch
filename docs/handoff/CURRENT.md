@@ -2,28 +2,13 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: APPROVED
 
-**OL-D171 — independent review requested.** Extracted the ordinary
-`77e91786..b04394b1` attribution, transitive parent proof and publication
-checks in bindingcorrect, recipereceipt, CLI tests, SPEC and ADR-053.
-In evidence.go a local attribution guard replaces the source's three
-landing modes; recorded base remains mandatory. No #39 fixture, Git
-reader, limits, replacement policy or #40 control changes.
-
-Focused uncached serial tests (`GOMAXPROCS=1`, `-p=1`) passed:
-recipereceipt 0.952s, bindingcorrect 136.266s and cli 295.045s.
-CLI build, changed-file gofmt and diff checks passed. Review against
-`992d4e04` before fresh historical replay. No replay, full gate,
-remote operation or push performed.
-
-**OL-D171 — 2026-12-16 UTC.** Integrate historical #29 corrections
-from `ec803608` on WAVE_BASE `91a89bb29d58cdd33ab4e3dfe5611c366113c3dc`.
-Port only the OL-D163 approved ADR-053 changes, SPEC, ordinary correction
-implementation and tests. Preserve main's recorded-base, publication,
-recipe limits and shard controls. No prospective writer, #39 policy,
-new lifecycle exceptions or budget resets. Review and replay on this
-source before hosted qualification. No remote gate, tag or push.
+**OL-D172 — 2026-12-16 UTC.** Isolated #29 implementation `89b8ae3e`
+approved by `5093a15d`. All six historical cases passed. Next: hosted
+qualification against WAVE_BASE `91a89bb29d58cdd33ab4e3dfe5611c366113c3dc`
+including Windows advisory comparison. Do not close #29. The prospective
+#39 goal and fresh guarded serial qualification remain outstanding.
 
 **2026-12-16 UTC, OL-D164: #40 accepted for main.** Hosted CI passed
 on `e7aaa4d1`; Windows advisory differences were previously observed.

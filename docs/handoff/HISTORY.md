@@ -24210,3 +24210,12 @@ earlier source. No old-Mac timing claim and no release approval.
 
 Merged #40 at `91a89bb2`; hosted source `e7aaa4d1`. Proceed to
 isolate OL-D170 historical correction evidence on this base.
+
+## 2026-12-16 10:00 UTC — OL-D171 isolated correction
+
+`91a89bb2..89b8ae3e` carried only the ordinary attribution and parent
+reproof changes, preserving mandatory recorded base and existing limits.
+Implementation serial controls passed (receipt 0.952s, binding 136.266s,
+CLI 295.045s). Independent review `5093a15d` approved after controls
+(24.585s, 427.392s, 377.752s respectively). All six historical repairs
+matched the original vectors; no prospective substitution or release.

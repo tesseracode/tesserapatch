@@ -1,3 +1,26 @@
+## Decision — OL-D172 — 2026-12-16 UTC
+
+Accept review `5093a15d` for hosted qualification of isolated source
+`89b8ae3ed86d7ab16d7076f94d6a5ad704180992`, clean Go 1.26.5 CLI SHA-256
+`08629f2560839fae9f05aa37a80c089f26df2dd3080db48da9543e5a86e1c1a9`.
+Detached private copies: Auto then telemetry at `cf9ef8999b` and
+`df3383e475`, scanner at `cf9ef8999b` and `d7ff2a4539`. All seven
+proofs passed in each case. Paired 0644 files matched OL-D170:
+
+| Subject | Receipt | Final SHA-256 |
+|---|---|---|
+| Auto | `ir_bdd8b8393af077a11cfb48c33b1815ef713eaca32e62530e074510bfae35169c` | `f44d34e5b4395c133dcf68badea07bd6c5761b5f1f8b3cd06e6323b17a7cc1d8` |
+| Telemetry | `ir_9d480bea516e160bc7f91da9e562232723bc80e839978fbf66f573efb8dc320c` | `ed43ab42740ff7e19d2c6cbf5545525339d806e64b916ade83d9b75aabffcbb4` |
+| Scanner | `ir_d845a187c529108eb0e42948df5e92069828e55f479e1693a7fb837241b78983` | `77e8ab41b8015b7d4d55ecc51c94574eb20f3dc7a6cc78816df340a4148e6625` |
+
+Telemetry refused until Auto publication, then cited the full Auto ID.
+The shared scanner plan went stale as expected; only plan ID changed
+on refresh. Six repeats were no-ops. Independent inventories preserved
+existing bytes, modes, symlinks, dependents and HEADs; previous aggregate
+inventory serialization was not reproduced. Readers remained informational
+and doctor retained exit 1. Keep #29 open for reporter confirmation.
+No #39 policy, serial retry, merge or release approval here.
+
 ## Review — OL-D171 — 2026-12-16 UTC
 
 **Reviewer**: Copilot, independent historical #29 review
