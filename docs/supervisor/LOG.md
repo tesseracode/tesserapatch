@@ -1,3 +1,12 @@
+## Decision — supervision transfer and #39 review — 2026-12-16 UTC
+
+**OL-D149.** Operator transferred supervision here including the missed
+request to address #29 via #39. The old owner was queued a report-only
+instruction, not interrupted. Confirm it has stood down before publishing.
+Keep main frozen through rev17 disposition. OL-D145 applies to rev17
+only; no retries. Review `1029eb6d` independently against downstream
+needs. Do not count the earlier candidate's gate toward changed source.
+
 ## Validation — rev17 admitted and running tests — 2026-12-16T05:33Z
 
 **OL-D148.** Reverified both manifests before each stage. Dry receipt

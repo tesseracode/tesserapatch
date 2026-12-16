@@ -2,7 +2,13 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+**2026-12-16 UTC, OL-D149: #39 under independent review.** Existing
+candidate accepted, not released. Preserve the attached rev17 gate and
+verify its receipts and cleanup before unfreezing main. The 16:57 UTC
+hard stop applies only to rev17. Require downstream #29 evidence and
+fresh qualification for any expanded release. No tag on partial proof.
 
 **2026-12-16 UTC, OL-D148: rev17 running the serial tests.**
 Main CI passed. Both invocations are spent. Do not relaunch.
