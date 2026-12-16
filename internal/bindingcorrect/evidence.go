@@ -372,7 +372,11 @@ func (a *assessment) loadRecipe(ev *evidence) {
 		a.note(ev, relConfig, err)
 		return
 	}
-	vrec, err := recipereceipt.ValidateRecipe(r.data, ev.slug, pre, ev.budget)
+	validate := recipereceipt.ValidateRecipe
+	if a.c.pinned != nil {
+		validate = recipereceipt.ValidatePinnedRecipe
+	}
+	vrec, err := validate(r.data, ev.slug, pre, ev.budget)
 	if err != nil {
 		a.note(ev, rel, err)
 		return

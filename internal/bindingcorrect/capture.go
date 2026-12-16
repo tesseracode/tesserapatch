@@ -34,6 +34,7 @@ type discoveryLevel struct {
 // bounded by the inventory's own caps; recipe and proof reads share a
 // single budget across the assessment.
 type capture struct {
+	pinned                *recipereceipt.CommittedReader
 	root                  string
 	levels                []discoveryLevel
 	ws                    *recipeinventory.Snapshot
@@ -199,6 +200,17 @@ func historyAnswer(r *recipereceipt.Repo) string {
 // read is a bounded live read of a workspace-relative file. Absence is
 // proven at a bound parent; a failed or unsafe read is never absence.
 func (c *capture) read(rel string, limit int64) (liveRead, error) {
+	if c.pinned != nil {
+		if strings.HasSuffix(rel, "/"+relRecipe) {
+			data, err := c.pinned.PinnedRecipe(rel)
+			return liveRead{data: data, present: err == nil}, err
+		}
+		entry, err := c.pinned.Lookup(rel, limit, true)
+		if err == nil && entry.Kind != recipereceipt.EntryBlob && entry.Kind != recipereceipt.EntryAbsent {
+			return liveRead{}, fmt.Errorf("expected a regular file at %s", rel)
+		}
+		return liveRead{data: entry.Data, present: entry.Kind == recipereceipt.EntryBlob}, err
+	}
 	if r, ok := c.live[rel]; ok {
 		if int64(len(r.data)) > limit {
 			return liveRead{}, fsRefusal(rel, recipeinventory.ErrLimit)

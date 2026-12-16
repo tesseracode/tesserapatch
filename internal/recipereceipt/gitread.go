@@ -531,6 +531,10 @@ func (r *Repo) readObject(code Code, oid, want string, b *Budget) ([]byte, error
 }
 
 func (r *Repo) readObjectBatch(code Code, oid, want string, reserve func(int64) error) ([]byte, error) {
+	return r.readBoundedObject(code, oid, want, MaxFileBytes, reserve)
+}
+
+func (r *Repo) readBoundedObject(code Code, oid, want string, limit int64, reserve func(int64) error) ([]byte, error) {
 	cmd := r.command("cat-file", "--batch")
 	cmd.Stdin = strings.NewReader(oid + "\n")
 	stderr := &capBuffer{limit: 4096}
@@ -576,9 +580,9 @@ func (r *Repo) readObjectBatch(code Code, oid, want string, reserve func(int64) 
 		stop(cmd)
 		return nil, &Refusal{Code: code, Exit: ExitPolicy, Detail: fmt.Sprintf("object %s is a %s, not a %s", oid, typ, want), Err: wrongTypeError{typ}}
 	}
-	if size > MaxFileBytes {
+	if size > limit {
 		stop(cmd)
-		return nil, refuse(CodeLimitExceeded, "%s %s is %d bytes, cap %d", want, oid, size, MaxFileBytes)
+		return nil, refuse(CodeLimitExceeded, "%s %s is %d bytes, cap %d", want, oid, size, limit)
 	}
 	if err := reserve(size); err != nil {
 		stop(cmd)

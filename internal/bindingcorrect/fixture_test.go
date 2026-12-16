@@ -184,6 +184,7 @@ func (f *fixture) head() string { f.t.Helper(); return f.git("rev-parse", "HEAD"
 // natively from each parent's current entry and matching trailers.
 type spec struct {
 	slug    string
+	source  string
 	deps    []store.Dependency
 	content string
 	// recipe writes a recipe for the source change; recipeRaw replaces
@@ -224,6 +225,9 @@ func (f *fixture) land(s spec) landed {
 	f.t.Helper()
 	base := f.head()
 	src := srcPath(s.slug)
+	if s.source != "" {
+		src = s.source
+	}
 	prev, had := f.readMaybe(src)
 	content := s.content
 	if content == "" {

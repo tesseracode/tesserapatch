@@ -2,7 +2,43 @@
 
 ## Proposal for review: recovering when the two bases disagree
 
-**Status: read-only comparison implemented in this draft; new baseline receipts are design only.**
+**Status: draft implementation for review.** Historical `correct-bindings` retains its refusal.
+The separate `feature patch pinned-binding CHILD OLD SUCCESSOR` command attests a *single
+prospective hard edge* at a full release commit, not a new historical generation for OLD.
+It is for the case where a maintained successor has its own reachable, provable landing.
+
+```sh
+# In a disposable, self-contained full-history checkout at $pin:
+tpatch feature patch pinned-binding "$child" "$old" "$successor" --pin "$pin" --statement "$why"
+# Review proof.Nodes, SharedPaths, the old bases, and the rationale; copy the plan ID.
+tpatch feature patch pinned-binding "$child" "$old" "$successor" --pin "$pin" --statement "$why" --accept "$id"
+tpatch feature patch pinned-binding "$child" "$old" "$successor" --pin "$pin" --statement "$why" --check
+```
+
+**Evidence for review:** identify the contract the child consumes; cite the successor and
+child code, and preferably an exact-pin behavioral test or signed release review in the
+statement. The statement is a human claim, not a signature or a test result. Tpatch
+independently checks the pin's committed status and manifests, original hard row, declared
+supersession, every current hard ancestor's generation, landing order, forward/reverse patch
+checks and recipe gates/postimages. It requires the child patch to reverse-apply at the pin
+and at least one path shared by the successor and child with matching blobs and modes on
+both sides of the handoff. Inspect the reported paths: byte continuity alone does not
+establish behavioral substitutability or that the entire successor is unchanged at HEAD.
+Unsupported graphs/recipes refuse. A prior generic blocked reconcile for a transitive
+applied ancestor is retained in the report only if its target strictly precedes that
+ancestor's independently proved baseline. It is not marked resolved.
+
+**Persistence:** immutable input objects, a 16 MiB committed-recipe limit (other recipe
+readers retain 8 MiB), and at most 16 proved features. Acceptance writes a Git blob,
+then verifies HEAD and creates `refs/tpatch/pinned-bindings/<pin>/<child>` in one ref
+transaction. An interrupted writer may leave an unreachable blob, not a partial
+receipt. Identical reruns do not rewrite the ref. A conflicting slot refuses. The reader
+reproves the same inputs and compares the stored bytes; it does not trust a copied
+report. The custom ref is local unless explicitly transferred. No automatic release
+policy, general parent substitution, historical V10/E4 repair, or signature is implied.
+
+### Historical finding and rationale
+
 `correct-bindings` includes the tree comparison in the existing mismatch blocker, including
 when reported through a child. It reports counts and up to eight changed paths within the
 patch and recipe targets, with before/after modes. No plan is authorized by this comparison.
@@ -14,7 +50,7 @@ landing evidence, and `G` was not an ancestor of the pinned head. Both commit ob
 existed locally. Their trees differed on 18 paths, including product code. Fetching more
 history is not a remedy for a demonstrated difference between two commits.
 
-**Decision requested:** keep `correct-bindings` blocked here. Add a read-only assessment
+**Decision requested:** keep `correct-bindings` blocked here. Retain the read-only assessment
 of the **parent**, not an option to accept the child's refusal. Distinguish three outcomes:
 
 | Evidence at the pinned head | Disposition |

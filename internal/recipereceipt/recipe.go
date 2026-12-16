@@ -105,11 +105,22 @@ func (v *ValidatedRecipe) Budget() *Budget { return v.budget }
 // any store read. The slug check here repeats it so that no recipe is
 // ever validated under an unsafe slug.
 func ValidateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) (*ValidatedRecipe, error) {
+	return validateRecipe(raw, slug, pre, budget, MaxRecipeBytes)
+}
+
+// MaxPinnedRecipeBytes applies only to immutable release-pin recipe inputs.
+const MaxPinnedRecipeBytes = 16 << 20
+
+func ValidatePinnedRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) (*ValidatedRecipe, error) {
+	return validateRecipe(raw, slug, pre, budget, MaxPinnedRecipeBytes)
+}
+
+func validateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget, limit int) (*ValidatedRecipe, error) {
 	if _, err := CanonicalSlug(slug); err != nil {
 		return nil, refuse(CodeSlugInvalid, "%q is not a canonical slug", slug)
 	}
-	if len(raw) > MaxRecipeBytes {
-		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), MaxRecipeBytes)
+	if len(raw) > limit {
+		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), limit)
 	}
 	if budget == nil {
 		budget = NewBudget()
@@ -117,7 +128,7 @@ func ValidateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) 
 	if err := budget.Charge(int64(len(raw))); err != nil {
 		return nil, err
 	}
-	r, err := DecodeRecipe(raw)
+	r, err := decodeRecipe(raw, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -158,8 +169,12 @@ func ValidateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) 
 // value). Duplicate keys inside a skipped value or among unknown keys
 // are not looked for; such a recipe is refused for its shape anyway.
 func DecodeRecipe(raw []byte) (*Recipe, error) {
-	if len(raw) > MaxRecipeBytes {
-		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), MaxRecipeBytes)
+	return decodeRecipe(raw, MaxRecipeBytes)
+}
+
+func decodeRecipe(raw []byte, limit int) (*Recipe, error) {
+	if len(raw) > limit {
+		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), limit)
 	}
 	if len(raw) == 0 {
 		return nil, refuse(CodeRecipeInvalid, "recipe is empty")
