@@ -2,7 +2,15 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+**OL-D171 — 2026-12-16 UTC.** Integrate historical #29 corrections
+from `ec803608` on WAVE_BASE `91a89bb29d58cdd33ab4e3dfe5611c366113c3dc`.
+Port only the OL-D163 approved ADR-053 changes, SPEC, ordinary correction
+implementation and tests. Preserve main's recorded-base, publication,
+recipe limits and shard controls. No prospective writer, #39 policy,
+new lifecycle exceptions or budget resets. Review and replay on this
+source before hosted qualification. No remote gate, tag or push.
 
 **2026-12-16 UTC, OL-D164: #40 accepted for main.** Hosted CI passed
 on `e7aaa4d1`; Windows advisory differences were previously observed.

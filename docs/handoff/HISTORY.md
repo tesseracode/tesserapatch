@@ -24205,3 +24205,8 @@ Do not reuse this attempt or treat the successful report as a pass.
 `895bad68..e7aaa4d1`, implementation `f729ce86`, review `b00a9cbd`.
 Five hosted jobs passed. The Windows advisory differences recur on
 earlier source. No old-Mac timing claim and no release approval.
+
+## 2026-12-16 09:26 UTC — OL-D164 landing
+
+Merged #40 at `91a89bb2`; hosted source `e7aaa4d1`. Proceed to
+isolate OL-D170 historical correction evidence on this base.

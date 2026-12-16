@@ -1,3 +1,11 @@
+## Decision — OL-D171 — 2026-12-16 UTC
+
+Isolate historical correction from the unapproved prospective writer.
+`ec803608` records OL-D170 qualification on the combined development
+branch. OL-D163 design approved by `fec191a2`, implementation through
+`b04394b1` approved by `639c9937`. Preserve #40 and requalify the
+isolated implementation. #39 remains independently in release scope.
+
 ## Decision — OL-D164 — 2026-12-16 UTC
 
 Accept #40 for main under OL-D107 §11. Run `49737317622` at

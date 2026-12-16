@@ -15,6 +15,10 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**Historical #29 integration (OL-D171):** Six cases passed on the
+development branch (OL-D170). Isolate the correction from #39 and
+repeat review and qualification on current main before landing.
+
 **✅ Partition accepted (2026-12-16, OL-D164):** `895bad68..e7aaa4d1`
 passed hosted qualification after review `b00a9cbd`. Release remains
 blocked on #29 and fresh serial qualification after the rev17 timeout.
