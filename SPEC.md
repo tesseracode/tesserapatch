@@ -626,6 +626,52 @@ terminal paragraph (never the title paragraph), the exact keys, and
 spelling of a landing key, or a continuation line, makes the commit
 `landing-trailer-malformed`.
 
+Only ordinary `correct-bindings` assessments and their full rechecks
+also accept a penultimate paragraph of exactly `Tpatch-Feature`,
+`Tpatch-Patch-SHA`, `Tpatch-Recipe-SHA`, `Tpatch-Base-Commit`, in that
+order with literal `: `, canonical slug, two lowercase 64-hex digests
+and full lowercase base OID. It must follow a title and optional body
+and precede one final `Co-authored-by: Name <address>` line. The name
+is printable ASCII without angle brackets or outer spaces; the local
+part uses ASCII alphanumerics or `._+-`, then one `@` and dot-separated
+alphanumeric labels with internal hyphens allowed. Neither `Tpatch-`
+nor `Co-authored-by` may appear anywhere earlier (ASCII case ignored).
+Use LF or CRLF, exactly one empty line between paragraphs, no whitespace-only
+lines and at most one final newline. NUL, stray CR and bytes 0x1e/0x1f
+anywhere in the original message disqualify this form.
+
+Git log only discovers candidates. Verify the complete bounded commit
+object against its reachable OID and parents under the shared proof
+budget. Malformed evidence blocks before uniqueness across both forms;
+attribution neither identifies an authority nor relaxes replay.
+The entire replacement closure remains native-only.
+
+For ordinary corrections, a direct parent whose generation records a
+different recipe needs its own published correction first. An empty lane
+is not evidence (`parent-correction-required`). Only the exact current
+generation's canonical 0644 final can qualify. Both recipe digests must
+be present and valid. Pending, conflicting, audit-only or irreproducible
+evidence blocks with the parent and cause (`parent-receipt-unavailable`).
+An undrifted parent receives no citation.
+
+Reconstruct each cited correction from the original generation, current
+graph and independent landing, patch and recipe proofs, recursively,
+never from a reader verdict. Require exact bytes and full `ir_` ID.
+For **each cited subject**, every historical outgoing row must equal
+its proved effective row as a multiset across all kinds: slug, kind,
+`satisfied_by`, `satisfied_patch_id`, generation, patch and effective
+recipe digest, with absent optional values projected to native zeros.
+This permits recipe-only corrections, not changed edges or substitutions.
+The root may update its proposed rows; history stays unchanged. Human
+output and `proposed_bindings.parents[].receipt` show the full cited ID.
+
+One snapshot shares the proof budget and closure bound, rejects active
+cycles and reuses completed proofs only for identical slug, generation
+and receipt ID. Parent finals are reviewed plan inputs; transaction lanes
+remain separate stability checks. Acceptance and prepared resume repeat
+the proof under the root's existing locks and before installation, with
+no nested parent locks, publication or cleanup.
+
 A canonical patch that changes any `.tpatch/` path (its first component
 compared case-insensitively) is not a native feature patch and is refused
 with `patch-scope-unsupported`. Paths under

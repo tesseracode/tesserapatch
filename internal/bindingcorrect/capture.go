@@ -275,17 +275,7 @@ func (c *capture) probeLanes(slugs []string) ([]issue, error) {
 	add := func(code recipereceipt.Code, field, format string, args ...any) {
 		out = append(out, issue{code: code, field: field, detail: fmt.Sprintf(format, args...), exit: recipereceipt.ExitPolicy})
 	}
-	entryDir := func(rel string) ([]string, bool, error) {
-		names, present, err := c.ws.ReadDir(rel)
-		if err != nil {
-			if errors.Is(err, recipeinventory.ErrUnsafe) || isShapeRefusal(err) {
-				add(recipereceipt.CodeRecoveryConflict, rel, "%s is not a plain lane directory", rel)
-				return nil, false, nil
-			}
-			return nil, false, fsRefusal(rel, err)
-		}
-		return names, present, nil
-	}
+	entryDir := c.laneEntryDir(add)
 
 	receipts, diagnostics, err := recipereceipt.ClassifyCorrectionLanes(laneView{c}, slugs[0])
 	if err != nil {
@@ -299,7 +289,6 @@ func (c *capture) probeLanes(slugs []string) ([]issue, error) {
 			c.laneDiagnostics = append(c.laneDiagnostics, LaneDiagnostic{Code: DiagnosticEmptyLane, Path: LaneDir(f.Slug), Detail: f.Detail})
 		}
 	}
-
 	subject := slugs[0]
 	laneParent := recipereceipt.RecipeLaneRoot + "/" + subject
 	parentNames, _, err := entryDir(laneParent)
@@ -325,6 +314,28 @@ func (c *capture) probeLanes(slugs []string) ([]issue, error) {
 		}
 	}
 
+	return c.probeFeatureLanes(slugs, out)
+}
+
+func (c *capture) laneEntryDir(add func(recipereceipt.Code, string, string, ...any)) func(string) ([]string, bool, error) {
+	return func(rel string) ([]string, bool, error) {
+		names, present, err := c.ws.ReadDir(rel)
+		if err != nil {
+			if errors.Is(err, recipeinventory.ErrUnsafe) || isShapeRefusal(err) {
+				add(recipereceipt.CodeRecoveryConflict, rel, "%s is not a plain lane directory", rel)
+				return nil, false, nil
+			}
+			return nil, false, fsRefusal(rel, err)
+		}
+		return names, present, nil
+	}
+}
+
+func (c *capture) probeFeatureLanes(slugs []string, out []issue) ([]issue, error) {
+	add := func(code recipereceipt.Code, field, format string, args ...any) {
+		out = append(out, issue{code: code, field: field, detail: fmt.Sprintf(format, args...), exit: recipereceipt.ExitPolicy})
+	}
+	entryDir := c.laneEntryDir(add)
 	const prepare = ".tpatch/local/intent-prepare"
 	const land = ".tpatch/local/land-journal"
 	landNames, _, err := c.readDir(land)

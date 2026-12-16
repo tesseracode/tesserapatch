@@ -2,7 +2,20 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D171 — independent review requested.** Extracted the ordinary
+`77e91786..b04394b1` attribution, transitive parent proof and publication
+checks in bindingcorrect, recipereceipt, CLI tests, SPEC and ADR-053.
+In evidence.go a local attribution guard replaces the source's three
+landing modes; recorded base remains mandatory. No #39 fixture, Git
+reader, limits, replacement policy or #40 control changes.
+
+Focused uncached serial tests (`GOMAXPROCS=1`, `-p=1`) passed:
+recipereceipt 0.952s, bindingcorrect 136.266s and cli 295.045s.
+CLI build, changed-file gofmt and diff checks passed. Review against
+`992d4e04` before fresh historical replay. No replay, full gate,
+remote operation or push performed.
 
 **OL-D171 — 2026-12-16 UTC.** Integrate historical #29 corrections
 from `ec803608` on WAVE_BASE `91a89bb29d58cdd33ab4e3dfe5611c366113c3dc`.
