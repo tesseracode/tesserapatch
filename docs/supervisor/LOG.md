@@ -1,3 +1,51 @@
+## Review — OL-D152 — 2026-12-16 UTC
+
+**Reviewer**: Copilot, independent local review
+**Task**: Shard repair `214b4bd7..f729ce86c94720ed929da0e40cdf95a2954832f1`
+
+### Verdict: APPROVED
+
+No findings at any severity in the partition change. This is not release
+approval. Counts establish ownership, not runtime or memory headroom.
+
+### Evidence
+
+- Applied both serial plans by package, run and skip to Go 1.26.5 native
+  Darwin/arm64 `go test -list . -json ./...` discovery. Each entry had one
+  owner before and after; no registrations changed. Old shard 1's 3,084
+  tests became 870 residual, 651 B-H, 549 J-Q and 1,014 R (684, 468, 319
+  and 735 outside CLI). Shards 2-14 are unchanged; 15-37 moved intact to
+  18-40. The 3,478 Tests plus three Fuzz targets equal the earlier 3,481
+  estimate, not 3,481 Tests. Both LifetimeGate targets and CanonicalSlug
+  remain in shard 1 for seed execution. No runnable examples.
+- Independently checked build-selected `go list -test` generated registries
+  with CGO off, not text matches inside fixture strings. Darwin arm64 and
+  amd64 each had 3,478 Tests, Linux amd64 3,472 (3,475 with fuzz), Windows
+  amd64 2,887 and FreeBSD/OpenBSD/NetBSD/DragonFly amd64 2,900 each. Three
+  fuzz targets on each; no omissions, overlaps or unexpected moves. All
+  40 shards populated on Darwin/Linux. This is selection evidence only;
+  Windows jobs and BSD compile checks are unchanged.
+- Compared ordered blocking non-Windows CI commands including the separate
+  observer job: exact serial match after removing local `-p=1` in both
+  revisions. Preserved `-count=1`, 40m and serial `GOMAXPROCS=1`. Lane
+  membership and order map exactly after insertion. Store `TestIntentArchiveCorruptRepairCommandsAreShellSafeAndExact`
+  remains in 1; lane B's module walks require its atomic success status.
+  Heavy 3/6/24/26/29 stay together; solo 32-34 require both lanes to pass.
+- Focused uncached CLI guards passed (204.023s), including Windows, fake
+  lanes, split ownership and mutations for missing, duplicated, narrowed,
+  retimed or misplaced commands. All 40 profiler tests passed: 43 full
+  stages, 40 partition, 17 broad, pilot retains legacy AR and AP observer
+  (shards 18 and 33). Profiler pins the split, not every unrelated command;
+  the Go parity guard checks the full plan. CLI build, changed Go formatting,
+  shell syntax and diff checks passed. Handoff consistent; no product,
+  artifact, asset or secret changes.
+
+### Limits
+
+No full gate, hosted or remote execution, runner change or push. Keep main
+frozen and release blocked pending fresh hosted qualification and a newly
+authorized ADR-052 guarded serial run (lanes off, nice +10).
+
 ## Decision — OL-D152 — 2026-12-16 UTC
 
 Dispatch local partition repair only. Analysis 679a1d4c partitions
