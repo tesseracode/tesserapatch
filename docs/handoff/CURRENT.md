@@ -4,9 +4,10 @@
 
 **Cluster state**: IN PROGRESS
 
-**OL-D173 — 2026-12-16 UTC.** Hosted qualification blocked on
-macOS AR core timeout. Retry job `153326492443` once run `49770129481`
-finishes on `de6fab08`. Keep tracking local pending disposition.
+**OL-D174 — 2026-12-16 UTC.** New 12-hour window ends 2026-12-17
+06:10:13 UTC. #41 retry `153670017727` queued on `de6fab08`; both
+Windows advisory differences predate the change. Keep tracking local
+pending disposition. Prepare 43-command runner offline, no launch.
 
 **OL-D172 — 2026-12-16 UTC.** Isolated #29 implementation `89b8ae3e`
 approved by `5093a15d`. All six historical cases passed. Next: hosted

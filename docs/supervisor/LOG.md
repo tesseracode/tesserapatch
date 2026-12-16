@@ -1,3 +1,19 @@
+## Decision — OL-D174 — 2026-12-16 UTC
+
+Operator renewed unattended supervision from 2026-12-16 18:10:13 UTC
+until 2026-12-17 06:10:13 UTC. Do not reuse rev17. Prepare the new
+43-command workload offline; require exact final source, independent
+runner review, ADR-052 admission, runtime and cleanup margin before
+any new attempt. No bypass of #39, hosted evidence or release-check.
+
+#41 run `49770129481` attempt 1 passed four jobs, release skipped,
+only macOS observer failed. Same-head observer retry `153670017727`
+queued. Main run `49755702584` passed. Windows advisory inventories
+by distinct failing name: 608 on `153326492393`, 636 on `153277854074`.
+Both candidate-only names, TestRGAS5CaptureIndexedAttributeFallbackRefuses/diff=document
+and TestRGAS5CaptureOversizedIndexedAttributeFallbackRefuses, occurred
+on `152878171235`; the latter also appeared on `153066212681`.
+
 ## Blocker — OL-D173 — 2026-12-16 UTC
 
 Hosted #41 run `49770129481` attempt 1 at `de6fab08`: macOS observer

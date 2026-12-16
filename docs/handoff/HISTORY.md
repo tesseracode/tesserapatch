@@ -24219,3 +24219,8 @@ Implementation serial controls passed (receipt 0.952s, binding 136.266s,
 CLI 295.045s). Independent review `5093a15d` approved after controls
 (24.585s, 427.392s, 377.752s respectively). All six historical repairs
 matched the original vectors; no prospective substitution or release.
+
+## 2026-12-16 18:10 UTC — OL-D173 timeout disposition
+
+Attempt 1 failed only macOS AR core. GitHub accepted the same-head
+retry after the workflow finished. No timeout or coverage changes.
