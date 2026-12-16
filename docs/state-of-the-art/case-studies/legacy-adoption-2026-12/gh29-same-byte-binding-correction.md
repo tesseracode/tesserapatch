@@ -2,7 +2,11 @@
 
 ## Proposal for review: recovering when the two bases disagree
 
-**Status: design only.** A downstream retest of `895bad68` found a case outside the accepted
+**Status: read-only comparison implemented in this draft; new baseline receipts are design only.**
+`correct-bindings` includes the tree comparison in the existing mismatch blocker, including
+when reported through a child. It reports counts and up to eight changed paths within the
+patch and recipe targets, with before/after modes. No plan is authorized by this comparison.
+A downstream retest of `895bad68` found a case outside the accepted
 [ADR-053](../../../adrs/ADR-053-same-byte-binding-correction-implementation.md) contract.
 The child's patch and recipe passed their own proofs. Its hard parent did not: the
 generation's base `G` differed from the producer base `P` identified by the status and

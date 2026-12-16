@@ -3,6 +3,7 @@
 package bindingcorrect
 
 import (
+	"encoding/json"
 	"os"
 	"reflect"
 	"strings"
@@ -23,6 +24,63 @@ type refusalCase struct {
 func landDemo(f *fixture, s spec) landed {
 	s.slug = demo
 	return f.land(s)
+}
+
+func TestDivergentBaseAssessment(t *testing.T) {
+	for _, tc := range []struct{ name, want string }{
+		{"same", "identical tree"},
+		{"different", `"src/demo.txt" 000000->100644`},
+		{"unrelated", "0 paths inside footprint, 1 outside"},
+		{"mode", `"src/demo.txt" 100644->100755`},
+		{"missing", "comparison unavailable"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := newFixture(t, "sha1")
+			if tc.name == "mode" {
+				f.write(srcPath(demo), "previous\n")
+				f.commit("seed regular file")
+			}
+			l := landDemo(f, spec{recipe: true})
+			producer := l.commit
+			switch tc.name {
+			case "same":
+				producer = f.git("commit-tree", f.git("rev-parse", l.base+"^{tree}"), "-m", "distinct history")
+			case "missing":
+				producer = strings.Repeat("a", len(l.base))
+			case "unrelated", "mode":
+				f.git("checkout", "-q", "--detach", l.base)
+				if tc.name == "mode" {
+					f.git("update-index", "--chmod=+x", srcPath(demo))
+				} else {
+					f.write("unrelated", "outside\n")
+					f.git("add", "unrelated")
+				}
+				producer = f.git("commit-tree", f.git("write-tree"), "-p", l.base, "-m", "alternate producer")
+				f.git("checkout", "-q", "-f", l.commit)
+			}
+			rel := featureRel(demo, relStatus)
+			var st store.FeatureStatus
+			if err := json.Unmarshal([]byte(f.read(rel)), &st); err != nil {
+				t.Fatal(err)
+			}
+			st.Apply.BaseCommit = producer
+			raw, err := json.Marshal(st)
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.write(rel, string(raw))
+			r := f.run(demo)
+			if r.Result != ResultBlocked || r.PlanID != "" {
+				t.Fatalf("mismatch acquired authority: %s %s", r.Result, r.PlanID)
+			}
+			for _, b := range r.Blockers {
+				if b.Code == string(CodeBaseSourceMismatch) && strings.Contains(b.Detail, tc.want) {
+					return
+				}
+			}
+			t.Fatalf("missing %q: %+v", tc.want, r.Blockers)
+		})
+	}
 }
 
 // drifted lands a parent whose recorded recipe digest disagrees with
