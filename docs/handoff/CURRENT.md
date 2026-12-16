@@ -4,6 +4,11 @@
 
 **Cluster state**: ACCEPTED
 
+**2026-12-16 UTC, OL-D143: single rev16 gate in progress.** The Mac
+completed ambient capture and started the serial commands. Keep main
+frozen. Do not relaunch. Verify final receipts and cleanup before
+release-check.
+
 **2026-12-16 UTC, OL-D142: runner approved; guarded validation phase.**
 Keep main frozen at `895bad68`. One attempt only on `b1c67f43`.
 
@@ -898,6 +903,9 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
+OL-D143: attached gate started 01:19:19 UTC. Raw receipts under
+`bin/v024/runner-work/hosted-rev16/`. Main observer retry accepted.
+
 OL-D142: no outstanding runner findings. Approval is not admission.
 
 OL-D141: offline dry plan only. Existing SSH for approved validation
@@ -1110,6 +1118,8 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D143: install and standalone preflight passed. No gate verdict yet.
 
 OL-D142: independent offline validation 324/324, no skips or retries.
 Approval and material manifests verified. No gate result yet.

@@ -1,3 +1,14 @@
+## Validation — rev16 admitted — 2026-12-16T01:25Z
+
+**OL-D143.** Dry plan matched the reviewed stdout. Install exited 0,
+12/12 readbacks verified. Only Creative Cloud was active among the
+two approved apps; normal quit requested. Preflight exited 0, with
+the expected host, three locks, toolchain, workload and live tip.
+One attached invocation started at 01:19:19 UTC. Ambient capture
+completed; command 02 and fresh resource evidence observed. This is
+not a PASS. No retry or main push. GitHub accepted the main observer
+rerun (job `153066138088`).
+
 ## Decision — rev16 approved for guarded validation — 2026-12-16T01:18Z
 
 **OL-D142. APPROVED.** Reviewer `a8bda8f8` independently passed
