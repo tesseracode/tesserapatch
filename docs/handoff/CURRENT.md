@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D177 — 2026-12-16 UTC.** Independent offline review of 43-command
+layout and timing only. The planning cutoff for capture is strictly
+before 13:39:13 Pacific. Require a separate final pinned delivery and
+review. No deployment. #39 disposition and #41 qualification pending.
 
 **OL-D174 — 2026-12-16 UTC.** New 12-hour window ends 2026-12-17
 06:10:13 UTC. #41 retry `153670017727` queued on `de6fab08`; both

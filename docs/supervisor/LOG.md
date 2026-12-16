@@ -1,3 +1,13 @@
+## Decision — OL-D177 — 2026-12-16 UTC
+
+Review OL-D174 offline layout only. Verified 17 files against
+`6ee247b7284d39bb57ccdec77295edab1101b72194fd48be071c60621ea06234`
+(manifest SHA-256). Plan `f24db4a337e98b751ac4e1f9b32c7c971e30a38ef457d3974b1e59f1e4a4e1af`
+is synthetic, not a delivery. Proposed eight-hour reserve requires
+capture before 21:39:13 UTC and admission before 21:52:13 UTC Dec 16.
+Review the derivation and controls independently. No host access,
+attempt, deadline extension or release approval.
+
 ## Decision — OL-D174 — 2026-12-16 UTC
 
 Operator renewed unattended supervision from 2026-12-16 18:10:13 UTC
