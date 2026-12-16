@@ -24230,3 +24230,9 @@ retry after the workflow finished. No timeout or coverage changes.
 Generated 43-command layout from `91a89bb2` only. 95 retained and
 five new offline controls passed. All receipts synthetic. No release
 source selected or admission attempted. OL-D177 reviews feasibility.
+
+## 2026-12-16 18:18 UTC — OL-D177 offline review
+
+`9a2ae950` approved the offline layout with notes. The reviewer
+reproduced 43 commands and 387 mutation refusals. OL-D178 hardened
+the illustrative replay only; no live run approved or consumed.

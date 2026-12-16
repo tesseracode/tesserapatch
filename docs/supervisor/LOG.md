@@ -1,3 +1,15 @@
+## Decision — OL-D178 — 2026-12-16 UTC
+
+Accept `9a2ae950` for offline layout only. Preserved the reviewed
+material. In a separate `runner-work-rev18-replay` copy, synthetic
+replay now rejects stale capture, out-of-window stages, nonzero exits
+and conflicting cleanup. The first local rerun exposed that the wrapper
+uses null for no unverifiable relay; after matching that explicit value
+all five checks passed, with identical synthetic receipt output.
+Validator SHA-256 `2c666b92270bbeb702d97a0e93070e024aaaff99670fb6faa1bc8f0985a87e31`.
+No live evidence inferred. The final delivery still needs independent
+review of clock freshness, terminal outcome, cleanup and host admission.
+
 ## Review — OL-D177 — 2026-12-16 UTC
 
 **Reviewer**: Independent Copilot reviewer at `1eafb8da`
