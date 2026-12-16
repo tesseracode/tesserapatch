@@ -1,5 +1,57 @@
 # GH #29: same-byte binding correction
 
+## Proposal for review: recovering when the two bases disagree
+
+**Status: design only.** A downstream retest of `895bad68` found a case outside the accepted
+[ADR-053](../../../adrs/ADR-053-same-byte-binding-correction-implementation.md) contract.
+The child's patch and recipe passed their own proofs. Its hard parent did not: the
+generation's base `G` differed from the producer base `P` identified by the status and
+landing evidence, and `G` was not an ancestor of the pinned head. Both commit objects
+existed locally. Their trees differed on 18 paths, including product code. Fetching more
+history is not a remedy for a demonstrated difference between two commits.
+
+**Decision requested:** keep `correct-bindings` blocked here. Add a read-only assessment
+of the **parent**, not an option to accept the child's refusal. Distinguish three outcomes:
+
+| Evidence at the pinned head | Disposition |
+|---|---|
+| An object or unique exact landing is missing, or history cannot be trusted | Report precisely what is missing. Restore genuine history and reassess; no plan. |
+| Both bases exist and have identical full trees but different commit IDs | Report tree equivalence, not ancestry or capture provenance. No automatic substitution. |
+| Both bases exist and trees differ | Report the changed paths and modes within the patch/recipe footprint and the count outside it. Unknown or unbounded reads mean unknown scope, not an empty intersection. No same-byte plan. |
+
+Use the existing inventory, local-history checks and proof limits. Record full commit and
+tree IDs, the pinned head and generation, the unique landing and its parent, raw patch
+and recipe digests, and exact parent-generation bindings. Compare from immutable Git
+objects, not the current worktree. Run patch and recipe independently against the actual
+landing predecessor and compare their resulting product bytes, paths and modes to the
+landing. Report what passed separately from what remains unproved. A successful replay,
+even on both bases, cannot tell us which commit originally produced the generation.
+
+**Recovery when the historical claim cannot be proved:** retain the old generation and
+its failed verdict. Propose a *new prospective baseline* for the maintained parent only.
+It must name a reachable commit and its actual prerequisite generations; reproduce its
+declared effects there from independently reviewed patch and recipe evidence. If that
+requires adapting the product, use an ordinary, reviewed new landing. If no product
+change is needed, do not manufacture one: a new non-historical baseline receipt would
+require separate ADR approval before a writer or reader can use it. It would attest only
+to the new baseline, never to `G == P` or to the original capture. If neither route has
+sufficient evidence, stop. A maintainer release exception is not a proof artifact.
+
+For any future receipt, bind the reviewed plan to all inputs above and list affected
+children for review, not automatic rebinding. Re-prove under the publication lock;
+changed inputs refuse. Preserve the old manifests, trailers, recipes and patches;
+publish once without overwrite. Each affected child needs its own assessment on the new
+baseline. Historical `verify`, including E4, must return the same verdict before and
+after publication. No existing release pin is qualified by this design.
+
+**Acceptance fixtures for the implementers:** cover a missing object versus a present
+side-branch commit; equal trees with different ancestry; different trees with changes
+outside the footprint versus a mode-only change inside it; and a clean child whose
+parent proof fails. Check that the assessment writes nothing and offers no acceptance
+plan in all five cases. Before approving a writer, also require a genuine new baseline
+with complete proofs, refusal on changed inputs or conflicting evidence, an identical
+second run with zero writes, and unchanged historical verification and dependent records.
+
 ## 1. Status, date, base, build and scope
 
 **Status:** Research complete; contract inputs proposed, not accepted.
