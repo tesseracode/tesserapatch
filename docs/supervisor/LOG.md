@@ -1,3 +1,17 @@
+## Blocker — OL-D151 — 2026-12-16 UTC
+
+At 06:30 UTC rev17 evidence `04-go.stdout` reported `internal/cli`
+FAIL at 2400.607s. The package timer expired; the named RGAS4 invalid
+subtest had run for 0s. This does not isolate a faulty test. Preserve
+the original runner through final receipt and cleanup. No retry, tag,
+or main change. Investigate exact-coverage partition options offline.
+
+Proposal 03153d0f is not approved. At downstream `116dee9b` the
+successor recipe is 8,770,397 bytes and the rehearsal recorded prior
+blocks for both copilot-cli-provider and phase1-foundation. The proposed
+8 MiB and healthy-closure rules would refuse this case. Require explicit
+evidence of resolution, not just age; no expanded budget by default.
+
 ## Review — OL-D150 — 2026-12-16 UTC
 
 **Reviewer**: 0963373e, static review of #39 `895bad68..1029eb6d`.

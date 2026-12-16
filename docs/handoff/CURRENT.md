@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-16 UTC, OL-D151: release blocked.** Rev17 command 04
+reported a 40-minute CLI package timeout. Await final receipt and verify
+cleanup. No retry authorized. Assess first-shard partitioning offline
+without dropping coverage or raising timeouts. #39 proposal would refuse
+the actual pin (two blocked ancestors and an oversized recipe); no
+receipt policy accepted. Keep main frozen.
+
 **2026-12-16 UTC, OL-D150: #39 needs revision.** Before implementation,
 review a proposed contract for pin-wide prerequisite evidence, independently
 derived producer lineage, graph and resource policy, exact direct receipt
