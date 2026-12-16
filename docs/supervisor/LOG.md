@@ -1,3 +1,19 @@
+## Decision — rev16 approved for guarded validation — 2026-12-16T01:18Z
+
+**OL-D142. APPROVED.** Reviewer `a8bda8f8` independently passed
+121/30/10/42/121 offline executions, no skips or retries, no open P1
+or P2. Prior-root uncertainty can refuse, never authorize a signal.
+The supervisor verified all 18 approval pins and 46 material hashes.
+Review report SHA-256 `a48adbf229ec6c2bcda1146d2f6e928e037a92158b87491feef70ed107640eb3`;
+approval manifest `7a22784dc18f1d70b7d65f97dfb9479a863ae33ade70d12b745668bcdabf0775`.
+
+Authorize only this reviewed delivery under OL-D140/141. Freeze main;
+recheck the clock and pins at each stage. Dry plan, one install, normal
+quit of active authorized apps only, standalone preflight, then one
+attached serial gate if admitted. Stop on any discrepancy without retry.
+Hosted macOS tests passed; only the unallocated observer needs a rerun.
+No release-check before gate PASS, no tag or issue closure.
+
 ## Review dispatch — old-Mac validation runner rev16 — 2026-12-16T01:04Z
 
 **OL-D141.** Local implementation `fe02d0ca` completed the offline

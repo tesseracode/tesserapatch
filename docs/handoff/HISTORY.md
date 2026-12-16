@@ -24161,3 +24161,10 @@ R5 confirmation and release-check remain pending.
 Main advanced to `895bad68`, tracking only over `b1c67f43`. OL-D140
 records explicit operator confirmation of the kernel atime exception
 after the native no-op and scratch tests. No release or tag yet.
+
+## 2026-12-16 UTC — rev16 runner accepted (OL-D140–142)
+
+Implementation `fe02d0ca` and review `a8bda8f8` each passed all 324
+offline executions. The conservative prior-process exclusion cannot
+grant authority. Supervisor verified both manifests before authorizing
+the guarded validation sequence. No deployment or gate result inferred.

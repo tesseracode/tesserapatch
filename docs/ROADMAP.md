@@ -19,6 +19,7 @@
 binding correction.** `722f6973..b1c67f43` passed hosted qualification.
 OL-D140: R5 confirmed. Release pending main CI, ADR-052 serial
 validation and release-check.
+OL-D142: rev16 independently approved; guarded serial validation next.
 The operator moved #29 ahead of the rest of #19
 because it blocks another team. Slices: C1 read-only assessment, C2a
 kind-generic A6 publisher, C2b publication/recovery, C3 binding-only

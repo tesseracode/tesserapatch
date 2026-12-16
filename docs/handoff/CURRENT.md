@@ -4,6 +4,9 @@
 
 **Cluster state**: ACCEPTED
 
+**2026-12-16 UTC, OL-D142: runner approved; guarded validation phase.**
+Keep main frozen at `895bad68`. One attempt only on `b1c67f43`.
+
 **2026-12-16 UTC, OL-D141: rev16 awaiting independent review.** The
 product remains accepted. No deployment or serial gate attempt yet.
 
@@ -679,10 +682,13 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: Review (OL-D141); guarded runner rev16. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In Progress (OL-D142); guarded validation. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D142: rev16 approved for one attached attempt after installation
+and preflight. Existing SSH only. Keep local tracking off main.
 
 OL-D141: independent review must resolve the rev15 process-start
 uncertainty and confirm all ADR-052 controls for this delivery.
@@ -892,6 +898,8 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
+OL-D142: no outstanding runner findings. Approval is not admission.
+
 OL-D141: offline dry plan only. Existing SSH for approved validation
 only; no T3 pairing. Main observer rerun pending.
 
@@ -935,6 +943,8 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D142: tracking only; review evidence in `bin/v024/runner-review-rev16`.
 
 OL-D141: private runner and evidence under `bin/v024/runner-work/`;
 tracked changes limited to CURRENT and LOG.
@@ -1100,6 +1110,9 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D142: independent offline validation 324/324, no skips or retries.
+Approval and material manifests verified. No gate result yet.
 
 OL-D141: 324 offline executions passed. Dry install did not execute
 or read live main. All 46 material hashes verified.
@@ -1440,8 +1453,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/141).** Resolve main push CI. Require
-   independent rev16 approval, then run one guarded serial gate at +10 with
+0. **v0.24.0 window (OL-D107/142).** Resolve main observer CI. Follow
+   the approved rev16 sequence for one guarded serial gate at +10 with
    `WAVE_CLOSE_TEST_LANES=0`. Require PASS before `make release-check`.
    The notes include OL-D109's recipe-owner rule and `inventory-unreadable`
    advisory. Items 3–4 wait for the next release. #25 follow-ups
@@ -1461,7 +1474,7 @@ v0.23.1 evidence.
 
 ## Blockers
 
-OL-D140: runner approval pending. Capture before 03:57 UTC on Dec 16,
+OL-D142: require host admission. Capture before 03:57 UTC on Dec 16,
 admit before 04:10; tail 08:25, hard stop 08:40. Do not reuse the
 v0.23.1 launcher. No tag or release comments.
 If the original staged receipt is
