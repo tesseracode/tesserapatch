@@ -1,3 +1,13 @@
+## Decision — OL-D154 — 2026-12-16 UTC
+
+Close rev17 as FAILED, not an infrastructure false alarm. Verified
+38/38 evidence hashes against manifest `9669925c4666da17` and archive
+`d4979cd9cbd14bf5`. Gate exit 1, report exit 0, zero retries. After
+internal/cli exceeded 2400s the command reached its 4500s limit.
+Cleanup terminated the remaining make root and reported no outstanding
+inspection. Prior supervisor stood down. The attached-run hold is over;
+main remains unchanged pending #40 CI. No further attempt authorized.
+
 ## Decision — OL-D153 — 2026-12-16 UTC
 
 Accept `f729ce86` for hosted qualification after independent approval

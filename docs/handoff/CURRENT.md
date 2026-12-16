@@ -4,6 +4,11 @@
 
 **Cluster state**: APPROVED
 
+**2026-12-16 UTC, OL-D154: rev17 closed FAILED, cleanup complete.**
+Qualification of #40 `e7aaa4d1` is pending. Inspect hosted results
+including Windows inventory and both package and command timings.
+No retry under the spent authorization. #39 still needs revision.
+
 **2026-12-16 UTC, OL-D153: partition approved for hosted CI only.**
 Qualify the reviewed split on a separate draft branch. Keep main frozen
 through rev17 return and cleanup verification. No rerun or release

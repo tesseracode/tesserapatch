@@ -24192,3 +24192,10 @@ across all packages after the CLI package timer expired. Darwin's
 3,478 tests and three fuzz targets have exactly one owner each. Both
 focused guard runs and 40 profiler cases passed. No runtime margin
 claim; hosted qualification and a new guarded gate remain outstanding.
+
+## 2026-12-16 06:46:35 UTC — rev17 returned
+
+`b1c67f43` against `895bad68`: checks 1–7 passed, 3/40 commands
+passed. Command 04 hit both the CLI package and command wall limits.
+Cleanup complete. Evidence retained in `bin/v024/supervisor-rev17/`.
+Do not reuse this attempt or treat the successful report as a pass.
