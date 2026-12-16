@@ -8335,6 +8335,19 @@ partition sentence named here, and no test, threshold or timeout.
   tests still fall in shard 1, but the A5 tests now run in shard 14.
   The rest of D65 stands.
 
+### OL-D152 — Split the residual shard after the rev17 CLI timeout (2026-12-16)
+
+Rev17 command 04 exhausted the 40-minute `internal/cli` package budget.
+Keep that timeout and uncached execution. In the serial script and blocking
+non-Windows CI, shard 1 now skips `^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*|[B-HJ-R].*)$`.
+Shards 2-14 remain unchanged. New `./...` shards 15-17 select
+`^Test[B-H].*$`, `^Test[J-Q].*$` and `^TestR.*$`. Their disjoint union is
+exactly the added exclusion; `TestI` stays with the store scratch barrier.
+Old shards 15-37 become 18-40 without changing their commands. All four
+splits follow shard 1 in lane A. Observer isolation and both Windows steps
+are unchanged. The profiler includes all 17 broad commands in its 43-stage
+plan. This supersedes the partition counts above, not the closure contract.
+
 ## Proposed Amendment 7 — Accepting a manual recipe at a validated base (GH #19)
 
 **Status: ACCEPTED 2026-12-12 at rev-4 (OL-D59); not implemented.** The

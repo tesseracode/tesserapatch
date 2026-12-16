@@ -21,16 +21,15 @@
 #   than half of its fixed wall-clock budget in a serial run. Overlap slows
 #   every shard a little, and that was enough to time one of them out. They
 #   run one at a time, after both lanes have passed;
-# - the lanes are balanced by measured serial time. Shard 14 holds the A5
-#   verify-closure family split out of shard 1 (OL-D32), so it stays in
-#   lane A right after shard 1 and lane A's total is unchanged.
+# - keep all families split from shard 1 together at the head of lane A:
+#   A5 (OL-D32), then B-H, J-Q and R (OL-D152).
 # A shard added to or removed from the serial script fails this runner
 # closed until the partition is updated.
 set -eu
 
-lane_a='1 14 2 10 19 20 24'
-lane_b='16 17 18 21 22 23 25 26 28 32 33 34 35 36 37 15 27 3 4 5 6 7 8 9 11 12 13'
-solo='29 30 31'
+lane_a='1 14 15 16 17 2 10 22 23 27'
+lane_b='19 20 21 24 25 26 28 29 31 35 36 37 38 39 40 18 30 3 4 5 6 7 8 9 11 12 13'
+solo='32 33 34'
 shards=scripts/wave-close-test-shards.sh
 
 if [ "$#" -ne 1 ] || [ "$1" != 2 ]; then

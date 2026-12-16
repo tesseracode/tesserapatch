@@ -2,13 +2,18 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
 
-**2026-12-16 UTC, OL-D152: local shard repair.** WAVE_BASE
+**2026-12-16 UTC, OL-D152: local shard repair awaiting review.** WAVE_BASE
 `895bad688dd1f8e7302b93c843faaa0de71378ed`. Split only shard 1 into
 residual, B-H, J-Q and R across all packages, preserving 40m, uncached
-execution and the scratch barrier. Align CI, lanes, profiler, guards
-and ADR-013. Return for review; no remote execution, push or gate retry.
+execution and the scratch barrier. Updated serial and lane scripts,
+CI, lane/timeout/Windows guards, profiler and tests, AGENTS and ADR-013.
+Local darwin/arm64 discovery assigned 3,478 top-level `Test` entries
+exactly once across 40 shards. Focused Go guards passed (206.896s),
+as did 40 profiler tests, shell syntax, changed-file gofmt and CLI build.
+No full suite, remote execution, push or gate retry. Hosted coverage and
+old-Mac timing remain unverified; release remains blocked.
 
 **2026-12-16 UTC, OL-D151: release blocked.** Rev17 command 04
 reported a 40-minute CLI package timeout. Await final receipt and verify

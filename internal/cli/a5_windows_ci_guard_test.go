@@ -960,8 +960,8 @@ func TestA3WindowsCIStepGuardMutations(t *testing.T) {
 	// OL-D32: TestA5Windows runs in the ^TestA5.*$ split shard, and shard 1
 	// skips the whole A5 family.
 	const a5Run = `-run '^TestA5.*$'`
-	const shard1Skip = `-skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*)$'`
-	const shard1SkipKeepsA5 = `-skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*)$'`
+	const shard1Skip = `-skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*|[B-HJ-R].*)$'`
+	const shard1SkipKeepsA5 = `-skip '^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|[B-HJ-R].*)$'`
 	t.Run("non-windows-skip-drops-a5", func(t *testing.T) {
 		mutant := strings.Replace(source, a5Run, a5Run+` -skip '^TestA5Windows$'`, 1)
 		if mutant == source {

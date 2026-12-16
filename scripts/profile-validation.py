@@ -304,12 +304,17 @@ def workload(repo, toolchain, profile="full"):
     if not body.startswith(preamble):
         raise ValueError("shard environment changed; recheck profiling command parity")
     commands = [shlex.split(line) for line in body[len(preamble):].splitlines()]
-    if len(commands) != 37 or len({tuple(command) for command in commands}) != len(commands) or any(
+    if len(commands) != 40 or len({tuple(command) for command in commands}) != len(commands) or any(
         command[:3] != ["go", "test", "-p=1"]
         or "-count=1" not in command or command[command.index("-timeout") + 1] != "40m"
         for command in commands
     ):
-        raise ValueError("expected complete 37-command serial shard partition")
+        raise ValueError("expected complete 40-command serial shard partition")
+    broad = ["go", "test", "-p=1", "./...", "-count=1", "-timeout", "40m"]
+    if commands[0] != broad + ["-skip", "^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*|[B-HJ-R].*)$"] or commands[13:17] != [
+        broad + ["-run", pattern] for pattern in ("^TestA5.*$", "^Test[B-H].*$", "^Test[J-Q].*$", "^TestR.*$")
+    ]:
+        raise ValueError("unexpected shard 1 split")
     go = str(toolchain / "bin/go")
     stages = [
         ("06-gofmt", [str(toolchain / "bin/gofmt"), "-l", "."]),
@@ -325,7 +330,7 @@ def workload(repo, toolchain, profile="full"):
     if profile == "partition":
         return stages[3:]
     if profile == "broad":
-        return stages[3:17]
+        return stages[3:20]
     if profile not in ("ap-observer", "pilot"):
         raise ValueError("unknown workload profile")
 

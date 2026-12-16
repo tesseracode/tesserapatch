@@ -272,24 +272,29 @@ class TelemetryTests(unittest.TestCase):
     def test_shards_are_exact_source_commands_and_mutations_refuse(self):
         root = self.root
         stages = profiler.workload(root, Path("/fixture/go"))
-        self.assertEqual(len(stages), 40)
+        self.assertEqual(len(stages), 43)
         original = (root / "scripts/wave-close-test-shards.sh").read_text()
         expected = [shlex.split(line)[1:] for line in original.splitlines()
                     if line.startswith("go test ")]
         self.assertEqual([cmd[1:] for _, cmd in stages[3:]], expected)
         self.assertEqual(profiler.workload(root, Path("/fixture/go"), "partition"), stages[3:])
-        self.assertEqual(profiler.workload(root, Path("/fixture/go"), "broad"), stages[3:17])
+        self.assertEqual(profiler.workload(root, Path("/fixture/go"), "broad"), stages[3:20])
+        self.assertEqual([cmd[-1] for _, cmd in stages[17:20]], ["^Test[B-H].*$", "^Test[J-Q].*$", "^TestR.*$"])
         self.assertEqual(stages[16][1][-2:], ["-run", "^TestA5.*$"])
         pilot = profiler.workload(root, Path("/fixture/go"), "pilot")
-        self.assertEqual(pilot, [stages[i] for i in (0, 1, 2, 17, 32)])
+        self.assertEqual(pilot, [stages[i] for i in (0, 1, 2, 20, 35)])
         self.assertIn("^TestS7ARRev(11|12|13|14|15).*$", pilot[3][1])
         self.assertIn("^TestS7ObservedAPRegistrationAuthority$", pilot[4][1])
         self.assertEqual(profiler.workload(root, Path("/fixture/go"), "ap-observer"),
-                         [stages[32]])
+                         [stages[35]])
         with self.assertRaises(ValueError):
             profiler.workload(root, Path("/fixture/go"), "unbounded")
         for changed in (
             original.replace("GOMAXPROCS=1", "GOMAXPROCS=2", 1),
+            original.replace("|[B-HJ-R].*", "", 1),
+            original.replace("^Test[B-H]", "^Test[B-G]", 1),
+            original.replace("^Test[J-Q]", "^Test[I-Q]", 1),
+            original.replace("./... -count=1 -timeout 40m -run '^TestR", "./internal/cli -count=1 -timeout 40m -run '^TestR", 1),
             original.replace("go test -p=1 ", "go test ", 1),
             original.replace("-count=1", "-count=2", 1),
             original.replace("-timeout 40m", "-timeout 60m", 1),
