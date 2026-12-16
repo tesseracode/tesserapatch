@@ -1,3 +1,17 @@
+## Review dispatch — rev17 watchdog repair — 2026-12-16T05:08Z
+
+**OL-D146.** Implementer `029bf47e` reproduced five concurrent
+publication failures on retained rev16 and passed the same five cases
+on rev17. This establishes a failure mechanism, not the precise timing
+of the spent attempt. Offline entries passed 124/30/10/42/124 with no
+skips or retries. Supervisor verified six returned hashes and all 69
+material pins. Review delivery
+`6ee45411bfba757773b987f7b5f7e5eb7dfba1df4652c6e5946fd72e054ddf96`
+independently, including slot turnover, exact age bounds, spent-root
+exclusions and OL-D145 deadlines. Assess the local post-admission VM
+counter changes separately from Mac admission. No deployment, main
+push or authorization to run pending review and supervisor decision.
+
 ## Decision — extended replacement window and main CI — 2026-12-16 UTC
 
 **OL-D145.** The original capture and admission cutoffs had elapsed

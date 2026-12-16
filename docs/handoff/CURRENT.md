@@ -4,7 +4,7 @@
 
 **Cluster state**: ACCEPTED
 
-**2026-12-16 UTC, OL-D145: rev16 failed; rev17 implementation.**
+**2026-12-16 UTC, OL-D146: rev16 failed; rev17 in independent review.**
 Main CI passed. Never reuse rev16. One new guarded attempt authorized
 only after fresh independent approval by the extended cutoffs below.
 Keep main frozen.
@@ -687,10 +687,13 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: In Progress (OL-D144); repair the validation runner. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: Review (OL-D146); replacement runner only. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D146: rev17 samples time after reading each timestamp and rechecks
+slot identity before judging a hold. Review offline before any host use.
 
 OL-D142: rev16 approved for one attached attempt after installation
 and preflight. Existing SSH only. Keep local tracking off main.
@@ -953,6 +956,9 @@ hygiene; restarting them is the operator's call.
 
 ## Files Changed
 
+OL-D146: private runner and evidence in `bin/v024/runner-work-rev17/`.
+Only tracking changed in the release-state checkout.
+
 OL-D142: tracking only; review evidence in `bin/v024/runner-review-rev16`.
 
 OL-D141: private runner and evidence under `bin/v024/runner-work/`;
@@ -1119,6 +1125,11 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D146: five race cases failed on rev16 and passed on rev17. All 330
+offline executions passed. Local suite-01 recorded +3 pageouts and
++23,811 swapouts after quiet admission, not validation-host telemetry.
+The dry plan did not execute. The replacement attempt remains unused.
 
 OL-D144: rev16 install, preflight and checks 1–7 passed. Gate failed
 before the first test backend spawned. Cleanup reported no unresolved
