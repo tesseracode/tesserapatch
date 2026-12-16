@@ -1,3 +1,15 @@
+## Decision — OL-D164 — 2026-12-16 UTC
+
+Accept #40 for main under OL-D107 §11. Run `49737317622` at
+`e7aaa4d1` passed five jobs; release skipped. Windows advisory
+failure `IndexedAttributeFallbackRefuses/diff=document` also occurred
+in candidate job `152878171235` and earlier main `151463001996`.
+The only extra failing name versus that candidate, `tracked=false/global/filter=lfs`,
+was present on main in `153066212681`. No Windows fix claimed.
+Hosted macOS CLI shard times for 1/15/16/17 were 314/408/233/185 s;
+the longest CLI package was 1192 s. These are not serial host bounds.
+Fast-forward the reviewed head plus tracking only. No tag or retry.
+
 ## Decision — OL-D154 — 2026-12-16 UTC
 
 Close rev17 as FAILED, not an infrastructure false alarm. Verified

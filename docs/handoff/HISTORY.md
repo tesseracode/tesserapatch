@@ -24199,3 +24199,9 @@ claim; hosted qualification and a new guarded gate remain outstanding.
 passed. Command 04 hit both the CLI package and command wall limits.
 Cleanup complete. Evidence retained in `bin/v024/supervisor-rev17/`.
 Do not reuse this attempt or treat the successful report as a pass.
+
+## 2026-12-16 08:39 UTC — OL-D164 partition accepted for main
+
+`895bad68..e7aaa4d1`, implementation `f729ce86`, review `b00a9cbd`.
+Five hosted jobs passed. The Windows advisory differences recur on
+earlier source. No old-Mac timing claim and no release approval.

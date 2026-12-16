@@ -15,9 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
-**🚧 Release blocked (2026-12-16, OL-D153):** Partition repair
-`214b4bd7..f729ce86` approved at `b00a9cbd` for hosted qualification.
-Rev17 timed out; fresh serial qualification required.
+**✅ Partition accepted (2026-12-16, OL-D164):** `895bad68..e7aaa4d1`
+passed hosted qualification after review `b00a9cbd`. Release remains
+blocked on #29 and fresh serial qualification after the rev17 timeout.
 
 **✅ Candidate accepted (2026-12-15, OL-D139): v0.24.0 — #29 same-byte
 binding correction.** `722f6973..b1c67f43` passed hosted qualification.

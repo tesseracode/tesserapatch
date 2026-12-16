@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: APPROVED
+**Cluster state**: ACCEPTED
+
+**2026-12-16 UTC, OL-D164: #40 accepted for main.** Hosted CI passed
+on `e7aaa4d1`; Windows advisory differences were previously observed.
+Check push CI separately. #29 remains required. Requalify the final
+source with a reviewed, newly authorized serial gate before release.
 
 **2026-12-16 UTC, OL-D154: rev17 closed FAILED, cleanup complete.**
 Qualification of #40 `e7aaa4d1` is pending. Inspect hosted results
