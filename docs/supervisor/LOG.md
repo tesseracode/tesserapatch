@@ -1,3 +1,15 @@
+## Blocker — OL-D173 — 2026-12-16 UTC
+
+Hosted #41 run `49770129481` attempt 1 at `de6fab08`: macOS observer
+`153326492443` failed after 2310.94s in AR core. PIB-511 reported
+RUN=1 PASS=0; the other ten listed targets had not started. This is a
+timeout, not evidence of ten separate regressions or a PIB-511 assertion.
+AR uses 37m inner/39m outer. Main macOS core passed in 1533.020s and
+candidate Ubuntu core in 146.142s. No observer or workflow delta.
+GitHub refused the individual job rerun while the workflow was active.
+Retry that job on the same head after completion; inspect any other
+failures independently. Do not relax coverage or change the PR head.
+
 ## Decision — OL-D172 — 2026-12-16 UTC
 
 Accept review `5093a15d` for hosted qualification of isolated source

@@ -2,7 +2,11 @@
 
 ## Status
 
-**Cluster state**: APPROVED
+**Cluster state**: IN PROGRESS
+
+**OL-D173 — 2026-12-16 UTC.** Hosted qualification blocked on
+macOS AR core timeout. Retry job `153326492443` once run `49770129481`
+finishes on `de6fab08`. Keep tracking local pending disposition.
 
 **OL-D172 — 2026-12-16 UTC.** Isolated #29 implementation `89b8ae3e`
 approved by `5093a15d`. All six historical cases passed. Next: hosted
