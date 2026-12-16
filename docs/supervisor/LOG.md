@@ -1,3 +1,16 @@
+## Review dispatch — old-Mac validation runner rev16 — 2026-12-16T01:04Z
+
+**OL-D141.** Local implementation `fe02d0ca` completed the offline
+fixtures (121/30/10/42/121, no skips or retries) and dry install.
+Supervisor verified 46 material pins. Review the exact private delivery
+`83e98f3a5e33c1708f52fb9d90410b4f349430dcffae57e9a50b27d7754c7a2a`
+and the conservative prior-root exclusion: the archived start time is
+unknown, and exclusion must never grant signal authority. Require
+independent fixtures and approval before any deployment. The operator
+declined T3 pairing and approved only the established SSH connection for
+this validation. No gate attempt, app change or main push. Main macOS
+test job still active; observer retry remains pending.
+
 ## Decision — guarded serial validation window and R5 — 2026-12-16T00:50Z
 
 **OL-D140.** The operator extended the four-hour window to eight hours,
