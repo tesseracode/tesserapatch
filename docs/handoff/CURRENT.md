@@ -4,9 +4,10 @@
 
 **Cluster state**: ACCEPTED
 
-**2026-12-16 UTC, OL-D144: rev16 failed; rev17 implementation.**
-Never reuse rev16. One new guarded attempt authorized only after
-fresh independent approval in the original window. Keep main frozen.
+**2026-12-16 UTC, OL-D145: rev16 failed; rev17 implementation.**
+Main CI passed. Never reuse rev16. One new guarded attempt authorized
+only after fresh independent approval by the extended cutoffs below.
+Keep main frozen.
 
 **2026-12-16 UTC, OL-D142: runner approved; guarded validation phase.**
 Keep main frozen at `895bad68`. One attempt only on `b1c67f43`.
@@ -1465,7 +1466,7 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/144).** Resolve main observer CI. Require
+0. **v0.24.0 window (OL-D107/145).** Main observer passed. Require
    independently approved rev17 for one guarded serial gate at +10 with
    `WAVE_CLOSE_TEST_LANES=0`. Require PASS before `make release-check`.
    The notes include OL-D109's recipe-owner rule and `inventory-unreadable`
@@ -1486,9 +1487,10 @@ v0.23.1 evidence.
 
 ## Blockers
 
-OL-D144: rev16 stopped on a watchdog timing check. Require rev17 review
-and fresh host admission. Capture before 03:57 UTC on Dec 16, admit
-before 04:10; tail 08:25, hard stop 08:40. No tag or release comments.
+OL-D145: rev16 stopped on a watchdog timing check. Require rev17 review
+and fresh host admission. Dec 16 UTC: open 04:51, capture before 12:14,
+admit before 12:27; tail 16:42, hard stop 16:57. Authorization expires
+17:00 UTC (09:00 Pacific). No tag or release comments.
 If the original staged receipt is
 missing and its exact bytes cannot be reconstructed, preserve the journal
 for manual investigation. Stale resume must still refuse.

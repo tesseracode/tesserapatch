@@ -1,3 +1,18 @@
+## Decision — extended replacement window and main CI — 2026-12-16 UTC
+
+**OL-D145.** The original capture and admission cutoffs had elapsed
+when authorization arrived. The operator explicitly extended to
+09:00 Pacific Dec 16 (17:00 UTC), same margins and independent review.
+This supersedes OL-D144's original deadlines for rev17 only. Use
+Dec 16 UTC opening 04:51, capture before 12:14, admission before 12:27,
+runner tail 16:42 and hard stop 16:57. No late pass or retry. Require
+offline reproduction, repair, fresh review of exact delivery, supervisor
+approval and all original host controls. No reuse of rev16.
+
+Main `895bad68` run `49669133652` attempt 2 succeeded: all five jobs
+passed, including macOS observer `153066138088`; release skipped.
+Keep main frozen through the authorized attempt.
+
 ## Decision — rev16 failed; new authorization for rev17 — 2026-12-16 UTC
 
 **OL-D144.** Rev16 is spent. The attached invocation exited 1 at
