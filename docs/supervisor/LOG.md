@@ -1,3 +1,31 @@
+## Decision — guarded serial validation window and R5 — 2026-12-16T00:50Z
+
+**OL-D140.** The operator extended the four-hour window to eight hours,
+ending Dec 16 at 00:43 Pacific. Conservative bounds on Dec 16 UTC:
+start 00:44, capture before 03:57, admit before 04:10, tail 08:25,
+hard stop 08:40, authorization ends 08:43. Preserve the 4h15m runtime
+reserve, cleanup and reporting margins. One guarded attempt, no retry.
+Prepare a new private runner from the reviewed rev15 seal 5 precedent
+for `b1c67f4394d46a884eeb26f36c0339b912090811`, WAVE_BASE `722f6973`,
+product `78eff79c`. Require independent review of exact pins, fresh
+telemetry and all ADR-052 controls before use. Supervisor may request
+ordinary quit of OneDrive and Adobe apps on the old Mac if active;
+no forced quits, document loss, helper cleanup or other app changes.
+
+The operator explicitly approved OL-D110 R5: exclude only OS-managed
+access time changes caused by reads. No timestamp restoration. Fresh
+Darwin runs of `TestReceiptPubNoOpWritesNothing` (both lane cases),
+`TestReceiptPubJournalFreeTail` and `TestCorrectBindingsCLIScratchZeroWrite`
+passed at `b1c67f43`. No change to production or the documented promise.
+
+Remote main is `895bad68`, tracking only over the candidate. Main run
+`49669133652` needs a macOS observer rerun: job `152988253945` was
+cancelled before acquiring a runner. GitHub refused the rerun while
+the macOS test job was active. Windows inventory: 635 failing pairs,
+eight packages, no new failures. Keep validation tracking off main
+until disposition. Require a guarded PASS before release-check.
+This window requests prerequisites, not tagging or issue closure.
+
 ## Decision — v0.24.0 candidate accepted for main, release deferred — 2026-12-15
 
 **OL-D139. APPROVED for main.** Lift the OL-D137 hold. PR #38

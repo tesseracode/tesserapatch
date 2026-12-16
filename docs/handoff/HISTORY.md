@@ -24155,3 +24155,9 @@ five blocking jobs and removed all 23 new failing test/subtest names.
 The two CI fixes changed only tests and tracking. OL-D139 records the
 exact jobs and comparison. No release tag: the guarded serial gate,
 R5 confirmation and release-check remain pending.
+
+## 2026-12-16 UTC — OL-D139 landing and R5 disposition
+
+Main advanced to `895bad68`, tracking only over `b1c67f43`. OL-D140
+records explicit operator confirmation of the kernel atime exception
+after the native no-op and scratch tests. No release or tag yet.

@@ -4,6 +4,10 @@
 
 **Cluster state**: ACCEPTED
 
+**2026-12-16 UTC, OL-D140: release validation in progress.** Operator
+confirmed the kernel atime exception and extended the window through
+08:43 UTC. Exact candidate `b1c67f43` is contained in `895bad68`.
+
 **2026-12-15, OL-D139: v0.24.0 candidate accepted for main, not
 released.** PR #38 at `b1c67f43` passed hosted qualification. The
 Windows hold is closed. This consolidation changes tracking only.
@@ -672,10 +676,13 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: Blocked (OL-D139); product and hosted candidate accepted, guarded release validation pending. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In Progress (OL-D140); preparing guarded validation. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D140: R5 approved. Prepare a new runner with the bounds in LOG.
+Independent review before any deployment. No main pushes during the run.
 
 OL-D139: the native Windows rerun closed the six new test failures.
 Land the reviewed product with tracking only. No release claim.
@@ -879,6 +886,9 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
+OL-D140: validation Mac reachable by existing transport. Main macOS
+observer not assigned a runner; retry on unchanged SHA when possible.
+
 OL-D139: hosted source `b1c67f4394d46a884eeb26f36c0339b912090811`
 is the intended serial gate input. Check containment on `origin/main`
 and the separate main push run. No current-window gate has run.
@@ -916,6 +926,8 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D140: tracking only, private runner evidence outside tracked sources.
 
 OL-D139: CURRENT, HISTORY, ROADMAP and supervisor LOG only.
 
@@ -1076,6 +1088,9 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D140: both no-op lane cases, journal tail and CLI scratch controls
+passed at the exact candidate. Main Windows: no new failures.
 
 OL-D139: `49638374360` passed all five blocking jobs. Windows
 receiptslot and recipereceipt both passed; the nonblocking suite still
@@ -1410,8 +1425,7 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/139).** Verify main push CI. Obtain the
-   old-Mac start/stop window and R5 confirmation. Prepare and review a
+0. **v0.24.0 window (OL-D107/140).** Resolve main push CI. Prepare and review a
    fresh ADR-052 runner, then run one guarded serial gate at +10 with
    `WAVE_CLOSE_TEST_LANES=0`. Require PASS before `make release-check`.
    The notes include OL-D109's recipe-owner rule and `inventory-unreadable`
@@ -1432,13 +1446,14 @@ v0.23.1 evidence.
 
 ## Blockers
 
-OL-D139: no current ADR-052 bounded window and independently reviewed
-runner. Do not reuse the v0.23.1 launcher. No tag or release comments.
+OL-D140: runner approval pending. Capture before 03:57 UTC on Dec 16,
+admit before 04:10; tail 08:25, hard stop 08:40. Do not reuse the
+v0.23.1 launcher. No tag or release comments.
 If the original staged receipt is
 missing and its exact bytes cannot be reconstructed, preserve the journal
 for manual investigation. Stale resume must still refuse.
 Zero-write means no tpatch write; kernel atime on reads is excluded
-(OL-D110 R5, operator confirmation still open). Native Linux and macOS
+(OL-D110 R5, operator confirmed at OL-D140). Native Linux and macOS
 failure injection passed; no physical power-loss qualification.
 
 The #19 recipe contract is accepted (OL-D59). Writers stay disabled until
