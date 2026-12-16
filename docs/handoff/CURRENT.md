@@ -4,6 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
+**2026-12-16 UTC, OL-D152: local shard repair.** WAVE_BASE
+`895bad688dd1f8e7302b93c843faaa0de71378ed`. Split only shard 1 into
+residual, B-H, J-Q and R across all packages, preserving 40m, uncached
+execution and the scratch barrier. Align CI, lanes, profiler, guards
+and ADR-013. Return for review; no remote execution, push or gate retry.
+
 **2026-12-16 UTC, OL-D151: release blocked.** Rev17 command 04
 reported a 40-minute CLI package timeout. Await final receipt and verify
 cleanup. No retry authorized. Assess first-shard partitioning offline

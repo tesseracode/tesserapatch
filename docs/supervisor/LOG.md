@@ -1,3 +1,12 @@
+## Decision — OL-D152 — 2026-12-16 UTC
+
+Dispatch local partition repair only. Analysis 679a1d4c partitions
+the first shard into the residual and B-H, J-Q and R across all packages.
+The offline inventory preserves 3,481 Darwin and 3,475 Linux declarations;
+Go discovery and elapsed-time margin remain unverified. Require independent
+review, new hosted qualification and a new authorized gate on changed
+source. Keep main frozen, rev17 untouched and #39 separate.
+
 ## Blocker — OL-D151 — 2026-12-16 UTC
 
 At 06:30 UTC rev17 evidence `04-go.stdout` reported `internal/cli`
