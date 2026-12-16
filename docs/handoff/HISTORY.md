@@ -24176,3 +24176,11 @@ ambient baseline, admission and checks 1–7 passed. The watchdog stopped
 command 04 before backend spawn. No unresolved cleanup. Evidence retained,
 qualification blocked. The operator authorized one separately reviewed
 replacement attempt without extending the window.
+
+## 2026-12-16 UTC — replacement runner accepted (OL-D145–147)
+
+Operator extended the window to 09:00 Pacific Dec 16. Implementation
+`029bf47e` and independent review `d2d57479` each reproduced five
+watchdog races, verified the repairs and passed 330 offline executions.
+No open P1/P2. Main CI succeeded on attempt 2. Approval of rev17 is
+not a gate result. The product candidate remains `b1c67f43`.

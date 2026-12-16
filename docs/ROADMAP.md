@@ -18,8 +18,8 @@
 **✅ Candidate accepted (2026-12-15, OL-D139): v0.24.0 — #29 same-byte
 binding correction.** `722f6973..b1c67f43` passed hosted qualification.
 OL-D140: R5 confirmed. OL-D145: main CI passed. Rev16 stopped before
-tests; rev17 needs fresh review and one guarded ADR-052 validation
-within the extended window, then release-check.
+tests. OL-D147: rev17 approved for one guarded ADR-052 validation
+within the extended window, then release-check on success.
 The operator moved #29 ahead of the rest of #19
 because it blocks another team. Slices: C1 read-only assessment, C2a
 kind-generic A6 publisher, C2b publication/recovery, C3 binding-only

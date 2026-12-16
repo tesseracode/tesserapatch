@@ -1,3 +1,23 @@
+## Decision — rev17 approved for one replacement attempt — 2026-12-16 UTC
+
+**OL-D147. APPROVED WITH NOTES.** Independent reviewer `d2d57479`
+verified all five reproductions and repairs, 330/330 offline executions,
+68 timestamp decisions and four terminal guards. No open P1/P2. Local
+VM counters changed after quiet admission; they neither invalidate the
+offline checks nor qualify the old Mac. Slot turnover preserves the
+original age. Supervisor verified the report
+`0fc91544552a4171e06645f0b3e4abb4588e69d8934e98094b77773160ca4114`,
+approval manifest
+`73867c45f076a9eb7b028c07786077b2d9a99bd529ff14f64f57b5b9430d02b1`,
+18 approval and 69 material pins, prior archive and unchanged main.
+
+Authorize only the OL-D146 delivery for `b1c67f43` under OL-D145.
+Keep main frozen at `895bad68`. Verify pins and time before each
+stage. Require exact dry plan, install readback, standalone preflight
+and fresh host admission. Compare locks and tools to rev16. One attached
+gate only; stop on discrepancy, no retry. Verify cleanup and terminal
+evidence before release-check. No tag or issue changes.
+
 ## Review dispatch — rev17 watchdog repair — 2026-12-16T05:08Z
 
 **OL-D146.** Implementer `029bf47e` reproduced five concurrent

@@ -4,10 +4,9 @@
 
 **Cluster state**: ACCEPTED
 
-**2026-12-16 UTC, OL-D146: rev16 failed; rev17 in independent review.**
-Main CI passed. Never reuse rev16. One new guarded attempt authorized
-only after fresh independent approval by the extended cutoffs below.
-Keep main frozen.
+**2026-12-16 UTC, OL-D147: rev17 approved for guarded validation.**
+Main CI passed. Rev16 is spent. One attached replacement authorized
+under OL-D145. Keep main frozen through return and disposition.
 
 **2026-12-16 UTC, OL-D142: runner approved; guarded validation phase.**
 Keep main frozen at `895bad68`. One attempt only on `b1c67f43`.
@@ -687,10 +686,13 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: Review (OL-D146); replacement runner only. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In Progress (OL-D147); guarded validation. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D147: follow `bin/v024/runner-review-rev17/report.txt` from the
+original `bin/v024/runner-work-rev17/` only, with no retries.
 
 OL-D146: rev17 samples time after reading each timestamp and rechecks
 slot identity before judging a hold. Review offline before any host use.
@@ -1126,6 +1128,9 @@ identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
 
+OL-D147: independent 330/330 offline executions, five red/green cases,
+68 timing decisions and four terminal guards passed. No host verdict yet.
+
 OL-D146: five race cases failed on rev16 and passed on rev17. All 330
 offline executions passed. Local suite-01 recorded +3 pageouts and
 +23,811 swapouts after quiet admission, not validation-host telemetry.
@@ -1477,7 +1482,7 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/145).** Main observer passed. Require
+0. **v0.24.0 window (OL-D107/147).** Main observer passed. Use
    independently approved rev17 for one guarded serial gate at +10 with
    `WAVE_CLOSE_TEST_LANES=0`. Require PASS before `make release-check`.
    The notes include OL-D109's recipe-owner rule and `inventory-unreadable`
@@ -1498,8 +1503,8 @@ v0.23.1 evidence.
 
 ## Blockers
 
-OL-D145: rev16 stopped on a watchdog timing check. Require rev17 review
-and fresh host admission. Dec 16 UTC: open 04:51, capture before 12:14,
+OL-D147: rev17 approved. Require fresh host admission and actual PASS.
+Dec 16 UTC: open 04:51, capture before 12:14,
 admit before 12:27; tail 16:42, hard stop 16:57. Authorization expires
 17:00 UTC (09:00 Pacific). No tag or release comments.
 If the original staged receipt is
