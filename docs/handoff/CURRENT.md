@@ -4,9 +4,9 @@
 
 **Cluster state**: ACCEPTED
 
-**2026-12-16 UTC, OL-D147: rev17 approved for guarded validation.**
-Main CI passed. Rev16 is spent. One attached replacement authorized
-under OL-D145. Keep main frozen through return and disposition.
+**2026-12-16 UTC, OL-D148: rev17 running the serial tests.**
+Main CI passed. Both invocations are spent. Do not relaunch.
+Keep main frozen through attached return and disposition.
 
 **2026-12-16 UTC, OL-D142: runner approved; guarded validation phase.**
 Keep main frozen at `895bad68`. One attempt only on `b1c67f43`.
@@ -908,6 +908,10 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
+OL-D148: attached session `rev17-gate` started 05:24:43 UTC. Inspect
+`bin/v024/runner-work-rev17/hosted-rev17/` and `bin/v024/supervisor-rev17/`
+on return. Require final results and cleanup before release-check.
+
 OL-D144: attached gate ended 01:26:12 UTC. Receipts under
 `bin/v024/runner-work/hosted-rev16/` and `bin/v024/supervisor-rev16/`.
 Use `bin/v024/runner-work-rev17/` for the new local delivery.
@@ -1127,6 +1131,10 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D148: install and preflight passed. After fresh admission, checks
+1–7 passed. At 05:33 UTC command 04 was running, with assets passing.
+The full gate has not returned.
 
 OL-D147: independent 330/330 offline executions, five red/green cases,
 68 timing decisions and four terminal guards passed. No host verdict yet.

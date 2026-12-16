@@ -1,3 +1,14 @@
+## Validation — rev17 admitted and running tests — 2026-12-16T05:33Z
+
+**OL-D148.** Reverified both manifests before each stage. Dry receipt
+matched; install exited 0 with 12/12 readbacks. Prior attempt and
+summary hashes matched. OneDrive and Creative Cloud both accepted
+normal quit requests. Standalone preflight matched the expected host,
+boot, tools, three locks, workload, source and live tip. The single
+attached attempt started at 05:24:43 UTC. Ambient capture completed,
+checks 1–7 passed and command 04 produced a passing assets result.
+No overall verdict. Keep main frozen. Never relaunch.
+
 ## Decision — rev17 approved for one replacement attempt — 2026-12-16 UTC
 
 **OL-D147. APPROVED WITH NOTES.** Independent reviewer `d2d57479`
