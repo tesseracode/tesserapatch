@@ -1,3 +1,10 @@
+## Decision — OL-D153 — 2026-12-16 UTC
+
+Accept `f729ce86` for hosted qualification after independent approval
+`b00a9cbd`. Use a draft branch only. No merge while rev17 is attached;
+verify final evidence and cleanup. Require new serial authorization and
+independent runner review before any replacement attempt. No release.
+
 ## Review — OL-D152 — 2026-12-16 UTC
 
 **Reviewer**: Copilot, independent local review

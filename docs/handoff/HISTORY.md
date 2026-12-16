@@ -24184,3 +24184,11 @@ Operator extended the window to 09:00 Pacific Dec 16. Implementation
 watchdog races, verified the repairs and passed 330 offline executions.
 No open P1/P2. Main CI succeeded on attempt 2. Approval of rev17 is
 not a gate result. The product candidate remains `b1c67f43`.
+
+## 2026-12-16 06:43 UTC — OL-D152 partition review
+
+`214b4bd7..f729ce86`, approved `b00a9cbd`. Split shard 1 four ways
+across all packages after the CLI package timer expired. Darwin's
+3,478 tests and three fuzz targets have exactly one owner each. Both
+focused guard runs and 40 profiler cases passed. No runtime margin
+claim; hosted qualification and a new guarded gate remain outstanding.

@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: APPROVED
+
+**2026-12-16 UTC, OL-D153: partition approved for hosted CI only.**
+Qualify the reviewed split on a separate draft branch. Keep main frozen
+through rev17 return and cleanup verification. No rerun or release
+authorized. #39 remains separate and needs revision.
 
 **2026-12-16 UTC, OL-D152: local shard repair awaiting review.** WAVE_BASE
 `895bad688dd1f8e7302b93c843faaa0de71378ed`. Split only shard 1 into
