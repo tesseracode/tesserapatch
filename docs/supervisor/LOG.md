@@ -1,3 +1,45 @@
+## Review — OL-D191 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Both D190 collector follow-ups against ADR-013 proposed Amendment 8
+
+### Verdict: APPROVED — read-only observations (`2d583f10..52186e9d`)
+
+Both follow-ups are resolved. Original first-parent headers still drive
+every step. Equal roots skip expansion, not commits (256 steps over
+6,000 files; 257 refuses). Required objects retain type, framing, hash
+and size checks. Expanded trees must parse in Git order with unique
+names. Each visit charges the shared budget before cloning and sorting
+by literal name, including cached aliases; the cache keeps Git order.
+Changed regular sides are verified once per blob per walk, including
+mode-only changes. No map iteration chooses the next charge. Traversal
+order need not equal final full-path order. Exact cap and repeated
+one-byte-short controls confirm stable usage, refusal detail and nil
+output. The 8/64 MiB limits stand.
+
+Independent temporary tests compared all transition fields with adjacent
+`git ls-tree -rz` snapshots over seven steps each on SHA-1 and SHA-256.
+Both matched, including edit/restore, an empty step, `p.txt` before
+`p/x` before `p0`, executable changes, case distinctions, shared trees,
+file/directory swaps and deletion/recreation. A missing blob and a
+truncated subtree left unchanged did not hide a sibling addition.
+Flipping that blob's mode refused history-unavailable; dropping that
+subtree refused proof-unsupported. Neither returned partial results.
+
+Equality proves no delta, not availability or validity. Future E1 work
+must independently read required landing and pin paths, replay changes
+and establish participants and displaced owners under the shared limits.
+No attribution, behavior approval or change to #39 follows here.
+
+### Checklist
+- [x] Offline `GOMAXPROCS=1`, nice +10, `go test -p=1 -count=1 ./...`
+  with CURRENT selectors plus D191 and ParseTree; CLI build to `/dev/null`.
+- [x] Changed Go files formatted; range diff check clean. Handoff accurate.
+- [x] No secrets, artifact, CLI, SPEC behavior or asset changes; parity N/A.
+
+Temporary fixtures removed. Review log only; no full suite, gate,
+remote or downstream work. Supervisor decision pending.
+
 ## Decision — OL-D191 — 2026-12-17 UTC
 
 Accept d9c988bf's contract review for read-only implementation. Address
