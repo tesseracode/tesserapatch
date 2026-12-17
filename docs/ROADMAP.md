@@ -18,8 +18,8 @@
 **🔨 OL-D188 — v0.24.0:** Pair historical #29 with independently
 reviewed current-effect evidence and prospective #39 binding. Start
 with read-only graph checks (approved at a6834f8a). Paired traversal
-approved at 828020a0; recursive historical replay under review. Next
-account for later writers and endpoints. Baseline and release remain blocked.
+approved at 828020a0. Review the directory ledger correction alongside
+behavioral evidence coverage. Baseline and release remain blocked.
 
 **✅ Dependency best practices (OL-D186):** #42 `ab011d3f..c05f3ba0`
 accepted. See the [prerequisite review checklist](dependencies.md#best-practices-when-a-prerequisite-changes).

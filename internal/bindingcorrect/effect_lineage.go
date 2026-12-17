@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	rr "github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
@@ -16,7 +17,8 @@ type effectPath struct {
 
 type effectLineage struct {
 	effectWitnesses
-	Paths map[string]effectPath
+	Paths       map[string]effectPath
+	Directories map[string][]effectKey
 }
 
 // Only expose a ledger and graph together, after closing over every
@@ -28,8 +30,9 @@ func proveEffectLineage(c *rr.CommittedReader, roots ...effectRoot) effectLineag
 		paths, touch := w.walkEffects()
 		if paths != nil {
 			w.checkEndpoints(c, paths)
+			dirs := w.checkDirectories(c)
 			if len(w.Unknown)+len(w.Contradicted) == 0 {
-				return effectLineage{w, paths}
+				return effectLineage{w, paths, dirs}
 			}
 			break
 		}
@@ -51,6 +54,78 @@ func proveEffectLineage(c *rr.CommittedReader, roots ...effectRoot) effectLineag
 	}
 	w.Historical = nil
 	return effectLineage{effectWitnesses: w}
+}
+
+// An ensure-directory operation owns existence, not the subtree bytes.
+// A lost tree must remove a tracked descendant or replace the path itself.
+func (w *effectWitnesses) checkDirectories(c *rr.CommittedReader) map[string][]effectKey {
+	dirs := make(map[string][]effectKey)
+	var earliest *effectLanding
+	owners := make(map[string]effectKey)
+	for k, l := range w.Historical {
+		if len(l.Directories) == 0 {
+			continue
+		}
+		owners[l.Step.Commit] = k
+		if earliest == nil || len(l.Later) > len(earliest.Later) {
+			earliest = l
+		}
+	}
+	if earliest == nil {
+		return dirs
+	}
+	check := func(view *rr.CommittedReader, path string) bool {
+		e, err := view.Lookup(path, rr.MaxFileBytes, false)
+		if err != nil {
+			w.Unknown = append(w.Unknown, fmt.Sprintf("%s: %s: %v", path, rr.CodeOf(err), err))
+			return false
+		}
+		if e.Kind != rr.EntryTree {
+			w.Contradicted = append(w.Contradicted, view.Commit()+": required directory lost: "+path)
+			return false
+		}
+		return true
+	}
+	for _, step := range append([]rr.EffectTransition{earliest.Step}, earliest.Later...) {
+		affected := make(map[string]bool)
+		for _, d := range step.Changes {
+			for path := d.Path; ; {
+				if len(dirs[path]) != 0 {
+					affected[path] = true
+				}
+				i := strings.LastIndexByte(path, '/')
+				if i < 0 {
+					break
+				}
+				path = path[:i]
+			}
+		}
+		if len(affected) > 0 && step.Commit != w.Pin {
+			view, err := c.EffectView(step.Commit)
+			if err != nil {
+				w.Unknown = append(w.Unknown, fmt.Sprintf("%s: %v", rr.CodeOf(err), err))
+				return nil
+			}
+			for _, path := range slices.Sorted(maps.Keys(affected)) {
+				if !check(view, path) {
+					return nil
+				}
+			}
+		}
+		if key, ok := owners[step.Commit]; ok {
+			for _, path := range w.Historical[key].Directories {
+				if !slices.Contains(dirs[path], key) {
+					dirs[path] = append(dirs[path], key)
+				}
+			}
+		}
+	}
+	for _, path := range slices.Sorted(maps.Keys(dirs)) {
+		if !check(c, path) {
+			return nil
+		}
+	}
+	return dirs
 }
 
 func (s *effectScan) touchRoot(w *effectWitnesses, oid string) (effectRoot, bool) {

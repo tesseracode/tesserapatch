@@ -2,7 +2,19 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**OL-D199 — 2026-12-17 UTC.** Implement ADR-013 proposed Amendment 8
+E2. Derive complete consumer coverage independently of result rows,
+require matched controls for each assertion and produce deterministic
+evidence identity. No behavioral approval or dependency rewrite.
+
+**OL-D198 — 2026-12-17 UTC.** Fixed 7ba28c80's directory omission in
+effect_landing.go and effect_lineage.go. Multi-root directory loss,
+restoration and replacement by file reproduced before correction.
+All three now refuse; child edits preserve the directory owner.
+Focused lineage selectors across ./... passed offline at +10 (24.740s),
+CLI build, formatting and diff check passed. Review with E2.
 
 **OL-D197 implementation — 2026-12-17 UTC.** Added `effect_lineage.go`
 and real Git controls in `effect_lineage_test.go` in `internal/bindingcorrect`.

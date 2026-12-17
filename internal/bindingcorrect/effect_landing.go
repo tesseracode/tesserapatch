@@ -26,6 +26,7 @@ type effectLanding struct {
 	Declarations []store.Dependency
 	Step         rr.EffectTransition
 	Product      []rr.EffectChange
+	Directories  []string
 	Later        []rr.EffectTransition
 }
 
@@ -363,6 +364,8 @@ func (r *effectParticipant) replay(c *rr.CommittedReader, l *effectLanding, g st
 			}
 			if e.Kind != rr.EntryTree {
 				r.Contradicted = append(r.Contradicted, "missing recipe directory: "+op.Path)
+			} else {
+				l.Directories = append(l.Directories, op.Path)
 			}
 		}
 	}

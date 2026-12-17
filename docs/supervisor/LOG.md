@@ -1,3 +1,16 @@
+## Dispatch — OL-D199 — 2026-12-17 UTC
+
+Implement E2 consumer coverage and behavioral evidence consistency.
+Include directory obligations from OL-D198 in the E1 evidence identity.
+Review the two together before relying on the resulting payload.
+No execution of evidence, approval, persistence or V8 changes.
+
+## Decision — OL-D198 — 2026-12-17 UTC
+
+Keep explicit directory obligations distinct from file contents. Verify
+the directory survives every transition and at the pin. A child edit
+alone does not displace a directory requirement.
+
 ## Review — OL-D196/197 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review

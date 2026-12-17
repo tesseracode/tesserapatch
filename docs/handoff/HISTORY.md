@@ -24289,3 +24289,8 @@ competitors skipped before uniqueness. OL-D194 corrects discovery only.
 
 Review 57cd8861 found nonterminal separator drift in recursive discovery.
 OL-D196 addresses it without changing native acceptance.
+
+## 2026-12-17 17:42 UTC — OL-D197
+
+Review 7ba28c80 confirmed malformed parent refusal and identified a
+missing directory obligation. OL-D198 retains it through the pin.

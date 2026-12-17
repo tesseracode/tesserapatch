@@ -59,6 +59,36 @@ func sharedLanding(f *fixture, slug string, deps []store.Dependency, paths ...st
 	return f.commit(lt.message(slug))
 }
 
+func TestEffectLineageDirectory(t *testing.T) {
+	f := newFixture(t, "sha1")
+	f.write("keep/only", "initial")
+	f.commit("seed")
+	recipe := recipeJSON("alpha", `{"type":"ensure-directory","path":"keep"}`, writeOp(srcPath("alpha"), "alpha 1\n", ""))
+	a := f.land(spec{slug: "alpha", recipeRaw: recipe})
+	b := f.land(spec{slug: "beta", recipe: true})
+	sharedLanding(f, "gamma", hard("alpha", "beta"), a.src, b.src)
+	roots := []effectRoot{witnessRoot(f, "beta"), witnessRoot(f, "alpha")}
+	f.write("keep/only", "edited")
+	edit := f.commit("child edit")
+	f.remove("keep/only")
+	loss := f.commit("directory disappears")
+	f.write("keep/only", "edited")
+	restore := f.commit("directory restored")
+	f.remove("keep")
+	f.write("keep", "file")
+	replaced := f.commit("directory replaced by file")
+	for _, pin := range []string{edit, loss, restore, replaced} {
+		r := proveEffectLineage(lineageReader(f, pin, rr.NewBudget()), roots...)
+		if pin == edit {
+			if len(r.Historical) != 3 || len(r.Paths) != 2 || !slices.Equal(r.Directories["keep"], []effectKey{{"alpha", 1}}) {
+				t.Fatalf("child edit: %+v", r)
+			}
+		} else if r.Historical != nil || r.Paths != nil || r.Directories != nil || !strings.Contains(strings.Join(r.Contradicted, " "), "keep") {
+			t.Errorf("lost directory at %s: %+v", pin, r)
+		}
+	}
+}
+
 func TestEffectLineageExpansion(t *testing.T) {
 	f := newFixture(t, "sha256")
 	old := f.land(spec{slug: "old", recipe: true})
