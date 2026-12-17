@@ -2,7 +2,36 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D203 implementation — 2026-12-17 UTC.** Ready for review on
+1062815c plus this change. ExchangeEffect(root, raw) takes canonical
+json.Marshal(EffectRequest) bytes at a full local pin. Plan derives
+the E1 identity, E2 scope, ordered checks, original and candidate
+targets and optional direct-child deltas. Reproduce requires external
+E2 observations before releasing B1's distinct child scope. Check
+recomputes everything including lifecycle and control uniqueness.
+No prior report is accepted. The entire request must fit 8 MiB;
+wire bytes, artifact reads and committed replay share 64 MiB.
+Either diagnostic list blocks consistency. No execution or authority.
+
+effect_exchange_test.go and effect_exchange_codec_test.go cover both
+paths, malformed input, stale observations, restored lifecycle residue
+and a one-byte-short final budget. Offline GOMAXPROCS=1, nice +10,
+go test -p=1 -count=1 ./... -run
+'^Test(EffectExchange|EffectBinding|EffectBehavior|EffectIdentity|EffectLineageLimits|EffectLineageTransitions|PinnedInventory|PinnedGeneration|EffectHistory)'
+passed (bindingcorrect 177.542s, recipereceipt 10.544s), as did CLI
+build to /dev/null, gofmt and diff checks. No blockers. Review stage
+separation and canonical encoding; adequacy and approval stay external.
+
+**OL-D203 validation — 2026-12-17 UTC.** Added effect_exchange.go
+and effect_exchange_codec.go; split B1 planning and child checking in
+effect_binding.go and shared variant validation with effect_behavior.go.
+Initial synthetic Git exchange tests passed (29.648s). Added standalone
+artifact comparisons and negative variant cases for the combined run.
+The first combined run caught a changed incomplete-coverage diagnostic
+in TestEffectBindingHistory/old-history. Restored the original B1
+coverage refusal before checking observations.
 
 **OL-D203 — 2026-12-17 UTC.** Implement bounded read-only evidence
 exchange for standalone E2 and prospective B1. Return the derived

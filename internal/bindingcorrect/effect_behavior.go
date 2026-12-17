@@ -235,7 +235,7 @@ func (p behaviorPlan) requirements(l effectLineage, inv pinnedInventory) []behav
 	return checks
 }
 
-// The only entry point: derive both records on one reader. A digest
+// Derive both records on one reader. A digest
 // identifies consistent observations, not adequate tests or trusted review.
 func assessEffectBehavior(c *rr.CommittedReader, roots []effectRoot, p behaviorPlan, runs []behaviorRun) behaviorReport {
 	var r behaviorReport
@@ -325,32 +325,12 @@ func (r *behaviorReport) checkScopedRuns(c *rr.CommittedReader, scope rr.Digest,
 		}
 		results = append(results, run.Passing.Digest)
 		for j, b := range run.Controls {
-			if !isFullOID(b.Commit, len(c.Commit())) {
-				r.reject("invalid variant commit")
-				return
-			}
-			view, err := c.EffectView(b.Commit)
-			if err != nil {
-				r.unavailable(err)
-				return
-			}
-			if trees[view.EffectTree()] {
-				r.reject("unchanged or reused control tree")
-				return
-			}
-			trees[view.EffectTree()] = true
-			steps, err := view.EffectHistory(c.Commit())
-			if err != nil {
-				r.unavailable(err)
-				return
-			}
-			if len(steps) != 1 || len(steps[0].Changes) == 0 || steps[0].ParentTree != c.EffectTree() {
-				r.reject("expected a nonempty direct variant of the pin")
+			v, ok := r.variant(c, b.Commit, trees)
+			if !ok {
 				return
 			}
 			failed := want
-			failed.Commit, failed.Tree = b.Commit, view.EffectTree()
-			failed.Delta = effectDigest("effect-variant", steps[0])
+			failed.Commit, failed.Tree, failed.Delta = v.Commit, v.Tree, v.Delta
 			if j == 0 {
 				failed.Required = "fail"
 			} else {

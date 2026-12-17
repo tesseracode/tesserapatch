@@ -32,21 +32,40 @@ func assessEffectBinding(c *rr.CommittedReader, p behaviorPlan, consumed observa
 	if !ok {
 		return r
 	}
+	r.checkChild(c, s, child, trees)
+	return r
+}
+
+func (r *bindingReport) checkChild(c *rr.CommittedReader, s bindingScope, child behaviorRun, trees map[string]bool) {
 	var proof behaviorReport
 	proof.checkScopedRuns(c, effectDigest("binding-through-successor", s),
-		[]behaviorCheck{{Consumer: p.Child, Obligation: consumed}}, rr.EffectTransition{}, []behaviorRun{child}, trees)
+		[]behaviorCheck{{Consumer: s.Child.Slug, Obligation: s.Consumed}}, rr.EffectTransition{}, []behaviorRun{child}, trees)
 	if proof.Evidence == (rr.Digest{}) {
 		r.Unknown, r.Contradicted = proof.Unknown, proof.Contradicted
-		return r
+		return
 	}
 	r.Binding = effectDigest("prospective-binding", struct {
 		Scope      bindingScope
 		ChildProof rr.Digest
 	}{s, proof.Evidence})
-	return r
 }
 
 func (r *bindingReport) prepareBinding(c *rr.CommittedReader, p behaviorPlan, consumed observable, runs []behaviorRun, trees map[string]bool) (bindingScope, bool) {
+	var plan preparedEffect
+	s, ok := r.planBinding(c, p, consumed, &plan)
+	if !ok {
+		return s, false
+	}
+	if len(plan.Checks) != len(runs) {
+		r.reject("incomplete producer, retirement or consumer coverage")
+		return s, false
+	}
+	r.checkScopedRuns(c, plan.Scope, plan.Checks, plan.Landing, runs, trees)
+	s.Evidence = r.Evidence
+	return s, r.Evidence != (rr.Digest{})
+}
+
+func (r *bindingReport) planBinding(c *rr.CommittedReader, p behaviorPlan, consumed observable, plan *preparedEffect) (bindingScope, bool) {
 	var s bindingScope
 	if !p.bounded() || p.Child == "" || !consumed.valid() {
 		r.reject("invalid prospective plan")
@@ -107,7 +126,7 @@ func (r *bindingReport) prepareBinding(c *rr.CommittedReader, p behaviorPlan, co
 		return s, false
 	}
 	checks := p.requirements(l, inv)
-	if checks == nil || len(checks) != len(runs) {
+	if checks == nil {
 		r.reject("incomplete producer, retirement or consumer coverage")
 		return s, false
 	}
@@ -115,9 +134,9 @@ func (r *bindingReport) prepareBinding(c *rr.CommittedReader, p behaviorPlan, co
 	s.Before, s.After = graphIdentity(inv.BeforeEdges), graphIdentity(inv.AfterEdges)
 	r.Structural = structuralIdentity(l, s.Tree)
 	scope := behaviorScope{r.Structural, s.Before, s.After, p, checks}
-	r.checkScopedRuns(c, effectDigest("effect-scope", scope), checks, l.Historical[p.Original].Step, runs, trees)
-	s.Structural, s.Evidence, s.Consumed = r.Structural, r.Evidence, consumed
-	return s, r.Evidence != (rr.Digest{})
+	*plan = preparedEffect{effectDigest("effect-scope", scope), checks, l.Historical[p.Original].Step}
+	s.Structural, s.Consumed = r.Structural, consumed
+	return s, true
 }
 
 // Restrict this assessment to committed candidates without transaction
