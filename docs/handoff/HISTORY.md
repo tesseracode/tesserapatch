@@ -24299,3 +24299,9 @@ missing directory obligation. OL-D198 retains it through the pin.
 
 Review ac2a1baa accepted directory continuity and found missing consumers
 of indirect replacements. OL-D200 expands coverage, not authority.
+
+## 2026-12-17 18:05 UTC — OL-D200 and OL-D201
+
+Review 423e6720 approved replacement coverage but found unresolved
+committed pointers despite missing lane directories. OL-D202 checks
+the pointers independently at landing and every status transition.

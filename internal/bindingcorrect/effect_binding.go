@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/tesseracode/tesserapatch/internal/candidate"
 	rr "github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 	"github.com/tesseracode/tesserapatch/internal/workflow"
@@ -170,6 +171,21 @@ func (r *bindingReport) checkBindingStatus(c *rr.CommittedReader, name, oid stri
 	st, err := decodeStatus(e.Data)
 	if err != nil || st.Slug != name || !store.ValidFeatureState(st.State) {
 		r.Unknown = append(r.Unknown, name+": lifecycle unavailable at "+oid)
+		return false
+	}
+	if ptr := st.Reconcile.OperationCandidate; ptr != nil {
+		expected, err := candidate.CandidateDirectoryRelative(name, ptr.CandidateID)
+		if err != nil || store.ValidateOperationCandidateSummary(ptr) != nil || ptr.Path != expected {
+			r.Unknown = append(r.Unknown, name+": invalid operation candidate at "+oid)
+			return false
+		}
+		if ptr.Status == candidate.CandidateStatusPending || ptr.Status == candidate.CandidateStatusStale {
+			r.reject(name + ": unresolved operation candidate at " + oid)
+			return false
+		}
+	}
+	if st.Reconcile.ShadowPath != "" {
+		r.reject(name + ": unresolved shadow at " + oid)
 		return false
 	}
 	if !supersederHealthy(st) || st.Rejection != nil || workflow.RecordPendingBaselineCandidate(st) ||

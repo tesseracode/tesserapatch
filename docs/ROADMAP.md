@@ -19,7 +19,8 @@
 reviewed current-effect evidence and prospective #39 binding. Start
 with read-only graph checks (approved at a6834f8a). Paired traversal
 approved at 828020a0. Directory continuity accepted at ac2a1baa.
-Review replacement-chain coverage with prospective binding evidence.
+Replacement-chain coverage approved at 423e6720. Review committed
+lifecycle checks with staged evidence exchange.
 Baseline and release remain blocked.
 
 **✅ Dependency best practices (OL-D186):** #42 `ab011d3f..c05f3ba0`

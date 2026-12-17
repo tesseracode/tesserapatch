@@ -3,6 +3,7 @@
 package bindingcorrect
 
 import (
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -89,6 +90,58 @@ func TestEffectBindingEvidence(t *testing.T) {
 				t.Errorf("%s: %+v", name, refused)
 			}
 		}
+	}
+}
+
+func TestEffectBindingPointers(t *testing.T) {
+	f := newFixture(t, "sha1")
+	f.land(spec{slug: "alpha", recipe: true})
+	child := f.land(spec{slug: "child", recipe: true, deps: hard("alpha")})
+	f.land(spec{slug: "next", recipe: true, deps: []store.Dependency{{Slug: "alpha", Kind: "supersedes"}}})
+	base := f.head()
+	path := featureRel("child", relStatus)
+	original := f.read(path)
+	p := bindingPlan()
+	for _, name := range []string{"pending", "shadow", "stale", "malformed"} {
+		t.Run(name, func(t *testing.T) {
+			st, err := decodeStatus([]byte(original))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if name == "shadow" {
+				st.Reconcile.ShadowPath = ".tpatch/shadow/child"
+			} else {
+				ptr := &store.OperationCandidateSummary{CandidateID: "rc_aaaaaaaaaaaa", Path: ".tpatch/reconcile-candidates/child/rc_aaaaaaaaaaaa", Status: name, SourceFeatureState: "applied"}
+				if (store.ValidateOperationCandidateSummary(ptr) != nil) != (name == "malformed") {
+					t.Fatal("unexpected fixture validity")
+				}
+				st.Reconcile.OperationCandidate = ptr
+			}
+			data, err := json.Marshal(st)
+			if err != nil {
+				t.Fatal(err)
+			}
+			f.write(path, string(data))
+			f.git("add", "--", path)
+			pin := f.git("commit-tree", f.git("write-tree"), "-p", base, "-m", "unresolved pointer")
+			restored := f.git("commit-tree", f.git("rev-parse", base+"^{tree}"), "-p", pin, "-m", "restore status")
+			f.write(path, original)
+			f.git("add", "--", path)
+			for _, at := range []string{pin, restored} {
+				r := assessEffectBinding(lineageReader(f, at, rr.NewBudget()), p, p.Obligations[0].Candidate, nil, behaviorRun{})
+				findings := r.Contradicted
+				if name == "malformed" {
+					findings = r.Unknown
+				}
+				if r.Binding != (rr.Digest{}) || !strings.Contains(strings.Join(findings, " "), "child:") || !strings.Contains(strings.Join(findings, " "), pin) {
+					t.Errorf("expected pointer refusal at %s: %+v", pin, r)
+				}
+			}
+			var report bindingReport
+			if !report.checkBindingStatus(lineageReader(f, base, rr.NewBudget()), "child", child.commit) {
+				t.Fatal("clean original status refused")
+			}
+		})
 	}
 }
 

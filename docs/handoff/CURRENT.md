@@ -2,7 +2,20 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**OL-D203 — 2026-12-17 UTC.** Implement bounded read-only evidence
+exchange for standalone E2 and prospective B1. Return the derived
+scope and checks before results, derive control identities from local
+commits and expose separate child scope after E2. Recompute evidence
+from the same fixed pin for each stage. No CLI or authority yet.
+
+**OL-D202 — 2026-12-17 UTC.** Corrected 423e6720's lifecycle gap in
+effect_binding.go. Eight pending, shadow, stale and malformed cases at
+the pin and after status restoration reached coverage before correction;
+all now refuse at the exact status commit. Focused offline serial binding
+selectors passed at +10 (75.524s), CLI build, formatting and diff checks
+passed. Include effect_binding_test.go in combined review.
 
 **OL-D201 implementation — 2026-12-17 UTC.** Ready for combined
 OL-D200/D201 review on `7b9414a6` plus this change. B1 derives all

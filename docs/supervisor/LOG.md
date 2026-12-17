@@ -1,3 +1,18 @@
+## Dispatch — OL-D203 — 2026-12-17 UTC
+
+Expose reproducible read-only review stages internally before CLI
+integration. Derive scope before accepting observations, including
+the separate through-successor check only after E2. Never generate
+passing observations from a plan or treat a digest as approval.
+Include OL-D202 in the combined review.
+
+## Decision — OL-D202 — 2026-12-17 UTC
+
+Accept OL-D200. Require B1 to inspect committed reconciliation pointers
+even without lane files. Pending or shadow work blocks; malformed or
+unverifiable pointers do not establish resolution. Preserve live-state
+and approval boundaries.
+
 ## Review — OL-D200/D201 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review
