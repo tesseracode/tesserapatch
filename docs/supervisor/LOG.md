@@ -1,3 +1,19 @@
+## Decision — OL-D182 — 2026-12-17 UTC
+
+Accept #41 at `de6fab08818ae5a4979f1ab7747bd036f96caa8e` under
+OL-D107 §11. Run `49770129481` attempt 2 passed all five jobs,
+including macOS observer `153670017727`; release skipped. The 608
+Windows advisory names match attempt 1 exactly. Only tracking changed
+after qualification. Fast-forward main without a tag. Keep #29 open
+for reporter confirmation. #39 remains mandatory: downstream reports
+baseline blocked. Publish prevention guidance without private details.
+
+The operator extended supervision to Thursday Dec 17 at 09:00 Pacific
+(17:00 UTC). Prior runner times have expired. Even with the same
+eight-hour reserve, capture must start before 08:29 UTC, admission
+before 08:42 UTC, tail 16:42 UTC and hard stop 16:57 UTC. These are
+planning limits only, not a delivery or authorization to launch.
+
 ## Decision — OL-D178 — 2026-12-16 UTC
 
 Accept `9a2ae950` for offline layout only. Preserved the reviewed

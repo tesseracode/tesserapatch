@@ -15,9 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
-**Historical #29 integration (OL-D172):** `91a89bb2..89b8ae3e` approved
-by `5093a15d` with all six historical cases reproduced on the isolated
-source. Hosted qualification pending. #39 remains separate.
+**✅ Historical #29 integration accepted (OL-D182):** `91a89bb2..de6fab08`
+approved by `5093a15d`; six historical cases and hosted CI passed.
+#39 remains mandatory and blocked on a new baseline.
 
 **✅ Partition accepted (2026-12-16, OL-D164):** `895bad68..e7aaa4d1`
 passed hosted qualification after review `b00a9cbd`. Release remains

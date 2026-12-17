@@ -24236,3 +24236,9 @@ source selected or admission attempted. OL-D177 reviews feasibility.
 `9a2ae950` approved the offline layout with notes. The reviewer
 reproduced 43 commands and 387 mutation refusals. OL-D178 hardened
 the illustrative replay only; no live run approved or consumed.
+
+## 2026-12-17 06:11 UTC — OL-D182 historical correction accepted
+
+`91a89bb2..de6fab08`, implementation `89b8ae3e`, approval `5093a15d`.
+Six historical cases and five hosted jobs passed after the macOS retry.
+Separate prospective substitution remains blocked; no release approval.

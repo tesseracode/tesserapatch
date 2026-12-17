@@ -2,7 +2,13 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: ACCEPTED
+
+**OL-D182 — 2026-12-17 UTC.** #41 accepted at `de6fab08` after
+hosted retry. Keep #29 open for reporter confirmation. #39 is mandatory
+and blocked on a new downstream baseline. Publish sanitized guidance.
+Window extended through 17:00 UTC Dec 17; prior cutoffs below are
+superseded. No live runner approved, no release or tag.
 
 **OL-D178 — 2026-12-16 UTC.** Offline layout approved with notes.
 Synthetic replay corrected separately. #39 disposition and #41 hosted
