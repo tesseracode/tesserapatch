@@ -1,3 +1,62 @@
+## Review — OL-D202/D203 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Committed reconciliation pointers and staged ExchangeEffect (`423e6720..0412b87a`)
+
+### OL-D202 verdict: APPROVED
+
+B1 refused pending and shadow pointers without tracked directories at
+the pin and across intervening status restoration. The pointer tests also
+distinguish stale (contradiction) from malformed (unknown). In disposable
+SHA-1 fixtures I inserted each pointer at alpha's native landing, restored
+clean status, then landed child hard on alpha and next superseding alpha.
+B1 identified the pending landing `86b626a7` and shadow landing `5c8b5180`
+as contradictions. A canonical candidate path under the wrong owner was
+unknown at `bc21c978`. None released a scope.
+
+### OL-D203 verdict: NEEDS REVISION
+
+**High — standalone E2 accepts the same unresolved committed history.**
+`internal/bindingcorrect/effect_exchange.go:144-156` proceeds from E1
+replay to requirements and scope without the lifecycle check used by
+`effect_binding.go:125`. Proposed Amendment 8 E1 makes pending lanes
+and lifecycle failures independent blockers, not just B1 conditions.
+
+On the same two histories, omit Child, Successor and Consumed. Plan
+preserved lookup (found/no-write) with explicit empty external users.
+Supply the four ordered observations and six distinct direct-child controls
+using the public wire records. Check reproduced the plan scope and returned
+Evidence `a5e28ced309eb000…` at pin `4d44ba03` (pending) and
+`4b46c2c15da142aa…` at `a71cad8e` (shadow), both diagnostic lists empty.
+This is a consistency defect in locally available history, not a claim
+about the synthetic observer, approval or live workspace.
+
+Apply the shared committed lifecycle checks to standalone lineage before
+returning a scope, on the same reader and budget. Regress plan, reproduce
+and check at landing, pin and after restoration, including invalid pointers.
+
+### Notes
+
+The codec bounds wire size, depth and array elements before typed decode
+and compares exact re-encoding. The reader requires a full direct commit
+of repository width. Checks derive from the plan and consumer closures,
+not observations. Partial, stale or malformed E2 does not unlock B1.
+Child proof has a distinct scope and shares control-tree uniqueness and
+the 64 MiB budget; a one-byte shortfall refused binding. External test
+adequacy, independent reproduction and authentication remain out of scope.
+
+### Checklist
+
+- [x] Offline `GOMAXPROCS=1`, nice +10, CLI build to `/dev/null`.
+- [x] `go test -p=1 -count=1 ./... -run '^Test(EffectExchange|EffectBinding|EffectBehavior|EffectIdentity|EffectLineageLimits|EffectLineageTransitions|PinnedInventory|PinnedGeneration|EffectHistory)'` passed (bindingcorrect 160.735s, recipereceipt 6.005s). No focused regression.
+- [x] `gofmt -l .` and range `git diff --check` clean.
+- [x] No tracked secrets, new `.tpatch/` artifacts, CLI/SPEC behavior or asset changes; parity not applicable.
+- [ ] CURRENT's lifecycle claim and no-blocker assessment miss standalone E2.
+
+### Action Taken
+
+Removed disposable fixtures. Review only; revision recommended to supervisor.
+
 ## Dispatch — OL-D203 — 2026-12-17 UTC
 
 Expose reproducible read-only review stages internally before CLI
