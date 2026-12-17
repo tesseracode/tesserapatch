@@ -1,3 +1,49 @@
+## Review — OL-D195 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: OL-D194 discovery and OL-D195 historical witnesses (`668e3ee6..53775f9f`)
+
+### Verdict: NEEDS REVISION
+
+**A malformed competitor can still leave a usable hard parent.** In a
+disposable SHA-1 repository I landed `parent`, then `child` with a hard
+row to `parent`. I appended a same-tree commit copying the parent's
+four-field message, changing only the feature line to `Tpatch-Feature parent`
+or `Tpatch-Feature:: parent` and adding a blank line followed by `notes`.
+Both child-only proofs returned two historical nodes, `hard(child:1,
+parent:1) = true`, no unknowns and no contradictions. Without the notes
+both refused as malformed. `Tpatch-Feature=parent` refused either way;
+`Tpatch-Feature parent-item` correctly did not block `parent`.
+
+At `internal/bindingcorrect/effect_landing.go:61-105`, nonterminal
+discovery requires `:` or `=` and strips only one separator. The raw
+colon check also misses both spellings. Only the terminal paragraph
+gets `ParseLandingTrailers`' malformed-key handling. Apply equivalent
+key-boundary and value recognition to companion-bearing paragraphs for
+refusal only. Add recursive regressions requiring no graph or relation;
+keep isolated examples, other slugs and the exact native grammar distinct.
+
+### Checklist
+
+- [x] Focused offline `GOMAXPROCS=1 nice -n 10 go test -p=1 -count=1 ./...`
+  with CURRENT's D195 selector passed (bindingcorrect 84.188s,
+  recipereceipt 11.009s); serial CLI build to `/dev/null` passed.
+- [x] `gofmt -l .` and range diff check clean. No artifact, asset, CLI
+  or secret changes. Handoff describes the implementation and test scope.
+- [ ] Exact unambiguous historical evidence (proposed A8 E1/B1): see above.
+
+### Notes
+
+No separate recursion defect found. Owner snapshots bind the selected
+entry digest and rows even on memo hits; target replay checks its own
+generation and earlier position. Conflicting diamonds and active cycles
+abort publication. Distinct generations share the 16 slots across roots;
+the longest linear suffix to one pin bounds the union at 256 transitions.
+One reader budget covers the scan and replays. Only hard edges compose;
+supersedes and soft are direct. Later-touch attribution, endpoints and
+behavior remain deferred, not findings. Removed the fixture; no full
+gate, remote or downstream run.
+
 ## Dispatch — OL-D195 — 2026-12-17 UTC
 
 OL-D194 reproduced four malformed competitor acceptances before the
