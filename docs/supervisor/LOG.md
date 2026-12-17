@@ -1,3 +1,49 @@
+## Review — OL-D204/D205 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Standalone lifecycle and public effect exchange (`6c60ff72..5013ebe6`)
+
+### OL-D204 verdict: APPROVED
+
+Both standalone paths now use B1's committed lifecycle guard before
+scope construction. In a disposable SHA-1 repository the production CLI
+refused shadow and pending pointers at landing, at the pin and after a
+clean restoration in plan, reproduce and check (18/18). Each exited 2
+with the offending commit, no checks, scope or evidence. Restored pins
+`d989bf84` and `15a0f685` identified `eac4179f` and `298d63b3`, respectively.
+This closes the OL-D203 finding.
+
+### OL-D205 verdict: APPROVED WITH NOTES
+
+The documented plan at `c7105280` returned the same two checks from the
+root and nested `--path src`, with and without LF. Using only public JSON
+and Python's standard library, I supplied two direct-child variants and
+synthetic observations. Reproduce and check both exited 0 with evidence
+`d4a3af99…`. This tests encoding and consistency, not actual behavior,
+authentication or approval. B1 was covered by Go tests and code review,
+not a second end-to-end binary fixture.
+
+Unknown producer exited 2; CRLF, double LF, concatenated and oversized
+input exited 1. A correction journal blocked malformed input before a
+report (2). Snapshots including Git metadata showed no changes. One
+nonblocking diagnostic issue: `checkEffectLifecycle` ranges over the
+`l.Historical` map and stops at the first failure. Multiple bad producers
+can therefore yield different first diagnostics; consider sorting keys.
+This does not admit a blocked history or change a successful digest.
+
+### Checklist
+- [x] Offline CLI build, `gofmt -l .` and range `git diff --check` clean.
+- [x] `GOMAXPROCS=1 nice -n 10 go test -p=1 -count=1 ./... -run
+  '^Test(AssessEffects|EffectExchange|EffectBinding|EffectBehavior|CorrectBindingsCLI|CorrectBindingsMutualBarrier|Skill|RecipeAuthorityPublicParity|RecipeAuthorityCurrentChangelogScope)'`
+  passed (assets 0.374s, bindingcorrect 71.948s, CLI 5.264s), including
+  input bounds, read/write errors, redaction, dispatch and asset parity.
+- [x] SPEC, example, six assets, changelog and handoff agree. No new
+  tracked secrets, artifact writes or focused regressions found.
+
+### Action Taken
+
+Review only. No full gate, remote, downstream or publication work.
+
 ## Dispatch — OL-D205 — 2026-12-17 UTC
 
 Expose ExchangeEffect as a read-only feature patch subcommand. Use
