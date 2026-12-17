@@ -1,3 +1,12 @@
+## Dispatch — OL-D188 — 2026-12-17 UTC
+
+The operator extended unattended implementation by eight hours through
+2026-12-18 01:00 UTC. Target one v0.24.0 with historical #29, reviewed
+current effects and prospective #39. No waiver, downstream changes,
+guarded run or release authorized by the extension. Start from main
+d28af91a; exclude the draft writer. First isolate committed graph and
+generation diagnostics. Independently review before relying on them.
+
 ## Review and decision — OL-D186 — 2026-12-17 UTC
 
 **Verdict: APPROVED** for the documentation slice `ab011d3f..c05f3ba0`.

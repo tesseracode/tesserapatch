@@ -15,6 +15,10 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**🔨 OL-D188 — v0.24.0:** Pair historical #29 with independently
+reviewed current-effect evidence and prospective #39 binding. Start
+with read-only graph checks. Baseline and release remain blocked.
+
 **✅ Dependency best practices (OL-D186):** #42 `ab011d3f..c05f3ba0`
 accepted. See the [prerequisite review checklist](dependencies.md#best-practices-when-a-prerequisite-changes).
 

@@ -2,7 +2,15 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+**OL-D188 — 2026-12-17 UTC.** WAVE_BASE d28af91a82626ccfa7157be51d5fd11a08a304e5.
+Port only the read-only prospective inventory and generation checks,
+including the duplicate-target correction, onto current main. No draft
+writer, new limit, verdict or lifecycle exception. Record focused serial
+results here for independent review. Next: review the effect and binding
+contract before adding authority. Baseline blocked. Implementation ends
+2026-12-18 01:00 UTC; guarded validation remains deferred.
 
 **OL-D186 — 2026-12-17 UTC.** #42 documentation accepted at `c05f3ba0`
 against WAVE_BASE `ab011d3f04ce24480acdca3a018221e9a62cdf89`.
