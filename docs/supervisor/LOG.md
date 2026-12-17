@@ -1,3 +1,79 @@
+## Review — OL-D189 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: ADR-013 proposed Amendment 8 at `a20efd6c`, read-only feasibility
+
+### Verdict: NEEDS REVISION
+
+Bounded transition collection is feasible. Three decisions block a
+reproducible consistency verdict, not collection of observations:
+
+1. **E1, relation scope.** If B legitimately changes A's path and C
+   depends only on A, matching B's postimage does not prove C may
+   replace B's effect. Specify which owners must be covered: require
+   landing-time evidence to each displaced owner, including the last
+   writer, or refuse ambiguous overlap. Reconstruct every hop from
+   generation-specific rows at that time, not pin-time declarations.
+   Count intermediate witnesses and later writers in the bounded set.
+2. **B1, proof identity.** A declaration at the pin need not have
+   existed at the successor's landing, particularly without a shared
+   path to trigger E1. Require the exact successor-to-old supersedes
+   row and child-to-old hard row at their respective landings. Define
+   original rows by owner, generation and kind, including how to handle
+   OLD's historical parents separately from retained current chains.
+   Bind a distinct substitution payload to both graphs, original and
+   proposed tuples, E1/E2 digests and child control results. Never use
+   the proposed edge to prove a historical hop or reuse effect approval.
+3. **E2, coverage.** Only Superseded explicitly derives transitive
+   consumers. Preserved could pass a producer test while a second
+   consumer fails. For both, specify edge kinds and roots, union reverse
+   reachability before/after, and require explicit unregistered-user
+   review. Derive required rows per consumer and obligation independently
+   of submitted results. Bind each broken variant's exact change and
+   expected assertion to the same test, inputs and environment; a control
+   breaking only the positive check cannot demonstrate that the forbidden
+   effect is detected. Require sensitivity for each assertion, including B1.
+
+Missing coverage, unsupported history, unavailable identities, exhausted
+limits or indeterminate results must refuse a positive assessment even
+when other rows match. Keep known contradictions distinct from unknowns.
+Digest equality establishes consistency only; independent reproduction
+and trusted out-of-band approval remain separate. No repository or caller
+digest authenticates itself. Schema implementation, history replay and
+control collection are future work, not defects in OL-D188. Proposal and
+handoff agree on inactive status; no change to SPEC or authority.
+
+## Review — OL-D188 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: `79f78aa0..9998b6ad`, pinned graph and generation observations
+
+### Verdict: APPROVED
+
+D181 fixed: all ten duplicate cases produce one owner-local ambiguity,
+no false agreement or absent-row diagnosis, and preserve the sibling.
+The diamond compares both incoming rows even though BASE is read once;
+staling NEXT's row leaves LEFT intact. Original CHILD-to-OLD evidence
+stays separate from the proposed tuple. OLD is counted within 16 but
+its outgoing history is not current authority.
+
+Rule 5 retains exactly 40 case-insensitive hex digits even for SHA-256
+pins; ancestry stays unknown. Rule 6 uses native healthy states and
+blocked outcomes for observed fan-in, presuming only the proposed child
+healthy for write conflicts. Duplicate targets are deliberately stricter
+than native same-kind admission. Closure lifecycle failures remain visible.
+The 8 MiB input and shared 64 MiB limits hold at cap and refuse overflow.
+Tuple agreement can coexist with unknown or mismatched artifacts; it is
+not replay, lifecycle clearance or eligibility.
+
+Focused offline uncached tests passed at nice +10, `GOMAXPROCS=1`,
+`-p=1`: pinned inventory/generations, committed reader, subject limits,
+budgets, native dependency and bulk validation, reader audit and historical
+V8 controls. CLI build to `/dev/null`, changed Go formatting and range
+diff checks passed. Handoff matches scope. No new artifacts, secrets,
+asset, CLI or SPEC changes. Review only; no full suite, gate, downstream
+access, push or release.
+
 ## Proposal — OL-D189 — 2026-12-17 UTC
 
 Review ADR-013 proposed Amendment 8 alongside, but separately from,
