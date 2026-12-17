@@ -1,3 +1,45 @@
+## Review — OL-D192 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Proposed Amendment 8 E1 single-participant replay (`3e6c2e37..638ce4ba`)
+
+### Verdict: NEEDS REVISION
+
+1. **Native attribution false positives.** `bindingcorrect/effect_landing.go:48-65`
+   counts parsed values, not raw attestations. In separate disposable
+   SHA-1 landings, both an earlier `Tpatch-Feature: other` paragraph
+   before the normal landing message and a `not a trailer` line directly
+   after the four trailers returned `Historical` with no findings. The
+   former has two raw attestations (compare `verify_closure_history.go:967-976`);
+   for the latter Git reported no feature trailer at all. `EffectTrailers`
+   verifies original bytes but the correction parser ignores stray prose.
+   Require one raw feature agreeing with one native terminal block and
+   reject malformed blocks without relying on local trailer configuration.
+   Add both controls, including malformed competition with a valid landing.
+2. **Invalid generation source accepted.** At `bindingcorrect/effect_landing.go:116-122`
+   the decoded generation goes to replay without validating a supplied
+   `upper.commit`. A `commit` upper naming a tree, with recomputed generation
+   ID and matching fixed tuple, returned `Historical`. The ID binds the
+   string, not its type. Mirror `evidence.go:429-451` for this participant:
+   require full-width original commit evidence on the shared budget;
+   distinguish unavailable evidence from wrong type. Test both.
+
+The original single-parent/base comparison, paired deltas, four owner
+metadata exceptions, isolated index and recipe file/mode comparisons
+are distinct from attribution. Independent extra deletion and malformed
+same-slug competitor controls refused. Rows check landing-time tuples
+and artifact hashes, not pin metadata; recursive witness replay, later
+ownership, endpoint and semantic decisions remain deferred, not findings.
+
+### Checklist and action
+
+Offline `GOMAXPROCS=1`, nice +10, `go test -p=1 -count=1 ./... -run
+'^Test(EffectLanding|EffectHistory|PinnedInventory|PinnedGeneration|CorrectionAttribution|CommittedReader|ReadCommit|Budget)'`
+and CLI build to `/dev/null` passed; gofmt and range diff clean. No
+artifact, secret, asset or CLI changes. Handoff describes scope but
+overstates exact attribution. Probes removed; review only, returned for
+revision. No gate, remote or downstream run.
+
 ## Decision — OL-D192 — 2026-12-17 UTC
 
 Accept the paired traversal observations reviewed at 828020a0. Next
