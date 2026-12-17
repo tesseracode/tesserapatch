@@ -24247,3 +24247,9 @@ Separate prospective substitution remains blocked; no release approval.
 
 #41 merged on main at `ab011d3f`. Downstream reported baseline blocked
 and supplied a process-only retrospective. OL-D183 documents prevention.
+
+## 2026-12-17 08:27 UTC — OL-D183 dependency guidance
+
+`ab011d3f..c05f3ba0` adds parent-first recovery and prevention guidance
+to `docs/dependencies.md`. OL-D186 approved after documentation parity
+and five hosted jobs passed. No product behavior or release change.

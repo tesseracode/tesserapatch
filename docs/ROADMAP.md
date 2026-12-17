@@ -15,6 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ Dependency best practices (OL-D186):** #42 `ab011d3f..c05f3ba0`
+accepted. See the [prerequisite review checklist](dependencies.md#best-practices-when-a-prerequisite-changes).
+
 **✅ Historical #29 integration accepted (OL-D182):** `91a89bb2..de6fab08`
 approved by `5093a15d`; six historical cases and hosted CI passed.
 #39 remains mandatory and blocked on a new baseline.

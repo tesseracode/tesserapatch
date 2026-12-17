@@ -1,3 +1,16 @@
+## Review and decision — OL-D186 — 2026-12-17 UTC
+
+**Verdict: APPROVED** for the documentation slice `ab011d3f..c05f3ba0`.
+Supervisor review confirmed the public example distinguishes replay
+from behavior, preserves failed attempts, and discloses no downstream
+details. CLI syntax, documentation parity and diff checks passed.
+Hosted `49989981003` passed five jobs; release skipped. Windows
+advisory names numbered 635 vs 636 on main. Both differing LFS cases
+(tracked global conversion and indexed fallback) appeared on earlier
+jobs `153326492393` and `153277854074`. Fast-forward under OL-D107 §11.
+No release gate this window: #39 remains blocked and no approved
+delivery can meet the 08:29 UTC capture cutoff. No attempt consumed.
+
 ## Decision — OL-D183 — 2026-12-17 UTC
 
 Publish process-only guidance in the dependency guide. The retrospective

@@ -2,14 +2,12 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
 
-**OL-D183 — 2026-12-17 UTC.** Dependency best practices in
-`docs/dependencies.md` against WAVE_BASE `ab011d3f04ce24480acdca3a018221e9a62cdf89`.
-Use the existing button example, not downstream identifiers. Review
-the distinction between replay, historical correction and replacement
-behavior. Public recipe and operation-candidate document parity checks
-and diff checks passed. #41 merged; #39 remains blocked. No release approval.
+**OL-D186 — 2026-12-17 UTC.** #42 documentation accepted at `c05f3ba0`
+against WAVE_BASE `ab011d3f04ce24480acdca3a018221e9a62cdf89`.
+Keep #39 mandatory. Baseline blocked; defer guarded validation to
+a fresh window with a reviewed delivery. No release or tag.
 
 **OL-D182 — 2026-12-17 UTC.** #41 accepted at `de6fab08` after
 hosted retry. Keep #29 open for reporter confirmation. #39 is mandatory
