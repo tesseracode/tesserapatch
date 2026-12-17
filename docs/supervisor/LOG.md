@@ -1,3 +1,78 @@
+## Review — OL-D190 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Amendment 8 re-review and read-only transition collection
+
+### Verdict: APPROVED — proposal only (`a6834f8a..a5462279`)
+
+All three D189 objections are addressed. E1 covers every displaced
+generation through the last writer, including deletes, and counts
+recursive landing-time witnesses. B1 requires both original edges even
+without overlap, separates OLD's historical parents from retained current
+chains and binds a distinct substitution digest and child controls. E2
+derives both claims' consumers from roots and both reverse hard/soft
+closures plus explicit external review. Required and forbidden assertions
+each need a matched, specifically failing variant. Neither consistency
+nor a submitted digest confers approval.
+
+Native evidence is possible, not guaranteed. `internal/workflow/patch_generations.go:248`
+snapshots **all** declared kinds, including supersedes, copying latest
+parent number and patch/recipe hashes when available. Missing parents
+can leave zero/empty fields. Recording is not landing: `internal/cli/land.go`
+stages feature metadata, so read the owner's status and generation entry
+from its exact landing tree and resolve the tuple against the earlier
+target landing. Neither trailers nor generation ID alone bind dependency
+rows. Absent, late, stale or ambiguous evidence cannot be backfilled at
+the pin. The earliest landing's own parent/replay needs separate proof.
+
+### Verdict: APPROVED WITH NOTES — observations only (`a5462279..6e2ddd01`)
+
+No caller-supplied sequence is accepted. From the captured commit, each
+next OID comes from the original first parent until exact landing, not a
+revision listing. Type, framing and content hash checks bind each object;
+strict raw trees reject duplicate, unordered, truncated and invalid entries.
+Missing in-range objects, merges, late/duplicate parents, unreachable
+endpoints and overflow yield no partial sequence. This is not fsck:
+`effectCommit` accepts e.g. tree and parent followed by a blank line
+without author or committer. That does not change the parent chain or
+establish a native landing. Returned Go slices are mutable observations,
+not proof inputs to trust later.
+
+Literal Git names remain distinct (including case); this does not prove
+host alias safety. Adjacent mode/OID comparisons preserve edit/restore,
+delete/recreate, executable flips and empty steps. Success is chronological
+and path-sorted. Minor determinism defect at `effect_history.go:153-167`:
+map order precedes sorting, so unequal record sizes on exhaustion can
+vary Budget.Used and refusal detail, not the code or nil result. Charge
+in canonical order and test repeated short budgets with unequal changes.
+
+**Scope follow-up before integration.** Full snapshots fail closed but
+are impractical for ordinary sizeable repositories. Even zero steps read
+every distinct blob (one Git process each); an unrelated >8 MiB blob or
+symlink blocks the walk. At `6e2ddd01` local tree accounting gives
+31,089,779 distinct blob bytes plus 146,167 expanded entry bytes per
+snapshot. Even 256 empty transitions over that tree exceed 64 MiB
+before tree bodies, commits or replay. This is overcollection, not a
+false agreement or a reason to raise limits.
+
+Keep every commit pair; skip equal tree OIDs, compare verified changed
+trees by literal name and mode, descend differing and one-sided subtrees
+including file/directory swaps, and verify both changed blob sides plus
+independently required landing/pin paths. Charge expanded work even on
+cache hits, retain 8/64 MiB and 256, refuse missing required objects and
+unsupported changes. Test large unchanged siblings, shared subtree aliases,
+malformed changed trees and case-only renames. Do not claim availability
+of skipped bodies.
+
+### Checklist
+
+Focused offline `GOMAXPROCS=1`, nice +10, `go test -p=1 -count=1 ./...`
+with EffectHistory, CommittedReader, ReadCommit, Budget, HeadCommitAndGitDirs,
+PinnedGenerations, PinnedInventory and ValidateDependencies prefixes passed.
+CLI build to `/dev/null`, `gofmt -l .` and range diff checks clean. Handoff
+accurate; no secrets, artifacts, assets, CLI, SPEC or authority changes.
+No full suite, gate, remote or downstream access. #39 remains blocked.
+
 ## Decision — OL-D190 — 2026-12-17 UTC
 
 Accept OL-D188 as observations only. Revise Amendment 8 for all three
