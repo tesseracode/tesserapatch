@@ -1,3 +1,46 @@
+## Review — OL-D193 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Single-participant historical proof for recursive witnesses (`3e6c2e37..d8b28e69`)
+
+### Verdict: NEEDS REVISION
+
+**Malformed competitors still disappear before uniqueness.** In a disposable
+SHA-1 fixture I appended a same-tree child to a valid `next` landing,
+copying its message and changing only `Tpatch-Feature: next` to
+`Tpatch-Feature:\n next` (LF then one space). `ParseLandingTrailers`
+returned `["\n next"]`. At `internal/bindingcorrect/effect_landing.go:67-75`
+the raw line has no value and `strings.Cut` discards the continuation.
+The child is skipped before `nativeEffectBlock`; the original gets
+`Historical` with neither unknown nor contradiction. SPEC explicitly
+disallows continuations. The same false positive occurred with
+`Tpatch-Feature=next` and a blank line before either credit or prose:
+the raw matcher needs a colon and the terminal parser sees no feature.
+The equals spelling alone and separated credit alone both refused.
+
+Recognize these same-slug declarations in the original metadata block
+for refusal only, before filtering candidates. Add valid-plus-malformed
+regressions; do not accept folded values or correction-only attribution
+as native proof. This blocks using the result as a recursive witness.
+
+### Checks and action
+
+The specific 8289721d cases now refuse: conflicting raw feature, trailing
+prose, prose competitor and tree upper. The adjacent Copilot credit matches
+`cli/land.go:445-456`; the separate paragraph remains correction-only.
+Missing upper is unknown, wrong type contradicted, genuine commit accepted.
+An independent upper read charged 139 bytes on the pin budget and refused
+with 138 left. No further blocker found in fixed generation comparison,
+landing-time rows, paired delta, isolated patch index or recipe replay.
+
+Offline nice +10, `GOMAXPROCS=1`, `go test -p=1 -count=1 ./... -run`
+with EffectLanding, EffectHistory, PinnedInventory, PinnedGeneration,
+CorrectionAttribution, ReadCommit, Budget, CommittedReader, LandCommit
+and native Land success/digest selectors passed. CLI build to `/dev/null`,
+`gofmt -l .` and range diff checks clean. Handoff reflects the prior
+fixes. No new artifacts, secrets, CLI or asset changes. Disposable probes
+removed; no gate or downstream run. Returned for attribution revision.
+
 ## Decision — OL-D193 — 2026-12-17 UTC
 
 Resolve both OL-D192 findings before relying on participant evidence.
