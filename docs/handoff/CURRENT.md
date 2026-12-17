@@ -2,7 +2,28 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D190 implementation — 2026-12-17 UTC.** Added the read-only
+`CommittedReader.EffectHistory` in `internal/recipereceipt/effect_history.go`
+and synthetic `effect_history_test.go` on `a5462279`. Walk original
+commit headers from the captured pin to the exact landing, then return
+chronological transitions with both tree IDs and sorted literal file
+deltas. Keep empty commits, mode changes, deletes/recreates and restores.
+No partial evidence on failure. Full snapshots check even unchanged
+entries and verify each distinct blob once per walk. Unsupported or
+oversized unrelated files can therefore block collection. Expanded
+paths and records consume the same reader budget; 8/64 MiB unchanged.
+
+Passed offline with GOMAXPROCS=1 and nice +10: `go test -p=1 -count=1
+./... -run '^Test(EffectHistory|CommittedReader|ReadCommit|Budget|HeadCommitAndGitDirs)'`,
+CLI build to `/dev/null`, changed-file gofmt and diff checks. Controls
+include SHA-1/SHA-256, 256/257 transitions, exact/shared cap and one
+byte short, missing objects, merges, shallow/replaced history, malformed
+headers and truncated Git replies. No full suite, gate, remote or
+downstream work. Independent review pending. This does not identify
+participants, replay landings, authorize displacement, issue a verdict
+or change CLI, verification or publication. #39 remains blocked.
 
 **OL-D190 — 2026-12-17 UTC.** OL-D188 approved as observations only.
 Revised ADR-013 proposal addresses displaced owners, historical versus
