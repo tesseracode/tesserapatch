@@ -2,7 +2,18 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**OL-D195 — 2026-12-17 UTC.** Implement bounded recursive historical
+witnesses. Resolve each row from its owner's landing, independently
+prove the target earlier in the same history, preserve historical parent
+versions and reject conflicting diamonds. No proposed edge as evidence.
+Review together with OL-D194 before relying on any results.
+
+**OL-D194 — 2026-12-17 UTC.** In effect_landing.go and its tests,
+folded and nonterminal malformed competitors are refusal-only evidence.
+Four false positives reproduced before correction. D192 selectors passed
+offline at +10, as did CLI build, formatting and diff checks.
 
 **OL-D193 — 2026-12-17 UTC.** Corrected both findings in 8289721d.
 The two effect_landing.go files now require one raw feature and the

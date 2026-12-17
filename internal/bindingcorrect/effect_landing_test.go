@@ -38,6 +38,8 @@ func TestEffectLandingNativeBlock(t *testing.T) {
 	land := f.land(spec{slug: "next", recipe: true})
 	want := effectTuple(f.latest("next"))
 	msg := land.trailers.message("next")
+	equals := strings.Replace(msg, "Tpatch-Feature: next", "Tpatch-Feature=next", 1)
+	folded := strings.Replace(msg, "Tpatch-Feature: next", "Tpatch-Feature:\n next", 1)
 	tree := f.git("rev-parse", land.commit+"^{tree}")
 	for _, tc := range []struct {
 		name, message, parent string
@@ -46,6 +48,13 @@ func TestEffectLandingNativeBlock(t *testing.T) {
 		{"conflict", "Tpatch-Feature: other\n\n" + msg, land.base, false},
 		{"prose", msg + "not a trailer\n", land.base, false},
 		{"competitor", msg + "not a trailer\n", land.commit, false},
+		{"folded", folded, land.commit, false},
+		{"folded-prose", folded + "\nnotes\n", land.commit, false},
+		{"equals-credit", equals + "\nCo-authored-by: Example <author@example.org>\n", land.commit, false},
+		{"equals-prose", equals + "\nnotes\n", land.commit, false},
+		{"two-blocks", equals + "\n" + msg, land.base, false},
+		{"different-slug", strings.Replace(equals, "=next", "=next-item", 1) + "\nnotes\n", land.commit, true},
+		{"example", "example\n\nTpatch-Feature=next\n\nnotes\n", land.commit, true},
 		{"native", msg + "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>\n", land.base, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

@@ -46,13 +46,45 @@ func nativeEffectBlock(t *rr.TrailerCommit) bool {
 	}
 	body := strings.TrimSuffix(strings.ReplaceAll(t.Body, "\r\n", "\n"), "\n")
 	start := strings.LastIndex(body, "\n\n")
-	if start <= 0 || strings.TrimSpace(body[:start]) == "" {
+	if start <= 0 || strings.TrimSpace(body[:start]) == "" || effectMetadataNames(body[:start], t.Feature[0]) {
 		return false
 	}
 	block := strings.TrimSuffix(body[start+2:], "\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>")
 	return block == fmt.Sprintf("%s: %s\n%s: %s\n%s: %s\n%s: %s",
 		gitutil.TrailerFeature, t.Feature[0], gitutil.TrailerPatchSHA, t.PatchSHA256[0],
 		gitutil.TrailerRecipeSHA, t.RecipeSHA256[0], gitutil.TrailerBaseCommit, t.BaseCommit[0])
+}
+
+// Discovery only: a malformed landing paragraph can precede a credit
+// or prose. Isolated examples without companion fields are not evidence.
+func effectMetadataNames(body, slug string) bool {
+	var feature, companion, folded bool
+	for raw := range strings.SplitSeq(body, "\n") {
+		line := strings.TrimSpace(raw)
+		if line == "" {
+			feature, companion, folded = false, false, false
+			continue
+		}
+		if folded && (raw[0] == ' ' || raw[0] == '\t') && line == slug {
+			feature = true
+		}
+		folded = false
+		if i := strings.IndexAny(line, ":="); i >= 0 {
+			key := strings.TrimSpace(line[:i])
+			switch {
+			case strings.EqualFold(key, gitutil.TrailerFeature):
+				value := strings.TrimSpace(line[i+1:])
+				feature = feature || value == slug
+				folded = value == ""
+			case strings.EqualFold(key, gitutil.TrailerPatchSHA), strings.EqualFold(key, gitutil.TrailerRecipeSHA), strings.EqualFold(key, gitutil.TrailerBaseCommit):
+				companion = true
+			}
+		}
+		if feature && companion {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *effectParticipant) selectNative(c *rr.CommittedReader, want inventoryGeneration) string {
@@ -67,10 +99,10 @@ func (r *effectParticipant) selectNative(c *rr.CommittedReader, want inventoryGe
 		raw := gitutil.RawBodyHasTrailerLine(t.Body, gitutil.TrailerFeature, r.Slug)
 		named := slices.Contains(t.Feature, r.Slug)
 		for _, v := range t.Feature {
-			first, _, _ := strings.Cut(strings.TrimPrefix(v, rr.MalformedTrailerPrefix), "\n")
+			first, _, _ := strings.Cut(strings.TrimSpace(strings.TrimPrefix(v, rr.MalformedTrailerPrefix)), "\n")
 			raw = raw || strings.TrimSpace(first) == r.Slug
 		}
-		if !raw && !named && !(t.Malformed && strings.Contains(t.Body, r.Slug)) {
+		if !raw && !named && !effectMetadataNames(t.Body, r.Slug) && !(t.Malformed && strings.Contains(t.Body, r.Slug)) {
 			continue
 		}
 		if t.Malformed || !named || len(t.Feature) != 1 || !trailerGrammarOK(t, len(r.Pin)) || !nativeEffectBlock(t) {

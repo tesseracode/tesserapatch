@@ -1,3 +1,15 @@
+## Dispatch — OL-D195 — 2026-12-17 UTC
+
+OL-D194 reproduced four malformed competitor acceptances before the
+fix. Focused checks now refuse all four without accepting new grammar.
+Include this boundary in independent review of recursive witnesses.
+Build bounded historical witnesses only, not approval or substitution.
+
+## Decision — OL-D194 — 2026-12-17 UTC
+
+Recognize malformed same-slug metadata before filtering candidates.
+This is refusal-only discovery; keep the native acceptance block locked.
+
 ## Review — OL-D193 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review

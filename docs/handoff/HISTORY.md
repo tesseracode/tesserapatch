@@ -24279,3 +24279,8 @@ no change, not availability of skipped blobs.
 
 Review 8289721d requested stricter original attribution and upper
 object verification in 638ce4ba. OL-D193 addresses both findings.
+
+## 2026-12-17 17:19 UTC — OL-D193 and OL-D194
+
+Review 668e3ee6 confirmed the earlier corrections and found malformed
+competitors skipped before uniqueness. OL-D194 corrects discovery only.
