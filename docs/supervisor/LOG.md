@@ -1,3 +1,15 @@
+## Dispatch — OL-D197 — 2026-12-17 UTC
+
+Implement the read-only E1 path ledger and endpoint checks. Include
+OL-D196's parent discovery controls in the combined review. Do not
+equate an explained transition with a behavioral or binding verdict.
+
+## Decision — OL-D196 — 2026-12-17 UTC
+
+Align nonterminal discovery with the terminal parser's complete
+separator set. Exercise both reported cases through a child-only graph.
+No native acceptance changes.
+
 ## Review — OL-D195 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review

@@ -70,16 +70,19 @@ func effectMetadataNames(body, slug string) bool {
 			feature = true
 		}
 		folded = false
-		if i := strings.IndexAny(line, ":="); i >= 0 {
-			key := strings.TrimSpace(line[:i])
-			switch {
-			case strings.EqualFold(key, gitutil.TrailerFeature):
-				value := strings.TrimSpace(line[i+1:])
-				feature = feature || value == slug
-				folded = value == ""
-			case strings.EqualFold(key, gitutil.TrailerPatchSHA), strings.EqualFold(key, gitutil.TrailerRecipeSHA), strings.EqualFold(key, gitutil.TrailerBaseCommit):
-				companion = true
-			}
+		const separators = " \t\r:="
+		i := strings.IndexAny(line, separators)
+		if i < 0 {
+			i = len(line)
+		}
+		key := line[:i]
+		switch {
+		case strings.EqualFold(key, gitutil.TrailerFeature):
+			value := strings.Trim(line[i:], separators)
+			feature = feature || value == slug
+			folded = value == ""
+		case strings.EqualFold(key, gitutil.TrailerPatchSHA), strings.EqualFold(key, gitutil.TrailerRecipeSHA), strings.EqualFold(key, gitutil.TrailerBaseCommit):
+			companion = true
 		}
 		if feature && companion {
 			return true

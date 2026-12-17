@@ -2,7 +2,18 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**OL-D197 — 2026-12-17 UTC.** Derive later writers from actual touches,
+verify their complete historical evidence and displaced owners, and
+check terminal path states at the pin. Refuse unrelated edit/restore
+and incomplete evidence. No behavior, binding or publication authority.
+
+**OL-D196 — 2026-12-17 UTC.** Corrected 57cd8861's malformed parent
+discovery finding in effect_landing.go. Three separator cases in
+effect_witness_test.go returned usable hard relations before correction;
+all now refuse. Focused witness, native block and historical selectors
+passed offline across ./... at +10, CLI build and formatting passed.
 
 **OL-D195 implementation — 2026-12-17 UTC.** Added `effect_witness.go`
 and shared landing scans and historical targets in `effect_landing.go`

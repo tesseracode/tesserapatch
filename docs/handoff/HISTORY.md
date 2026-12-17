@@ -24284,3 +24284,8 @@ object verification in 638ce4ba. OL-D193 addresses both findings.
 
 Review 668e3ee6 confirmed the earlier corrections and found malformed
 competitors skipped before uniqueness. OL-D194 corrects discovery only.
+
+## 2026-12-17 17:28 UTC — OL-D195
+
+Review 57cd8861 found nonterminal separator drift in recursive discovery.
+OL-D196 addresses it without changing native acceptance.

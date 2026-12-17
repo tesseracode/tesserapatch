@@ -33,6 +33,22 @@ func witnessRead(f *fixture, pin string, charge int64, roots ...effectRoot) (eff
 	return r, b.Used()
 }
 
+func TestEffectWitnessMalformedParent(t *testing.T) {
+	f := newFixture(t, "sha1")
+	parent := f.land(spec{slug: "parent", recipe: true})
+	child := f.land(spec{slug: "child", recipe: true, deps: hard("parent")})
+	tree := f.git("rev-parse", child.commit+"^{tree}")
+	for _, sep := range []string{" ", ":: ", "\t= :\t"} {
+		msg := strings.Replace(parent.trailers.message("parent"), "Feature: parent", "Feature"+sep+"parent", 1)
+		pin := f.git("commit-tree", tree, "-p", child.commit, "-m", msg+"\nnotes\n")
+		r, _ := witnessRead(f, pin, 0, witnessRoot(f, "child"))
+		if len(r.Historical) != 0 || r.relation(effectKey{"child", 1}, effectKey{"parent", 1}, "hard") ||
+			!strings.Contains(strings.Join(r.Unknown, " "), "malformed native landing") {
+			t.Errorf("separator %q: %+v", sep, r)
+		}
+	}
+}
+
 func TestEffectWitnessDiamond(t *testing.T) {
 	f := newFixture(t, "sha256")
 	f.land(spec{slug: "base", recipe: true})
