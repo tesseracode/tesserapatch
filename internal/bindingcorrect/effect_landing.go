@@ -38,6 +38,23 @@ func (r *effectParticipant) failure(err error) {
 	}
 }
 
+// Match the terminal block emitted by land, not just the fields recovered
+// by the permissive discovery parser. Older landings omit the final credit.
+func nativeEffectBlock(t *rr.TrailerCommit) bool {
+	if gitutil.RawBodyTrailerKeyCount(t.Body, gitutil.TrailerFeature) != 1 {
+		return false
+	}
+	body := strings.TrimSuffix(strings.ReplaceAll(t.Body, "\r\n", "\n"), "\n")
+	start := strings.LastIndex(body, "\n\n")
+	if start <= 0 || strings.TrimSpace(body[:start]) == "" {
+		return false
+	}
+	block := strings.TrimSuffix(body[start+2:], "\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>")
+	return block == fmt.Sprintf("%s: %s\n%s: %s\n%s: %s\n%s: %s",
+		gitutil.TrailerFeature, t.Feature[0], gitutil.TrailerPatchSHA, t.PatchSHA256[0],
+		gitutil.TrailerRecipeSHA, t.RecipeSHA256[0], gitutil.TrailerBaseCommit, t.BaseCommit[0])
+}
+
 func (r *effectParticipant) selectNative(c *rr.CommittedReader, want inventoryGeneration) string {
 	commits, err := c.EffectTrailers()
 	if err != nil {
@@ -56,7 +73,7 @@ func (r *effectParticipant) selectNative(c *rr.CommittedReader, want inventoryGe
 		if !raw && !named && !(t.Malformed && strings.Contains(t.Body, r.Slug)) {
 			continue
 		}
-		if t.Malformed || !named || len(t.Feature) != 1 || !trailerGrammarOK(t, len(r.Pin)) {
+		if t.Malformed || !named || len(t.Feature) != 1 || !trailerGrammarOK(t, len(r.Pin)) || !nativeEffectBlock(t) {
 			r.Unknown = append(r.Unknown, t.OID+": malformed native landing")
 			return ""
 		}
@@ -119,6 +136,15 @@ func replayEffectParticipant(c *rr.CommittedReader, slug string, want inventoryG
 		return r
 	}
 	entry := m.Generations[g.Number-1]
+	if upper := entry.Upper.Commit; upper != "" {
+		if err := view.CheckEffectUpper(upper); err != nil {
+			if rr.IsWrongObjectType(err) || rr.CodeOf(err) == rr.CodeBaseInvalid {
+				inv.Contradicted = append(inv.Contradicted, "upper.commit: "+err.Error())
+			} else {
+				inv.Unknown = append(inv.Unknown, "upper.commit: "+err.Error())
+			}
+		}
+	}
 	status, haveStatus := inv.read(view, featureRel(slug, relStatus), rr.EntryBlob)
 	st, err := decodeStatus(status.Data)
 	if !haveStatus || err != nil || st.Slug != slug || !store.ValidFeatureState(st.State) || len(st.DependsOn) > rr.MaxCorrectionParents {

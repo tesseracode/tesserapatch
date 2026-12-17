@@ -4,6 +4,15 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**OL-D193 — 2026-12-17 UTC.** Corrected both findings in 8289721d.
+The two effect_landing.go files now require one raw feature and the
+terminal producer block, and check supplied upper commits via ReadCommit
+on the shared budget. effect_landing_test.go reproduced four false
+positives and a misclassified competitor before correction. All five
+now refuse as expected. Same-block producer credit and genuine commit
+controls pass. Repeated D192 offline selectors across ./... at +10,
+CLI build, formatting and diff checks passed. No new authority.
+
 **OL-D192 implementation — 2026-12-17 UTC.** On `3e6c2e37`, added `effect_landing.go` in
 `internal/bindingcorrect` and `internal/recipereceipt` for original
 landing selection, paired history, row checks and isolated replay.

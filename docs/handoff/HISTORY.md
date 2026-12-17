@@ -24274,3 +24274,8 @@ collector 6e2ddd01 with deterministic accounting and traversal follow-ups.
 Review 828020a0 approved 2d583f10..52186e9d. Independent Git snapshots
 matched seven transitions in each object format. Equal subtrees prove
 no change, not availability of skipped blobs.
+
+## 2026-12-17 17:14 UTC — OL-D192
+
+Review 8289721d requested stricter original attribution and upper
+object verification in 638ce4ba. OL-D193 addresses both findings.

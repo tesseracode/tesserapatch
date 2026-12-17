@@ -36,6 +36,12 @@ func (c *CommittedReader) EffectTrailers() ([]TrailerCommit, error) {
 	return hints, nil
 }
 
+// CheckEffectUpper verifies the generation source on the same proof budget.
+func (c *CommittedReader) CheckEffectUpper(oid string) error {
+	_, err := c.repo.ReadCommit(oid, c.budget)
+	return err
+}
+
 // EffectLanding pairs the landing separately: it does not consume one
 // of the 256 transitions allowed *after* it. All views share one budget.
 func (c *CommittedReader) EffectLanding(oid, base string) (*CommittedReader, EffectTransition, []EffectTransition, error) {

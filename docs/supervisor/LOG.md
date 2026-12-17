@@ -1,3 +1,9 @@
+## Decision — OL-D193 — 2026-12-17 UTC
+
+Resolve both OL-D192 findings before relying on participant evidence.
+Require unambiguous terminal native attribution and a verified original
+commit for a supplied upper. Keep the correction-only parser unchanged.
+
 ## Review — OL-D192 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review

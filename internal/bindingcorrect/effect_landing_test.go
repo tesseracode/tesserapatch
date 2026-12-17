@@ -33,6 +33,58 @@ func effectRead(f *fixture, pin string, want inventoryGeneration, exhaust bool) 
 	return replayEffectParticipant(c, "next", want)
 }
 
+func TestEffectLandingNativeBlock(t *testing.T) {
+	f := newFixture(t, "sha1")
+	land := f.land(spec{slug: "next", recipe: true})
+	want := effectTuple(f.latest("next"))
+	msg := land.trailers.message("next")
+	tree := f.git("rev-parse", land.commit+"^{tree}")
+	for _, tc := range []struct {
+		name, message, parent string
+		valid                 bool
+	}{
+		{"conflict", "Tpatch-Feature: other\n\n" + msg, land.base, false},
+		{"prose", msg + "not a trailer\n", land.base, false},
+		{"competitor", msg + "not a trailer\n", land.commit, false},
+		{"native", msg + "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>\n", land.base, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pin := f.git("commit-tree", tree, "-p", tc.parent, "-m", tc.message)
+			r := effectRead(f, pin, want, false)
+			if (r.Historical != nil) != tc.valid || !tc.valid && !strings.Contains(strings.Join(r.Unknown, " "), "malformed native landing") {
+				t.Fatalf("native block: %+v", r)
+			}
+		})
+	}
+}
+
+func TestEffectLandingUpper(t *testing.T) {
+	f := newFixture(t, "sha256")
+	land := f.land(spec{slug: "next", recipe: true})
+	g := f.latest("next")
+	for _, tc := range []struct{ name, oid string }{
+		{"tree", f.git("rev-parse", land.base+"^{tree}")},
+		{"missing", strings.Repeat("e", 64)},
+		{"commit", land.base},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			g.Upper = store.GenerationUpper{Kind: "commit", Commit: tc.oid}
+			g.GenerationID = store.ComputeGenerationID("next", g.Generation, g.PatchSHA256, g.RecipeSHA256, g.BaseCommit, g.Upper, g.Capture)
+			f.saveManifest("next")
+			f.git("add", featureRel("next", relManifest))
+			pin := f.git("commit-tree", f.git("write-tree"), "-p", land.base, "-m", land.trailers.message("next"))
+			r := effectRead(f, pin, effectTuple(g), false)
+			findings := r.Contradicted
+			if tc.name == "missing" {
+				findings = r.Unknown
+			}
+			if (r.Historical != nil) != (tc.name == "commit") || r.Historical == nil && !strings.Contains(strings.Join(findings, " "), "upper.commit") {
+				t.Fatalf("upper: %+v", r)
+			}
+		})
+	}
+}
+
 func TestEffectLandingCreation(t *testing.T) {
 	f := newFixture(t, "sha256")
 	land := f.land(spec{slug: "next", recipe: true})
