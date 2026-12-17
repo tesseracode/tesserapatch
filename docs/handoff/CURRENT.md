@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**OL-D207 — 2026-12-17 UTC.** #43 Ubuntu failed A6-T48 at 1054552f.
+Reproduced locally; refresh the six normalized guide pins and common
+section hash in recipe_identity_doc_delta_test.go. Keep prior guide
+projections unchanged. All dangling documentation selectors, skill parity
+and assess-effects tests passed offline at +10, as did build and formatting.
+Hosted qualification pending on the correction.
+
 **OL-D206 — 2026-12-17 UTC.** Hosted qualification pending on
 ol/v024-effect-review, WAVE_BASE d28af91a82626ccfa7157be51d5fd11a08a304e5.
 Review 8d3bba46 accepted standalone guards and approved assess-effects

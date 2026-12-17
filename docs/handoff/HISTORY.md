@@ -24316,3 +24316,8 @@ the missing standalone guard. OL-D204 applies it before scope creation.
 Review 8d3bba46 approved the lifecycle fix and approved the read-only
 CLI at 5013ebe6 with one ordering note. All 18 standalone lifecycle
 cases refused; the public JSON stages ran against synthetic evidence.
+
+## 2026-12-17 18:35 UTC — OL-D206
+
+Run 50126785813 failed the Ubuntu guide projection at 1054552f.
+OL-D207 corrects stale test data without changing the public assets.

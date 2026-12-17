@@ -13,16 +13,16 @@ import (
 const (
 	v024GuideHeading = "## Recipe identity and same-byte corrections\n"
 	v024NextHeading  = "## Recipe generation and coverage authority\n"
-	v024SectionSHA   = "748b40678a01c4a45d13ca53ff8afa97a71694ed232aed1f3d816eccbb59c5f7"
+	v024SectionSHA   = "906c22e039082b3a6159d3f73450eb1ab260f6cf3b7e69c38dc400c68915a594"
 )
 
 var v024ReviewedSkillDigests = map[string]string{
-	"assets/prompts/copilot/tessera-patch-apply.prompt.md": "76f3ec9e1ee574dd21fc882cff2ef55cbad5841529d24ba5a68280c47a22d0cf",
-	"assets/skills/claude/tessera-patch/SKILL.md":          "ecf50a0e7011c07c00da269aec3baf8f9ab6dfab39aa43a3a56646fe6ed62baa",
-	"assets/skills/copilot/tessera-patch/SKILL.md":         "7fa1ba246c08af6b9240954aa1b4adfcac99b7ea8ef872d9d262a204957a750f",
-	"assets/skills/cursor/tessera-patch.mdc":               "a1ecbd137ff3544550778458a74fe9bfef9f18564f4dc3bd7451943e27e09edc",
-	"assets/skills/windsurf/windsurfrules":                 "90d95321c427c098d816ff5785f90bc2e6ba5256769236a5c5cdbd3dfe79ec6a",
-	"assets/workflows/tessera-patch-generic.md":            "4e97acd9a79666cb321d861da0dae8942e81e9cf7bc29563b41d538631490aa3",
+	"assets/prompts/copilot/tessera-patch-apply.prompt.md": "f504282e3a3f47512d7c0009c3375f49ddc11a87bd373fa30f5b027d667b4870",
+	"assets/skills/claude/tessera-patch/SKILL.md":          "e19655194115654bfabad6c865a2975a5072f4cacebe5990b3233913468b0732",
+	"assets/skills/copilot/tessera-patch/SKILL.md":         "0f477477f5d51c51d586a8266ad207313f089968cedf00b3ba746b1fc1bd91e7",
+	"assets/skills/cursor/tessera-patch.mdc":               "063ffb41a015a6669bb361f0c2c121dcd88031ac625343ab3381ed5262c02832",
+	"assets/skills/windsurf/windsurfrules":                 "d85cc1ce143ce7b4c226e51c0e3da81e1aef0a2409098ba9bba696265468a0e2",
+	"assets/workflows/tessera-patch-generic.md":            "6cb6d379557ef3f801dd7cd213e09b5ee80541bbe0e94bcec14ba2898a8fabc2",
 }
 
 func v024RemoveGuideSection(body string) (string, error) {
@@ -93,6 +93,7 @@ func TestRecipeIdentityDanglingDocProjectionAndSensitivity(t *testing.T) {
 			"duplicate": section + body,
 			"moved":     section + old,
 			"inside":    strings.Replace(body, "Never automate", "Automate", 1),
+			"approval":  strings.Replace(body, "Consistency is not approval", "Consistency is approval", 1),
 			"outside":   body + "\nUnreviewed text.\n",
 		} {
 			t.Run(name+"/"+path, func(t *testing.T) {

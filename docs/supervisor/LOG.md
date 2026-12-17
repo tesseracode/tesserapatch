@@ -1,3 +1,10 @@
+## Decision — OL-D207 — 2026-12-17 UTC
+
+Ubuntu job 154563132449 reproduced stale guide pins at 1054552f.
+Removing exactly the seven assess-effects lines recovers main's bytes
+in each of six guides. Update the section and normalized guide pins;
+retain the A6 baseline and add a mutation of the new approval warning.
+
 ## Decision — OL-D206 — 2026-12-17 UTC
 
 Accept OL-D204 and OL-D205 for hosted qualification. Order lifecycle
