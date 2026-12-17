@@ -29,13 +29,16 @@ type effectWitnesses struct {
 // All Later slices are suffixes of the same original linear history to
 // the same pin. The longest one bounds the union, not the sum of lengths.
 func proveEffectWitnesses(c *rr.CommittedReader, roots ...effectRoot) effectWitnesses {
-	r := effectWitnesses{Pin: c.Commit()}
+	scan := effectScan{reader: c}
+	return scan.prove(make(map[effectKey]*effectLanding), roots...)
+}
+
+func (scan *effectScan) prove(nodes map[effectKey]*effectLanding, roots ...effectRoot) effectWitnesses {
+	r := effectWitnesses{Pin: scan.reader.Commit()}
 	if len(roots) == 0 {
 		r.Unknown = []string{"no fixed participants"}
 		return r
 	}
-	scan := effectScan{reader: c}
-	nodes := make(map[effectKey]*effectLanding)
 	var visit func(string, inventoryGeneration) *effectLanding
 	visit = func(slug string, want inventoryGeneration) *effectLanding {
 		key := effectKey{slug, want.Number}

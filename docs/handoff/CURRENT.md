@@ -2,7 +2,27 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D197 implementation — 2026-12-17 UTC.** Added `effect_lineage.go`
+and real Git controls in `effect_lineage_test.go` in `internal/bindingcorrect`.
+`effect_witness.go` extends one memoized scan; `internal/recipereceipt/effect_landing.go`
+opens a shared-budget view at the actual touch. From fixed roots on
+`0cad9bd3`, each discovered writer must replay its complete landing and
+cover every earlier path owner by direct supersession or hard-only
+reachability. Restart from the earliest witness after expansion. Only
+return the graph and ledger after checking all pinned modes, blob OIDs
+and absences. Unknowns and contradictions both withhold results.
+
+Offline serial `GOMAXPROCS=1`, nice +10: `go test -p=1 -count=1 ./...
+-run '^Test(EffectLineage|EffectWitness|EffectLanding|EffectHistory|NativeEffectBlock|PinnedInventory|PinnedGeneration|CorrectionAttribution)'`
+passed (bindingcorrect 151.058s, recipereceipt 10.917s), including D196,
+16/17 generations, 256/257 transitions and one-byte budget exhaustion.
+CLI build to `/dev/null`, changed-file gofmt and diff checks passed.
+No downstream or gate. Next: independent review. No blockers. Recipes
+cannot express deletion; unexplained deletion/recreation refuses even
+when restored. Absence is tested separately. Structural evidence only;
+no behavioral verdict, binding authority, publication, CLI or writer.
 
 **OL-D197 — 2026-12-17 UTC.** Derive later writers from actual touches,
 verify their complete historical evidence and displaced owners, and

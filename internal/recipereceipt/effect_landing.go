@@ -42,6 +42,20 @@ func (c *CommittedReader) CheckEffectUpper(oid string) error {
 	return err
 }
 
+// EffectView opens an original commit without resetting the proof budget or caches.
+func (c *CommittedReader) EffectView(oid string) (*CommittedReader, error) {
+	if !isLowerHex(oid, c.repo.oidLen) {
+		return nil, refuse(CodeBaseInvalid, "effect view requires a full commit OID")
+	}
+	tree, _, err := c.effectCommit(oid)
+	if err != nil {
+		return nil, err
+	}
+	view := *c
+	view.commit, view.root = oid, tree
+	return &view, nil
+}
+
 // EffectLanding pairs the landing separately: it does not consume one
 // of the 256 transitions allowed *after* it. All views share one budget.
 func (c *CommittedReader) EffectLanding(oid, base string) (*CommittedReader, EffectTransition, []EffectTransition, error) {
