@@ -2,7 +2,22 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**OL-D205 — 2026-12-17 UTC.** Integrate `feature patch assess-effects`
+with bounded canonical JSON on stdin, explicit pin in the request,
+read-only ExchangeEffect and machine-readable reports. Preserve normal
+dispatch barriers. Distinguish usage/I/O errors, policy refusal and
+successful stages. Document a working example and update asset parity.
+Review with D204. No approval, mutation, release or downstream action.
+
+**OL-D204 — 2026-12-17 UTC.** Standalone and prospective plans now
+share committed lifecycle checks in effect_binding.go. Corrected both
+effect_exchange.go and effect_behavior.go. New standalone exchange
+regressions reproduced skipped checks before correction and now refuse
+pending and shadow pointers at landing, pin and restored histories in
+all stages. Focused offline serial tests at +10 passed (39.175s), CLI
+build, formatting and diff checks passed.
 
 **OL-D203 implementation — 2026-12-17 UTC.** Ready for review on
 1062815c plus this change. ExchangeEffect(root, raw) takes canonical

@@ -1,3 +1,15 @@
+## Dispatch — OL-D205 — 2026-12-17 UTC
+
+Expose ExchangeEffect as a read-only feature patch subcommand. Use
+bounded stdin and JSON output, keep dispatch barriers, refuse incomplete
+evidence and document the distinction between consistency and approval.
+Review OL-D204 with the public command before shipping.
+
+## Decision — OL-D204 — 2026-12-17 UTC
+
+Accept OL-D202. Require standalone E2 to apply the same committed
+lifecycle checks before exposing any scope as prospective B1.
+
 ## Review — OL-D202/D203 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review

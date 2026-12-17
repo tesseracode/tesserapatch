@@ -252,6 +252,9 @@ func assessEffectBehavior(c *rr.CommittedReader, roots []effectRoot, p behaviorP
 		r.Contradicted, r.Unknown = l.Contradicted, l.Unknown
 		return r
 	}
+	if !r.checkEffectLifecycle(c, l) {
+		return r
+	}
 	r.Structural = structuralIdentity(l, c.EffectTree())
 	inv := pinnedInventory{Pin: c.Commit(), Child: p.Child, Old: p.Original.Slug, Successor: p.Successor}
 	inv = inv.readInventory(c, false)

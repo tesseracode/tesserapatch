@@ -146,6 +146,9 @@ func (r *behaviorReport) planStandalone(c *rr.CommittedReader, p behaviorPlan) (
 		r.Unknown, r.Contradicted = l.Unknown, l.Contradicted
 		return zero, false
 	}
+	if !r.checkEffectLifecycle(c, l) {
+		return zero, false
+	}
 	checks := p.requirements(l, inv)
 	if checks == nil {
 		r.reject("incomplete producer, retirement or consumer coverage")

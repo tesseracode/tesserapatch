@@ -122,7 +122,7 @@ func (r *bindingReport) planBinding(c *rr.CommittedReader, p behaviorPlan, consu
 		r.reject("missing direct original or successor row")
 		return s, false
 	}
-	if !r.checkBindingLifecycle(c, l) {
+	if !r.checkEffectLifecycle(c, l) {
 		return s, false
 	}
 	checks := p.requirements(l, inv)
@@ -141,7 +141,7 @@ func (r *bindingReport) planBinding(c *rr.CommittedReader, p behaviorPlan, consu
 
 // Restrict this assessment to committed candidates without transaction
 // residue. Absence here says nothing about any live workspace.
-func (r *bindingReport) checkBindingLifecycle(c *rr.CommittedReader, l effectLineage) bool {
+func (r *behaviorReport) checkEffectLifecycle(c *rr.CommittedReader, l effectLineage) bool {
 	lanes := []string{rr.RecipeLaneRoot, ".tpatch/local/intent-prepare", ".tpatch/local/land-journal", ".tpatch/reconcile-candidates"}
 	for _, path := range lanes {
 		e, err := c.Lookup(path, rr.MaxFileBytes, false)
@@ -176,7 +176,7 @@ func (r *bindingReport) checkBindingLifecycle(c *rr.CommittedReader, l effectLin
 	return true
 }
 
-func (r *bindingReport) checkBindingStatus(c *rr.CommittedReader, name, oid string) bool {
+func (r *behaviorReport) checkBindingStatus(c *rr.CommittedReader, name, oid string) bool {
 	view, err := c.EffectView(oid)
 	if err != nil {
 		r.unavailable(err)

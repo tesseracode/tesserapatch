@@ -24305,3 +24305,8 @@ of indirect replacements. OL-D200 expands coverage, not authority.
 Review 423e6720 approved replacement coverage but found unresolved
 committed pointers despite missing lane directories. OL-D202 checks
 the pointers independently at landing and every status transition.
+
+## 2026-12-17 18:22 UTC — OL-D202 and OL-D203
+
+Review 6c60ff72 approved the prospective pointer checks and identified
+the missing standalone guard. OL-D204 applies it before scope creation.

@@ -153,6 +153,46 @@ func TestEffectExchangeStages(t *testing.T) {
 	}
 }
 
+func TestEffectExchangeStandaloneLifecycle(t *testing.T) {
+	f := newFixture(t, "sha1")
+	a := f.land(spec{slug: "alpha", recipe: true})
+	path := featureRel("alpha", relStatus)
+	original := f.read(path)
+	for _, kind := range []string{"shadow", "pending"} {
+		st, err := decodeStatus([]byte(original))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if kind == "shadow" {
+			st.Reconcile.ShadowPath = ".tpatch/shadow/alpha"
+		} else {
+			st.Reconcile.OperationCandidate = &store.OperationCandidateSummary{
+				CandidateID: "rc_aaaaaaaaaaaa", Path: ".tpatch/reconcile-candidates/alpha/rc_aaaaaaaaaaaa",
+				Status: "pending", SourceFeatureState: "applied",
+			}
+		}
+		f.write(path, string(wire(t, st)))
+		f.git("add", "--", path)
+		tree := f.git("write-tree")
+		landing := f.git("commit-tree", tree, "-p", a.base, "-m", a.trailers.message("alpha"))
+		pending := f.git("commit-tree", tree, "-p", a.commit, "-m", "pending")
+		restore := f.git("commit-tree", f.git("rev-parse", a.commit+"^{tree}"), "-p", pending, "-m", "restore")
+		for _, tc := range []struct{ pin, bad string }{{landing, landing}, {pending, pending}, {restore, pending}} {
+			q := exchangeRequest(tc.pin)
+			for _, stage := range []string{"plan", "reproduce", "check"} {
+				q.Stage = stage
+				if stage != "plan" {
+					q.Runs = []EffectRun{{}}
+				}
+				got := exchangeReport(t, f, q)
+				if !strings.Contains(strings.Join(got.Contradicted, " "), tc.bad) || got.Scope.SHA256 != "" || got.Evidence.SHA256 != "" || len(got.Checks) != 0 {
+					t.Errorf("%s %s at %s: lifecycle refusal missing", kind, stage, tc.pin)
+				}
+			}
+		}
+	}
+}
+
 func TestEffectExchangeLifecycle(t *testing.T) {
 	f := newFixture(t, "sha1")
 	f.land(spec{slug: "alpha", recipe: true})
