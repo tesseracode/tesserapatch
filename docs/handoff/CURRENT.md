@@ -2,7 +2,32 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D201 implementation — 2026-12-17 UTC.** Ready for combined
+OL-D200/D201 review on `7b9414a6` plus this change. B1 derives all
+retained roots and OLD from the pinned inventory, proves the original
+rows via E1 before assessing E2, and requires a distinct through-successor
+child scope and fresh control trees. The versioned digest binds both graph
+identities, tuples, pin/tree, consumed obligation and all three proofs.
+The shared reader enforces 8/64 MiB, 16 generations and 256 transitions.
+No authorization, writer, CLI, verifier, publication or downstream change.
+
+Offline `GOMAXPROCS=1`, nice +10, `go test -p=1 -count=1 ./... -run
+'^Test(EffectBinding|EffectBehaviorReplacementChain|EffectBehavior|EffectIdentity|EffectLineageLimits|EffectLineageTransitions|PinnedInventory|PinnedGeneration|EffectHistory)'`
+passed (bindingcorrect 128.179s, recipereceipt 10.647s), as did the CLI
+build to `/dev/null`, changed-file gofmt and diff checks. No blockers.
+Review historical-only vs retained ancestry, no-overlap declarations,
+proposed-only displacement refusal and E2/B1 separation. Lane checks
+conservatively refuse committed residue or intervening lane changes;
+they cannot attest to a live workspace. Failed attempts are not resolved
+here. Independent reproduction, adequacy and digest approval remain external.
+
+**OL-D201 validation — 2026-12-17 UTC.** Added `effect_binding.go`
+and `effect_binding_test.go` with shared scoped checks in
+`effect_behavior.go` and `effect_behavior_test.go`. The initial Git
+fixture for historical-only ancestry also displaced a product path;
+E1 correctly refused it. Isolated manifest advancement for the rerun.
 
 **OL-D201 — 2026-12-17 UTC.** Implement B1 on one pinned reader and
 budget. Bind both graphs, exact historical and proposed tuples, E1/E2

@@ -295,10 +295,16 @@ func (r *behaviorReport) result(c *rr.CommittedReader, a behaviorArtifact, want 
 }
 
 func (r *behaviorReport) checkRuns(c *rr.CommittedReader, s behaviorScope, landing rr.EffectTransition, runs []behaviorRun) {
-	scope := effectDigest("effect-scope", s)
-	trees := map[string]bool{c.EffectTree(): true}
+	r.checkScopedRuns(c, effectDigest("effect-scope", s), s.Checks, landing, runs, map[string]bool{c.EffectTree(): true})
+}
+
+func (r *behaviorReport) checkScopedRuns(c *rr.CommittedReader, scope rr.Digest, checks []behaviorCheck, landing rr.EffectTransition, runs []behaviorRun, trees map[string]bool) {
+	if len(checks) == 0 || len(checks) != len(runs) {
+		r.reject("incomplete observation set")
+		return
+	}
 	var results []rr.Digest
-	for i, check := range s.Checks {
+	for i, check := range checks {
 		run := runs[i]
 		if !r.artifact(c, run.Test) || !r.artifact(c, run.Inputs) || !r.artifact(c, run.Environment) {
 			return

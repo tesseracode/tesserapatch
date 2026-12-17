@@ -31,10 +31,14 @@ func TestEffectBehaviorConsumers(t *testing.T) {
 func evidenceBlob(data []byte) behaviorArtifact { return behaviorArtifact{data, rr.DigestOf(data)} }
 
 func observedRuns(f *fixture, c *rr.CommittedReader, s behaviorScope, landing rr.EffectTransition) []behaviorRun {
+	return scopedRuns(f, c, effectDigest("effect-scope", s), s.Checks, landing)
+}
+
+func scopedRuns(f *fixture, c *rr.CommittedReader, scope rr.Digest, checks []behaviorCheck, landing rr.EffectTransition) []behaviorRun {
 	var runs []behaviorRun
-	for i, check := range s.Checks {
+	for i, check := range checks {
 		run := behaviorRun{Test: evidenceBlob([]byte("definition")), Inputs: evidenceBlob([]byte("fixture")), Environment: evidenceBlob([]byte("runtime"))}
-		o := behaviorObservation{effectDigest("effect-scope", s), check, run.Test.Digest, run.Inputs.Digest, run.Environment.Digest,
+		o := behaviorObservation{scope, check, run.Test.Digest, run.Inputs.Digest, run.Environment.Digest,
 			c.Commit(), c.EffectTree(), rr.Digest{}, "pass", "pass", "pass"}
 		if check.Landing {
 			o.Commit, o.Tree = landing.Commit, landing.Tree
