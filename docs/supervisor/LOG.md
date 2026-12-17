@@ -1,3 +1,68 @@
+## Review — OL-D200/D201 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Replacement coverage and prospective binding (`ac2a1baa..4968e241`)
+
+### OL-D200 verdict: APPROVED
+
+The original omission now refuses. A disposable Git fixture extended
+alpha → beta → gamma → delta with a soft user of gamma and a hard user
+of both that user and delta. E2 required seven checks, refused a missing
+delta witness or missing retirement review, and refused delta as a direct
+replacement of alpha. Each hop expands coverage only. Reverse hard/soft
+closures remain separate per graph; E1 displacement authority is unchanged.
+
+### OL-D201 verdict: NEEDS REVISION
+
+**High — committed pending work can yield a consistent binding.**
+`internal/bindingcorrect/effect_binding.go:124-187` checks four directory
+roots and selected lifecycle fields, but ignores `Reconcile.OperationCandidate`
+and `Reconcile.ShadowPath`. Native coexistence checks recognize both
+(`internal/workflow/operation_candidate_lifecycle.go:792-803`).
+
+In a disposable SHA-1 repository, land alpha, child hard on alpha and
+next superseding alpha on disjoint paths. Commit an applied child with
+`operation_candidate` pending (`rc_aaaaaaaaaaaa`, source applied, path
+`.tpatch/reconcile-candidates/child/rc_aaaaaaaaaaaa`), without its directory.
+`store.ValidateOperationCandidateSummary` passed. With complete E2 rows
+and separately scoped child controls, B1 returned `305437fee5b301a6…`
+with neither unknowns nor contradictions. Independently, commit a child
+shadow path and restore status without resolution: `ae0a0b1a62faaac2…`
+also passed. Restored `failed_files=1` and a removed land journal both
+correctly blocked as controls.
+
+Refuse unresolved pointers at landing and every observed status change;
+classify unavailable or malformed evidence as unknown. Test pin-only and
+restored cases without tracked lane contents. An absent directory does
+not clear a committed pending pointer. This is not a live workspace check.
+
+### Notes
+
+Both direct rows must name the same OLD tuple even without overlap.
+Historical-only parents recurse at landing; retained shared ancestors
+also undergo current checks. Later declarations, stale retained tuples,
+after-graph cycles and proposed-only displacement refused. Both complete
+graphs, pin/tree, original and proposed tuples, E1/E2 and the consumed
+obligation enter the binding scope. Child observations have a separate
+domain and share the used-tree set and input budget with E2. Repeated
+identity was stable; reused, stale, partial and over-budget proofs refused.
+Test adequacy, reproduction and authentication remain external.
+
+### Checklist
+
+- [x] Offline `GOMAXPROCS=1`, nice +10, CLI build to `/dev/null`.
+- [x] `go test -p=1 -count=1 ./... -run '^Test(EffectBinding|EffectBehavior|EffectIdentity|EffectLineage|PinnedInventory|PinnedGeneration|EffectHistory)'`
+  passed (bindingcorrect 153.072s, recipereceipt 10.523s). Additional
+  negative probes exposed the finding above; fixtures removed.
+- [x] Formatting and diff checks; no new tracked secrets, `.tpatch`
+  artifacts, assets, CLI or SPEC behavior changes.
+- [ ] CURRENT's no-blocker assessment misses the committed status case.
+
+### Action Taken
+
+Returned D201 for revision. Review log only; no full gate, downstream
+work, remote operations or publication.
+
 ## Dispatch — OL-D201 — 2026-12-17 UTC
 
 Implement the distinct B1 read-only binding assessment. Review with
