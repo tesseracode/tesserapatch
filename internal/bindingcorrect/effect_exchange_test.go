@@ -153,6 +153,27 @@ func TestEffectExchangeStages(t *testing.T) {
 	}
 }
 
+func TestEffectExchangeLifecycleOrder(t *testing.T) {
+	f := newFixture(t, "sha1")
+	f.land(spec{slug: "alpha", recipe: true})
+	f.land(spec{slug: "beta", recipe: true, deps: []store.Dependency{{Slug: "alpha", Kind: "supersedes"}}})
+	for _, name := range []string{"beta", "alpha"} {
+		path := featureRel(name, relStatus)
+		st, err := decodeStatus([]byte(f.read(path)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		st.Reconcile.ShadowPath = ".tpatch/shadow/" + name
+		f.write(path, string(wire(t, st)))
+		f.commit("pending " + name)
+	}
+	q := exchangeRequest(f.head())
+	got := exchangeReport(t, f, q)
+	if len(got.Contradicted) != 1 || !strings.HasPrefix(got.Contradicted[0], "alpha: unresolved shadow") || got.Scope.SHA256 != "" {
+		t.Fatalf("expected first producer by slug: %+v", got)
+	}
+}
+
 func TestEffectExchangeStandaloneLifecycle(t *testing.T) {
 	f := newFixture(t, "sha1")
 	a := f.land(spec{slug: "alpha", recipe: true})

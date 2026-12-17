@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**OL-D206 — 2026-12-17 UTC.** Hosted qualification pending on
+ol/v024-effect-review, WAVE_BASE d28af91a82626ccfa7157be51d5fd11a08a304e5.
+Review 8d3bba46 accepted standalone guards and approved assess-effects
+with a diagnostic-order note. Sort lifecycle checks by slug and generation.
+This slice reports consistency only. Keep #39 draft and release blocked.
+
 **OL-D204/205 combined review — 2026-12-17 UTC.** Review the committed
 lifecycle checks together with the read-only assess-effects frontend
 on 8b785ceb plus this change. CLI registration, implementation, tests

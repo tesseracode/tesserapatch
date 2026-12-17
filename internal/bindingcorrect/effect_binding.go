@@ -1,6 +1,8 @@
 package bindingcorrect
 
 import (
+	"cmp"
+	"maps"
 	"slices"
 	"strings"
 
@@ -154,7 +156,11 @@ func (r *behaviorReport) checkEffectLifecycle(c *rr.CommittedReader, l effectLin
 			return false
 		}
 	}
-	for key, landing := range l.Historical {
+	keys := slices.SortedFunc(maps.Keys(l.Historical), func(a, b effectKey) int {
+		return cmp.Or(cmp.Compare(a.Slug, b.Slug), cmp.Compare(a.Number, b.Number))
+	})
+	for _, key := range keys {
+		landing := l.Historical[key]
 		path := featureRel(key.Slug, relStatus)
 		if !r.checkBindingStatus(c, key.Slug, landing.Step.Commit) {
 			return false

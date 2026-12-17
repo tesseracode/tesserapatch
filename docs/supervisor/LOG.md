@@ -1,3 +1,10 @@
+## Decision — OL-D206 — 2026-12-17 UTC
+
+Accept OL-D204 and OL-D205 for hosted qualification. Order lifecycle
+checks by slug and generation so multiple refusals produce a stable
+first finding. WAVE_BASE d28af91a. No approval of the draft writer,
+downstream behavior, baseline, guarded delivery, tag or release.
+
 ## Review — OL-D204/D205 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review

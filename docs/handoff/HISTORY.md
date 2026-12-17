@@ -24310,3 +24310,9 @@ the pointers independently at landing and every status transition.
 
 Review 6c60ff72 approved the prospective pointer checks and identified
 the missing standalone guard. OL-D204 applies it before scope creation.
+
+## 2026-12-17 18:29 UTC — OL-D204 and OL-D205
+
+Review 8d3bba46 approved the lifecycle fix and approved the read-only
+CLI at 5013ebe6 with one ordering note. All 18 standalone lifecycle
+cases refused; the public JSON stages ran against synthetic evidence.
