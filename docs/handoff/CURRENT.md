@@ -2,7 +2,25 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D191 implementation — 2026-12-17 UTC.** On `2d583f10`, changed
+`internal/recipereceipt/effect_history.go` and `effect_history_test.go`.
+Compare adjacent original trees by literal name, charge each expansion
+before copying and sorting even on cache hits, and verify changed blob
+sides including mode flips. Keep every commit and sort output by full
+path. Equal subtrees and unchanged blobs are skipped, not proven
+available. Independently required paths still need separate reads.
+Shared 8/64 MiB and 256 transition limits unchanged; no partial results.
+
+Passed offline at nice +10, `GOMAXPROCS=1`: `go test -p=1 -count=1
+./... -run '^Test(EffectHistory|CommittedReader|ReadCommit|Budget|HeadCommitAndGitDirs|PinnedGenerations|PinnedInventory|ValidateDependencies)'`,
+CLI build to `/dev/null`, changed-file gofmt and diff checks. Controls
+cover SHA-1/SHA-256, exact cap and repeated one-byte-short usage/detail,
+256 empty steps over 6,000 files, oversized unchanged versus changed
+blobs, missing subtrees, cached aliases, case renames, file/directory
+swaps and malformed trees. Independent review pending. No full suite,
+gate, remote, downstream, authority or writer changes. #39 remains blocked.
 
 **OL-D191 — 2026-12-17 UTC.** Replace full snapshots in EffectHistory
 with deterministic paired tree traversal. Skip identical subtrees and

@@ -82,18 +82,33 @@ func TestEffectHistoryRestores(t *testing.T) {
 			if exact.Used() != MaxTotalProofBytes {
 				t.Fatal("shared budget not consumed exactly")
 			}
-			short := NewBudget()
-			if err := short.Charge(MaxTotalProofBytes - budget.Used() + 1); err != nil {
-				t.Fatal(err)
+			// The final record charged is z, not the longer d/x.
+			last := int64(len("z") + len(plain.Mode) + len(plain.OID) + len(run.Mode) + len(run.OID))
+			wantUsed := MaxTotalProofBytes - last + 1
+			wantDetail := fmt.Sprintf("proof/capture bytes would reach %d+%d, cap %d", wantUsed, last, MaxTotalProofBytes)
+			for range 4 {
+				short := NewBudget()
+				if err := short.Charge(MaxTotalProofBytes - budget.Used() + 1); err != nil {
+					t.Fatal(err)
+				}
+				got, err := effectReader(t, repo, ids[5], short).EffectHistory(ids[0])
+				r := wantCode(t, err, CodeLimitExceeded)
+				if got != nil || short.Used() != wantUsed || r.Detail != wantDetail {
+					t.Fatalf("short budget: %d steps, used %d, %s", len(got), short.Used(), r.Detail)
+				}
 			}
-			refuseEffect(t, effectReader(t, repo, ids[5], short), ids[0], CodeLimitExceeded)
 		})
 	}
 }
 
 func TestEffectHistoryTransitionLimit(t *testing.T) {
 	dir := newRepo(t, "sha1")
-	tree := treeT(t, dir)
+	blob := blobT(t, dir, "shared")
+	entries := make([]rawEnt, 6000)
+	for i := range entries {
+		entries[i] = rawEnt{modeRegular, fmt.Sprintf("f%04d", i), blob}
+	}
+	tree := treeT(t, dir, entries...)
 	base := commitTreeT(t, dir, tree)
 	tip := base
 	for range 256 {
@@ -108,7 +123,108 @@ func TestEffectHistoryTransitionLimit(t *testing.T) {
 	if err != nil || len(got) != 256 || got[0].Parent != base || got[255].Commit != tip {
 		t.Fatalf("256 transitions: %d, %v", len(got), err)
 	}
+	if len(c.trees) != 0 {
+		t.Fatal("expanded equal root")
+	}
+	for i, step := range got {
+		if step.Tree != tree || step.ParentTree != tree || len(step.Changes) != 0 || (i > 0 && step.Parent != got[i-1].Commit) {
+			t.Fatalf("step %d: %+v", i, step)
+		}
+	}
 	refuseEffect(t, effectReader(t, r, effectChild(t, dir, tip, tree), NewBudget()), base, CodeLimitExceeded)
+}
+
+func TestEffectHistoryChangedScope(t *testing.T) {
+	dir := newRepo(t, "sha1")
+	large := fileEnt(t, dir, "huge", strings.Repeat("x", MaxFileBytes+1))
+	link := rawEnt{rawModeSymlink, "link", large.oid}
+	missing := dirEnt(t, dir, "missing", large)
+	small := fileEnt(t, dir, "small", "ok")
+	base := commitTreeT(t, dir, treeT(t, dir, large, link, missing))
+	tip := effectChild(t, dir, base, treeT(t, dir, large, link, missing, small))
+	if err := os.Remove(looseObject(dir, missing.oid)); err != nil {
+		t.Fatal(err)
+	}
+	r := openT(t, dir)
+	reader := func(pin string) *CommittedReader { return effectReader(t, r, pin, NewBudget()) }
+	got, err := reader(tip).EffectHistory(base)
+	want := []EffectChange{{"small", EffectState{}, EffectState{small.mode, small.oid}}}
+	if err != nil || len(got) != 1 || !reflect.DeepEqual(got[0].Changes, want) {
+		t.Fatalf("unrelated entries: %+v, %v", got, err)
+	}
+	child := func(entries ...rawEnt) *CommittedReader {
+		return reader(effectChild(t, dir, tip, treeT(t, dir, entries...)))
+	}
+	refuseEffect(t, child(link, missing, small), base, CodeLimitExceeded)
+	exec := large
+	exec.mode = modeExecutable
+	refuseEffect(t, child(exec, link, missing, small), base, CodeLimitExceeded)
+	refuseEffect(t, child(large, link, small), base, CodeHistoryUnavailable)
+	refuseEffect(t, child(large, missing, small), base, CodeProofUnsupported)
+}
+
+func TestEffectHistoryLiteralSwaps(t *testing.T) {
+	dir := newRepo(t, "sha256")
+	f := fileEnt(t, dir, "d", "value")
+	state := EffectState{f.mode, f.oid}
+	var absent EffectState
+	sub := dirEnt(t, dir, "d", f)
+	old := treeT(t, dir, f, rawEnt{modeRegular, "Case", f.oid})
+	next := treeT(t, dir, sub, rawEnt{modeRegular, "case", f.oid}, rawEnt{modeRegular, "d.txt", f.oid}, rawEnt{rawModeTree, "other", sub.oid})
+	base := commitTreeT(t, dir, old)
+	tip := effectChild(t, dir, effectChild(t, dir, base, next), old)
+	got, err := effectReader(t, openT(t, dir), tip, NewBudget()).EffectHistory(base)
+	want := []EffectChange{{"Case", state, absent}, {"case", absent, state}, {"d", state, absent}, {"d.txt", absent, state}, {"d/d", absent, state}, {"other/d", absent, state}}
+	if err != nil || len(got) != 2 || !reflect.DeepEqual(got[0].Changes, want) {
+		t.Fatalf("swap: %+v, %v", got, err)
+	}
+	for i := range want {
+		want[i].Before, want[i].After = want[i].After, want[i].Before
+	}
+	if !reflect.DeepEqual(got[1].Changes, want) {
+		t.Fatalf("reverse swap: %+v", got[1])
+	}
+}
+
+func TestEffectHistoryCachedExpansion(t *testing.T) {
+	dir := newRepo(t, "sha1")
+	f := fileEnt(t, dir, "x", "ok")
+	tree := treeT(t, dir, f)
+	b := NewBudget()
+	c := effectReader(t, openT(t, dir), commitTreeT(t, dir, tree), b)
+	if _, err := c.tree(tree); err != nil {
+		t.Fatal(err)
+	}
+	cost := int64(len("a/x") + 1 + len(f.mode) + len(f.oid))
+	if err := b.Charge(MaxTotalProofBytes - b.Used() - cost); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.effectEntries(tree, "a/"); err != nil || b.Used() != MaxTotalProofBytes {
+		t.Fatalf("first cached expansion: %d, %v", b.Used(), err)
+	}
+	entries, err := c.effectEntries(tree, "b/")
+	wantCode(t, err, CodeLimitExceeded)
+	if entries != nil {
+		t.Fatal("expanded alias beyond cap")
+	}
+}
+
+func TestEffectHistoryChangedTrees(t *testing.T) {
+	dir := newRepo(t, "sha1")
+	f := fileEnt(t, dir, "x", "ok")
+	root := treeT(t, dir, f)
+	base := commitTreeT(t, dir, root)
+	r := openT(t, dir)
+	for _, tree := range []string{
+		treeT(t, dir, f, rawEnt{rawModeTree, "x", root}),
+		writeRawTree(t, dir, rawTreeBytes(t, f)[:10]),
+		treeT(t, dir, rawEnt{rawModeTree, "x", f.oid}),
+		treeT(t, dir, dirEnt(t, dir, "empty")),
+	} {
+		refuseEffect(t, effectReader(t, r, effectChild(t, dir, base, tree), NewBudget()), base, CodeProofUnsupported)
+	}
+	wrong := treeT(t, dir, rawEnt{modeRegular, "x", root})
+	refuseEffect(t, effectReader(t, r, effectChild(t, dir, base, wrong), NewBudget()), base, CodeHistoryUnavailable)
 }
 
 func TestEffectHistoryRefusals(t *testing.T) {

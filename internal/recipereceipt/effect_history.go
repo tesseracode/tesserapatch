@@ -24,6 +24,7 @@ type EffectTransition struct {
 }
 
 // EffectHistory observes (landing, captured commit] in chronological order.
+// Equal subtrees and unchanged blobs need not be available locally.
 // It neither identifies landings nor decides whether any touch is explained.
 func (c *CommittedReader) EffectHistory(landing string) ([]EffectTransition, error) {
 	if err := c.repo.CheckHistory(); err != nil {
@@ -33,7 +34,6 @@ func (c *CommittedReader) EffectHistory(landing string) ([]EffectTransition, err
 		return nil, refuse(CodeBaseInvalid, "effect landing requires a full commit OID")
 	}
 	var out []EffectTransition
-	var after map[string]EffectState
 	verified := make(map[string]bool)
 	for oid := c.commit; ; {
 		if oid != landing && len(out) == MaxEffectTransitions {
@@ -46,16 +46,13 @@ func (c *CommittedReader) EffectHistory(landing string) ([]EffectTransition, err
 		if oid != landing && parent == "" {
 			return nil, refuse(CodeHistoryUnavailable, "effect landing not reached")
 		}
-		before := make(map[string]EffectState)
-		if err := c.effectFiles(tree, "", before, verified); err != nil {
-			return nil, err
-		}
-		if after != nil {
+		if len(out) != 0 {
 			step := &out[len(out)-1]
 			step.ParentTree = tree
-			if err := c.effectChanges(step, before, after); err != nil {
+			if err := c.effectChanges(step, "", tree, step.Tree, verified); err != nil {
 				return nil, err
 			}
+			slices.SortFunc(step.Changes, func(a, b EffectChange) int { return cmp.Compare(a.Path, b.Path) })
 		}
 		if oid == landing {
 			slices.Reverse(out)
@@ -65,7 +62,7 @@ func (c *CommittedReader) EffectHistory(landing string) ([]EffectTransition, err
 			return nil, err
 		}
 		out = append(out, EffectTransition{Commit: oid, Parent: parent, Tree: tree})
-		after, oid = before, parent
+		oid = parent
 	}
 }
 
@@ -100,70 +97,92 @@ func (c *CommittedReader) effectCommit(oid string) (string, string, error) {
 	return tree, parent, nil
 }
 
-func (c *CommittedReader) effectFiles(tree, prefix string, files map[string]EffectState, verified map[string]bool) error {
+// Git sorts directories as name+"/". Pair by literal name instead, without
+// reordering the reader's cache. Charge each visit, including shared aliases.
+func (c *CommittedReader) effectEntries(tree, prefix string) ([]treeEntry, error) {
+	if tree == "" {
+		return nil, nil
+	}
 	entries, err := c.tree(tree)
+	if err != nil {
+		return nil, err
+	}
+	if prefix != "" && len(entries) == 0 {
+		return nil, refuse(CodeProofUnsupported, "empty subtree in effect history")
+	}
+	for _, e := range entries {
+		if err := c.budget.Charge(int64(len(prefix) + len(e.name) + 1 + len(e.mode) + len(e.oid))); err != nil {
+			return nil, err
+		}
+	}
+	entries = slices.Clone(entries)
+	slices.SortFunc(entries, func(a, b treeEntry) int { return cmp.Compare(a.name, b.name) })
+	return entries, nil
+}
+
+func (c *CommittedReader) effectChanges(step *EffectTransition, prefix, before, after string, verified map[string]bool) error {
+	if before == after {
+		return nil
+	}
+	left, err := c.effectEntries(before, prefix)
 	if err != nil {
 		return err
 	}
-	if prefix != "" && len(entries) == 0 {
-		return refuse(CodeProofUnsupported, "empty subtree in effect history")
+	right, err := c.effectEntries(after, prefix)
+	if err != nil {
+		return err
 	}
-	for _, e := range entries {
-		n := len(prefix) + len(e.name)
-		if n > MaxRelativePathBytes || len(e.name) > MaxPathComponentBytes {
+	for len(left) > 0 || len(right) > 0 {
+		var a, b treeEntry
+		if len(left) > 0 && (len(right) == 0 || left[0].name <= right[0].name) {
+			a, left = left[0], left[1:]
+		}
+		if len(right) > 0 && (a.name == "" || a.name == right[0].name) {
+			b, right = right[0], right[1:]
+		}
+		if a == b {
+			continue
+		}
+		name := cmp.Or(a.name, b.name)
+		if len(prefix)+len(name) > MaxRelativePathBytes || len(name) > MaxPathComponentBytes {
 			return refuse(CodeLimitExceeded, "effect path too long")
 		}
-		if componentProblem(e.name) != "" || asciiEqualFold(e.name, ".git") {
+		if componentProblem(name) != "" || asciiEqualFold(name, ".git") {
 			return refuse(CodeProofUnsupported, "unsupported effect path component")
 		}
-		// Cached subtrees can expand many times. Reserve each expanded
-		// path and its identity before constructing the snapshot entry.
-		if err := c.budget.Charge(int64(n + 1 + len(e.mode) + len(e.oid))); err != nil {
-			return err
-		}
-		path := prefix + e.name
-		switch e.mode {
-		case rawModeTree:
-			if err := c.effectFiles(e.oid, path+"/", files, verified); err != nil {
-				return err
-			}
-		case modeRegular, modeExecutable:
-			if !verified[e.oid] {
-				if _, err := c.repo.readObject(CodeHistoryUnavailable, e.oid, "blob", c.budget); err != nil {
-					return err
+		path := prefix + name
+		var trees [2]string
+		var files [2]EffectState
+		for i, e := range [...]treeEntry{a, b} {
+			switch e.mode {
+			case "":
+				continue
+			case rawModeTree:
+				trees[i] = e.oid
+			case modeRegular, modeExecutable:
+				if !verified[e.oid] {
+					if _, err := c.repo.readObject(CodeHistoryUnavailable, e.oid, "blob", c.budget); err != nil {
+						return err
+					}
+					verified[e.oid] = true
 				}
-				verified[e.oid] = true
+				files[i] = EffectState{e.mode, e.oid}
+			default:
+				return refuse(CodeProofUnsupported, "unsupported effect entry at %s", path)
 			}
-			files[path] = EffectState{e.mode, e.oid}
-		default:
-			return refuse(CodeProofUnsupported, "unsupported effect entry at %s", path)
 		}
-	}
-	return nil
-}
-
-func (c *CommittedReader) effectChanges(step *EffectTransition, before, after map[string]EffectState) error {
-	add := func(path string, a, b EffectState) error {
-		if err := c.budget.Charge(int64(len(path) + len(a.Mode) + len(a.OID) + len(b.Mode) + len(b.OID))); err != nil {
-			return err
+		if files[0] != files[1] {
+			x, y := files[0], files[1]
+			if err := c.budget.Charge(int64(len(path) + len(x.Mode) + len(x.OID) + len(y.Mode) + len(y.OID))); err != nil {
+				return err
+			}
+			step.Changes = append(step.Changes, EffectChange{path, x, y})
 		}
-		step.Changes = append(step.Changes, EffectChange{path, a, b})
-		return nil
-	}
-	for path, a := range before {
-		if b := after[path]; a != b {
-			if err := add(path, a, b); err != nil {
+		if trees[0] != trees[1] {
+			if err := c.effectChanges(step, path+"/", trees[0], trees[1], verified); err != nil {
 				return err
 			}
 		}
 	}
-	for path, b := range after {
-		if _, found := before[path]; !found {
-			if err := add(path, EffectState{}, b); err != nil {
-				return err
-			}
-		}
-	}
-	slices.SortFunc(step.Changes, func(a, b EffectChange) int { return cmp.Compare(a.Path, b.Path) })
 	return nil
 }
