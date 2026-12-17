@@ -6,6 +6,16 @@ import (
 	"maps"
 )
 
+// ChargeEffectInput reserves one external evidence input on the replay budget.
+func (c *CommittedReader) ChargeEffectInput(n int64) error {
+	if n > MaxFileBytes {
+		return refuse(CodeLimitExceeded, "effect input exceeds %d bytes", MaxFileBytes)
+	}
+	return c.budget.Charge(n)
+}
+
+func (c *CommittedReader) EffectTree() string { return c.root }
+
 // EffectTrailers uses the native index for discovery only. Reparse the
 // original messages, never an attribution extension or recoded log text.
 func (c *CommittedReader) EffectTrailers() ([]TrailerCommit, error) {

@@ -18,6 +18,7 @@ type pinnedInventory struct {
 	Pin, Child, Old, Successor string
 	Statuses, StatusBytes      int
 	Before, After              *inventoryGraph
+	BeforeEdges, AfterEdges    map[string][]store.Dependency
 	Closure                    []string
 	Generations                map[string]*inventoryGeneration
 	Agreements                 []inventoryAgreement
@@ -53,6 +54,10 @@ func diagnosePinnedInventory(c *rr.CommittedReader, child, old, successor string
 		r.Unknown = append(r.Unknown, "graphs and closure not evaluated")
 		return r
 	}
+	return r.readInventory(c, true)
+}
+
+func (r pinnedInventory) readInventory(c *rr.CommittedReader, generations bool) pinnedInventory {
 	cfg, ok := r.read(c, relConfig, rr.EntryBlob)
 	if !ok {
 		return r
@@ -102,7 +107,7 @@ func diagnosePinnedInventory(c *rr.CommittedReader, child, old, successor string
 	}
 	if len(r.Unknown) == 0 {
 		r.assessGraphs(nodes)
-		if r.Closure != nil {
+		if generations && r.Closure != nil {
 			r.assessGenerations(c, nodes)
 		}
 	}
@@ -139,6 +144,10 @@ func (r *pinnedInventory) assessGraphs(nodes map[string]store.FeatureStatus) {
 		graph[name] = st.DependsOn
 	}
 	r.Before, _ = r.inspectInventoryGraph("before", names, nodes, graph)
+	r.BeforeEdges = maps.Clone(graph)
+	if r.Child == "" {
+		return
+	}
 	for _, name := range []string{r.Child, r.Old, r.Successor} {
 		if _, ok := nodes[name]; !ok {
 			r.Contradicted = append(r.Contradicted, name+": missing feature")
@@ -166,6 +175,7 @@ func (r *pinnedInventory) assessGraphs(nodes map[string]store.FeatureStatus) {
 	graph[r.Child] = edges
 	after, healthy := r.inspectInventoryGraph("after", names, nodes, graph)
 	r.After = after
+	r.AfterEdges = graph
 	// Rule 6 presumes the proposed subject healthy only for a write.
 	// Do not change either inventory's observed owner counts.
 	for _, d := range edges {

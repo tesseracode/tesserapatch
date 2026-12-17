@@ -2,7 +2,28 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D199 implementation — 2026-12-17 UTC.** On `01a7aa7a`,
+`internal/bindingcorrect/effect_behavior.go`, `effect_identity.go` and
+their tests add read-only E2 consistency. `pinned_inventory.go` retains
+both edge sets; E2 reads graphs without the B1 generation assessment.
+`internal/recipereceipt/effect_landing.go` exposes the pinned tree and
+shared input charge. Versioned identities bind E1 including directories,
+graphs, reviewed users, obligations, original landing and candidate runs.
+Each candidate check requires two distinct local direct-child trees
+with recomputed deltas and canonical result bytes. Maximum 4096 checks;
+8 MiB per input and 64 MiB shared. No execution of evidence, approval,
+behavioral verdict, binding authority, publication, CLI or verifier change.
+
+The initial supersession fixture exposed an unintended child-manifest
+requirement; separated graph reading from generation assessment and
+reran offline at nice +10, `GOMAXPROCS=1`: `go test -p=1 -count=1
+./... -run '^Test(EffectBehavior|EffectIdentity|EffectLineageDirectory|PinnedInventory|PinnedGeneration|EffectHistory)'`
+passed (bindingcorrect 20.260s, recipereceipt 10.632s), as did CLI build
+to `/dev/null`, changed-file gofmt and diff checks. No downstream or gate.
+No blockers. Review with OL-D198. Independent reproduction, test adequacy
+and completeness of the external-user inventory remain reviewer duties.
 
 **OL-D199 — 2026-12-17 UTC.** Implement ADR-013 proposed Amendment 8
 E2. Derive complete consumer coverage independently of result rows,
