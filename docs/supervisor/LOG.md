@@ -1,3 +1,10 @@
+## Decision — OL-D209 — 2026-12-17 UTC
+
+Ubuntu job 154588230158 and local PI-12 inventory identified exactly
+one new NormalizePatchEffects call. Register effectParticipant.replay:
+it parses the committed patch and returns Unknown on parse failure.
+Keep exact per-site counts and the independent total; no parser change.
+
 ## Decision — OL-D208 — 2026-12-17 UTC
 
 Ubuntu job 154567029224 and local PIB-214 found one added store

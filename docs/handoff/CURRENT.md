@@ -4,11 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
-**OL-D208 — 2026-12-17 UTC.** #43 Ubuntu failed PIB-214 at 5d5af40e.
-Reproduced locally; pin the shared Rule 5 helper and its only callee
-in prepare_s5_test.go. No change to production validation. Offline serial
-source rows, ledger sensitivity, guide projections, Rule 5 and inventory
-selectors passed, as did formatting and build. Hosted qualification pending.
+**OL-D209 — 2026-12-17 UTC.** #43 Ubuntu failed the parser call-site
+inventory at 87754e32. Reproduced locally; register the single E1 replay
+call in recipe_authority_s0_pi12_test.go. Offline serial parser and source
+inventories, landing replay, PIB-214 and guide projections passed, as did
+formatting and CLI build. Hosted qualification pending.
 
 **OL-D206 — 2026-12-17 UTC.** Hosted qualification pending on
 ol/v024-effect-review, WAVE_BASE d28af91a82626ccfa7157be51d5fd11a08a304e5.

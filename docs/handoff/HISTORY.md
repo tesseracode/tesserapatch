@@ -24327,3 +24327,10 @@ OL-D207 corrects stale test data without changing the public assets.
 5d5af40e refreshed the six normalized guide pins and common section hash.
 Documentation projections, skill parity, assess-effects, build and formatting
 passed locally. Ubuntu run 50127799697 then exposed a separate PIB-214 failure.
+
+## 2026-12-17 19:32 UTC — OL-D208
+
+87754e32 pinned the shared Rule 5 helper and its only callee in PIB-214.
+Source rows, ledger sensitivity, guide projections, Rule 5 and inventory
+selectors passed locally, as did formatting and build. Ubuntu run
+50133808860 exposed an unregistered strict parser caller.

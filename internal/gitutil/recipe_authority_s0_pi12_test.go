@@ -631,6 +631,8 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 			// assessment counts the frozen patch's strict effects and
 			// refuses patch-unparseable on a parse failure.
 			"internal/bindingcorrect/evidence.go|(*assessment).loadPatch": 1,
+			// E1 landing replay refuses unknown patch effects before comparing paths.
+			"internal/bindingcorrect/effect_landing.go|(*effectParticipant).replay": 1,
 		},
 		// The unexported shared parse. S1 added it for ONE reason: the
 		// authority refuses a repeated destination path, and PI-12's
@@ -648,7 +650,7 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 	wantTotals := map[string]int{
 		"FilesInPatchStrict":         8,
 		"PathsAffectedByPatchStrict": 12,
-		"NormalizePatchEffects":      16,
+		"NormalizePatchEffects":      17,
 		"normalizePatchEffects":      2,
 		"FilesInPatch":               0,
 		"PathsAffectedByPatch":       0,
