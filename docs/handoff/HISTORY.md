@@ -24263,3 +24263,8 @@ window keeps both release goals and the independent baseline hold.
 
 Review a6834f8a approved the graph observations at 9998b6ad and
 requested three contract revisions before a consistency verdict.
+
+## 2026-12-17 17:02 UTC — OL-D190
+
+Review d9c988bf approved the revised proposal at a5462279 and accepted
+collector 6e2ddd01 with deterministic accounting and traversal follow-ups.

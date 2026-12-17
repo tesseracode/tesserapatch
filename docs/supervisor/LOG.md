@@ -1,3 +1,12 @@
+## Decision — OL-D191 — 2026-12-17 UTC
+
+Accept d9c988bf's contract review for read-only implementation. Address
+both collector notes before attribution. Compare original tree entries
+in deterministic order. An equal subtree ID proves no transition there,
+not availability or behavior of its contents. Independently read and
+verify all evidence needed for replay and affected endpoints later.
+Do not increase proof budgets or publish a verdict.
+
 ## Review — OL-D190 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review

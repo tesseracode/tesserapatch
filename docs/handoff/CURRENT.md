@@ -2,7 +2,14 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**OL-D191 — 2026-12-17 UTC.** Replace full snapshots in EffectHistory
+with deterministic paired tree traversal. Skip identical subtrees and
+unchanged blobs, not intervening commits. Bound work including cached
+tree re-expansion. Preserve changed-object checks and limits. Prove
+repeatable exhaustion, unrelated oversized blob isolation and 256 empty
+transitions on a nontrivial tree. No change to evidence authority.
 
 **OL-D190 implementation — 2026-12-17 UTC.** Added the read-only
 `CommittedReader.EffectHistory` in `internal/recipereceipt/effect_history.go`
