@@ -2,7 +2,23 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D188 implementation — 2026-12-17 UTC.** On `79f78aa0`, ported
+`internal/bindingcorrect/pinned_inventory.go`, `pinned_generations.go`
+and both test files from `52db8608`, plus only the native Rule 5 syntax
+predicate extraction in `internal/store/validation.go`. Existing reader
+and fixtures sufficed. D181's ten duplicate cases require one ambiguity,
+no agreement for that target under that owner, and intact sibling agreement.
+Observations only: no writer, eligibility, CLI, history, lifecycle, #41
+or 8/64 MiB limit changes. Syntactic validity does not establish ancestry.
+
+Focused offline `go test -p=1 -count=1` across `./...` at nice +10,
+`GOMAXPROCS=1`, passed (pinned inventory/generations, committed reader,
+dependency validation, budget, subject limits and historical audit).
+CLI build to `/dev/null`, changed-file gofmt and diff checks passed.
+No full suite, gate, remote or downstream access. Independent review
+pending; #39 baseline remains blocked.
 
 **OL-D188 — 2026-12-17 UTC.** WAVE_BASE d28af91a82626ccfa7157be51d5fd11a08a304e5.
 Port only the read-only prospective inventory and generation checks,
