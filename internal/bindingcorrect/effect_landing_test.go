@@ -30,7 +30,8 @@ func effectRead(f *fixture, pin string, want inventoryGeneration, exhaust bool) 
 			f.t.Fatal(err)
 		}
 	}
-	return replayEffectParticipant(c, "next", want)
+	scan := effectScan{reader: c}
+	return scan.replayEffectParticipant("next", want)
 }
 
 func TestEffectLandingNativeBlock(t *testing.T) {

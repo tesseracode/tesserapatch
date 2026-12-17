@@ -2,7 +2,24 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D195 implementation — 2026-12-17 UTC.** Added `effect_witness.go`
+and shared landing scans and historical targets in `effect_landing.go`
+under `internal/bindingcorrect` on `f7fa85b6`. `effect_landing_test.go`
+uses the shared scan API. `effect_witness_test.go` covers repaired or
+missing evidence, conflicting diamonds, cycles, independent generations,
+ordering, relation kinds, exact limits and budget exhaustion in real Git.
+Only completed graphs expose historical relations. Each target must
+match the selected entry digest and rows from its owner's landing.
+The earliest replay bounds the union of linear suffixes to one pin.
+
+Passed offline at nice +10, `GOMAXPROCS=1`: `go test -p=1 -count=1
+./... -run '^Test(EffectWitness|EffectLanding|EffectHistory|PinnedInventory|PinnedGeneration|CorrectionAttribution)'`
+(bindingcorrect 84.434s, recipereceipt 10.809s), CLI build to `/dev/null`,
+changed-file gofmt and diff checks. No full gate or downstream run.
+Next: independent review with OL-D194. No blockers. No later-touch
+authorization, current verdict, eligibility or publication.
 
 **OL-D195 — 2026-12-17 UTC.** Implement bounded recursive historical
 witnesses. Resolve each row from its owner's landing, independently

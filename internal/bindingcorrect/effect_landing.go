@@ -22,6 +22,7 @@ type effectParticipant struct {
 
 type effectLanding struct {
 	Generation   inventoryGeneration
+	Targets      map[string]*inventoryGeneration
 	Declarations []store.Dependency
 	Step         rr.EffectTransition
 	Product      []rr.EffectChange
@@ -87,12 +88,7 @@ func effectMetadataNames(body, slug string) bool {
 	return false
 }
 
-func (r *effectParticipant) selectNative(c *rr.CommittedReader, want inventoryGeneration) string {
-	commits, err := c.EffectTrailers()
-	if err != nil {
-		r.failure(err)
-		return ""
-	}
+func (r *effectParticipant) selectNative(commits []rr.TrailerCommit, want inventoryGeneration) string {
 	var oid string
 	for i := range commits {
 		t := &commits[i]
@@ -124,16 +120,30 @@ func (r *effectParticipant) selectNative(c *rr.CommittedReader, want inventoryGe
 	return oid
 }
 
+type effectScan struct {
+	reader   *rr.CommittedReader
+	trailers []rr.TrailerCommit
+}
+
 // The caller supplies an independently fixed tuple, not a status or graph
 // to trust. In particular, never fill in missing rows from the candidate.
-func replayEffectParticipant(c *rr.CommittedReader, slug string, want inventoryGeneration) effectParticipant {
+func (s *effectScan) replayEffectParticipant(slug string, want inventoryGeneration) effectParticipant {
+	c := s.reader
 	r := effectParticipant{Pin: c.Commit(), Slug: slug}
 	if !canonical(slug) || want.Number < 1 || !isFullOID(want.BaseCommit, len(r.Pin)) ||
 		!lowerHex(want.PatchSHA256, 64) || !lowerHex(want.RecipeSHA256, 64) {
 		r.Unknown = append(r.Unknown, "incomplete participant tuple")
 		return r
 	}
-	oid := r.selectNative(c, want)
+	if s.trailers == nil {
+		commits, err := c.EffectTrailers()
+		if err != nil {
+			r.failure(err)
+			return r
+		}
+		s.trailers = commits
+	}
+	oid := r.selectNative(s.trailers, want)
 	if oid == "" {
 		return r
 	}
@@ -187,6 +197,8 @@ func replayEffectParticipant(c *rr.CommittedReader, slug string, want inventoryG
 			inv.Contradicted = append(inv.Contradicted, "status base differs from parent")
 		}
 		checkEffectRows(&inv, view, slug, st.DependsOn, g.Recorded)
+		delete(inv.Generations, slug)
+		l.Targets = inv.Generations
 	}
 	cfg, ok := inv.read(view, relConfig, rr.EntryBlob)
 	if !ok || !utf8.Valid(cfg.Data) || !explicitDAGSetting(string(cfg.Data)) {
