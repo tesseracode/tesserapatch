@@ -1,3 +1,10 @@
+## Decision — OL-D208 — 2026-12-17 UTC
+
+Ubuntu job 154567029224 and local PIB-214 found one added store
+function and no removals. Pin ValidSatisfiedBySHA as a pure helper
+whose only call is satisfiedBySHARe.MatchString. Both native callers
+retain the same syntax predicate and separate ancestry checks.
+
 ## Decision — OL-D207 — 2026-12-17 UTC
 
 Ubuntu job 154563132449 reproduced stale guide pins at 1054552f.

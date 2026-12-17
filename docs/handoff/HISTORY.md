@@ -24321,3 +24321,9 @@ cases refused; the public JSON stages ran against synthetic evidence.
 
 Run 50126785813 failed the Ubuntu guide projection at 1054552f.
 OL-D207 corrects stale test data without changing the public assets.
+
+## 2026-12-17 19:04 UTC — OL-D207
+
+5d5af40e refreshed the six normalized guide pins and common section hash.
+Documentation projections, skill parity, assess-effects, build and formatting
+passed locally. Ubuntu run 50127799697 then exposed a separate PIB-214 failure.

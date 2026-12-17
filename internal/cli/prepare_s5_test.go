@@ -878,8 +878,8 @@ func TestPrepareS5NonInvalidationSourceRows(t *testing.T) {
 		// GH #19 slice 1b adds four pure helpers that read-only recipe
 		// assessment shares with the released readers and writers:
 		// ListFeatures' order, RefreshFeaturesIndex's renderer, LoadConfig's
-		// parser and LoadPatchGenerations' decoder. Each may call only the
-		// pure callees pinned here, so none of them can become a writer.
+		// parser, LoadPatchGenerations' decoder and Rule 5 SHA syntax.
+		// Pin each helper's callees to prevent new writes.
 		pureHelpers := map[string][]string{
 			"DecodePatchGenerations": {
 				"ValidatePatchGenerations", "bytes.NewReader", "dec.Decode",
@@ -891,6 +891,7 @@ func TestPrepareS5NonInvalidationSourceRows(t *testing.T) {
 				"singleLineCell", "strings.Join",
 			},
 			"SortFeatureStatuses": {"sort.Slice"},
+			"ValidSatisfiedBySHA": {"satisfiedBySHARe.MatchString"},
 		}
 		for name := range pureHelpers {
 			want = append(want, name)

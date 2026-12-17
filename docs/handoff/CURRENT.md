@@ -4,12 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
-**OL-D207 — 2026-12-17 UTC.** #43 Ubuntu failed A6-T48 at 1054552f.
-Reproduced locally; refresh the six normalized guide pins and common
-section hash in recipe_identity_doc_delta_test.go. Keep prior guide
-projections unchanged. All dangling documentation selectors, skill parity
-and assess-effects tests passed offline at +10, as did build and formatting.
-Hosted qualification pending on the correction.
+**OL-D208 — 2026-12-17 UTC.** #43 Ubuntu failed PIB-214 at 5d5af40e.
+Reproduced locally; pin the shared Rule 5 helper and its only callee
+in prepare_s5_test.go. No change to production validation. Offline serial
+source rows, ledger sensitivity, guide projections, Rule 5 and inventory
+selectors passed, as did formatting and build. Hosted qualification pending.
 
 **OL-D206 — 2026-12-17 UTC.** Hosted qualification pending on
 ol/v024-effect-review, WAVE_BASE d28af91a82626ccfa7157be51d5fd11a08a304e5.
