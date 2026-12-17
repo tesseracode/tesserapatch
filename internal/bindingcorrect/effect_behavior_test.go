@@ -69,6 +69,56 @@ func observedRuns(f *fixture, c *rr.CommittedReader, s behaviorScope, landing rr
 	return runs
 }
 
+func TestEffectBehaviorReplacementChain(t *testing.T) {
+	f := newFixture(t, "sha1")
+	f.land(spec{slug: "alpha", recipe: true})
+	f.land(spec{slug: "beta", recipe: true, deps: []store.Dependency{{Slug: "alpha", Kind: "supersedes"}}})
+	f.land(spec{slug: "gamma", recipe: true, deps: []store.Dependency{{Slug: "beta", Kind: "supersedes"}}})
+	f.setStatus("user", store.StateApplied, hard("gamma"))
+	f.setStatus("tail", store.StateApplied, []store.Dependency{{Slug: "user", Kind: "soft"}})
+	pin := f.commit("registered consumers")
+	c := lineageReader(f, pin, rr.NewBudget())
+	roots := []effectRoot{witnessRoot(f, "gamma")}
+	l := proveEffectLineage(c, roots...)
+	inv := pinnedInventory{Pin: pin, Old: "alpha"}
+	inv = inv.readInventory(c, false)
+	old := observable{"original", "available", "no-write"}
+	p := behaviorPlan{Original: effectKey{"alpha", 1}, External: []string{}, Obligations: []effectObligation{{Original: old, Candidate: old}}}
+	users := []string{"alpha", "beta", "gamma", "tail", "user"}
+	checks := []behaviorCheck{{"alpha", old, true}}
+	for _, user := range users {
+		checks = append(checks, behaviorCheck{user, old, false})
+	}
+	if len(l.Historical) != 3 || len(inv.Unknown)+len(inv.Contradicted) != 0 {
+		t.Fatalf("fixture: %+v %+v", l, inv)
+	}
+	for _, n := range []int{3, len(checks)} {
+		scope := behaviorScope{structuralIdentity(l, c.EffectTree()), graphIdentity(inv.BeforeEdges), graphIdentity(inv.AfterEdges), p, checks[:n]}
+		runs := observedRuns(f, c, scope, l.Historical[p.Original].Step)
+		got := assessEffectBehavior(lineageReader(f, pin, rr.NewBudget()), roots, p, runs)
+		if (got.Evidence != (rr.Digest{})) != (n == len(checks)) {
+			t.Errorf("%d rows: %+v", n, got)
+		}
+	}
+	partial := proveEffectLineage(c, witnessRoot(f, "beta"))
+	if len(partial.Historical) != 2 || p.requirements(partial, inv) != nil {
+		t.Error("missing gamma witness did not block coverage")
+	}
+	o := &p.Obligations[0]
+	o.Replacement = effectKey{"beta", 1}
+	o.Candidate = observable{"replacement", "ready", "no-leak"}
+	for _, user := range users {
+		o.Retirement = append(o.Retirement, retirementReview{user, true})
+	}
+	if len(p.requirements(l, inv)) != len(checks) {
+		t.Error("complete retirement coverage refused")
+	}
+	o.Retirement = o.Retirement[:2]
+	if p.requirements(l, inv) != nil || l.relation(effectKey{"gamma", 1}, p.Original, "supersedes") {
+		t.Error("incomplete retirement or inferred transitive supersession")
+	}
+}
+
 func TestEffectBehaviorEvidence(t *testing.T) {
 	for _, retire := range []bool{false, true} {
 		t.Run(fmt.Sprint(retire), func(t *testing.T) {

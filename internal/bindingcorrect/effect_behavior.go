@@ -163,20 +163,34 @@ func (p behaviorPlan) requirements(l effectLineage, inv pinnedInventory) []behav
 	if l.Historical[p.Original] == nil {
 		return nil
 	}
-	producers := []string{p.Original.Slug}
-	replacements := map[string]bool{}
-	for key := range l.Historical {
-		if l.relation(key, p.Original, store.DependencyKindSupersedes) {
-			replacements[key.Slug] = true
-			producers = append(producers, key.Slug)
+	// Expand coverage, not displacement authority. Each registered hop
+	// needs its own generation-specific witness, even for preservation.
+	queue := []effectKey{p.Original}
+	seen := map[effectKey]bool{p.Original: true}
+	var producers []string
+	direct := false
+	for i := 0; i < len(queue); i++ {
+		parent := queue[i]
+		producers = append(producers, parent.Slug)
+		witnessed := map[string]bool{}
+		for key := range l.Historical {
+			if !l.relation(key, parent, store.DependencyKindSupersedes) {
+				continue
+			}
+			witnessed[key.Slug] = true
+			if !seen[key] {
+				seen[key] = true
+				queue = append(queue, key)
+			}
 		}
-	}
-	// A registered successor cannot disappear from scope by omitting
-	// its landing from the fixed roots, even on a preservation claim.
-	for owner, edges := range inv.BeforeEdges {
-		for _, d := range edges {
-			if d.Kind == store.DependencyKindSupersedes && d.Slug == p.Original.Slug && !replacements[owner] {
-				return nil
+		if parent == p.Original {
+			direct = witnessed[p.Successor]
+		}
+		for owner, edges := range inv.BeforeEdges {
+			for _, d := range edges {
+				if d.Kind == store.DependencyKindSupersedes && d.Slug == parent.Slug && !witnessed[owner] {
+					return nil
+				}
 			}
 		}
 	}
@@ -190,7 +204,7 @@ func (p behaviorPlan) requirements(l effectLineage, inv pinnedInventory) []behav
 	graphs := []map[string][]store.Dependency{inv.BeforeEdges}
 	if p.Child != "" {
 		graphs = append(graphs, inv.AfterEdges)
-		if !replacements[p.Successor] {
+		if !direct {
 			return nil
 		}
 	}

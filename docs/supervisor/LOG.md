@@ -1,3 +1,15 @@
+## Dispatch — OL-D201 — 2026-12-17 UTC
+
+Implement the distinct B1 read-only binding assessment. Review with
+OL-D200's coverage correction. Preserve historical rows and failures;
+never use the proposed edge as evidence or E2 as substitution approval.
+
+## Decision — OL-D200 — 2026-12-17 UTC
+
+Accept OL-D198. Correct OL-D199 by following witnessed replacement
+chains for consumer coverage only. Require each registered hop to have
+its own direct witness. Do not infer transitive displacement authority.
+
 ## Review — OL-D198/199 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review

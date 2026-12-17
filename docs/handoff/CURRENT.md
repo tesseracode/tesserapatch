@@ -2,7 +2,18 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**OL-D201 — 2026-12-17 UTC.** Implement B1 on one pinned reader and
+budget. Bind both graphs, exact historical and proposed tuples, E1/E2
+and separate consumer evidence. No authorization or publication.
+
+**OL-D200 — 2026-12-17 UTC.** Fixed omitted replacement chains in
+effect_behavior.go. The new real Git regression in effect_behavior_test.go
+reproduced three-row acceptance before correction. Six rows now pass;
+omitted witnesses, consumers and retirement reviews refuse. Focused
+offline serial selectors passed at +10 (27.817s), CLI build, formatting
+and diff checks passed. Review together with B1.
 
 **OL-D199 implementation — 2026-12-17 UTC.** On `01a7aa7a`,
 `internal/bindingcorrect/effect_behavior.go`, `effect_identity.go` and

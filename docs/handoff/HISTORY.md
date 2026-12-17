@@ -24294,3 +24294,8 @@ OL-D196 addresses it without changing native acceptance.
 
 Review 7ba28c80 confirmed malformed parent refusal and identified a
 missing directory obligation. OL-D198 retains it through the pin.
+
+## 2026-12-17 17:51 UTC — OL-D198 and OL-D199
+
+Review ac2a1baa accepted directory continuity and found missing consumers
+of indirect replacements. OL-D200 expands coverage, not authority.
