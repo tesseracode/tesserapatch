@@ -1,3 +1,58 @@
+## Review — OL-D198/199 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Directory continuity and E2 evidence (`7ba28c80..623d5ab3`)
+
+### Verdict: NEEDS REVISION
+
+**D199 accepts incomplete evidence for a chain of replacements.** In a
+disposable SHA-1 repository, land alpha, beta superseding alpha, then
+gamma superseding beta, each on its own file. Register user hard on
+gamma and tail soft on user. Root E1 at gamma: all three generations
+replay and the pinned inventory reports no problems. For standalone
+preservation of alpha, explicitly review zero external users and submit
+only alpha's landing and alpha and beta candidate runs with paired
+controls. `assessEffectBehavior` returned evidence `6b7ce83b20033d02…`
+with no findings, despite missing gamma, user and tail entirely.
+
+`internal/bindingcorrect/effect_behavior.go:166-182` discovers and
+cross-checks only direct replacements of the original. The separate
+reverse hard/soft traversals correctly exclude supersedes, so they
+cannot recover the missing producer. Proposed A8 E2 requires all
+replacement roots. Follow independently witnessed direct replacements
+from each producer, checking registered successors at each hop, or
+refuse unsupported chains. Do not broaden E1 displacement authority.
+Regress both the omitted rows and an omitted successor witness; apply
+the complete set to retirement reviews too. This is a registered scope
+error, not test adequacy, authentication or deferred B1.
+
+### Notes
+
+D198 resolves the prior finding: expansion retains directory owners,
+child edits pass, loss even if restored and file substitution refuse.
+E1 binds both landing requirements and the final directory ledger.
+For included users, checks bind the original and candidate obligations,
+reviewed inventory, graphs and canonical observations. Controls require
+distinct changed direct-child trees, recomputed deltas, matching test,
+inputs and environment, successful setup and exactly the intended failure.
+Stale or duplicate results, invalid retirement rows, oversized inputs
+and one-byte shared-budget exhaustion refused in the focused tests.
+The disposable probe also confirmed missing external coverage refuses
+and the derived check limit accepts 4096 but not 4097.
+
+### Checklist
+
+- [x] Offline `GOMAXPROCS=1`, nice +10, CLI build to `/dev/null`.
+- [x] `go test -p=1 -count=1 ./... -run '^Test(EffectBehavior|EffectIdentity|EffectLineageDirectory|EffectLineageExpansion|PinnedInventory|PinnedGeneration|EffectHistory)'` passed (27.503s bindingcorrect, 10.534s recipereceipt).
+- [x] `gofmt -l .` and range diff check clean. Deterministic identities;
+  no tracked secrets, artifact writes, asset, CLI or verifier changes.
+- [ ] CURRENT describes the implementation but misses the E2 blocker.
+
+### Action Taken
+
+Removed the fixture. Recommend accepting D198 and returning D199 for
+revision. Review log only; no gate, downstream run or publication.
+
 ## Dispatch — OL-D199 — 2026-12-17 UTC
 
 Implement E2 consumer coverage and behavioral evidence consistency.
