@@ -1,3 +1,57 @@
+## Review — OL-D196/197 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Parent discovery and E1 lineage (`57cd8861..3c767555`)
+
+### Verdict: NEEDS REVISION
+
+**D197 drops an explicit directory requirement after landing.** In a
+disposable SHA-1 repo, seed `keep/only`, then land alpha with
+`ensure-directory keep` and `write-file src/alpha.txt`. Land beta on
+its own file, then gamma with hard rows to both, rewriting both files.
+From roots beta and alpha, the control correctly returns two writer
+chains. Delete `keep/only` in an ordinary commit so `keep` disappears
+from Git, then restore it in another. At **both** pins the proof returns
+three nodes, only the two file paths and no findings. At the first pin
+an original operation's required path does not even exist.
+
+`internal/bindingcorrect/effect_landing.go:340-368` checks the directory
+at landing only. `effect_lineage.go:121-142` carries only product file
+deltas into the ledger and endpoint checks. Proposed A8 E1 requires
+every original operation, not just files changed by the patch. Retain
+explicit directory requirements through expansion, check existence
+and type across transitions and at the pin, or withhold both results
+when unsupported. Add loss and loss/restore regressions; an unrelated
+child edit that leaves the directory intact need not displace it.
+
+### Checklist
+
+- [x] Offline `GOMAXPROCS=1 nice -n 10 go test -p=1 -count=1 ./...`
+  with CURRENT's D197 selector passed (bindingcorrect 150.862s,
+  recipereceipt 10.794s); serial CLI build to `/dev/null` passed.
+- [x] Formatting and range diff checks clean. No CLI, asset, artifact
+  format or secret changes. No regression observed in selected tests.
+- [ ] Complete E1 endpoints and handoff's no-blockers assessment: see above.
+
+### Notes
+
+D196 verified through child-only lineage: space, doubled colon, mixed
+tab/equals/colon and CR/equals nonterminal competitors all withheld
+graph and ledger. Independent controls also refused duplicate and
+unattributed gamma landings and a missing unchanged terminal blob.
+Reviewed original tree reads, shared budget, earliest-witness restart,
+16/17 participants and 256/257 transitions across the union. File
+writers replay the full delta and must cover every prior owner including
+the last by direct supersedes or hard-only reachability. File restore,
+extra changes, mode/OID mismatch and absence controls passed. Absence
+is a helper check, not a supported deletion recipe. No finding on
+deferred E2/B1, lifecycle or unsupported transformations.
+
+### Action Taken
+
+Removed disposable tests. Review only; no full gate, remote, downstream
+access or release. Returned the E1 finding for supervisor disposition.
+
 ## Dispatch — OL-D197 — 2026-12-17 UTC
 
 Implement the read-only E1 path ledger and endpoint checks. Include
