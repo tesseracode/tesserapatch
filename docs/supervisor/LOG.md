@@ -1,3 +1,10 @@
+## Decision — OL-D192 — 2026-12-17 UTC
+
+Accept the paired traversal observations reviewed at 828020a0. Next
+prove an individual participant's landing and replay against committed
+historical artifacts, not candidate declarations. Do not infer owner
+coverage, current behavior or substitution from a single replay.
+
 ## Review — OL-D191 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review

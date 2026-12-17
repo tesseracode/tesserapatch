@@ -17,8 +17,9 @@
 
 **🔨 OL-D188 — v0.24.0:** Pair historical #29 with independently
 reviewed current-effect evidence and prospective #39 binding. Start
-with read-only graph checks (approved at a6834f8a). Optimize the reviewed
-transition collector before attribution. Baseline and release remain blocked.
+with read-only graph checks (approved at a6834f8a). Paired traversal
+approved at 828020a0; next prove landing attribution and historical
+replay. Baseline and release remain blocked.
 
 **✅ Dependency best practices (OL-D186):** #42 `ab011d3f..c05f3ba0`
 accepted. See the [prerequisite review checklist](dependencies.md#best-practices-when-a-prerequisite-changes).

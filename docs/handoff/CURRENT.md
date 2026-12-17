@@ -2,7 +2,15 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**OL-D192 — 2026-12-17 UTC.** Implement read-only E1 participant
+attribution and replay on top of 828020a0. Require a unique exact
+native landing, original single parent, landing-tree declarations,
+generation rows and verified patch/recipe bytes. Match the complete
+product delta, not just overlapping paths. Reuse the shared budget.
+Preserve unknowns and contradictions. No writer, behavioral verdict,
+prospective authority or change to the historical correction path.
 
 **OL-D191 implementation — 2026-12-17 UTC.** On `2d583f10`, changed
 `internal/recipereceipt/effect_history.go` and `effect_history_test.go`.

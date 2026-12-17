@@ -24268,3 +24268,9 @@ requested three contract revisions before a consistency verdict.
 
 Review d9c988bf approved the revised proposal at a5462279 and accepted
 collector 6e2ddd01 with deterministic accounting and traversal follow-ups.
+
+## 2026-12-17 17:07 UTC — OL-D191
+
+Review 828020a0 approved 2d583f10..52186e9d. Independent Git snapshots
+matched seven transitions in each object format. Equal subtrees prove
+no change, not availability of skipped blobs.
