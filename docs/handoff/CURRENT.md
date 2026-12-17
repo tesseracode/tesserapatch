@@ -2,7 +2,33 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D192 implementation — 2026-12-17 UTC.** On `3e6c2e37`, added `effect_landing.go` in
+`internal/bindingcorrect` and `internal/recipereceipt` for original
+landing selection, paired history, row checks and isolated replay.
+Synthetic controls in `internal/bindingcorrect/effect_landing_test.go`.
+`replayEffectParticipant` takes a pinned reader and fixed identity.
+Only the owner's status, manifest, canonical patch and recipe are
+metadata exceptions. The landing view shares the pin's budget and tree
+cache. The complete isolated patch index and recipe file overlay must
+match the observed product delta. Later metadata cannot supply evidence
+or rewrite landing declarations. Missing inputs and contradictions
+remain separate; only a completed replay returns `Historical`.
+
+Offline `GOPROXY=off GOSUMDB=off GOMAXPROCS=1 nice -n 10 go test -p=1
+-count=1 ./... -run '^Test(EffectLanding|EffectHistory|PinnedInventory|PinnedGeneration|CorrectionAttribution)'`
+passed (bindingcorrect 13.610s, recipereceipt 10.857s). Same environment
+and niceness, `go build -p=1 -o /dev/null ./cmd/tpatch` passed.
+Formatting and diff checks clean. SHA-1 modification and SHA-256 creation,
+candidate drift, duplicate and non-native trailers, forged/missing rows,
+unrelated paths, mode, patch, recipe, later-only data, mixed findings
+and budget exhaustion covered. No full gate or downstream run.
+
+Next: independent review. No blockers. This is one participant only:
+no recursive witness proof, later-touch authorization, lifecycle or
+current-effect decision. Unsupported transformations (including
+deletions not expressible by the recipe executor) do not establish replay.
 
 **OL-D192 — 2026-12-17 UTC.** Implement read-only E1 participant
 attribution and replay on top of 828020a0. Require a unique exact
