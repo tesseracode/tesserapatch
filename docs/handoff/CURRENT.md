@@ -2,7 +2,15 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**OL-D190 — 2026-12-17 UTC.** OL-D188 approved as observations only.
+Revised ADR-013 proposal addresses displaced owners, historical versus
+prospective identities and per-assertion consumer controls. Pending
+re-review. Implement bounded read-only Git transition collection now:
+direct immutable endpoints, every intervening touch including restores,
+fail closed on incomplete history, merges and exhausted shared budget.
+No positive assessment, verifier changes or publication.
 
 **OL-D189 — 2026-12-17 UTC.** Review ADR-013 proposed Amendment 8
 separately from OL-D188. Challenge history, proof identity, behavior

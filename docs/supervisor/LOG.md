@@ -1,3 +1,9 @@
+## Decision — OL-D190 — 2026-12-17 UTC
+
+Accept OL-D188 as observations only. Revise Amendment 8 for all three
+OL-D189 objections. Start bounded transition collection only; no positive
+assessment until independent review of both policy and implementation.
+
 ## Review — OL-D189 — 2026-12-17 UTC
 
 **Reviewer**: Copilot, independent review

@@ -9263,6 +9263,17 @@ and unsupported transformations. Recheck all affected paths at the pin.
 If there is no later touch, require the unchanged result, not an
 attestation. Structural agreement alone is never behavioral agreement.
 
+Retain all preceding participating writers of each path from the
+original operation onward, including deletions. Cover every displaced
+generation, including the last writer. C depending only on A cannot
+displace B after B changed A's result. Require a direct supersedes
+edge or a hard-only chain to each owner. At each hop require the
+owner's landing-time declaration and matching generation row naming
+the exact earlier target generation and artifact hashes. Recurse at
+that target's own landing. Count later writers and intermediate
+witnesses toward the limits, one slot per distinct (slug, generation).
+Extend the walk back to the earliest witness. Refuse unbound hops.
+
 ### E2. Review evidence and trust boundary
 
 Keep evidence external to the candidate to avoid a self-referential pin.
@@ -9284,6 +9295,19 @@ encodings. Distinguish observed results from the reviewer's judgement.
   graphs, including transitive users; review unregistered users explicitly.
   Never retire an obligation still required by a consumer.
 
+For both claims, start at the original and all replacement producers.
+Include those roots and the union of their reverse hard and soft
+closures computed separately before and after substitution (use the
+unchanged graph alone for a standalone claim). Supersedes identifies
+replacements, not consumption. Require explicit review of unregistered
+consumers even if none exist. Derive expected candidate rows from this
+set plus reviewed external consumers and the independently fixed
+obligations, never from result rows. For each consumer and obligation,
+including B1's child, require distinct controls for each required and
+forbidden assertion. Bind each variant's exact delta from the pin and
+resulting tree. Keep test, inputs and environment identical and require
+the designated assertion failure, not just a nonzero exit.
+
 The tool cannot infer test adequacy or reviewer independence from JSON.
 An independent reviewer must reproduce the checks and approve the exact
 payload digest out of band. A caller-supplied digest comparison checks
@@ -9303,6 +9327,19 @@ evidence and independently prove all retained prerequisite chains against
 their effective generations. Require a separate positive, forbidden-effect
 and broken-control demonstration through the child using the successor.
 An effect review cannot double as approval of the substitution.
+
+Even without overlap require the hard row at the child's landing and
+the supersedes row at the successor's landing, each bound to the same
+old generation. Key original rows by owner slug, generation, kind and
+target slug; compare the full historical target tuple, recursively
+proving old's parents as recorded, not against today's generations.
+Independently check retained current chains even for shared ancestors.
+Never use the proposed edge in historical evidence. Hash a distinct
+versioned binding payload containing the commit and tree, both complete
+canonical graphs, original and proposed tuples, E1 and E2 digests,
+consumed obligation and separate child results and controls. Require
+independent review of this binding digest. For all stages report known
+contradictions separately from unknowns; either prevents consistency.
 
 The original row, verification and failed attempts remain intact. A
 failed attempt requires its own parent-first resolution linked to that
