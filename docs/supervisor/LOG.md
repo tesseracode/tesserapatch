@@ -1,3 +1,9 @@
+## Decision — OL-D183 — 2026-12-17 UTC
+
+Publish process-only guidance in the dependency guide. The retrospective
+explains persistence, not the first introducing operation or equivalence.
+Keep downstream artifacts private. No product contract change.
+
 ## Decision — OL-D182 — 2026-12-17 UTC
 
 Accept #41 at `de6fab08818ae5a4979f1ab7747bd036f96caa8e` under

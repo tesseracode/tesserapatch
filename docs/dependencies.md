@@ -15,6 +15,9 @@ Tessera Patch tracks a directed acyclic graph (DAG) of features so that
 The graph is small, hand-curated, and derived from the same `status.json`
 files that drive every other tpatch operation. Nothing is auto-inferred.
 
+When a parent changes, follow the [dependency review checklist](#best-practices-when-a-prerequisite-changes)
+before accepting the next child, even if its patch has not changed.
+
 ## What a dependency is
 
 A dependency is an edge **child → parent**. It records "this feature
@@ -284,6 +287,66 @@ tpatch status --dag --json
 
 Cycles are detected up front; on a corrupted graph the renderer emits a
 flat list with a `⚠ cycle detected` warning rather than recursing.
+
+## Best practices when a prerequisite changes
+
+**Review dependents as soon as a parent changes, not just when a child
+fails to apply.** A patch can replay successfully while its recorded
+prerequisite still refers to an earlier generation.
+
+For example, suppose `extra-button` uses `button-component`. A successor
+now handles the same clicks and edits some of the same files. Recording
+the unchanged `extra-button` patch again can correctly do nothing: the
+historical generation still describes the original parent. This explains
+why a mismatch can persist. It does not tell you which change introduced
+it, whether an earlier failure was resolved, or whether the new component
+behaves like the old one.
+
+### Before accepting the next child
+
+```bash
+tpatch status --dag
+tpatch feature deps extra-button
+tpatch feature deps --validate-all
+```
+
+1. Use the graph to list direct and indirect dependents of the changed
+   parent. Include children with unchanged patches. Inspect each child's
+   declared edges and distinguish existing graph errors from new ones.
+2. Compare the child's recorded parent generation, patch digest and recipe
+   digest with the independently verified parent. Check which files and
+   behaviors the child actually needs. Graph validation alone does not
+   verify those results.
+3. If a successor edits the same files, review what it replaces and what
+   the child still needs. Two different versions of one file cannot both
+   be the final version. Stop if the required results conflict; do not
+   infer compatibility from shared paths or a successful child replay.
+
+### Recover a consistent baseline
+
+Start at the first blocked ancestor. Preserve the original generation
+and failed attempt. Reproduce the corrected result and record which
+failure it resolves and how you verified that. Repeat in parent-first
+order before reassessing the child. Do not edit historical hashes or
+clear a failure just because a later patch applied.
+
+For unchanged patch bytes with stale recorded bindings, versions that
+support `correct-bindings` offer a read-only preview:
+
+```bash
+tpatch feature patch correct-bindings extra-button --json
+```
+
+Inspect the evidence, affected dependents and any refusals. A historical
+correction does not establish that a successor supplies today's behavior.
+If the evidence conflicts, keep the release blocked until you have a
+consistent baseline.
+
+Finally, check all generations, prerequisites and required results at
+**one candidate commit**. Test both the intended behavior and a specific
+side effect that must not occur. For `extra-button`, verify that one
+click submits the form once and that a disabled button submits nothing.
+If the candidate changes, repeat the checks on the new commit.
 
 ## Removing features
 

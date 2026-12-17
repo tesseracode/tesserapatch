@@ -24242,3 +24242,8 @@ the illustrative replay only; no live run approved or consumed.
 `91a89bb2..de6fab08`, implementation `89b8ae3e`, approval `5093a15d`.
 Six historical cases and five hosted jobs passed after the macOS retry.
 Separate prospective substitution remains blocked; no release approval.
+
+## 2026-12-17 06:12 UTC — OL-D182 landing
+
+#41 merged on main at `ab011d3f`. Downstream reported baseline blocked
+and supplied a process-only retrospective. OL-D183 documents prevention.
