@@ -2,7 +2,34 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D204/205 combined review — 2026-12-17 UTC.** Review the committed
+lifecycle checks together with the read-only assess-effects frontend
+on 8b785ceb plus this change. CLI registration, implementation, tests
+and matching-recipe fixture are under internal/cli/feature_patch*.
+SPEC.md, CHANGELOG.md v0.24, docs/dependencies.md, all six shipped
+instructions and assets/assets_test.go now cover the exchange.
+
+Offline GOMAXPROCS=1 nice -n 10 go test -p=1 -count=1 ./... -run
+'^Test(AssessEffects|EffectExchange|CorrectBindingsCLI|CorrectBindingsMutualBarrier|Skill|RecipeAuthorityPublicParity|RecipeAuthorityCurrentChangelogScope)'
+passed (assets 0.465s, bindingcorrect 22.969s including
+TestEffectExchangeStandaloneLifecycle, CLI 5.761s). CLI build and
+binary smoke passed for help, unknown evidence (2) and redacted invalid
+input (1); synthetic Git plan success (0) exercised through Cobra.
+Formatting and diff checks clean. No blockers. Check framing and both
+refusal lists; evidence consistency grants no authority. No full gate,
+downstream work, remote action or publication.
+
+**OL-D205 validation — 2026-12-17 UTC.** The focused CLI tests passed
+(1.783s), including the docs/dependencies.md example, nested path,
+zero-write snapshots, bounded stdin, output failures and dispatch refusal.
+Checking SPEC, changelog, six assets and combined lifecycle coverage.
+
+**OL-D205 implementation — 2026-12-17 UTC.** Registered the read-only
+frontend in feature_patch.go and feature_patch_assess_effects.go. The
+existing correction fixture now also supports a matching recipe. Testing
+the documented plan through Cobra against that synthetic Git landing.
 
 **OL-D205 — 2026-12-17 UTC.** Integrate `feature patch assess-effects`
 with bounded canonical JSON on stdin, explicit pin in the request,

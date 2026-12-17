@@ -30,6 +30,14 @@ All notable changes to tpatch are recorded here.
   records a blocked result where possible and lets later features continue.
   The run still returns the error; a refused status write leaves no shadow pointer.
 
+### Read-only effect assessment
+
+- `tpatch feature patch assess-effects --json` reads a canonical request
+  from stdin at a fixed commit. Plan checks, supply external observations
+  and check prospective child evidence separately. Either unknowns or
+  contradictions refuse the stage. The command does not run tests, change
+  bindings or confer approval. See [the example](docs/dependencies.md#assess-effects-at-a-fixed-commit).
+
 ### Same-byte binding corrections (#29)
 
 - `tpatch feature patch correct-bindings <slug> [--json]` gives a read-only

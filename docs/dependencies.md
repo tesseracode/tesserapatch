@@ -400,3 +400,67 @@ These are **out of scope** for v0.6.0 (tracked separately):
   mode in v1; cascade treats both kinds identically.
 
 See ADR-011 D7–D9 and PRD-feature-dependencies §10 for the rationale.
+
+## Assess effects at a fixed commit
+
+Use `tpatch feature patch assess-effects --json [--path ROOT]` for external
+review, not to change a dependency. Run this standalone preservation example
+from a project with a native `demo` generation 1 at the intended commit.
+Review the pin and replace the sample obligation with real assertions.
+`External: []` means you checked for unregistered consumers and found none.
+
+```sh
+pin=$(git rev-parse --verify 'HEAD^{commit}') || exit 1
+tpatch feature patch assess-effects --json <<EOF
+{"Schema":"tpatch/effect-request/v1","Stage":"plan","Pin":"$pin","Plan":{"Original":{"Slug":"demo","Number":1},"Obligations":[{"Original":{"Name":"display","Required":"show-label","Forbidden":"send-data"},"Candidate":{"Name":"display","Required":"show-label","Forbidden":"send-data"},"Replacement":{"Slug":"","Number":0},"Retirement":null}],"External":[],"Child":"","Successor":""},"Consumed":null,"Variants":null,"Runs":null,"Child":null}
+EOF
+```
+
+Keep evidence outside the candidate. Send one compact UTF-8 Go
+`encoding/json.Marshal` encoding of `bindingcorrect.EffectRequest` (field
+order and case as above, all fields present, no extra whitespace or keys).
+Limit: 8 MiB plus an optional single LF, then EOF; no CRLF. Redirect a
+file or pipe, not a terminal. The pin is a full local commit ID, not a
+ref. Reuse the same pin and plan at each stage, never a previous report.
+
+1. **plan** returns `Original` and `Candidate` commit/tree pairs, E1
+   `Structural`, E2 `Scope` and ordered `Checks` (Consumer, Obligation,
+   Landing). Sort obligations by original name and external slugs uniquely.
+   For replacement, identify the replacement generation, name a distinct
+   candidate obligation and supply ordered `Retirement` rows (`Consumer`,
+   `NoLongerRequired:true`) covering all consumers. For a prospective hard
+   edge substitution (B1), name `Plan.Child` and `Plan.Successor` and set
+   `Consumed` to the consumed observable. Only the in-memory graph changes.
+   Optional `Variants` lists local, distinct direct child commits of the
+   pin; the report derives each Commit, Tree and Delta in order.
+2. **reproduce** supplies one `Runs` entry per check in order, from
+   independently run tests. Keep `Child:null`. E2 consistency yields
+   `Evidence`; only B1 also returns `ChildScope` and `ChildCheck` and
+   allows `Variants` here for new child controls.
+3. **check** repeats the runs with `Variants:null`. For B1 supply a
+   separate `Child` run through the successor using that child scope and
+   check, with fresh controls, to obtain `Binding`. Otherwise leave it null.
+
+Run fields in order: `Test`, `Inputs`, `Environment`, `Passing` (each an
+artifact), `Controls`. Artifacts contain `Data` (standard padded base64
+of nonempty bytes) and `Digest` (`SHA256` lowercase hex, `Length` byte
+count). Passing and control result bytes are canonical JSON with `Schema`
+`tpatch/effect-observation/v1` and `Record` fields in order: `Scope`,
+`Check`, `Test`, `Inputs`, `Environment` (the latter three are digests),
+`Commit`, `Tree`, `Delta`, `Setup`, `Required`, `Forbidden`. Passing uses
+the indicated target, zero delta (`{"SHA256":"","Length":0}`) and three
+`"pass"` values. Landing checks use `Controls:null`. Each candidate check
+needs two distinct broken variants in `Controls` (`Commit`, `Result`):
+use the variant commit/tree/delta and change only Required to `"fail"`
+first, then only Forbidden on the second. Keep test, inputs and environment
+fixed. Setup failures and reused trees do not count.
+
+Read one LF-terminated `tpatch/effect-report/v1` on stdout. Exit 0 means
+only that stage succeeded. Stop on either `Contradicted` or `Unknown`
+(exit 2), including stale observations, missing coverage or unresolved
+committed lifecycle evidence. Ordinary workspace barriers can refuse
+before a report. Usage and I/O failures exit 1. A new pin requires new
+evidence. The CLI never runs evidence or assesses live behavior. An
+independent reviewer must reproduce the tests, judge adequacy and approve
+the exact E2 and, separately, B1 digests out of band. Consistency is not
+approval, verification, a receipt or permission to modify history.

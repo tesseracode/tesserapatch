@@ -44,6 +44,7 @@ var requiredCommands = []string{
 	"tpatch recipe adopt",
 	"tpatch recipe recover",
 	"tpatch feature patch correct-bindings",
+	"tpatch feature patch assess-effects",
 	"tpatch doctor",
 	"tpatch next",
 	"tpatch prepare",
@@ -110,6 +111,10 @@ var requiredAnchors = []struct {
 	{"recipe-identity/inspection", "`tpatch recipe recover <slug> --inspect` only lists names and shapes"},
 	{"recipe-identity/preserve", "Never delete a lane by name."},
 	{"correction/preview", "`tpatch feature patch correct-bindings <slug> --json`"},
+	{"effects/command", "`tpatch feature patch assess-effects --json`"},
+	{"effects/stages", "`plan`, `reproduce`, then `check`"},
+	{"effects/refusal", "Stop on `Contradicted` or `Unknown`"},
+	{"effects/authority", "Consistency is not approval"},
 	{"correction/readers", "prospective diagnostics only: `proof-not-rechecked`"},
 	{"correction/authority", "Corrections grant no authority and change no\n  verify verdict, anchor or exit code."},
 	{"correction/human-review", "Never automate `--accept` or `--discard-prepared`."},
@@ -297,6 +302,7 @@ func TestSkillRequiredCommandBoundarySensitivity(t *testing.T) {
 		"tpatch recipe adopt",
 		"tpatch recipe recover",
 		"tpatch feature patch correct-bindings",
+		"tpatch feature patch assess-effects",
 	} {
 		t.Run(command, func(t *testing.T) {
 			if containsExactCommand("run "+command+"-suffix", command) {

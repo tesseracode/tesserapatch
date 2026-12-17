@@ -82,6 +82,7 @@ of scope; see `docs/adrs/ADR-031-rejected-feature-state-data-model.md` D6.
 | `tpatch recipe adopt <slug> [--json] [--path]` | Read-only assessment of historical recipe adoption at the recorded apply base; writes nothing (GH #19) |
 | `tpatch recipe recover <slug> [--inspect] [--path]` | Read-only inspection of a feature's recipe and correction transaction lanes; changes nothing (GH #19, #29) |
 | `tpatch feature patch correct-bindings <slug> [--json] [--accept <plan-id>\|--discard-prepared <original-plan-id>] [--path]` | Preview a same-byte correction by default; explicitly publish, resume, clean up or discard owned prepared work (GH #29) |
+| `tpatch feature patch assess-effects --json [--path ROOT]` | Assess external evidence against a fixed commit, read-only |
 | `tpatch apply <slug> [--mode auto\|prepare\|started\|execute\|done] [--dry-run] [--path]` | Execute recipe or record session |
 | `tpatch prepare <slug> [mode and report flags] [--path]` | Complete, adopt, regenerate, inspect, or abandon an intent-bundle transaction; unrelated to `apply --mode prepare` |
 | `tpatch feature intent-archive list <slug> [--json] [--quiet] [--path]` | Inspect retained prior intent bytes and archive repair state |
@@ -592,6 +593,30 @@ manual checkpoint is not replaced by receipt publication. Public verify
 still uses its released anchor sources and report/storage schemas; this
 change does not enable typed recipe receipt verification or recipe
 receipt publication.
+
+#### Fixed-commit effect assessment
+
+`tpatch feature patch assess-effects --json [--path ROOT]` uses ordinary
+project discovery and dispatch barriers. Supply one canonical Go
+`json.Marshal(EffectRequest)` object (`tpatch/effect-request/v1`) on
+non-interactive stdin, at most 8 MiB plus one optional LF then EOF.
+Require explicit full local commit `Pin` and `Stage` on every request.
+The request, artifact reads and replay share a 64 MiB budget.
+
+`plan` derives structural identity, targets, ordered checks, scope and
+optional control deltas. `reproduce` checks external observations
+(`tpatch/effect-observation/v1`), including separate required and forbidden
+broken controls, and derives a distinct prospective child scope where
+applicable. `check` recomputes the evidence and requires separate child
+results and controls for substitution. Stale evidence cannot carry over.
+See [wire example and stage rules](docs/dependencies.md#assess-effects-at-a-fixed-commit).
+
+Emit one compact `tpatch/effect-report/v1` plus LF. Exit 2 if either
+`Contradicted` or `Unknown` is nonempty, 1 for usage or I/O errors,
+0 only for stage success. No execution of evidence, writes, acceptance,
+discard, receipts, live-state claims or verifier changes. Consistency
+does not establish adequacy or approval; independently reproduce and
+review the evidence and any separate binding digest out of band.
 
 #### Same-byte binding correction (GH #29)
 

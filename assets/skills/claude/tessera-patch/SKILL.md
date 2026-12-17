@@ -147,6 +147,13 @@ Each phase below has the same shape: purpose, artifact, Path A command, Path B a
   `tpatch recipe recover <slug> --inspect` only lists names and shapes;
   it never decodes journals or repairs anything. Preserve every entry
   before recovery. There is no automatic backup. Never delete a lane by name.
+- For read-only effect review, pipe one canonical `tpatch/effect-request/v1`
+  to `tpatch feature patch assess-effects --json` (8 MiB plus optional LF).
+  Keep the full commit Pin fixed across `plan`, `reproduce`, then `check`.
+  Supply external observations and distinct required and forbidden controls,
+  including separate child evidence for substitution. Never execute evidence.
+  Stop on `Contradicted` or `Unknown`. Consistency is not approval; reproduce
+  and review evidence and binding digests independently.
 - For unchanged patch bytes, use the read-only Linux/macOS preview:
   `tpatch feature patch correct-bindings <slug> --json`. Review the first
   inconsistent edge, blockers, live recipe, proposed parents and affected
