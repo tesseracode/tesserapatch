@@ -4,6 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**OL-D189 — 2026-12-17 UTC.** Review ADR-013 proposed Amendment 8
+separately from OL-D188. Challenge history, proof identity, behavior
+coverage, trust boundary and the ban on self-authorization. No product
+authority change. Implementation starts with read-only evidence only.
+
 **OL-D188 implementation — 2026-12-17 UTC.** On `79f78aa0`, ported
 `internal/bindingcorrect/pinned_inventory.go`, `pinned_generations.go`
 and both test files from `52db8608`, plus only the native Rule 5 syntax

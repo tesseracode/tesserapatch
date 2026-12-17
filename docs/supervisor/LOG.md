@@ -1,3 +1,9 @@
+## Proposal — OL-D189 — 2026-12-17 UTC
+
+Review ADR-013 proposed Amendment 8 alongside, but separately from,
+OL-D188 at 9998b6ad. Evidence consistency is not authenticated approval.
+Do not change V8, historical rows or publication while reviewing.
+
 ## Dispatch — OL-D188 — 2026-12-17 UTC
 
 The operator extended unattended implementation by eight hours through

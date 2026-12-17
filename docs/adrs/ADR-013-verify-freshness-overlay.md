@@ -9228,3 +9228,84 @@ and deferring the default manual cutover until native Windows writer
 qualification; no temporary Windows regression is authorized. These
 answers authorize #19 implementation in A7.6's slice order only. They do
 not authorize #20/#29 migration, downstream writes, a release or tag.
+
+## Proposed Amendment 8 — reviewed current effects and prospective bindings (OL-D189)
+
+**Proposed, not active.** These are separate, opt-in assessments of a
+fixed candidate, not new V8 passes. Historical replay answers whether
+the recorded result was produced. A1 can explain a single direct child.
+Neither a matching path, reverse application, a `supersedes` declaration
+nor an ADR-053 receipt establishes a consumer's current behavior.
+
+### E1. Independent structural record
+
+Derive the record from a full direct commit pin and its tree, not from
+the submitted explanation. Use one committed reader, one shared 64 MiB
+budget and existing per-input limits throughout. Disable replacements;
+refuse shallow, incomplete or ambiguous history. Bound the walk to 256
+commits after the earliest relevant landing and 16 participating features
+including the old parent. Refuse overflow, never truncate. Require exact
+unique native landings, matching generation, base, patch and recipe
+identities and successful historical replay for every participant.
+Preserve blocked attempts, pending lanes and lifecycle failures as
+independent blockers. Unknown is not agreement.
+
+Walk every parent transition to the pin, refusing merges. For every
+original operation record the exact path, mode and blob or absence on
+both sides. Compare actual tree changes, not just endpoint differences.
+Every subsequent touch must belong to an independently identified later
+landing, reproduce its entire recorded change and match the preceding
+state. Require an already bound hard descendant or an explicit successor
+relation independently evidenced at that landing. Neither a later edit
+of status nor the proposed binding is historical authorization. Reject
+unexplained touches even if restored, path escapes, ambiguous ownership
+and unsupported transformations. Recheck all affected paths at the pin.
+If there is no later touch, require the unchanged result, not an
+attestation. Structural agreement alone is never behavioral agreement.
+
+### E2. Review evidence and trust boundary
+
+Keep evidence external to the candidate to avoid a self-referential pin.
+Bind a versioned, deterministic review payload to E1, the specific
+observable obligation, affected consumers, test definitions, environment,
+input identities and result artifact digests. Recompute each digest from
+bounded supplied bytes. Do not execute commands from evidence. Reject
+missing, repeated, extra, stale or conflicting rows and noncanonical
+encodings. Distinguish observed results from the reviewer's judgement.
+
+- **Preserved:** the same obligation passes on the original landing and
+  candidate. Exercise both the required outcome and a named forbidden
+  side effect. A separate broken variant of the candidate must fail the
+  same check for the expected assertion, not a setup error.
+- **Superseded:** identify the retired obligation and replacement, show
+  the original behavior at its landing, and require explicit retirement
+  review and the same candidate checks and broken control for every
+  affected consumer. Derive registered consumers from both dependency
+  graphs, including transitive users; review unregistered users explicitly.
+  Never retire an obligation still required by a consumer.
+
+The tool cannot infer test adequacy or reviewer independence from JSON.
+An independent reviewer must reproduce the checks and approve the exact
+payload digest out of band. A caller-supplied digest comparison checks
+identity, not authentication. Without an independently trusted approval
+mechanism report at most evidence consistency, never authorization.
+Do not consume a repository-provided approval as a trust root.
+
+### B1. Prospective claim, never historical repair
+
+Bind the child, old parent and successor generation tuples, consumed
+obligation, E1 and E2 identities and both graphs to the same pin.
+Require exactly one recorded direct hard child-to-old row and a declared
+successor of old. Replace only that edge in memory. Validate complete
+committed inventory and native graph rules before and after, including
+write-subject conflicts. Compare every original row to its historical
+evidence and independently prove all retained prerequisite chains against
+their effective generations. Require a separate positive, forbidden-effect
+and broken-control demonstration through the child using the successor.
+An effect review cannot double as approval of the substitution.
+
+The original row, verification and failed attempts remain intact. A
+failed attempt requires its own parent-first resolution linked to that
+attempt. A changed pin invalidates both assessments. No writer, implicit
+dependency traversal change, receipt publication, limit exception or
+release authority follows from this proposal.
