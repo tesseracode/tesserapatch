@@ -9465,7 +9465,9 @@ normal clone need not transfer the ref. No implicit import or repair.
 |---|---|
 | Identical complete package, both refusal lists empty, all named digests populated and equal, repeated in another clone | Same match; no mutation, authority or freshness claim |
 | Recompute the package with equal E2/B1, E2/decider or B1/decider IDs | Contradiction in each case, even if the selected digest agrees |
-| Absent review alone; supplied malformed review; mismatched decision digest and unavailable replay | Unavailable; contradiction; contradiction retaining unknown, respectively |
+| A required review is missing and all other checks pass | Unavailable |
+| A supplied review is malformed | Contradiction |
+| The selected decision digest differs and replay is unavailable | Contradiction; retain the replay finding in `Unknown` |
 | Plan, reproduce, standalone check, swapped reviews, reused control, wrong child, changed bytes or new commit even with equal tree | Refuse; never reuse partial report fields |
 | Either diagnostic list populated, pending lane, failed attempt, missing history/control, malformed input, I/O or cap exceeded | No match; retain known contradictions separately from unknowns; no publication |
 | Self-asserted or unauthenticated match, missing current policy evidence, conflicting or revoked approval | No reliance even on exact bytes; unresolved conflicts block, not last-writer-wins |

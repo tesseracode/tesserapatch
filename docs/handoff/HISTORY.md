@@ -24380,3 +24380,8 @@ Accepted for CLI integration only.
 Review 63688cf9 confirmed matching synthetic packages in two repositories,
 missing controls, mixed findings, framing, dispatch and nonmutation.
 Focused offline tests, formatting and binary build passed.
+
+## 2026-12-18 08:08 UTC — OL-D216
+
+Submitted 02d6222f as #44. Ubuntu run 50253430396 flagged an ambiguous
+row in the B2 acceptance table; OL-D217 separates the outcomes.

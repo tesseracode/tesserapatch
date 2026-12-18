@@ -4,6 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**OL-D217 — 2026-12-18 UTC.** Reproduced the Ubuntu ACL135 G6 failure
+on 02d6222f. Split the ADR-013 B2 refusal cases into separate rows.
+Offline serial ACL135 tests and diff checks passed. Hosted qualification
+pending on #44.
+
 **OL-D216 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
 Independent binary review 63688cf9 approved 49c62deb, including the
 complete match and unavailable cases missing from initial smoke coverage.

@@ -1,3 +1,9 @@
+## Decision — OL-D217 — 2026-12-18 UTC
+
+Ubuntu job 154994087148 and local ACL135 G6 flagged three independent
+B2 cases combined in one row. Give each case its own expected result.
+Keep the documentation guard and comparator unchanged.
+
 ## Decision — OL-D216 — 2026-12-18 UTC
 
 Accept D215 for hosted qualification from cfb506dc. Review 63688cf9
