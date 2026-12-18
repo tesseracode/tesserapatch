@@ -24334,3 +24334,13 @@ passed locally. Ubuntu run 50127799697 then exposed a separate PIB-214 failure.
 Source rows, ledger sensitivity, guide projections, Rule 5 and inventory
 selectors passed locally, as did formatting and build. Ubuntu run
 50133808860 exposed an unregistered strict parser caller.
+
+## 2026-12-18 07:38 UTC — OL-D188–209, #43 accepted
+
+d28af91a..92aa975e: pinned graph, history, lineage, behavioral and
+prospective evidence plus read-only CLI. Independent review required
+repairs to attribution, directory retention, consumer closure and
+lifecycle refusal. Final CLI review 8d3bba46 accepted with one ordering
+note, fixed in D206. D207–209 restored three strict test inventories.
+Five hosted jobs passed on the same source after one infrastructure retry.
+No downstream verdict or writer authority follows from this acceptance.

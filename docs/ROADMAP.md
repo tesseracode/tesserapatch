@@ -21,8 +21,9 @@ with read-only graph checks (approved at a6834f8a). Paired traversal
 approved at 828020a0. Directory continuity accepted at ac2a1baa.
 Replacement-chain coverage approved at 423e6720. Prospective lifecycle
 checks approved at 6c60ff72. Read-only CLI reviewed at 8d3bba46;
-hosted qualification pending after deterministic lifecycle ordering.
-Baseline and release remain blocked.
+**✅ #43 ACCEPTED (OL-D210), d28af91a..92aa975e:** deterministic
+lifecycle ordering and hosted qualification complete. Downstream
+baseline, prospective authorization and release remain blocked.
 
 **✅ Dependency best practices (OL-D186):** #42 `ab011d3f..c05f3ba0`
 accepted. See the [prerequisite review checklist](dependencies.md#best-practices-when-a-prerequisite-changes).

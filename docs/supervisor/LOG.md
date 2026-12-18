@@ -1,3 +1,18 @@
+## Decision — OL-D210 — 2026-12-18 UTC
+
+Accept #43 under OL-D107 §11: fast-forward unchanged d28af91a to
+92aa975e83a12baf35b5340de3be8a24ccdf1478 plus tracking only.
+Review 8d3bba46 accepted the CLI with a diagnostic ordering note,
+resolved by D206. D207–209 updated test inventories only. Run
+50139532149 attempt 2 passed five jobs after macOS capacity cancellation;
+release skipped. All three Windows advisory names absent from base job
+154157911120 were present on 152878171235. No workflow or allowlist delta.
+
+Overnight implementation window 07:37:04–17:37:04 UTC, same constraints.
+Downstream reports BASELINE BLOCKED: replay alone cannot establish
+preservation or approve replacement. Require independent evidence and
+review. No change to verification, writer authority, gate or tag policy.
+
 ## Decision — OL-D209 — 2026-12-17 UTC
 
 Ubuntu job 154588230158 and local PI-12 inventory identified exactly

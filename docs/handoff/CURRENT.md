@@ -2,7 +2,13 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
+
+**OL-D210 — 2026-12-18 UTC.** #43 read-only assessment accepted at
+92aa975e after five hosted jobs passed. Prior pending notes below are
+historical. Next: qualify prospective binding via the public binary.
+Downstream baseline and replacement approval remain outstanding.
+Keep #29 and #39 mandatory. No release gate or publication authorized.
 
 **OL-D209 — 2026-12-17 UTC.** #43 Ubuntu failed the parser call-site
 inventory at 87754e32. Reproduced locally; register the single E1 replay
