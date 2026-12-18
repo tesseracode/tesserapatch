@@ -1,3 +1,41 @@
+## Review — OL-D215 — 2026-12-18 UTC
+
+**APPROVED — independent review of `d423f017..49c62deb`.** No blocker
+against SPEC or ADR-013 B2. The frontend bounds four records, preserves
+the request for one comparator call and reports both refusal lists.
+The public field tables sufficed without private helpers. Handoff accurate;
+no secrets or new persisted artifacts in the change.
+
+**Binary reproducer.** Followed D211 with native old, child and nextgen
+landings, hard and supersedes edges respectively. Used inert `.txt` blobs:
+require `OK`, forbid `SEND`. For old@1 preserved and consumed `display`,
+`External:[]`, sent `assess-effects --json` plan with six direct-child
+controls, reproduce with four ordered runs and two fresh controls, then
+check twice with the separate ChildScope run and `Variants:null`. All
+exited 0. Encoded the three records in Python per docs/dependencies.md
+using distinct synthetic IDs and SHA256/length over compact bytes without
+LF. Pin `a8dca2d927ca`, Q 18749 bytes, Binding `e98420679b71`, decision
+`2e40af1f56bd` (509 bytes); selections used full values.
+
+`compare-decision --json` from a nested `--path` returned identical
+`match` (0), both lists null, with and without terminal LF and in a local
+`--no-hardlinks` clone. Withheld only child control commit `607ba5f3cb21`
+in that clone: `unavailable` (2), history unknown. Selecting 510 bytes
+instead gave `contradiction` (2), `selected decision mismatch` plus the
+same unknown. Leading review space and request CRLF contradicted (2).
+Empty, oversized or extra records, missing or repeated selections,
+missing JSON, positional and mutation options failed (1), no stdout.
+Pending correction journal refused before report (2). Path, mode and
+SHA256 snapshots including `.git` stayed unchanged across probes.
+
+Verified six identical insertions, exact recovery of base guides, section
+SHA and normalized guide pins. Offline serial +10 production build,
+uncached CompareDecision, AssessEffects, guide projection, Skill parity
+and projection tests, `gofmt -l .` and diff checks passed. Fixtures
+removed. Synthetic consistency only, not authentication, currency or
+approval. No submitted evidence executed, full suite, gate, downstream
+or remote work.
+
 ## Decision and dispatch — OL-D215 — 2026-12-18 UTC
 
 Accept D214 at c812ff13. Expose the comparator read-only. Keep the
