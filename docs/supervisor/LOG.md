@@ -1,3 +1,32 @@
+## Review — OL-D214 — 2026-12-18 UTC
+
+**APPROVED — independent implementation review of `3c39fcca`.** No
+blocker against ADR-013 Amendment 8 B2 or D213 (`932e9c83`). Traced
+`decodeExchange`, the single `exchangeWithBudget` replay, child proof
+and `rr.Budget.Charge`. No path to match without complete matching
+replay and independent selections. Match means byte consistency only;
+authentication, actual role independence, withdrawal and release
+authority remain external.
+
+Disposable probes built flat JSON and SHA256/length links independently
+over a synthetic Git fixture. Exact records matched; all three pairwise
+ID collisions with rebuilt links contradicted. Checked pin and length
+changes, absent and malformed records, double LF and conflicting trees
+with pin, effect review and Q missing. With the first child control
+commit withheld in a local copy, a wrong selected length retained the
+replay unknown and won as contradiction. Altered structural, child scope
+and binding claims produced no comparisons against partial output.
+Correcting selection alone returned unavailable. Inputs and repository
+snapshots stayed unchanged.
+
+Exact shared allowance matched; one byte short did not. Earlier record
+and request refusals did not lead to a retry. Focused offline serial
+`TestEffectDecision`, `TestEffectDecisionBounds` and independent probes
+passed (98.358s), as did CLI build to `/dev/null`, changed Go formatting
+and implementation diff checks. Probes removed. Handoff matches scope;
+no CLI, asset, secret or persisted artifact changes. No full gate,
+external evidence execution, downstream or remote work.
+
 ## Decision and dispatch — OL-D214 — 2026-12-18 UTC
 
 Accept 932e9c83 for implementation of the read-only B2 comparator
