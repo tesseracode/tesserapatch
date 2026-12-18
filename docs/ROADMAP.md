@@ -15,7 +15,8 @@
 
 **2026-11-29 operator priorities (after ON)**
 
-**🔨 OL-D214 — #39 prospective decision comparison:** Synthetic B1
+**🔨 OL-D215 — #39 prospective decision comparison:** Comparator
+3c39fcca approved at c812ff13; CLI integration in progress. Synthetic B1
 qualification passed at 1eabf700. Design 4b6f5bc8 reviewed at 932e9c83
 for read-only implementation only. Authentication remains external.
 

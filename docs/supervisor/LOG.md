@@ -1,3 +1,10 @@
+## Decision and dispatch — OL-D215 — 2026-12-18 UTC
+
+Accept D214 at c812ff13. Expose the comparator read-only. Keep the
+independent pin and decision digest outside the four bounded stdin
+records. Preserve normal dispatch barriers, report both refusal lists
+and distinguish a match from trust. Require independent binary review.
+
 ## Review — OL-D214 — 2026-12-18 UTC
 
 **APPROVED — independent implementation review of `3c39fcca`.** No

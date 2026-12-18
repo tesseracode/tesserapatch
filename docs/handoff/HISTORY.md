@@ -24366,3 +24366,10 @@ semantics for revision. No product or release change.
 
 4b6f5bc8 clarified three distinct role IDs and mixed refusal precedence.
 932e9c83 approved with implementation notes for read-only comparison.
+
+## 2026-12-18 07:54 UTC — OL-D214
+
+3c39fcca added CompareEffectDecision and synthetic Git tests. Focused
+serial tests and build passed. Review c812ff13 confirmed linked records,
+role separation, partial replay refusal, shared accounting and no mutation.
+Accepted for CLI integration only.

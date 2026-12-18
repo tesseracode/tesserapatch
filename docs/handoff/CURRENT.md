@@ -2,26 +2,15 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
 
-**OL-D214 review handoff — 2026-12-18 UTC.** Added CompareEffectDecision
-in internal/bindingcorrect/effect_decision.go and synthetic Git coverage
-in effect_decision_test.go. Independent commit and SHA256/length selection,
-three canonical records and final Q yield byte consistency only. Review
-the shared budget, one replay, partial-report exclusion and both lists,
-especially wrong selection plus a withheld child control in a local clone.
-
-Offline serial `go test -p=1 -count=1 ./... -run
-'^Test(EffectDecision|EffectExchange|EffectBinding)'` passed (bindingcorrect
-178.909s), as did the CLI build to /dev/null. No implementation blockers.
-Independent review next. No authentication, approval, CLI or verification
-change, evidence execution, downstream work, remote action or full gate.
-
-**OL-D214 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
-Implement ADR-013 B2 in internal/bindingcorrect/effect_decision.go and
-effect_decision_test.go. Follow review 932e9c83. Require one bounded
-replay, separate findings and exact independent selections. No CLI,
-approval, persistence or verification changes. Downstream still blocked.
+**OL-D215 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
+Integrate feature patch compare-decision with CompareEffectDecision
+approved at c812ff13. Four LF-separated inputs: effect review, binding
+review, decision, final request. Select pin, SHA256 and length separately.
+Update SPEC, v0.24 changelog, dependency guide, shipped guidance and
+parity guards. No authentication, execution, writer, verifier or gate.
+Downstream approval and baseline still outstanding.
 
 **OL-D210 — 2026-12-18 UTC.** #43 read-only assessment accepted at
 92aa975e after five hosted jobs passed. Prior pending notes below are
