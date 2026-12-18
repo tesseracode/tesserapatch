@@ -9346,3 +9346,99 @@ failed attempt requires its own parent-first resolution linked to that
 attempt. A changed pin invalidates both assessments. No writer, implicit
 dependency traversal change, receipt publication, limit exception or
 release authority follows from this proposal.
+
+### B2. Rechecking one release decision (#39, OL-D212; proposed only)
+
+Can this maintained successor supply **this child's one hard prerequisite
+for this obligation at this commit**? B1 can support a human yes, not
+establish continued maintenance or change what the child landed against.
+Trailers and generation rows record history; `supersedes` declares intent.
+ADR-053 corrects same-byte bindings, not observed behavior or consent to
+retire an obligation. Committing approval into the candidate changes the
+pin. D211 reproduced `assess-effects` consistency on synthetic evidence,
+not approval. Its v1 exchange already suffices for manual review; what
+is missing is a repeatable comparison to **which decision was reviewed**.
+
+**External first.** Keep the evidence and decision outside Git if desired.
+Propose only a read-only comparator: take an independently selected full
+release commit, expected decision digest, decision bytes, two review
+records and the exact final request. Reuse `exchangeWithBudget` once,
+not a supplied report or successive CLI invocations. Require the ordinary
+barriers and a B1 `check` (`Consumed` and `Child` present, `Variants:null`).
+Recompute the candidate commit and tree, E1, E2 and B1 from local objects.
+Compare the selected commit to both request and result, never default
+to HEAD. Return match, contradiction or unavailable, **never approved**.
+
+Proposed byte contract (fields in order, closed Go `json.Marshal` structs,
+no LF, exact round trip; reject duplicate, missing, extra or unknown
+versions). `D` is `{SHA256,Length}` over exact bytes, lowercase hex and
+unsigned byte count. `Q` is canonical `tpatch/effect-request/v1` after
+removing only the optional transport LF. Use full v1 report values, not
+prefixes, pretty JSON or a stdout hash. Each row starts with `Schema`
+equal to `tpatch/<name>/v1`:
+
+| Name | Remaining fields in order |
+|---|---|
+| `effect-review` | Candidate, D(Q), Structural, Scope, Evidence, Reviewer, Verdict |
+| `binding-review` | Candidate, D(Q), D(effect-review), ChildScope, Binding, Reviewer, Verdict |
+| `binding-decision` | Candidate, D(Q), D(effect-review), D(binding-review), Decider, Verdict |
+
+Here `D(x)` denotes a field named for its input (`Request`, `EffectReview`,
+`BindingReview` respectively). Candidate is `{Commit,Tree}`. Principals
+are nonempty opaque ASCII identifiers; require literal `"approve"` in
+each supplied record to match. No generated verdicts. B1's `Binding`
+already commits both graphs, generation tuples, consumed obligation,
+E1/E2 and the distinct child proof (`effect_binding.go`); Q fixes even
+the submitted artifact bytes. Review the final package in order. Any Q
+change requires both reviews again. A separate release owner reviews
+the assembled decision and conveys D(binding-decision) independently.
+
+Require distinct accountable E2 and B1 reviewers independent of the
+submitter and observer. Reproduce E2 coverage, retirement and controls,
+then separately exercise the child through the maintained successor and
+review the substitution. Authenticate each exact record and role via
+an independently administered channel; compare principals, not aliases.
+Neither matching strings, Git identity, local refs nor a digest supplied
+with the package proves that. Consult the current external decision
+history for conflicts, withdrawal and expiry at every use. An offline
+copy cannot establish completeness or non-revocation. Without that check
+stop at byte consistency; never pick the newest or first convenient copy.
+
+Transfer Q, records, detached authentication material, reproducible test
+inputs/environment and complete Git history including **all control
+commits** (descendants not reachable from the pin). Recheck in a second
+repository; humans run inspected tests separately, never the comparator.
+No fetch, evidence execution or workspace writes. Bound each new record
+to 64 KiB before decoding; keep the 8 MiB request and existing artifact,
+4096-check, 16-witness and 256-transition limits. Charge records, receipt
+reads, request and replay to one 64 MiB budget per operation, including
+rechecks; no reset per phase or fallback after exhaustion.
+
+**Alternative, not selected: create-only local Git receipt.** A shared
+worktree lookup helps rediscovery, not trust or portability. Preview
+read-only after comparison: show exact decision blob bytes, Git blob OID
+and `refs/tpatch/bindings/v1/<pin>/<child>/<old>` from validated slugs.
+One slot per original edge deliberately collides across rival successors
+or obligations. Plan ID = D of the same canonical encoding with Schema
+`tpatch/binding-publication/v1`, then Ref, BlobOID, Decision (decision
+digest). Accept only that explicit ID after fresh comparison and plan
+equality under repository-wide exclusion. Write and verify the blob,
+then atomically create the direct ref expecting absence, never dereference,
+replace or delete. Require qualified hook isolation and durability before
+offering writes. Check read-only by exact slot, object type, OID and bytes
+plus full external recheck. The blob retains neither Q nor control objects;
+normal clone need not transfer the ref. No implicit import or repair.
+
+| Acceptance tests | Required outcome |
+|---|---|
+| Identical complete package, both refusal lists empty, all named digests populated and equal, repeated in another clone | Same match; no mutation, authority or freshness claim |
+| Plan, reproduce, standalone check, swapped reviews, reused control, wrong child, changed bytes or new commit even with equal tree | Refuse; never reuse partial report fields |
+| Either diagnostic list populated, pending lane, failed attempt, missing history/control, malformed input, I/O or cap exceeded | No match; retain known contradictions separately from unknowns; no publication |
+| Self-asserted or unauthenticated match, missing current policy evidence, conflicting or revoked approval | No reliance even on exact bytes; unresolved conflicts block, not last-writer-wins |
+| Ref option: absent on check, stale plan, symbolic ref, wrong object or competing different creator | Refuse; no overwrite. Only absent plus valid accept may create; identical existing plus full recheck is a no-op |
+| Crash, lost acknowledgement or failed durability/readback | Report indeterminate; inspect exact slot afresh. Identical plus recheck establishes presence only; confirmed absence allows fresh preview/retry; otherwise stop. Never roll back or infer success from an orphan blob |
+
+Reserve reviewer eligibility, maintenance criteria, trust roots, revocation
+and conflict resolution, retention, storage and any release consumption
+for explicit policy decisions. No change to verify, historical provenance,
+dependency traversal, failed-attempt resolution or release gates.
