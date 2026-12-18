@@ -464,3 +464,52 @@ evidence. The CLI never runs evidence or assesses live behavior. An
 independent reviewer must reproduce the tests, judge adequacy and approve
 the exact E2 and, separately, B1 digests out of band. Consistency is not
 approval, verification, a receipt or permission to modify history.
+
+### Compare a binding decision
+
+Obtain the full release commit and the decision's SHA256 and byte count
+**independently** of the package, not from HEAD or the incoming files.
+Supply each selection once. Use lowercase hex (40 or 64 digits for the
+commit, 64 for SHA256) and a positive decimal byte count. With four
+canonical files **without trailing newlines**, run from the project or
+add `--path ROOT`:
+
+```sh
+{ cat effect-review.json && printf '\n' &&
+  cat binding-review.json && printf '\n' &&
+  cat binding-decision.json && printf '\n' &&
+  cat check.json; } |
+  tpatch feature patch compare-decision --json --pin "$release_commit" \
+    --decision-sha256 "$selected_sha256" --decision-length "$selected_bytes"
+```
+
+Redirect exactly four nonempty records in this order, separated by LF,
+then EOF (one optional final LF). Each of the first three is at most
+64 KiB, in Go `json.Marshal` field order with no extra fields or whitespace:
+
+| Schema value (first field `Schema`) | Following fields in order |
+|---|---|
+| `tpatch/effect-review/v1` | Candidate, Request, Structural, Scope, Evidence, Reviewer, Verdict |
+| `tpatch/binding-review/v1` | Candidate, Request, EffectReview, ChildScope, Binding, Reviewer, Verdict |
+| `tpatch/binding-decision/v1` | Candidate, Request, EffectReview, BindingReview, Decider, Verdict |
+
+`Request`, `EffectReview` and `BindingReview` are `{SHA256,Length}` digests
+of the respective exact records excluding delimiter LF. The fourth record
+is the final canonical `tpatch/effect-request/v1` (up to 8 MiB), not a report:
+`Stage:"check"`, `Consumed` and `Child` present, `Variants:null`. Use the
+full `Candidate` (`Commit`, `Tree`) and named digest values from that check.
+Changing the request requires both reviews again. Matching requires literal
+`"approve"` verdicts and three distinct, nonempty visible ASCII IDs
+(0x21–0x7e, case sensitive). Never generate verdicts for the reviewers.
+
+Keep all commits including control descendants locally. The command does
+not fetch, run evidence or write state. It returns one LF-terminated
+`tpatch/decision-comparison/v1` JSON object. Inspect both `Contradicted`
+and `Unknown` (null when absent). `Status` is `contradiction` if any
+contradiction exists, otherwise `unavailable` if anything is unknown
+(both exit 2), otherwise `match` (exit 0). Dispatch barriers can refuse
+before a report; usage, framing and I/O errors exit 1.
+
+A match is not approval. Authenticate exact records and independent roles
+externally, reproduce the evidence and child substitution separately, and
+check current decision history for conflicts, withdrawal and expiry.

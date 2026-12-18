@@ -2,7 +2,27 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D215 implementation — 2026-12-18 UTC.** Review against d423f017 on
+ol/v024-binding-qualification. The feature_patch.go registration and
+feature_patch_compare_decision.go frontend enforce independent selections
+and bounded four-record framing before one CompareEffectDecision call.
+The comparator owns Q's optional LF. No evidence execution or writes.
+Updated SPEC, v0.24 CHANGELOG, docs/dependencies.md and six shipped guides.
+Verified identical insertion and byte-for-byte recovery of all six base
+guides before changing only v0.24 pins in recipe_identity_doc_delta_test.go.
+Added sensitivity and assets/assets_test.go parity coverage.
+
+Offline serial uncached requested selector passed (assets 0.908s, CLI
+14.407s, gitutil 0.924s) after replacing a disallowed skill docs link
+with inline guidance. gofmt, diff checks and CLI build passed. Binary
+smoke: help, nested-path redacted contradiction (2), extra LF (1).
+feature_patch_compare_decision_test.go covers framing, flags, dispatch,
+nonmutation, redaction, short writes and all status/exit mappings.
+Match and unavailable tested at output layer, not with a full binary
+B1 package. Next: independent review. No full gate, remote or downstream
+qualification; authentication and decision currency remain external.
 
 **OL-D215 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
 Integrate feature patch compare-decision with CompareEffectDecision

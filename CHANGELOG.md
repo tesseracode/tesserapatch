@@ -37,6 +37,10 @@ All notable changes to tpatch are recorded here.
   and check prospective child evidence separately. Either unknowns or
   contradictions refuse the stage. The command does not run tests, change
   bindings or confer approval. See [the example](docs/dependencies.md#assess-effects-at-a-fixed-commit).
+- `tpatch feature patch compare-decision --json` compares two reviews, a
+  decision and the final binding check against an independently supplied
+  commit, decision SHA256 and byte count. A match establishes byte consistency,
+  not approval. See [inputs and flags](docs/dependencies.md#compare-a-binding-decision).
 
 ### Same-byte binding corrections (#29)
 

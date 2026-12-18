@@ -140,6 +140,12 @@ Phase → artifact → state contract (the `--manual` flag validates this):
   including separate child evidence for substitution. Never execute evidence.
   Stop on `Contradicted` or `Unknown`. Consistency is not approval; reproduce
   and review evidence and binding digests independently.
+- For read-only comparison, use `tpatch feature patch compare-decision --json`
+  with independent `--pin`, `--decision-sha256` and `--decision-length` values.
+  Pipe canonical effect review, binding review, decision (64 KiB each) and
+  final B1 `check` request (8 MiB), separated by LF with one optional final LF.
+  Stop unless `Status` is `match`. A match is not approval. Authenticate roles
+  and check current decision history separately. Exclude LF from all digests.
 - For unchanged patch bytes, use the read-only Linux/macOS preview:
   `tpatch feature patch correct-bindings <slug> --json`. Review the first
   inconsistent edge, blockers, live recipe, proposed parents and affected

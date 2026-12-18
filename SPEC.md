@@ -83,6 +83,7 @@ of scope; see `docs/adrs/ADR-031-rejected-feature-state-data-model.md` D6.
 | `tpatch recipe recover <slug> [--inspect] [--path]` | Read-only inspection of a feature's recipe and correction transaction lanes; changes nothing (GH #19, #29) |
 | `tpatch feature patch correct-bindings <slug> [--json] [--accept <plan-id>\|--discard-prepared <original-plan-id>] [--path]` | Preview a same-byte correction by default; explicitly publish, resume, clean up or discard owned prepared work (GH #29) |
 | `tpatch feature patch assess-effects --json [--path ROOT]` | Assess external evidence against a fixed commit, read-only |
+| `tpatch feature patch compare-decision --json --pin COMMIT --decision-sha256 HEX --decision-length BYTES [--path ROOT]` | Compare a separately selected prospective binding decision, read-only |
 | `tpatch apply <slug> [--mode auto\|prepare\|started\|execute\|done] [--dry-run] [--path]` | Execute recipe or record session |
 | `tpatch prepare <slug> [mode and report flags] [--path]` | Complete, adopt, regenerate, inspect, or abandon an intent-bundle transaction; unrelated to `apply --mode prepare` |
 | `tpatch feature intent-archive list <slug> [--json] [--quiet] [--path]` | Inspect retained prior intent bytes and archive repair state |
@@ -617,6 +618,23 @@ Emit one compact `tpatch/effect-report/v1` plus LF. Exit 2 if either
 discard, receipts, live-state claims or verifier changes. Consistency
 does not establish adequacy or approval; independently reproduce and
 review the evidence and any separate binding digest out of band.
+
+#### Comparing a prospective binding decision
+
+`tpatch feature patch compare-decision --json` requires exactly one independent
+`--pin` (40 or 64 lowercase hex digits), `--decision-sha256` (64 lowercase
+hex digits) and `--decision-length` (positive decimal uint64). Ordinary
+discovery (`--path ROOT`) and dispatch barriers apply. On noninteractive
+stdin supply canonical effect review, binding review, decision (each
+1–65536 bytes), then the exact B1 `check` request (1 byte to 8 MiB).
+Separate records with LF; allow one optional terminal LF then EOF.
+No delimiter enters a digest. Compare once under the shared 64 MiB budget.
+
+Emit compact LF-terminated JSON with `Schema` `tpatch/decision-comparison/v1`,
+`Status`, `Contradicted` and `Unknown` in order. Retain both findings:
+`contradiction` takes precedence over `unavailable` (exit 2); only `match`
+exits 0. Usage, framing and I/O errors exit 1. No execution of evidence,
+mutation, authentication or approval. See [record layouts](docs/dependencies.md#compare-a-binding-decision).
 
 #### Same-byte binding correction (GH #29)
 
