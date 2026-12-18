@@ -9385,7 +9385,11 @@ equal to `tpatch/<name>/v1`:
 
 Here `D(x)` denotes a field named for its input (`Request`, `EffectReview`,
 `BindingReview` respectively). Candidate is `{Commit,Tree}`. Principals
-are nonempty opaque ASCII identifiers; require literal `"approve"` in
+are nonempty strings of visible ASCII bytes (0x21–0x7e). `Decider` is
+the separate release owner. Compare all three IDs pairwise by exact
+bytes, without normalization or case folding. Equal IDs in **any** pair
+contradict the contract, even with recomputed digests. Different IDs
+do not establish independence. Require literal `"approve"` in
 each supplied record to match. No generated verdicts. B1's `Binding`
 already commits both graphs, generation tuples, consumed obligation,
 E1/E2 and the distinct child proof (`effect_binding.go`); Q fixes even
@@ -9414,6 +9418,34 @@ to 64 KiB before decoding; keep the 8 MiB request and existing artifact,
 reads, request and replay to one 64 MiB budget per operation, including
 rechecks; no reset per phase or fallback after exhaustion.
 
+**Comparison order and stops (OL-D213).** Collect `Contradicted` and
+`Unknown` separately. Any contradiction wins over unavailable; retain
+both lists. Otherwise any unknown means unavailable. Only a complete
+comparison with neither finding returns match.
+
+1. Inspect the independent pin and decision digest, then effect review,
+   binding review, decision and Q in that order. Missing (zero bytes),
+   unreadable or over-limit inputs are unknown; never parse truncated
+   bytes. Present, bounded but malformed selections or records, including
+   noncanonical encoding and unsupported schemas, contradict. Charge
+   each record before decoding. On aggregate exhaustion add unknown and
+   stop immediately, retaining earlier findings.
+2. Check every available role, verdict, repeated candidate, selected
+   pin and digest link, comparing both hash and length against available
+   complete bytes. Mismatches contradict. Do not infer mismatches from
+   missing data. Even if a record fails, replay a bounded available Q
+   once, subject to ordinary barriers and remaining budget. Let the
+   exchange charge Q once. Invalid v1 request encoding or wrong B1 stage
+   or shape contradicts; other exchange errors without a report are
+   unknown. No replay if Q is unavailable or a barrier prevents it.
+3. Preserve both replay finding lists. Never compare partial report
+   fields. If neither list has findings, require the v1 check report,
+   full candidate, Structural, Scope, Evidence, ChildScope and Binding;
+   missing or unusable output is unknown. Compare complete output to
+   the independent pin and every available record; differences contradict.
+   Thus a wrong selected digest plus missing control yields contradiction
+   **and** the replay's unknown, not a match or a lost diagnostic.
+
 **Alternative, not selected: create-only local Git receipt.** A shared
 worktree lookup helps rediscovery, not trust or portability. Preview
 read-only after comparison: show exact decision blob bytes, Git blob OID
@@ -9432,6 +9464,8 @@ normal clone need not transfer the ref. No implicit import or repair.
 | Acceptance tests | Required outcome |
 |---|---|
 | Identical complete package, both refusal lists empty, all named digests populated and equal, repeated in another clone | Same match; no mutation, authority or freshness claim |
+| Recompute the package with equal E2/B1, E2/decider or B1/decider IDs | Contradiction in each case, even if the selected digest agrees |
+| Absent review alone; supplied malformed review; mismatched decision digest and unavailable replay | Unavailable; contradiction; contradiction retaining unknown, respectively |
 | Plan, reproduce, standalone check, swapped reviews, reused control, wrong child, changed bytes or new commit even with equal tree | Refuse; never reuse partial report fields |
 | Either diagnostic list populated, pending lane, failed attempt, missing history/control, malformed input, I/O or cap exceeded | No match; retain known contradictions separately from unknowns; no publication |
 | Self-asserted or unauthenticated match, missing current policy evidence, conflicting or revoked approval | No reliance even on exact bytes; unresolved conflicts block, not last-writer-wins |

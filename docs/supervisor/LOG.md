@@ -1,3 +1,10 @@
+## Decision — OL-D213 — 2026-12-18 UTC
+
+Accept both D212 objections (29f83002). Require three pairwise distinct
+role IDs, not proof of identity. Specify bounded comparison order, stop
+conditions and mixed outcomes. Require independent conformance review
+before implementation. No reviewer trust or publication policy adopted.
+
 ## Review — OL-D212 — 2026-12-18 UTC
 
 **NEEDS REVISION — ADR-013 Amendment 8 B2 at 673cf276.** Independent

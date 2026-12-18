@@ -4,14 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
-**OL-D212 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
-ADR-013 proposed Amendment 8 B2 and this handoff only, from 176c6074.
-Independent review requested: check exact-pin external decision comparison,
-separate E2/B1 reviews, shared limits and the alternative local ref's
-conflict and crash cases. No storage or authority adopted. Diff check
-only; no application or gate run. D211 at 1eabf700 was synthetic only.
-Downstream baseline, replacement approval and independent reviews remain
-outstanding. Keep #29 and #39 mandatory; no release authorization.
+**OL-D213 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
+ADR-013 proposed B2 revised after 29f83002. Review role pairs and mixed
+outcomes against v1 codec, replay failures, partial reports and budget
+stops. Documentation only. No authority or storage adopted. Downstream
+baseline and replacement approval outstanding; #29 and #39 mandatory.
 
 **OL-D210 — 2026-12-18 UTC.** #43 read-only assessment accepted at
 92aa975e after five hosted jobs passed. Prior pending notes below are

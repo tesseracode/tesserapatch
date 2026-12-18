@@ -24355,3 +24355,9 @@ Downstream maintainers still own effect classification and approval.
 0f6625e8..1eabf700: production CLI prospective synthetic qualification
 passed 13 toy executions, repeatability, independent controls, stale pin
 and non-mutation checks. Not evidence about a downstream application.
+
+## 2026-12-18 07:44 UTC — OL-D212
+
+673cf276 proposed an external decision comparator instead of publishing
+local refs. Review 29f83002 returned reviewer identity and mixed refusal
+semantics for revision. No product or release change.
