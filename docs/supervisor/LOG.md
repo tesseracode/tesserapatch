@@ -1,3 +1,10 @@
+## Decision and dispatch — OL-D212 — 2026-12-18 UTC
+
+Accept D211 (1eabf700) as synthetic qualification only. Draft a proposed
+contract for independently rechecking an exact-pin prospective decision.
+Compare external evidence with the draft local receipt; no authority
+or persistence choice is adopted. Require independent design review.
+
 ## Qualification — OL-D211 — 2026-12-18 UTC
 
 **PASS — synthetic B1 consistency only.** Test sub-agent at 0f6625e8
