@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+**OL-D211 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
+Qualify synthetic B1 plan/reproduce/check through the production CLI,
+including independent controls, stale evidence and non-mutation.
+Report blockers without changing product code or downstream state.
 
 **OL-D210 — 2026-12-18 UTC.** #43 read-only assessment accepted at
 92aa975e after five hosted jobs passed. Prior pending notes below are

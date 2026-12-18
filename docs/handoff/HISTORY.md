@@ -24344,3 +24344,8 @@ lifecycle refusal. Final CLI review 8d3bba46 accepted with one ordering
 note, fixed in D206. D207–209 restored three strict test inventories.
 Five hosted jobs passed on the same source after one infrastructure retry.
 No downstream verdict or writer authority follows from this acceptance.
+
+## 2026-12-18 07:38 UTC — OL-D210
+
+GitHub confirmed #43 merged; origin/main verified at cfb506dc.
+Downstream maintainers still own effect classification and approval.

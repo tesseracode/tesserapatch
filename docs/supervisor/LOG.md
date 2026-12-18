@@ -1,3 +1,9 @@
+## Dispatch — OL-D211 — 2026-12-18 UTC
+
+Main cfb506dc includes merged #43. Independently exercise prospective
+binding using the production binary, synthetic local commits and public
+JSON only. Distinguish failures of the tool from missing owner evidence.
+
 ## Decision — OL-D210 — 2026-12-18 UTC
 
 Accept #43 under OL-D107 §11: fast-forward unchanged d28af91a to
