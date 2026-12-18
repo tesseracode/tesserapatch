@@ -24373,3 +24373,10 @@ semantics for revision. No product or release change.
 serial tests and build passed. Review c812ff13 confirmed linked records,
 role separation, partial replay refusal, shared accounting and no mutation.
 Accepted for CLI integration only.
+
+## 2026-12-18 08:02 UTC — OL-D215
+
+49c62deb integrated compare-decision, documentation and six guides.
+Review 63688cf9 confirmed matching synthetic packages in two repositories,
+missing controls, mixed findings, framing, dispatch and nonmutation.
+Focused offline tests, formatting and binary build passed.

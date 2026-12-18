@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**OL-D216 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
+Independent binary review 63688cf9 approved 49c62deb, including the
+complete match and unavailable cases missing from initial smoke coverage.
+Hosted qualification pending. No gate, publication of decisions or
+release authorization. #39 still requires downstream evidence and approval.
+
 **OL-D215 implementation — 2026-12-18 UTC.** Review against d423f017 on
 ol/v024-binding-qualification. The feature_patch.go registration and
 feature_patch_compare_decision.go frontend enforce independent selections

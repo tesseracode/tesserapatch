@@ -1,3 +1,11 @@
+## Decision — OL-D216 — 2026-12-18 UTC
+
+Accept D215 for hosted qualification from cfb506dc. Review 63688cf9
+reproduced a match across two synthetic repositories, unavailable with
+a missing control, and contradiction retaining both findings when the
+selected length also differed. Publish only the read-only comparison
+wave. Neither approval nor downstream readiness follows; keep #39 open.
+
 ## Review — OL-D215 — 2026-12-18 UTC
 
 **APPROVED — independent review of `d423f017..49c62deb`.** No blocker
