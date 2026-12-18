@@ -1,3 +1,39 @@
+## Review — OL-D213 — 2026-12-18 UTC
+
+**APPROVED WITH NOTES — independent conformance review of ADR-013 B2
+at 4b6f5bc8.** Both objections in 29f83002 are resolved for a read-only
+comparator. With all digests rebuilt and selected, `(alice,alice,bob)`,
+`(alice,bob,alice)` and `(bob,alice,alice)` in E2/B1/decider order each
+contradict. `Alice` and `alice` differ mechanically, not necessarily
+as people. Even a complete match authenticates nobody and grants no
+approval. Eligibility, authentication, withdrawal and release policy
+remain external, not implementation blockers.
+
+**Mixed findings.** An absent, unreadable or oversized review alone
+means unavailable; a bounded noncanonical review contradicts. Never
+hash absence as empty content. Compare available candidates and links
+in record order, including length as well as SHA256. Keep local findings
+when appending both replay lists. Change only the selected decision
+length and withhold a referenced child control commit from the clone:
+`variant` routes the `EffectView` error to `Unknown`, so contradiction
+wins with both findings retained. Removing a control entry from the run
+instead triggers `checkScopedRuns`'s wrong-count contradiction.
+
+**Implementation notes.** Use `decodeExchange` on Q after stripping
+at most one transport LF; explicitly require B1 check since v1 also
+accepts standalone check. Invalid encoding or shape contradicts; repo,
+reader or charge failure without a report adds unknown. `exchange`
+sets Evidence and ChildScope before `checkChild` can return diagnostics
+and zero Binding. Ignore all partial fields, not just Binding. Even
+without diagnostics require the complete v1 check result before comparing
+it; missing output is unknown, never a zero-value match.
+
+Charge bounded records before decoding on one `rr.Budget`; pass it to
+`exchangeWithBudget` once for Q, plan, artifacts and replay. Stop on
+failed aggregate charge, not `Used()` reaching the cap: `Charge` leaves
+usage unchanged on refusal. No retry with `ExchangeEffect` or second
+Q charge. Static review only; no submitted evidence executed.
+
 ## Decision — OL-D213 — 2026-12-18 UTC
 
 Accept both D212 objections (29f83002). Require three pairwise distinct
