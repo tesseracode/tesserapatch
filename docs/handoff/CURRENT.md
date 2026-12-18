@@ -2,13 +2,13 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
 
-**OL-D213 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
-ADR-013 proposed B2 revised after 29f83002. Review role pairs and mixed
-outcomes against v1 codec, replay failures, partial reports and budget
-stops. Documentation only. No authority or storage adopted. Downstream
-baseline and replacement approval outstanding; #29 and #39 mandatory.
+**OL-D214 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
+Implement ADR-013 B2 in internal/bindingcorrect/effect_decision.go and
+effect_decision_test.go. Follow review 932e9c83. Require one bounded
+replay, separate findings and exact independent selections. No CLI,
+approval, persistence or verification changes. Downstream still blocked.
 
 **OL-D210 — 2026-12-18 UTC.** #43 read-only assessment accepted at
 92aa975e after five hosted jobs passed. Prior pending notes below are

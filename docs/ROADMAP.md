@@ -15,6 +15,10 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**🔨 OL-D214 — #39 prospective decision comparison:** Synthetic B1
+qualification passed at 1eabf700. Design 4b6f5bc8 reviewed at 932e9c83
+for read-only implementation only. Authentication remains external.
+
 **🔨 OL-D188 — v0.24.0:** Pair historical #29 with independently
 reviewed current-effect evidence and prospective #39 binding. Start
 with read-only graph checks (approved at a6834f8a). Paired traversal

@@ -24361,3 +24361,8 @@ and non-mutation checks. Not evidence about a downstream application.
 673cf276 proposed an external decision comparator instead of publishing
 local refs. Review 29f83002 returned reviewer identity and mixed refusal
 semantics for revision. No product or release change.
+
+## 2026-12-18 07:45 UTC — OL-D213
+
+4b6f5bc8 clarified three distinct role IDs and mixed refusal precedence.
+932e9c83 approved with implementation notes for read-only comparison.

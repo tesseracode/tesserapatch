@@ -1,3 +1,10 @@
+## Decision and dispatch — OL-D214 — 2026-12-18 UTC
+
+Accept 932e9c83 for implementation of the read-only B2 comparator
+inside bindingcorrect. Require synthetic replay, exact linked records,
+mixed findings and shared-budget boundaries. Separate review before
+CLI integration. No trust, writer, verification or release authority.
+
 ## Review — OL-D213 — 2026-12-18 UTC
 
 **APPROVED WITH NOTES — independent conformance review of ADR-013 B2
