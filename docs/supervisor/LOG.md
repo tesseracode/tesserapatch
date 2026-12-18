@@ -1,3 +1,32 @@
+## Qualification — OL-D211 — 2026-12-18 UTC
+
+**PASS — synthetic B1 consistency only.** Test sub-agent at 0f6625e8
+(base cfb506dc). No downstream baseline, replacement approval or binding
+authorization. Independent owner review of E2 and B1 remains outstanding.
+
+1. `GOPROXY=off GOSUMDB=off GOMAXPROCS=1 nice -n 10 go build -p=1 -o bin/d211/tpatch ./cmd/tpatch`.
+   In disposable Git, `init`, `add`, declare `child → old` hard and
+   `nextgen → old` supersedes before capture. For each in old/child/nextgen
+   order, commit manual prepare/implement with a write-file recipe, then
+   `record SLUG --files SLUG.py`. Land source, status, generation ledger
+   and canonical patch with the four native trailers and Copilot credit
+   in one final block; commit ancillary audit files separately.
+2. Pipe canonical v1 JSON per `docs/dependencies.md` to `tpatch feature
+   patch assess-effects --json`: old@1, preserved and consumed `display`,
+   `External:[]`, child/nextgen. Plan and reproduce exited 0. Python ran
+   committed blobs externally: require `OK`, forbid `SEND` on original old
+   and candidate child(old), nextgen and old. Run child(nextgen) separately
+   under ChildScope. Each candidate run used two unique direct children
+   of the pin: `WRONG` failed required only; `OK` plus `SEND` failed
+   forbidden only. All 13 executions completed setup.
+3. At synthetic pin b474ca2d37aa, check twice exited 0 with identical
+   stdout SHA-256 `b65c117763b5d30ea839abea3eb285acf1afad15d182e6110959f30a0bd91bb4`
+   (E2 `0fedc5acb8b7`, B1 `96455dd0bea0`). Substituting the E2 child run,
+   reusing an E2 control commit in B1, or moving Pin to a README-only
+   child with stale observations each exited 2, contradicted with empty
+   Binding. Before/after paths, modes and SHA-256 matched for all 244
+   fixture files including `.git`. No internal helpers, suite or gate.
+
 ## Dispatch — OL-D211 — 2026-12-18 UTC
 
 Main cfb506dc includes merged #43. Independently exercise prospective
