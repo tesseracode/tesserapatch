@@ -1,3 +1,50 @@
+## Review — OL-D212 — 2026-12-18 UTC
+
+**NEEDS REVISION — ADR-013 Amendment 8 B2 at 673cf276.** Independent
+design review. Two read-only outcomes need rules before implementation:
+
+1. Can identical reviewer IDs match? Set both `Reviewer` strings to
+   `"alice"`, rebuild every dependent digest and select that exact
+   decision externally. The distinct-reviewer requirement suggests
+   refusal; the unauthenticated byte-match case suggests match without
+   reliance. Specify the mechanical rule for all three role pairs,
+   including whether `Decider` denotes the separate release owner.
+   Recommend refusing identical IDs for roles required to be distinct
+   (exact ASCII comparison). Different IDs cannot establish different
+   people, independence from observer/submitter or authentic consent.
+2. Define the three-way result when facts coexist. A canonical decision
+   differing from the selected digest is a known contradiction even if
+   replay lacks a control commit. Digest-first and replay-first readers
+   can return different verdicts. Specify precedence (recommend known
+   contradiction over unavailable, retaining both diagnostics), classify
+   malformed records versus missing inputs, and define when to stop.
+   `exchangeWithBudget` can return an error without a report; the report
+   can also contain E2 and ChildScope before child failure. Neither
+   partial fields nor empty diagnostics alone suffice for match.
+
+**Otherwise feasible.** The ordered flat records (not `effectBytes`'s
+Schema/Record wrapper), v1 target and digest shapes and final LF-stripped
+Q give an acyclic Q → effect review → binding review → decision chain.
+Compare every repeated field and both digest components against the
+same replay and independent pin/decision selection. `effect_binding.go`
+derives ChildScope from E2, not either review; `effect_behavior.go`
+checks distinct control trees across both proofs. D211 supports synthetic
+consistency only. Transfer control descendants explicitly; a clone of
+the pin alone need not contain them. Charge bounded records to one
+`rr.Budget` and pass it through once: exchange already charges Q, then
+plan, artifacts and replay. Do not double-charge Q or restart via
+`ExchangeEffect`. Neither prospective substitution nor ADR-053 changes
+historical rows or resolves failed attempts.
+
+**Not read-only blockers.** Maintainers own authentication, current
+conflict/revocation checks, maintenance, storage and release policy.
+Before any writer, demonstrate atomic refusal of a dangling symbolic
+slot (missing referent is not absence) and distinguish lookup failure
+from confirmed absence. After lost acknowledgement, identical direct
+bytes plus fresh comparison prove presence only; conflicting or ambiguous
+state stops, never overwrite or infer success from the blob. Static
+review only; no supplied evidence executed or gate run.
+
 ## Decision and dispatch — OL-D212 — 2026-12-18 UTC
 
 Accept D211 (1eabf700) as synthetic qualification only. Draft a proposed
