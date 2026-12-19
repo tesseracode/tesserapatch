@@ -11,6 +11,10 @@ Review internal/{cli,bindingcorrect,recipereceipt}, SPEC, dependencies,
 changelog and six guides. Focused replay, CLI, budget, asset parity, diff
 and build checks passed. Synthetic oversized recipe only; hosted suite,
 independent review and actual pinned rerun outstanding. No release gate.
+Ubuntu at 9699ec8d caught stale guide pins. Verified the two added lines
+in all six guides and refreshed the section and normalized body digests
+in internal/cli/recipe_identity_doc_delta_test.go. Projection, mutation
+and public workflow checks and CLI build passed locally; hosted rerun pending.
 
 **OL-D223 — 2026-12-19 UTC.** #45 accepted, d8491e68..e3896acc.
 Hosted run 50431695498 passed. The D26 correction preserves the
