@@ -124,6 +124,14 @@ type BlobChange struct {
 	Status           string
 }
 
+// ChangedBasePaths compares immutable trees from previously validated commits.
+func (r *Repo) ChangedBasePaths(from, to CommitInfo) ([]BlobChange, error) {
+	if !isLowerHex(from.Tree, r.oidLen) || !isLowerHex(to.Tree, r.oidLen) {
+		return nil, refuse(CodeBaseInvalid, "expected full tree IDs")
+	}
+	return r.diffTreeRaw(from.Tree, to.Tree)
+}
+
 // diffTreeRaw lists every changed path between two trees, without
 // rename detection and with full OIDs.
 func (r *Repo) diffTreeRaw(from, to string) ([]BlobChange, error) {

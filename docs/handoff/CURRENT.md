@@ -2,7 +2,23 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+OL-D227: merge a9760da1 into draft #39. Preserve the pinned recipe
+exception separately from configurable effect replay. No writer approval.
+The shared bounded reader, pinned round trip, replay limits and comparison
+passed focused checks and CLI build. Hosted qualification pending.
+
+**OL-D224 — draft #39 reconciliation, 2026-12-19 UTC.** WAVE_BASE
+b6ab305001d16642eaa0c28b2885faeec05cef4d. Preserve the draft command
+alongside assess-effects and compare-decision in internal/cli/feature_patch.go.
+No writer approval: the draft receipt does not attest the separate effect
+or decision review. Keep publication and release blocked. Check the combined
+command surface and review the evidence boundary before promoting this draft.
+The #29 reporter confirmed refusal behavior, not historical repair.
+Formatting, diff checks, CLI build and focused TestPinnedBindingRoundTrip,
+TestAssessEffectsCLI and TestCompareDecisionCLI passed. Hosted CI pending.
+Rev18 is offline replay material only; it cannot authorize a live gate.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
 Run 50472141684 passed. Supervisor verified the manifest correction.

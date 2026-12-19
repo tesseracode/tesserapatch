@@ -372,7 +372,11 @@ func (a *assessment) loadRecipe(ev *evidence) {
 		a.note(ev, relConfig, err)
 		return
 	}
-	vrec, err := recipereceipt.ValidateRecipe(r.data, ev.slug, pre, ev.budget)
+	validate := recipereceipt.ValidateRecipe
+	if a.c.pinned != nil {
+		validate = recipereceipt.ValidatePinnedRecipe
+	}
+	vrec, err := validate(r.data, ev.slug, pre, ev.budget)
 	if err != nil {
 		a.note(ev, rel, err)
 		return
@@ -434,7 +438,9 @@ func (a *assessment) loadBase(ev *evidence) {
 		a.note(ev, "base_commit", err)
 		return
 	}
+	mismatch := -1
 	if src := ev.status.Apply.BaseCommit; ev.statusOK && src != "" && src != e.BaseCommit {
+		mismatch = len(ev.issues)
 		ev.add(CodeBaseSourceMismatch, "base_commit", "generation base %s differs from status.apply.base_commit %s, the landing trailer's producer source", e.BaseCommit, src)
 	}
 	if a.historyErr != nil {
@@ -449,13 +455,18 @@ func (a *assessment) loadBase(ev *evidence) {
 			}
 		}
 	}
-	if _, err := repo.ReadCommit(e.BaseCommit, ev.budget); err != nil {
+	base, err := repo.ReadCommit(e.BaseCommit, ev.budget)
+	if err != nil {
 		if recipereceipt.IsWrongObjectType(err) {
 			ev.add(recipereceipt.CodeBaseNotCommit, "base_commit", "%s is not a commit", e.BaseCommit)
 		} else {
 			a.note(ev, "base_commit", err)
 		}
 		return
+	}
+	if mismatch >= 0 && !a.bindingOnly {
+		difference := a.describeBaseDifference(ev, base)
+		ev.issues[mismatch].detail += "; " + difference
 	}
 	ok, err := repo.IsAncestor(e.BaseCommit, a.c.head)
 	if err != nil {
@@ -467,6 +478,63 @@ func (a *assessment) loadBase(ev *evidence) {
 		return
 	}
 	ev.baseOK = true
+}
+
+// This describes an existing refusal. Equal trees do not establish provenance.
+func (a *assessment) describeBaseDifference(ev *evidence, base recipereceipt.CommitInfo) string {
+	src, err := a.c.repo.ReadCommit(ev.status.Apply.BaseCommit, ev.budget)
+	if err != nil {
+		a.note(ev, "status.apply.base_commit", err)
+		return "comparison unavailable: producer commit could not be read"
+	}
+	if src.Tree == base.Tree {
+		return "identical tree " + base.Tree + "; distinct commit identities"
+	}
+	desc := fmt.Sprintf("generation tree %s, producer tree %s", base.Tree, src.Tree)
+	if !ev.patchOK || !ev.recipeRead || ev.vrec == nil && (ev.recipePresent || ev.entry.RecipeSHA256 != "") {
+		return desc + "; footprint unknown"
+	}
+	changes, err := a.c.repo.ChangedBasePaths(base, src)
+	if err != nil {
+		a.note(ev, "base_commit", err)
+		return desc + "; comparison unavailable"
+	}
+	// A file replacing an ancestor directory (or vice versa) intersects
+	// the target too; comparing exact leaf names would miss that change.
+	targets := make(map[string]bool)
+	ancestors := make(map[string]bool)
+	add := func(p string) {
+		targets[p] = true
+		for i := strings.LastIndexByte(p, '/'); i >= 0; i = strings.LastIndexByte(p, '/') {
+			p = p[:i]
+			ancestors[p] = true
+		}
+	}
+	for _, p := range ev.paths {
+		add(p)
+	}
+	if ev.vrec != nil {
+		for _, op := range ev.vrec.Recipe().Operations {
+			add(op.Path)
+		}
+	}
+	var sample []string
+	inside := 0
+	for _, c := range changes {
+		p := c.Path
+		match := ancestors[p] || targets[p]
+		for i := strings.LastIndexByte(p, '/'); !match && i >= 0; i = strings.LastIndexByte(p, '/') {
+			p = p[:i]
+			match = targets[p]
+		}
+		if match {
+			inside++
+			if len(sample) < 8 {
+				sample = append(sample, fmt.Sprintf("%q %s->%s", c.Path, c.OldMode, c.NewMode))
+			}
+		}
+	}
+	return fmt.Sprintf("%s; %d paths inside footprint, %d outside; sample: [%s]", desc, inside, len(changes)-inside, strings.Join(sample, ", "))
 }
 
 // selectLanding applies the D10 trailer rules over every reachable
