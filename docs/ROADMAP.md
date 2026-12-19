@@ -15,6 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**🔨 OL-D220 — Multiwriter coverage:** Matrix b6a7bbb7 reviewed at
+3bc4751c. Qualify both commands on the same synthetic history.
+
 **✅ OL-D218 — #44 ACCEPTED (cfb506dc..0efbcd87):** Comparator
 3c39fcca approved at c812ff13; CLI 49c62deb approved at 63688cf9.
 Hosted qualification complete. Synthetic B1

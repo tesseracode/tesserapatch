@@ -24398,3 +24398,10 @@ selection retained both findings. This does not establish owner approval.
 
 GitHub confirmed #44 merged. Verified origin/main at d8491e68.
 Downstream evidence and historical confirmation remain separate tasks.
+
+## 2026-12-19 02:18 UTC — OL-D219
+
+b6a7bbb7 mapped current-anchor verification and fixed-pin evidence.
+Review 3bc4751c accepted with notes: hard reachability can be transitive,
+supersession must be direct and behavioral observations cannot replace
+missing structural evidence. Joint binary qualification follows.

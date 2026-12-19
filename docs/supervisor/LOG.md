@@ -1,3 +1,10 @@
+## Decision and dispatch — OL-D220 — 2026-12-19 UTC
+
+Accept D219 with review 3bc4751c. Qualify the same multiwriter history
+through both public commands. Distinguish a hard chain from sibling
+writers and preserve all verification failures. Do not infer a product
+defect from incomplete observations or treat E2 as a verification pass.
+
 ## Review — OL-D219 — 2026-12-19 UTC
 
 **APPROVED WITH NOTES — independent review of b6a7bbb7.** The workflow

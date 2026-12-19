@@ -2,7 +2,13 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+**OL-D220 — 2026-12-19 UTC.** WAVE_BASE d8491e68958180c8c6b2e4ab3d9721cdf3203b5d.
+Qualify the multiwriter case using a synthetic production CLI fixture.
+Compare verify --no-write and standalone assess-effects on the same
+pin. Record any prerequisite that blocks planning before observations.
+No verdict changes or downstream actions.
 
 **OL-D219 findings — dc21e939, ol/v024-effect-coverage.** Handoff only.
 V8 tests patch presence at captured HEAD; GH #25 A1 can explain a
