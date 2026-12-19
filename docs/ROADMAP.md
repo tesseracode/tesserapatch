@@ -15,9 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
-**🔨 OL-D216 — #39 prospective decision comparison:** Comparator
+**✅ OL-D218 — #44 ACCEPTED (cfb506dc..0efbcd87):** Comparator
 3c39fcca approved at c812ff13; CLI 49c62deb approved at 63688cf9.
-Hosted qualification pending. Synthetic B1
+Hosted qualification complete. Synthetic B1
 qualification passed at 1eabf700. Design 4b6f5bc8 reviewed at 932e9c83
 for read-only implementation only. Authentication remains external.
 

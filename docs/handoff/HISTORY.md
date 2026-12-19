@@ -24385,3 +24385,11 @@ Focused offline tests, formatting and binary build passed.
 
 Submitted 02d6222f as #44. Ubuntu run 50253430396 flagged an ambiguous
 row in the B2 acceptance table; OL-D217 separates the outcomes.
+
+## 2026-12-19 02:13 UTC — OL-D217–218, #44 accepted
+
+cfb506dc..0efbcd87: comparator approved c812ff13, CLI approved 63688cf9.
+ACL135 passed after separating the B2 refusal cases. All five hosted jobs
+passed on attempt 2; the initial macOS test never acquired a runner.
+Two synthetic repositories matched. Withholding a control and changing
+selection retained both findings. This does not establish owner approval.

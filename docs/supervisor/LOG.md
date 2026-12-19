@@ -1,3 +1,16 @@
+## Decision — OL-D218 — 2026-12-19 UTC
+
+Accept #44 under OL-D107 §11. Fast-forward cfb506dc to
+0efbcd871f32e57bfbe10afb00f4a9d584b919b7 plus tracking only.
+Run 50254019839 attempt 2 passed all five jobs after a macOS capacity
+retry; release skipped. No new Windows advisory names against 154981958971.
+Reviews c812ff13 and 63688cf9 approved the comparator and CLI. D217
+only clarified documentation. Workflows and allowlist unchanged.
+
+Renewed implementation window: December 19, 02:12:28–16:12:28 UTC.
+Keep downstream qualification, independent approval and the guarded
+release run separate. No authority to tag or reuse a spent runner.
+
 ## Decision — OL-D217 — 2026-12-18 UTC
 
 Ubuntu job 154994087148 and local ACL135 G6 flagged three independent
