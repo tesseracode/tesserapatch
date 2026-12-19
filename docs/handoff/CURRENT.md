@@ -2,7 +2,50 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D219 findings — dc21e939, ol/v024-effect-coverage.** Handoff only.
+V8 tests patch presence at captured HEAD; GH #25 A1 can explain a
+failed current check. Neither establishes that an observable survived.
+The fixed-pin commands do not change verify. Anchors below are under
+`internal/workflow` (V8/A1) and `internal/bindingcorrect` (E/B).
+
+| Synthetic case | Current anchor / A1 | Independent fixed-pin assessment |
+|---|---|---|
+| One recorded rewrite | Exact parent, historical pass, retained composition, one direct hard child clean in the same run, no intervening merge or other block: top-level `explained-by-descendant` (`verify_overlap.go:808`, SPEC:1059–1074). | E1 replays recorded generations and checks path states, modes and endpoints, not meaning. A bound rewrite could remove the behavior. |
+| Two writers, different lines of one file | Even explained composition stays blocked (`verify_overlap_a1_test.go:36`). | E1 can prove alpha → beta → gamma, but siblings bound only to alpha lack authority over each other. Each writer needs a hard or supersedes witness to **every** earlier owner; soft, unrelated or retrofitted edges do not suffice (`effect_lineage.go:167–218`, `effect_lineage_test.go:92,130`). |
+| Disjoint effects | A different path can break a caller without disturbing reverse apply (`verify_landed.go:1182`). | E1 does not infer semantic coupling from untouched paths. Conversely, independent hunks on one tracked path are not independent owners. Use consumer tests; no hunk-level exemption. |
+| Unrecorded loss, then restoration | Unexplained loss blocks when replay fails; restoring parent bytes can pass without assessment (`verify_overlap_test.go:278–318`). | An unexplained committed touch still contradicts E1 after restore or delete/recreate. Recorded evolution plus passing endpoint tests cannot establish uninterrupted behavior between endpoints. |
+| Other blockers / failed attempts | Bad recipe coverage or even an unrelated merge prevents promotion (`verify_overlap_a1_test.go:71,126`); neither diagnoses behavior loss. | Committed failed verify/reconcile or unresolved shadow can independently stop assessment (`effect_binding.go:146–225`). Restoring status need not clear history (`effect_exchange_test.go:177`). No live or exhaustive external attempt log. |
+| Incomplete evidence / changed pin | A clean anchor supplies no missing tests. | Missing/duplicate runs, setup failure or wrong controls cannot establish E2. Replan and rerun on pin change; even same-tree repinning contradicts the selected B2 package (`effect_behavior_test.go:126`, `effect_exchange_test.go:117`, `effect_decision_test.go:100`). |
+
+**Smallest workflow** (`docs/dependencies.md:426–466`): for preservation,
+use standalone `feature patch assess-effects --json` at one commit:
+`plan` → independently run original landing and candidate checks →
+`reproduce` → `check`. Cover each obligation for producers, transitive
+hard/soft consumers and declared externals; each candidate needs distinct
+required-broken and forbidden-broken controls with setup passing. Replacement
+also needs direct supersession and per-consumer retirement evidence
+(`effect_behavior.go:97,162,304`). Owners must identify omitted callers,
+test adequacy and failed attempts; retain failures separately. Synthetic
+observation consistency is not independent execution or approval.
+
+Only for prospective child hard-edge substitution, include both graphs,
+direct child→old and successor→old supersedes records, then a separate
+child run through the successor with fresh controls (`effect_binding.go:41–141`).
+B2 `feature patch compare-decision` replays that final B1 request against
+both reviews and the decision with independently selected pin, SHA256 and
+length (`effect_decision.go:62,109`). Contradiction outranks unavailable;
+match authenticates nothing and installs no edge. Neither command bypasses
+unsupported history, missing baseline or independent replacement approval.
+
+**Reproduction** (passed: workflow 2.582s, bindingcorrect 92.032s).
+Other anchors are source inspection, not a joint CLI or downstream run.
+Next: independent review; no full gate or publication.
+
+```sh
+GOPROXY=off GOSUMDB=off GOMAXPROCS=1 nice -n 10 go test -p=1 -count=1 ./internal/workflow ./internal/bindingcorrect -run '^Test(A4T5LaterEditFailsAtTheCurrentAnchor|A1(TwoDirectChildrenAreRefused|PromotionPersistsPassed|AnotherBlockFailureKeepsTheBlock|UnrelatedMergeIsRefused)|Effect(Lineage(Expansion|Refusals|Transitions)|Behavior(Consumers|Evidence)|Exchange(Stages|StandaloneLifecycle)|BindingEvidence|Decision))$'
+```
 
 **OL-D219 — 2026-12-19 UTC.** WAVE_BASE d8491e68958180c8c6b2e4ab3d9721cdf3203b5d.
 Assess coverage of later edits by current verification and the separate
