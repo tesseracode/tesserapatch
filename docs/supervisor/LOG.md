@@ -1,3 +1,41 @@
+## Review — OL-D219 — 2026-12-19 UTC
+
+**APPROVED WITH NOTES — independent review of b6a7bbb7.** The workflow
+is usable without a policy change for read-only evidence consistency,
+not for overriding verify, approving replacement or installing an edge.
+
+- SPEC:1059–1074 and `verify_overlap.go:808`: the two-writer refusal
+  concerns promotion after a failed current check, not every shared
+  path. A clean reverse check can bypass assessment. Another block or
+  an unrelated merge can preclude promotion without showing effect loss.
+- `effect_witness.go:relation` and `effect_lineage.go:walkEffects`: for
+  each prior path owner, recorded hard reachability may be transitive;
+  supersedes must be direct. Gamma hard on beta hard on alpha works;
+  gamma hard on beta superseding alpha lacks authority over alpha.
+  Siblings, later declarations and restored bytes cannot repair missing
+  witnesses. Supersession chains expand E2 coverage, not authority.
+- `effect_exchange.go:planStandalone` requires the original generation
+  at the pin and matching producer artifacts, not arbitrary historical
+  roots. Committed failures can survive status restoration; unrecorded
+  attempts need external retention. Landing runs have no controls;
+  candidate controls need distinct local direct children of the pin,
+  no reused trees, passing setup and isolated failures in order. Missing
+  controls or stale runs are evidence gaps, not proof of behavior loss.
+- Read “include both graphs” as coverage, not request fields. B1 derives
+  both, requires child **hard** on old and successor directly superseding
+  old, a matching consumed observable and a separate fresh child proof.
+  B2 needs the exact final request, two reviews and decision with three
+  distinct approving IDs plus independent selections. Same-tree repinning
+  cannot reuse that package. Match proves neither identity nor adequacy.
+
+Offline serial +10, `-p=1 -count=1`: selected A1 tests passed (2.225s);
+lineage expansion/refusals, replacement chain, behavior evidence, exchange
+stages/standalone lifecycle and decision passed (66.543s); AssessEffectsCLI
+and CompareDecisionCLI passed (1.816s). CLI build and diff check passed.
+Handoff only; no Go, assets, secrets or `.tpatch/` changes. Separate
+synthetic fixtures, not end-to-end binary qualification, downstream
+execution or a full gate.
+
 ## Dispatch — OL-D219 — 2026-12-19 UTC
 
 Map the gap between current verification, structural explanations and
