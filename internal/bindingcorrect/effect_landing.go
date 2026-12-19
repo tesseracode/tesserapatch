@@ -164,7 +164,7 @@ func (s *effectScan) replayEffectParticipant(slug string, want inventoryGenerati
 	}
 	manifest, ok := inv.read(view, featureRel(slug, relManifest), rr.EntryBlob)
 	if ok {
-		inv.recordGeneration(slug, manifest.Data)
+		inv.recordGeneration(view, slug, manifest.Data)
 	}
 	g := inv.Generations[slug]
 	if g == nil {
@@ -274,7 +274,7 @@ func checkEffectRows(inv *pinnedInventory, c *rr.CommittedReader, owner string, 
 			continue
 		}
 		if e, ok := inv.read(c, featureRel(d.Slug, relManifest), rr.EntryBlob); ok {
-			inv.recordGeneration(d.Slug, e.Data)
+			inv.recordGeneration(c, d.Slug, e.Data)
 			if parent := inv.Generations[d.Slug]; parent != nil {
 				if row != parent.direct(d.Slug, d.Kind) {
 					inv.Contradicted = append(inv.Contradicted, "stale parent tuple: "+d.Slug)
@@ -343,7 +343,7 @@ func (r *effectParticipant) replay(c *rr.CommittedReader, l *effectLanding, g st
 			continue
 		}
 		files = append(files, e.Path)
-		got, err := c.Lookup(e.Path, rr.MaxFileBytes, true)
+		got, err := c.Lookup(e.Path, c.FileLimit(), true)
 		if err != nil {
 			r.failure(err)
 			return

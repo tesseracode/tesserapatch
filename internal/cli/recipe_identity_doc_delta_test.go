@@ -13,16 +13,16 @@ import (
 const (
 	v024GuideHeading = "## Recipe identity and same-byte corrections\n"
 	v024NextHeading  = "## Recipe generation and coverage authority\n"
-	v024SectionSHA   = "254816d53b74b568e3464832aef6d65d62b6cd16126ce58ff8309085df4fba0d"
+	v024SectionSHA   = "18a774be907d6d7e06193df7e3a817a45f4639f9bc3e6e66cfeb3e46ffc135cb"
 )
 
 var v024ReviewedSkillDigests = map[string]string{
-	"assets/prompts/copilot/tessera-patch-apply.prompt.md": "066b2ff808985c4a67e31df0f97963199b49728414753c20b71ef91c40c58c04",
-	"assets/skills/claude/tessera-patch/SKILL.md":          "b3378a23382eddd9e9b109ea2797565454fb90a19847d0f4f45c6b68f714bc35",
-	"assets/skills/copilot/tessera-patch/SKILL.md":         "1b3d2ef93f1e83e7f18928310728a6281c65419363cca980e4489b6b33fd515e",
-	"assets/skills/cursor/tessera-patch.mdc":               "02ad327f2f2c33cb231ab4e519e7023218b068dba553e2e4cc74badf1c2fea10",
-	"assets/skills/windsurf/windsurfrules":                 "f2858bfd8a80dcb0dd75d7da3fe83d64a6593c9b758a5682960a49fbdd24e8e4",
-	"assets/workflows/tessera-patch-generic.md":            "851da37408efa315ca1b40ac254bd704a2746887b944e6ec068f7c508947e1a7",
+	"assets/prompts/copilot/tessera-patch-apply.prompt.md": "f56edc9d0818db9e23e95ddeba66bd23ed4606102730b9304bbec10ab6f82c42",
+	"assets/skills/claude/tessera-patch/SKILL.md":          "a43833a26bb8e59177df6a6fb8c4fc6f4b313a4345b54f033e2d2c08e469db03",
+	"assets/skills/copilot/tessera-patch/SKILL.md":         "5f5a79e8de3870e5c22aa37825039b8ec73da674ac30fe0c4b8e6cfa3efcb8ed",
+	"assets/skills/cursor/tessera-patch.mdc":               "cf9abb84efec88d8bf58c26c10b152b898334491c8df75913f8e3b993767c80e",
+	"assets/skills/windsurf/windsurfrules":                 "8fae3538ec709c5fea86497ced116879e11414d7c09cd3304b6920749cfffb81",
+	"assets/workflows/tessera-patch-generic.md":            "c848b2029983f8ef569f2097a99f8c91aa8f1a9b6151035f9c3abcd5a3618e46",
 }
 
 func v024RemoveGuideSection(body string) (string, error) {

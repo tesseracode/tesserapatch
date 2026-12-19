@@ -105,7 +105,7 @@ func (v *ValidatedRecipe) Budget() *Budget { return v.budget }
 // any store read. The slug check here repeats it so that no recipe is
 // ever validated under an unsafe slug.
 func ValidateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) (*ValidatedRecipe, error) {
-	return validateRecipe(raw, slug, pre, budget, MaxRecipeBytes)
+	return validateRecipe(raw, slug, pre, budget, max(int64(MaxRecipeBytes), budget.fileLimit()))
 }
 
 // MaxPinnedRecipeBytes applies only to immutable release-pin recipe inputs.
@@ -115,11 +115,11 @@ func ValidatePinnedRecipe(raw []byte, slug string, pre Prerequisites, budget *Bu
 	return validateRecipe(raw, slug, pre, budget, MaxPinnedRecipeBytes)
 }
 
-func validateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget, limit int) (*ValidatedRecipe, error) {
+func validateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget, limit int64) (*ValidatedRecipe, error) {
 	if _, err := CanonicalSlug(slug); err != nil {
 		return nil, refuse(CodeSlugInvalid, "%q is not a canonical slug", slug)
 	}
-	if len(raw) > limit {
+	if int64(len(raw)) > limit {
 		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), limit)
 	}
 	if budget == nil {
@@ -128,7 +128,7 @@ func validateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget, 
 	if err := budget.Charge(int64(len(raw))); err != nil {
 		return nil, err
 	}
-	r, err := decodeRecipe(raw, limit)
+	r, err := decodeRecipeBody(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -169,13 +169,13 @@ func validateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget, 
 // value). Duplicate keys inside a skipped value or among unknown keys
 // are not looked for; such a recipe is refused for its shape anyway.
 func DecodeRecipe(raw []byte) (*Recipe, error) {
-	return decodeRecipe(raw, MaxRecipeBytes)
+	if len(raw) > MaxRecipeBytes {
+		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), MaxRecipeBytes)
+	}
+	return decodeRecipeBody(raw)
 }
 
-func decodeRecipe(raw []byte, limit int) (*Recipe, error) {
-	if len(raw) > limit {
-		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), limit)
-	}
+func decodeRecipeBody(raw []byte) (*Recipe, error) {
 	if len(raw) == 0 {
 		return nil, refuse(CodeRecipeInvalid, "recipe is empty")
 	}

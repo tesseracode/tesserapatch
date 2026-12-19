@@ -248,9 +248,11 @@ func (c *CommittedReader) Lookup(path string, limit int64, read bool) (Committed
 	return CommittedEntry{}, refuse(CodeProofUnsupported, "empty committed path")
 }
 
+func (c *CommittedReader) FileLimit() int64 { return c.budget.fileLimit() }
+
 func (c *CommittedReader) readBlob(oid string, limit int64) ([]byte, error) {
-	if limit < 0 || limit > MaxFileBytes {
-		limit = MaxFileBytes
+	if limit < 0 || limit > c.FileLimit() {
+		limit = c.FileLimit()
 	}
 	res, err := c.repo.run(CodeHistoryUnavailable, []byte(oid+"\n"), 1<<10, "cat-file", "--batch-check")
 	if err != nil {

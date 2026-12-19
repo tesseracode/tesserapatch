@@ -33,7 +33,7 @@ type inventoryGraph struct {
 }
 
 func (r *pinnedInventory) read(c *rr.CommittedReader, path string, kind rr.EntryKind) (rr.CommittedEntry, bool) {
-	e, err := c.Lookup(path, rr.MaxFileBytes, kind == rr.EntryBlob)
+	e, err := c.Lookup(path, c.FileLimit(), kind == rr.EntryBlob)
 	if err != nil {
 		r.Unknown = append(r.Unknown, fmt.Sprintf("%s: %s: %v", path, rr.CodeOf(err), err))
 		return e, false

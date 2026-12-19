@@ -679,7 +679,7 @@ func (s *scratch) patchedEntries(patch []byte, parent map[string]pathEntry, b *B
 
 // importBlobs copies each distinct parent blob into the isolated store
 // through one `cat-file --batch` process: every object's declared type
-// and size are checked (MaxFileBytes each) and charged to b before it
+// and size are checked against the file allowance and charged to b before it
 // is read, its content address is verified, and it is written as a
 // loose object by this process, so no repository object is touched.
 func (s *scratch) importBlobs(oids []string, b *Budget) error {
@@ -736,8 +736,8 @@ func (s *scratch) nextBlob(br *bufio.Reader, oid string, b *Budget, stderr *capB
 	if typ != "blob" {
 		return nil, &Refusal{Code: CodeHistoryUnavailable, Exit: ExitPolicy, Detail: fmt.Sprintf("object %s is a %s, not a blob", oid, typ), Err: wrongTypeError{typ}}
 	}
-	if size > MaxFileBytes {
-		return nil, refuse(CodeLimitExceeded, "blob %s is %d bytes, cap %d", oid, size, MaxFileBytes)
+	if size > b.fileLimit() {
+		return nil, refuse(CodeLimitExceeded, "blob %s is %d bytes, cap %d", oid, size, b.fileLimit())
 	}
 	if err := b.Charge(size); err != nil {
 		return nil, err

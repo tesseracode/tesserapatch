@@ -35,7 +35,7 @@ func (r *pinnedInventory) assessGenerations(c *rr.CommittedReader, nodes map[str
 	for _, name := range names {
 		path := featureRel(name, relManifest)
 		if e, ok := r.read(c, path, rr.EntryBlob); ok {
-			r.recordGeneration(name, e.Data)
+			r.recordGeneration(c, name, e.Data)
 		}
 	}
 	if next := r.Generations[r.Successor]; next != nil {
@@ -57,9 +57,9 @@ func (r *pinnedInventory) assessGenerations(c *rr.CommittedReader, nodes map[str
 	}
 }
 
-func (r *pinnedInventory) recordGeneration(name string, data []byte) {
+func (r *pinnedInventory) recordGeneration(c *rr.CommittedReader, name string, data []byte) {
 	path := featureRel(name, relManifest)
-	sub, err := rr.ReadSubject(data)
+	sub, err := c.ReadSubject(data)
 	if err != nil {
 		r.Unknown = append(r.Unknown, fmt.Sprintf("%s: %s: %v", path, rr.CodeOf(err), err))
 		return

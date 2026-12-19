@@ -208,7 +208,7 @@ func TestPinnedGenerationsManifest(t *testing.T) {
 			data = append([]byte(`{"feature":"next",`), data[1:]...)
 		}
 		r := pinnedInventory{Pin: base, Generations: map[string]*inventoryGeneration{}}
-		r.recordGeneration("next", data)
+		r.recordGeneration(&rr.CommittedReader{}, "next", data)
 		got := r.Generations["next"]
 		if reason == "valid" {
 			if got == nil || got.ID != last.GenerationID || got.Number != 2 {

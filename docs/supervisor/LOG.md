@@ -1,3 +1,24 @@
+## Decision — OL-D227 — 2026-12-19 UTC
+
+Reconcile draft #39 with #46. Share the bounded Git reader, not the
+replay allowance. The pinned recipe exception does not raise other caps.
+
+## Decision — OL-D226 — 2026-12-19 UTC
+
+**APPROVED** by supervisor for main under OL-D107 §11. Verified the
+OL-D225 correction at 1a2dbeb15045d603b3b42f11702b0dc18af6eb36:
+committed generation reads use the replay budget while standalone
+ReadSubject retains the original ceiling. Exact 9 MiB manifest and
+oversized recipe controls, focused checks, formatting and build passed.
+Run 50472141684 passed five jobs; release skipped. Fast-forward from
+b6ab3050 with tracking only. No writer approval, gate or release.
+
+## Review — OL-D225 — 2026-12-19 UTC
+
+**NEEDS REVISION** — Independent review of 367be657 found that manifest
+subject decoding still uses the default cap after the larger committed
+read. Carry the replay allowance through decoding and test both limits.
+
 ## Decision — OL-D224 — 2026-12-19 UTC
 
 Reconcile draft #39 with b6ab3050 for review only. Retain the three

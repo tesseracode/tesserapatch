@@ -22,6 +22,10 @@ func ExchangeEffect(root string, raw []byte) ([]byte, error) {
 	return exchangeWithBudget(root, raw, rr.NewBudget())
 }
 
+func ExchangeEffectWithBudget(root string, raw []byte, budget *rr.Budget) ([]byte, error) {
+	return exchangeWithBudget(root, raw, budget)
+}
+
 func exchangeWithBudget(root string, raw []byte, budget *rr.Budget) ([]byte, error) {
 	q, err := decodeExchange(raw)
 	if err != nil {
@@ -122,7 +126,7 @@ func (r *behaviorReport) planStandalone(c *rr.CommittedReader, p behaviorPlan) (
 	for _, name := range names {
 		e, ok := inv.read(c, featureRel(name, relManifest), rr.EntryBlob)
 		if ok {
-			inv.recordGeneration(name, e.Data)
+			inv.recordGeneration(c, name, e.Data)
 		}
 		g := inv.Generations[name]
 		if g == nil {

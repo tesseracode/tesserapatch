@@ -147,7 +147,7 @@ func (s *effectScan) touchRoot(w *effectWitnesses, oid string) (effectRoot, bool
 		}
 		inv := pinnedInventory{Pin: w.Pin, Generations: map[string]*inventoryGeneration{}}
 		if e, ok := inv.read(view, featureRel(slug, relManifest), rr.EntryBlob); ok {
-			inv.recordGeneration(slug, e.Data)
+			inv.recordGeneration(view, slug, e.Data)
 		}
 		if g := inv.Generations[slug]; g != nil {
 			if g.BaseCommit != t.BaseCommit[0] || g.PatchSHA256 != t.PatchSHA256[0] || g.RecipeSHA256 != t.RecipeSHA256[0] {
@@ -214,7 +214,7 @@ func (w *effectWitnesses) walkEffects() (map[string]effectPath, string) {
 
 func (w *effectWitnesses) checkEndpoints(c *rr.CommittedReader, paths map[string]effectPath) {
 	for _, path := range slices.Sorted(maps.Keys(paths)) {
-		e, err := c.Lookup(path, rr.MaxFileBytes, true)
+		e, err := c.Lookup(path, c.FileLimit(), true)
 		if err != nil {
 			w.Unknown = append(w.Unknown, fmt.Sprintf("%s: %s: %v", path, rr.CodeOf(err), err))
 			return

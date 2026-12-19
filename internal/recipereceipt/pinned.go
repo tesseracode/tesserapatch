@@ -13,7 +13,7 @@ func (c *CommittedReader) PinnedRecipe(path string) ([]byte, error) {
 	if e.Kind != EntryBlob {
 		return nil, fmt.Errorf("%s: expected committed recipe blob", path)
 	}
-	return c.repo.readBoundedObject(CodeHistoryUnavailable, e.OID, "blob", MaxPinnedRecipeBytes, c.budget.Charge)
+	return c.repo.readObjectLimited(CodeHistoryUnavailable, e.OID, "blob", MaxPinnedRecipeBytes, c.budget.Charge)
 }
 
 // PinnedSlot compares canonical, freshly reproved bytes. The Git transaction

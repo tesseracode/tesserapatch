@@ -4,6 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D227: merge a9760da1 into draft #39. Preserve the pinned recipe
+exception separately from configurable effect replay. No writer approval.
+The shared bounded reader, pinned round trip, replay limits and comparison
+passed focused checks and CLI build. Hosted qualification pending.
+
 **OL-D224 — draft #39 reconciliation, 2026-12-19 UTC.** WAVE_BASE
 b6ab305001d16642eaa0c28b2885faeec05cef4d. Preserve the draft command
 alongside assess-effects and compare-decision in internal/cli/feature_patch.go.
@@ -14,6 +19,33 @@ The #29 reporter confirmed refusal behavior, not historical repair.
 Formatting, diff checks, CLI build and focused TestPinnedBindingRoundTrip,
 TestAssessEffectsCLI and TestCompareDecisionCLI passed. Hosted CI pending.
 Rev18 is offline replay material only; it cannot authorize a live gate.
+
+**OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
+Run 50472141684 passed. Supervisor verified the manifest correction.
+BASELINE BLOCKED: investigate excluded landing metadata, aggregate
+budget refusals and missing manifests separately. Keep #39 draft.
+No guarded validation or release authorized. Earlier entries are historical.
+
+OL-D225 revision: hosted jobs passed on 367be657. Independent review
+found a second 8 MiB gate in manifest validation. Replay now passes
+the committed reader to generation validation; receipt readers retain
+their old ceiling. Focused generation, subject, budget and CLI checks
+and build passed, including a 9 MiB manifest at the exact configured
+limit. Revised hosted suite and review pending.
+The downstream pilot cleared the size refusal at 9 MiB but not landing
+metadata checks. The aggregate budget and missing manifests remain separate.
+
+OL-D225 (2026-12-19 UTC), WAVE_BASE b6ab305001d16642eaa0c28b2885faeec05cef4d.
+Bound the opt-in file allowance on read-only effect assessment and decision
+replay. Preserve request, aggregate and writer limits. Baseline blocked.
+Review internal/{cli,bindingcorrect,recipereceipt}, SPEC, dependencies,
+changelog and six guides. Focused replay, CLI, budget, asset parity, diff
+and build checks passed. Synthetic oversized recipe only; hosted suite,
+independent review and actual pinned rerun outstanding. No release gate.
+Ubuntu at 9699ec8d caught stale guide pins. Verified the two added lines
+in all six guides and refreshed the section and normalized body digests
+in internal/cli/recipe_identity_doc_delta_test.go. Projection, mutation
+and public workflow checks and CLI build passed locally; hosted rerun pending.
 
 **OL-D223 — 2026-12-19 UTC.** #45 accepted, d8491e68..e3896acc.
 Hosted run 50431695498 passed. The D26 correction preserves the
