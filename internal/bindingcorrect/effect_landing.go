@@ -343,7 +343,7 @@ func (r *effectParticipant) replay(c *rr.CommittedReader, l *effectLanding, g st
 			continue
 		}
 		files = append(files, e.Path)
-		got, err := c.Lookup(e.Path, rr.MaxFileBytes, true)
+		got, err := c.Lookup(e.Path, c.FileLimit(), true)
 		if err != nil {
 			r.failure(err)
 			return

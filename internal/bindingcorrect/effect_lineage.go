@@ -214,7 +214,7 @@ func (w *effectWitnesses) walkEffects() (map[string]effectPath, string) {
 
 func (w *effectWitnesses) checkEndpoints(c *rr.CommittedReader, paths map[string]effectPath) {
 	for _, path := range slices.Sorted(maps.Keys(paths)) {
-		e, err := c.Lookup(path, rr.MaxFileBytes, true)
+		e, err := c.Lookup(path, c.FileLimit(), true)
 		if err != nil {
 			w.Unknown = append(w.Unknown, fmt.Sprintf("%s: %s: %v", path, rr.CodeOf(err), err))
 			return

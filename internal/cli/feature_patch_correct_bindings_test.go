@@ -50,6 +50,10 @@ func cbFixture(t *testing.T) (dir, root string) {
 }
 
 func cbLanding(t *testing.T, matchingRecipe bool) (dir, root string) {
+	return cbLandingSized(t, matchingRecipe, 0)
+}
+
+func cbLandingSized(t *testing.T, matchingRecipe bool, size int) (dir, root string) {
 	t.Helper()
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -81,6 +85,9 @@ func cbLanding(t *testing.T, matchingRecipe bool) (dir, root string) {
 	patch := cbGitOut(t, root, nil, "diff", "--cached", "--binary", "--full-index", "--no-ext-diff", "--no-textconv")
 	patchID := strings.Fields(cbGitOut(t, root, []byte(patch), "patch-id", "--stable"))[0]
 	recipe := `{"feature":"demo","operations":[{"type":"write-file","path":"src/demo.txt","content":"SECRET-BODY\n"}]}`
+	if size > len(recipe) {
+		recipe += strings.Repeat(" ", size-len(recipe))
+	}
 	write(".tpatch/features/demo/artifacts/apply-recipe.json", recipe)
 	write(".tpatch/features/demo/artifacts/post-apply.patch", patch)
 

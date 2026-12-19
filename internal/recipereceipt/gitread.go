@@ -57,7 +57,27 @@ func (r *Repo) CheckHistory() error { return r.historyErr }
 // image. Slice 1b's capture must charge its own reads to the same
 // Budget so the total stays one allowance. A Budget is not safe for
 // concurrent use.
-type Budget struct{ used int64 }
+type Budget struct {
+	used            int64
+	effectFileBytes int64
+}
+
+const MaxEffectFileBytes = 16 << 20
+
+// NewEffectBudget changes only the per-file ceiling for read-only replay.
+func NewEffectBudget(limit int64) (*Budget, error) {
+	if limit < MaxFileBytes || limit > MaxEffectFileBytes {
+		return nil, fmt.Errorf("effect file limit must be between %d and %d bytes", MaxFileBytes, MaxEffectFileBytes)
+	}
+	return &Budget{effectFileBytes: limit}, nil
+}
+
+func (b *Budget) fileLimit() int64 {
+	if b != nil && b.effectFileBytes != 0 {
+		return b.effectFileBytes
+	}
+	return MaxFileBytes
+}
 
 // NewBudget returns an empty allowance.
 func NewBudget() *Budget { return &Budget{} }
@@ -527,10 +547,17 @@ func (r *Repo) readObject(code Code, oid, want string, b *Budget) ([]byte, error
 	if r.correctionRead != nil {
 		return r.correctionRead.readBody(code, oid, want, b)
 	}
+	if want == "blob" {
+		return r.readObjectLimited(code, oid, want, b.fileLimit(), b.Charge)
+	}
 	return r.readObjectBatch(code, oid, want, b.Charge)
 }
 
 func (r *Repo) readObjectBatch(code Code, oid, want string, reserve func(int64) error) ([]byte, error) {
+	return r.readObjectLimited(code, oid, want, MaxFileBytes, reserve)
+}
+
+func (r *Repo) readObjectLimited(code Code, oid, want string, limit int64, reserve func(int64) error) ([]byte, error) {
 	cmd := r.command("cat-file", "--batch")
 	cmd.Stdin = strings.NewReader(oid + "\n")
 	stderr := &capBuffer{limit: 4096}
@@ -576,9 +603,9 @@ func (r *Repo) readObjectBatch(code Code, oid, want string, reserve func(int64) 
 		stop(cmd)
 		return nil, &Refusal{Code: code, Exit: ExitPolicy, Detail: fmt.Sprintf("object %s is a %s, not a %s", oid, typ, want), Err: wrongTypeError{typ}}
 	}
-	if size > MaxFileBytes {
+	if size > limit {
 		stop(cmd)
-		return nil, refuse(CodeLimitExceeded, "%s %s is %d bytes, cap %d", want, oid, size, MaxFileBytes)
+		return nil, refuse(CodeLimitExceeded, "%s %s is %d bytes, cap %d", want, oid, size, limit)
 	}
 	if err := reserve(size); err != nil {
 		stop(cmd)

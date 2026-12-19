@@ -31,6 +31,21 @@ func refuseEffect(t *testing.T, c *CommittedReader, landing string, code Code) {
 	wantCode(t, err, code)
 }
 
+func TestEffectFileBudget(t *testing.T) {
+	for _, n := range []int64{MaxFileBytes - 1, MaxEffectFileBytes + 1} {
+		if _, err := NewEffectBudget(n); err == nil {
+			t.Fatal(n)
+		}
+	}
+	b, err := NewEffectBudget(MaxEffectFileBytes)
+	if err != nil || b.fileLimit() != MaxEffectFileBytes || NewBudget().fileLimit() != MaxFileBytes {
+		t.Fatal(err)
+	}
+	if b.Charge(MaxTotalProofBytes) != nil || CodeOf(b.Charge(1)) != CodeLimitExceeded {
+		t.Fatal("aggregate budget changed")
+	}
+}
+
 func TestEffectHistoryRestores(t *testing.T) {
 	for _, format := range []string{"sha1", "sha256"} {
 		t.Run(format, func(t *testing.T) {

@@ -2,7 +2,15 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+OL-D225 (2026-12-19 UTC), WAVE_BASE b6ab305001d16642eaa0c28b2885faeec05cef4d.
+Bound the opt-in file allowance on read-only effect assessment and decision
+replay. Preserve request, aggregate and writer limits. Baseline blocked.
+Review internal/{cli,bindingcorrect,recipereceipt}, SPEC, dependencies,
+changelog and six guides. Focused replay, CLI, budget, asset parity, diff
+and build checks passed. Synthetic oversized recipe only; hosted suite,
+independent review and actual pinned rerun outstanding. No release gate.
 
 **OL-D223 — 2026-12-19 UTC.** #45 accepted, d8491e68..e3896acc.
 Hosted run 50431695498 passed. The D26 correction preserves the

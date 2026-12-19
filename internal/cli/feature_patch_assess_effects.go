@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"strconv"
 
 	"github.com/spf13/cobra"
 
@@ -25,7 +26,27 @@ state assessment or approval. Exit 0 for stage success, 2 for refusal,
 		RunE: runAssessEffects,
 	}
 	cmd.Flags().Bool("json", false, "Require canonical JSON input and emit JSON (required)")
+	addEffectFileLimit(cmd)
 	return cmd
+}
+
+func addEffectFileLimit(cmd *cobra.Command) {
+	cmd.Flags().StringArray("max-file-mib", nil, "Per-file replay limit in MiB (8-16, default 8); total remains 64 MiB")
+}
+
+func effectBudget(cmd *cobra.Command) (*recipereceipt.Budget, error) {
+	values, err := cmd.Flags().GetStringArray("max-file-mib")
+	if err != nil {
+		return nil, err
+	}
+	if len(values) == 0 {
+		return recipereceipt.NewBudget(), nil
+	}
+	mib, err := strconv.ParseUint(values[0], 10, 8)
+	if len(values) != 1 || err != nil || mib < 8 || mib > 16 {
+		return nil, errors.New("supply --max-file-mib once with an integer from 8 to 16")
+	}
+	return recipereceipt.NewEffectBudget(int64(mib) << 20)
 }
 
 func readEffectRequest(in io.Reader) ([]byte, error) {
@@ -46,6 +67,10 @@ func runAssessEffects(cmd *cobra.Command, args []string) error {
 	if len(args) != 0 || !asJSON || !stdinIsPiped(cmd) {
 		return errors.New("assess-effects: use --json with redirected stdin and no arguments")
 	}
+	budget, err := effectBudget(cmd)
+	if err != nil {
+		return err
+	}
 	root, found, err := barrierWorkspace(cmd, args)
 	if err != nil || !found {
 		return errors.New("assess-effects: cannot locate project root")
@@ -54,7 +79,7 @@ func runAssessEffects(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	out, err := bindingcorrect.ExchangeEffect(root, raw)
+	out, err := bindingcorrect.ExchangeEffectWithBudget(root, raw, budget)
 	if err != nil {
 		return errors.New("assess-effects: invalid canonical request or inaccessible repository or pin")
 	}

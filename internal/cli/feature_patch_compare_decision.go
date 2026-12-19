@@ -30,6 +30,7 @@ Emit tpatch/decision-comparison/v1. Exit 0 only for match, 2 for refusal,
 	cmd.SetFlagErrorFunc(func(*cobra.Command, error) error {
 		return errors.New("compare-decision: invalid flags")
 	})
+	addEffectFileLimit(cmd)
 	f := cmd.Flags()
 	f.Bool("json", false, "Emit JSON (required)")
 	f.StringArray("pin", nil, "Full lowercase commit ID (required)")
@@ -82,6 +83,10 @@ func runCompareDecision(cmd *cobra.Command, args []string) error {
 		strings.Trim(pin, hex) != "" || strings.Trim(sum, hex) != "" {
 		return errors.New("compare-decision: supply one full --pin, --decision-sha256 and positive decimal --decision-length")
 	}
+	budget, err := effectBudget(cmd)
+	if err != nil {
+		return err
+	}
 	root, found, err := barrierWorkspace(cmd, args)
 	if err != nil || !found {
 		return errors.New("compare-decision: cannot locate project root")
@@ -91,7 +96,7 @@ func runCompareDecision(cmd *cobra.Command, args []string) error {
 		return err
 	}
 	selected := recipereceipt.Digest{SHA256: sum, Length: length}
-	return writeDecisionComparison(cmd.OutOrStdout(), bindingcorrect.CompareEffectDecision(root, pin, selected, inputs))
+	return writeDecisionComparison(cmd.OutOrStdout(), bindingcorrect.CompareEffectDecisionWithBudget(root, pin, selected, inputs, budget))
 }
 
 func writeDecisionComparison(w io.Writer, result bindingcorrect.EffectDecisionResult) error {

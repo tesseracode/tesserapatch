@@ -6,6 +6,9 @@ All notable changes to tpatch are recorded here.
 
 ### Recipe assessment and ownership (#19)
 
+- Read-only `assess-effects` and `compare-decision` can opt into larger
+  files with `--max-file-mib` (8 to 16, default 8). The total stays 64 MiB.
+
 - `tpatch recipe assess <slug> --manual` checks a manual recipe at HEAD.
   `tpatch recipe adopt <slug>` checks only the recorded apply base. Both
   are read-only (`--json` optional). They publish no recipe receipt.

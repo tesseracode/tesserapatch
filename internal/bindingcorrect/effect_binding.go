@@ -188,7 +188,7 @@ func (r *behaviorReport) checkBindingStatus(c *rr.CommittedReader, name, oid str
 		r.unavailable(err)
 		return false
 	}
-	e, err := view.Lookup(featureRel(name, relStatus), rr.MaxFileBytes, true)
+	e, err := view.Lookup(featureRel(name, relStatus), view.FileLimit(), true)
 	if err != nil {
 		r.unavailable(err)
 		return false

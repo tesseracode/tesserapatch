@@ -423,6 +423,13 @@ Limit: 8 MiB plus an optional single LF, then EOF; no CRLF. Redirect a
 file or pipe, not a terminal. The pin is a full local commit ID, not a
 ref. Reuse the same pin and plan at each stage, never a previous report.
 
+For a captured file exceeding 8 MiB, retry the unchanged request with
+`--max-file-mib 9` (integer 8 through 16, default 8). Use the same limit
+on every stage and on `compare-decision`. This affects committed blobs,
+recipes and replayed file images only. The request still has its 8 MiB
+limit and repeated reads still count toward the shared 64 MiB budget.
+The flag never changes receipt or verification policy.
+
 1. **plan** returns `Original` and `Candidate` commit/tree pairs, E1
    `Structural`, E2 `Scope` and ordered `Checks` (Consumer, Obligation,
    Landing). Sort obligations by original name and external slugs uniquely.

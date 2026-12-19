@@ -601,6 +601,9 @@ receipt publication.
 project discovery and dispatch barriers. Supply one canonical Go
 `json.Marshal(EffectRequest)` object (`tpatch/effect-request/v1`) on
 non-interactive stdin, at most 8 MiB plus one optional LF then EOF.
+Both `assess-effects` and `compare-decision` accept one `--max-file-mib N`
+(decimal integer 8 through 16, default 8) for replay blobs, recipes and
+produced files only. The request and shared budget limits do not change.
 Require explicit full local commit `Pin` and `Stage` on every request.
 The request, artifact reads and replay share a 64 MiB budget.
 

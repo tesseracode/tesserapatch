@@ -108,8 +108,9 @@ func ValidateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) 
 	if _, err := CanonicalSlug(slug); err != nil {
 		return nil, refuse(CodeSlugInvalid, "%q is not a canonical slug", slug)
 	}
-	if len(raw) > MaxRecipeBytes {
-		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), MaxRecipeBytes)
+	limit := max(int64(MaxRecipeBytes), budget.fileLimit())
+	if int64(len(raw)) > limit {
+		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), limit)
 	}
 	if budget == nil {
 		budget = NewBudget()
@@ -117,7 +118,7 @@ func ValidateRecipe(raw []byte, slug string, pre Prerequisites, budget *Budget) 
 	if err := budget.Charge(int64(len(raw))); err != nil {
 		return nil, err
 	}
-	r, err := DecodeRecipe(raw)
+	r, err := decodeRecipeBody(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -161,6 +162,10 @@ func DecodeRecipe(raw []byte) (*Recipe, error) {
 	if len(raw) > MaxRecipeBytes {
 		return nil, refuse(CodeLimitExceeded, "recipe is %d bytes, cap %d", len(raw), MaxRecipeBytes)
 	}
+	return decodeRecipeBody(raw)
+}
+
+func decodeRecipeBody(raw []byte) (*Recipe, error) {
 	if len(raw) == 0 {
 		return nil, refuse(CodeRecipeInvalid, "recipe is empty")
 	}

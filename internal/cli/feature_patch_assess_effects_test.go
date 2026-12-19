@@ -35,6 +35,40 @@ func TestAssessEffectsBounds(t *testing.T) {
 	}
 }
 
+func TestAssessEffectsFileLimit(t *testing.T) {
+	_, root := cbLandingSized(t, true, 8_770_397)
+	pin := strings.TrimSpace(cbGitOut(t, root, nil, "rev-parse", "HEAD"))
+	doc, err := os.ReadFile("../../docs/dependencies.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, rest, _ := strings.Cut(string(doc), "tpatch feature patch assess-effects --json <<EOF\n")
+	example, _, _ := strings.Cut(rest, "\nEOF\n")
+	for _, tc := range []struct {
+		flag string
+		code int
+	}{{"", 2}, {"9", 0}, {"8", 2}, {"16", 0}, {"17", 1}, {"7", 1}, {"9.5", 1}} {
+		cmd := buildRootCmd()
+		args := []string{"feature", "patch", "assess-effects", "--json", "--path", root}
+		if tc.flag != "" {
+			args = append(args, "--max-file-mib", tc.flag)
+		}
+		cmd.SetArgs(args)
+		cmd.SetIn(strings.NewReader(strings.ReplaceAll(example, "$pin", pin)))
+		var out, stderr bytes.Buffer
+		cmd.SetOut(&out)
+		cmd.SetErr(&stderr)
+		code := execute(cmd, &stderr)
+		var report bindingcorrect.EffectReport
+		if code != tc.code || code == 1 && out.Len() != 0 ||
+			code != 1 && json.Unmarshal(out.Bytes(), &report) != nil ||
+			code == 2 && (len(report.Checks) != 0 || !strings.Contains(out.String(), "limit-exceeded")) ||
+			code == 0 && len(report.Checks) != 2 {
+			t.Fatalf("limit %q: exit %d: %s %.700s", tc.flag, code, stderr.String(), out.String())
+		}
+	}
+}
+
 func TestAssessEffectsCLI(t *testing.T) {
 	for _, args := range [][]string{{"feature", "patch", "--help"}, {"feature", "patch", "assess-effects", "--help"}} {
 		out, _, code := runCmdExit(args...)

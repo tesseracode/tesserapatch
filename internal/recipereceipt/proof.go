@@ -356,8 +356,8 @@ func (p *prover) content(op int, n simNode) ([]byte, error) {
 // produce reserves a file image's size against the per-file cap and the
 // shared budget before build constructs it.
 func (p *prover) produce(op int, path, mode string, size int64, build func() []byte) error {
-	if size > MaxFileBytes {
-		return refuseOp(CodeLimitExceeded, op, "path", "produced file is %d bytes, cap %d", size, MaxFileBytes)
+	if size > p.budget.fileLimit() {
+		return refuseOp(CodeLimitExceeded, op, "path", "produced file is %d bytes, cap %d", size, p.budget.fileLimit())
 	}
 	if err := p.budget.Charge(size); err != nil {
 		return withOp(err, op)
