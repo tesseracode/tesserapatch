@@ -15,6 +15,10 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D226 — #46 ACCEPTED (b6ab3050..1a2dbeb1):** Read-only replay
+allows 8–16 MiB per file, including manifest decoding. Aggregate budget
+and publication rules unchanged. Downstream qualification remains blocked.
+
 **✅ OL-D223 — #45 ACCEPTED (d8491e68..e3896acc):** Matrix b6a7bbb7 reviewed at
 3bc4751c. Joint qualification 3865bf10 reviewed at da2a273d.
 Nested E6 guidance restored the D26 action after review dcbb5469.

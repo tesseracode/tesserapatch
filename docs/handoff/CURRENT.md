@@ -2,7 +2,13 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
+
+**OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
+Run 50472141684 passed. Supervisor verified the manifest correction.
+BASELINE BLOCKED: investigate excluded landing metadata, aggregate
+budget refusals and missing manifests separately. Keep #39 draft.
+No guarded validation or release authorized. Earlier entries are historical.
 
 OL-D225 revision: hosted jobs passed on 367be657. Independent review
 found a second 8 MiB gate in manifest validation. Replay now passes

@@ -24424,3 +24424,10 @@ nested E6 from the two-clean-writer refusal. Review dcbb5469 caught
 the lost D26 action. The stronger regression failed before correction;
 all three targeted checks and five hosted jobs passed afterward.
 Ordinary R26 and the single-child promotion rule remain unchanged.
+
+## 2026-12-19 11:54 UTC — OL-D225/226 — #46 accepted
+
+b6ab3050..1a2dbeb1. Six guide pins updated after Ubuntu detected drift.
+Independent review found a second manifest cap; supervisor verified
+the correction at the exact 9 MiB boundary. Five hosted jobs passed.
+The opt-in cleared the pilot blob limit, not structural qualification.
