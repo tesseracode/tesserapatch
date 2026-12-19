@@ -1,3 +1,44 @@
+## Review — OL-D221 — 2026-12-19 UTC
+
+**NEEDS REVISION — independent wave review, d8491e68..b94b9a2a.**
+
+**Blocking: R26 lost its required action.** ADR-013 D26:1657–1659
+requires the first ineligible descendant, rule and instruction to verify
+or repair it first. `internal/workflow/verify_overlap.go:850–853` keeps
+beta, E6 and the no-re-land warning but substitutes “inspect the recorded
+rewrites” for that instruction and drops the parent retry. This affects
+even a genuinely absent beta with no successful standalone explanation.
+Keep the clarification, tell operators to verify beta first and repair
+only confirmed loss, then retry `tpatch verify alpha`; a promoted beta
+alone cannot satisfy E6. Assert the action in the paired regression
+(`verify_overlap_a1_test.go:51–80`); its three message fragments pass
+despite the omission. SPEC:1075–1080 and CHANGELOG:35–36 explain the
+distinction but do not supersede D26.
+
+**Drift risk:** line 850 matches rendered prose from lines 628, 697–707
+and duplicates most of R26. Share the failure formatter and common
+action. Refusal, incomplete run, unstable snapshot, other check IDs and
+A3 publishing failures (line 893) currently retain generic R26; keep
+negative cases for those and the separate execution form.
+
+The pair passed: replacing beta's line blocks alpha at eligibility/E6
+despite beta's top-level promotion; keeping it reaches the two-writer
+R25 refusal with one direct child. D23 and A1 P3/P4 hold. P3's historical
+claim that this chain cannot be built end to end (ADR-013:1768–1774)
+is obsolete, not a reason to disable A3 historical closure. D220's
+chain and siblings instead both fail E6; standalone E2 consistency
+neither rescues verify nor proves caller coverage. Siblings stop at E1.
+
+Only report V8 text changes: single and aggregate human/JSON share
+the check; `verify.go:454–460,503–540`, `verify_all.go:319–346`.
+No verdict, exit, schema, persisted record, artifact or skill change;
+no secrets found. Offline serial +10 build to /dev/null, changed-Go
+formatting, diff check and focused A1/overlap including source guards,
+A5 nested reports/revalidation/scope, ACL135, A6T48, skill and recipe
+parity, lineage, behavior and standalone tests passed. Renderer paths
+reviewed by inspection; did not reproduce discarded D220 fixtures or
+hashes, run the full gate, access remotes or test downstream.
+
 ## Decision — OL-D221 — 2026-12-19 UTC
 
 Accept D220 with review da2a273d. Clarify E6 remediation and retain
