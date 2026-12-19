@@ -1352,8 +1352,13 @@ gate. This is necessary, not sufficient. All ten ADR-036 predicates apply:
 
 Append, replacement (even exact-postimage replacement), and ungated writes
 are not complete v1 operations: assigned effects carry
-`operation-not-reclassifiable`. Their existing explicit execution semantics
-are preserved. GH #24 owns any future widening, not this implementation.
+`operation-not-reclassifiable`. Multiple `replace-in-file` operations on
+one canonical path retain their ordered indexes in incomplete coverage.
+For these groups `apply --mode execute` with bound incomplete coverage
+requires one match at each step before writing. This checks the searches,
+not a whole-file preimage hash. Duplicate writes, mixed operations on one
+target and normalized aliases remain outside this exception. GH #24 owns
+any future widening of complete coverage.
 Generation with unsupported effects withholds the entire new recipe rather
 than emitting a partial one; an existing manual/provider recipe is preserved.
 Supported derivation covers regular text additions/modifications, not

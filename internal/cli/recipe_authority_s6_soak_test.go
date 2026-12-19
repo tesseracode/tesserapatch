@@ -199,6 +199,59 @@ func (f *rgaS6Soak) legacy(slug string, stale bool) {
 // RGA-360 keeps one populated fork throughout: two landed legacy features,
 // a landed generated customization, a repeatedly maintained feature and an
 // unsupported deletion. P1 repairs are explicit operator actions, never replay.
+func TestOrderedReplacementLifecycle(t *testing.T) {
+	const raw = `{"feature":"demo","operations":[{"type":"replace-in-file","path":"labels.txt","search":"alpha","replace":"first"},{"type":"replace-in-file","path":"labels.txt","search":"omega","replace":"last"}]}`
+	for _, tc := range []struct {
+		name, input string
+	}{
+		{"two-edits", "alpha\nmiddle\nomega\n"},
+		{"missing", "alpha\nmiddle\nother\n"},
+		{"ambiguous", "alpha\nomega\nomega\n"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			root := modesFixture(t, "demo")
+			s, err := store.Open(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			f := &rgaS6Soak{t: t, root: root, store: s, producers: map[patchobs.ProducerID]int{}}
+			path := modesWriteFile(t, root, "labels.txt", tc.input)
+			rgaS0CommitAll(t, root)
+			for _, name := range []string{"spec.md", "exploration.md"} {
+				if err := s.WriteFeatureFile("demo", name, "Update labels\n"); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := s.WriteArtifact("demo", "apply-recipe.json", raw); err != nil {
+				t.Fatal(err)
+			}
+			f.run("implement", "demo", "--manual")
+			f.publication("demo", patchobs.ProducerImplement, "incomplete")
+			if tc.name != "two-edits" {
+				_, stderr, code := runCmdExit("apply", "demo", "--mode", "execute", "--path", root)
+				got, err := os.ReadFile(path)
+				if code == 0 || !strings.Contains(stderr, "expected one search match") || err != nil || string(got) != tc.input {
+					t.Fatalf("expected refusal before writes: %d %s %q %v", code, stderr, got, err)
+				}
+				return
+			}
+			f.run("apply", "demo", "--mode", "execute")
+			if got, err := os.ReadFile(path); err != nil || string(got) != "first\nmiddle\nlast\n" {
+				t.Fatalf("ordered output: %q %v", got, err)
+			}
+			f.run("record", "demo")
+			f.run("land", "demo", "--message", "Update labels")
+			snap := f.publication("demo", patchobs.ProducerRecord, "incomplete")
+			c, err := workflow.DecodeRecipeCoverage(snap.Coverage.Bytes)
+			if err != nil || len(c.Effects) != 1 || !slices.Equal(c.Effects[0].OperationIndexes, []int{1, 2}) ||
+				slices.Contains(c.Reasons, "simulation-mismatch") || !slices.Contains(c.Effects[0].ReasonCodes, "operation-not-reclassifiable") {
+				t.Fatalf("ordered coverage: %+v %v", c, err)
+			}
+			f.run("verify", "demo")
+		})
+	}
+}
+
 func TestRGAS6CumulativeDownstreamSoak(t *testing.T) {
 	root := modesFixture(t, "generated-flags")
 	s, err := store.Open(root)

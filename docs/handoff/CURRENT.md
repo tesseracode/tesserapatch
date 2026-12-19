@@ -2,7 +2,19 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+OL-D229 (#47), WAVE_BASE a9760da1d4cfdae4f51cf4e39ee7c7ba579a2680.
+Compare ordered same-file replacement publication across v0.16/v0.17
+and main. No generator changes or expansion of complete coverage.
+Synthetic two-edit lifecycle passed on v0.16.0, failed at manual implement
+on v0.17.0 and main, then passed with identical canonical patch bytes on
+the candidate. Coverage assignment in 503a0b4d reached the CLI via
+c5247afd. Review recipe_coverage_simulation.go, recipe_coverage_diagnostics.go
+and recipe_authority_s6_soak_test.go against SPEC and CHANGELOG.
+Grouped replacements stay incomplete. Missing/ambiguous second search
+refused before product writes. Focused CLI/workflow checks, build and
+formatting passed; independent review and hosted CI pending.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
 Run 50472141684 passed. Supervisor verified the manifest correction.

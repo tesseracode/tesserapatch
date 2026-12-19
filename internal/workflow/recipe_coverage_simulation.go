@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
 	"github.com/tesseracode/tesserapatch/internal/patchobs"
@@ -55,17 +56,20 @@ func coverageAssignments(obs patchobs.Observation, recipe ApplyRecipe) ([][]int,
 		byPath[path] = i
 	}
 	surplus := false
-	claimed := map[string]bool{}
+	claimed := map[string]int{}
 	for i, op := range recipe.Operations {
 		path, err := coveragePath(obs.RepoRoot, op.Path)
 		if err != nil {
 			surplus = true
 			continue
 		}
-		if claimed[path] {
-			return nil, false, fmt.Errorf("coverage: duplicate operation target %q", path)
+		if previous, exists := claimed[path]; exists {
+			prior := recipe.Operations[previous]
+			if prior.Type != "replace-in-file" || op.Type != prior.Type || prior.Path != path || op.Path != path {
+				return nil, false, fmt.Errorf("coverage: duplicate operation target %q", path)
+			}
 		}
-		claimed[path] = true
+		claimed[path] = i
 		effect, found := byPath[path]
 		if !found || op.Type == "ensure-directory" {
 			surplus = true
@@ -88,8 +92,21 @@ func simulateCoverage(obs patchobs.Observation, recipe ApplyRecipe, assignments 
 		supported := (e.ChangeKind == gitutil.ChangeKindAdd || e.ChangeKind == gitutil.ChangeKindModify) &&
 			e.PreimageObserved && e.PostimageObserved && e.ContentKind == gitutil.ContentKindText &&
 			e.NewMode == gitutil.ModeRegular && (!e.PreimagePresent || e.OldMode == gitutil.ModeRegular)
-		exact := supported && len(assignments[i]) == 1
-		for _, index := range assignments[i] {
+		indexes := assignments[i]
+		exact := supported && len(indexes) == 1
+		if len(indexes) > 1 {
+			out.AllAlreadyPresent = false
+			out.UnreclassifiableOperations = append(out.UnreclassifiableOperations, indexes...)
+			for _, index := range indexes {
+				assigned[index] = true
+			}
+			if supported && e.PreimagePresent {
+				post, err := replayReplacements(string(entry.Bytes.Preimage), recipe, indexes)
+				exact = err == nil && post == string(entry.Bytes.Postimage)
+			}
+			indexes = nil
+		}
+		for _, index := range indexes {
 			assigned[index] = true
 			op := recipe.Operations[index-1]
 			opExact, reclassifiable := simulateCoverageOperation(entry, op, supported)
@@ -118,6 +135,23 @@ func simulateCoverage(obs patchobs.Observation, recipe ApplyRecipe, assignments 
 	out.MismatchPaths = coverageSortedCopy(out.MismatchPaths)
 	slices.Sort(out.UnreclassifiableOperations)
 	return out
+}
+
+// An exact ordered transformation is not a no-write or cross-base proof.
+func replayReplacements(text string, recipe ApplyRecipe, indexes []int) (string, error) {
+	for _, index := range indexes {
+		op := recipe.Operations[index-1]
+		at := strings.Index(text, op.Search)
+		if op.Search == "" || at < 0 || strings.Contains(text[at+1:], op.Search) {
+			return "", fmt.Errorf("operation %d: expected one search match in %s", index, op.Path)
+		}
+		next, _, err := replaceRecipeText(text, op, recipePrefixMaxBytes)
+		if err != nil {
+			return "", err
+		}
+		text = next
+	}
+	return text, nil
 }
 
 // The conservative v1 policy admits only preimage-bearing fixed writes.

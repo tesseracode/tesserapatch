@@ -117,5 +117,37 @@ func RecipeExecutePreflight(root, slug string, status store.FeatureStatus, snap 
 		readErr = os.ErrNotExist
 	}
 	recipe, err = LoadRecipeBytes(slug, snap.Recipe.Bytes, readErr)
+	if err == nil && a.Rung == 3 {
+		if problem := checkReplacementGroups(root, recipe); problem != nil {
+			return recipe, "", problem.Error(), nil
+		}
+	}
 	return recipe, warning, "", err
+}
+
+func checkReplacementGroups(root string, recipe ApplyRecipe) error {
+	groups := make(map[string][]int)
+	for i, op := range recipe.Operations {
+		if op.Type == "replace-in-file" {
+			groups[op.Path] = append(groups[op.Path], i+1)
+		}
+	}
+	for i, op := range recipe.Operations {
+		indexes := groups[op.Path]
+		if len(indexes) < 2 || indexes[0] != i+1 {
+			continue
+		}
+		target := resolveRecipePrefixTarget(root, op.Path)
+		if target.err != nil || target.info == nil || !target.info.Mode().IsRegular() {
+			return fmt.Errorf("ordered replacements require a safe regular file: %s", op.Path)
+		}
+		text, err := readRecipePrefixImage(target.path)
+		if err != nil {
+			return err
+		}
+		if _, err := replayReplacements(text, recipe, indexes); err != nil {
+			return err
+		}
+	}
+	return nil
 }
