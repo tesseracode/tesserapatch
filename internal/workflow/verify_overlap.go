@@ -847,6 +847,9 @@ func remediationR26Execution(slug, step, detail string) string {
 }
 
 func remediationR26(slug, descendant, rule, detail string) string {
+	if rule == OverlapRuleE6 && detail == "its own same-run verify failed at "+FailedAtLandedContentAbsent {
+		return fmt.Sprintf("landed feature: post-apply.patch postimage is not present at HEAD; recorded descendant %s may explain it but cannot be used as evidence (%s: %s) — nested verification does not use explained-by-descendant, even if %s passes that way on its own; inspect the recorded rewrites before making changes; do NOT re-land %s yet", descendant, rule, detail, descendant, slug)
+	}
 	return fmt.Sprintf("landed feature: post-apply.patch postimage is not present at HEAD; recorded descendant %s may explain it but cannot be used as evidence (%s: %s) — verify or repair %s first, then re-run tpatch verify %s; do NOT re-land %s yet", descendant, rule, detail, descendant, slug, slug)
 }
 

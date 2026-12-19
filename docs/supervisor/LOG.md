@@ -1,3 +1,9 @@
+## Decision — OL-D221 — 2026-12-19 UTC
+
+Accept D220 with review da2a273d. Clarify E6 remediation and retain
+paired hard-chain fixtures. Keep nested verification, eligibility,
+promotion, failure identifiers and exit codes unchanged.
+
 ## Review — OL-D220 — 2026-12-19 UTC
 
 **APPROVED WITH NOTES** — independent review of 3865bf10. Contractual

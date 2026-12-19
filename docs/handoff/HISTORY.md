@@ -24405,3 +24405,9 @@ b6a7bbb7 mapped current-anchor verification and fixed-pin evidence.
 Review 3bc4751c accepted with notes: hard reachability can be transitive,
 supersession must be direct and behavioral observations cannot replace
 missing structural evidence. Joint binary qualification follows.
+
+## 2026-12-19 02:22 UTC — OL-D220
+
+3865bf10 compared verification and standalone assessment. Review
+da2a273d distinguished a nested E6 failure from a two-writer count
+refusal. A separate successful assessment does not promote either.

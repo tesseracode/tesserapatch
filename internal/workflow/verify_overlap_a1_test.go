@@ -48,6 +48,37 @@ func TestA1TwoDirectChildrenAreRefused(t *testing.T) {
 	}
 }
 
+func TestA1ChainDistinguishesNestedFailureFromWriterCount(t *testing.T) {
+	for _, line := range []string{"BETA2", "GAMMA2"} {
+		t.Run(line, func(t *testing.T) {
+			f := newOverlapFixture(t)
+			f.feature("alpha")
+			f.land("alpha", ovPath, featureBody(nil), true)
+			f.feature("beta", "alpha")
+			f.land("beta", ovPath, featureBody(func(l []string) { l[1] = "BETA2" }), true)
+			f.feature("gamma", "beta")
+			f.land("gamma", ovPath, featureBody(func(l []string) { l[1] = line; l[29] = "GAMMA30" }), true)
+
+			r := f.verify("alpha")
+			if line == "BETA2" {
+				requireRefused(t, r, "2 recorded descendants rewrote these paths")
+				return
+			}
+			requirePromoted(t, f.verify("beta"))
+			requireBlocked(t, r)
+			a := requireClass(t, r, OverlapInvalidOrMissingEvidence, OverlapStepEligibility)
+			if len(a.Descendants) == 0 || a.Descendants[0].Slug != "beta" || a.Descendants[0].FailedRule != OverlapRuleE6 {
+				t.Fatalf("expected nested beta failure: %+v", a.Descendants)
+			}
+			msg := checkByID(t, r, CheckPostApplyPatchReplayClean).Remediation
+			if !strings.Contains(msg, "nested verification") || !strings.Contains(msg, "explained-by-descendant") ||
+				!strings.Contains(msg, "do NOT re-land alpha") {
+				t.Fatalf("missing E6 guidance: %s", msg)
+			}
+		})
+	}
+}
+
 // A1-T: a nested E6 verify never promotes (P3). The nested run of a
 // feature its top-level run promotes must stay blocked, so an E6 answer
 // can never rest on another explanation. Mutation caught: letting a

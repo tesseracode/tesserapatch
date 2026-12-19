@@ -32,6 +32,8 @@ All notable changes to tpatch are recorded here.
 
 ### Read-only effect assessment
 
+- `tpatch verify` explains why a child that passes through its own
+  descendant cannot pass the nested E6 check for its parent.
 - `tpatch feature patch assess-effects --json` reads a canonical request
   from stdin at a fixed commit. Plan checks, supply external observations
   and check prospective child evidence separately. Either unknowns or

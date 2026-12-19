@@ -1072,6 +1072,13 @@ can exit 0 and the persisted record passes. Otherwise the run stays red
 and the V8 remediation states which condition failed. See ADR-013
 Amendment 3 (D28–D37).
 
+E6 checks the descendant separately, without promoting its own overlap
+explanation. If beta passes only because gamma explains its changes,
+beta cannot in turn explain alpha's current anchor. Inspect the recorded
+rewrites before attempting a repair. This differs from the count rule:
+even if both descendants are clean, two recorded writers cannot promote
+alpha, even when only one is its direct hard child.
+
 **Historical closure (GH #25 A3, schema 1.4).** When a landed feature's
 hard parent M (or another hard member of its closure) blocks because M's
 canonical patch is not present at the verification baseline, verify asks

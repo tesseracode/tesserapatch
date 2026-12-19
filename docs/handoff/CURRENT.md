@@ -4,6 +4,14 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**OL-D221 — 2026-12-19 UTC.** Clarify nested E6 remediation and
+distinguish it from the two-clean-writer refusal. No verdict change.
+Review `internal/workflow/verify_overlap.go`, `verify_overlap_a1_test.go`,
+SPEC and CHANGELOG against da2a273d. The paired test failed on the old
+guidance only. Focused A1, overlap, ACL135, projection and parity cases
+passed after the change; formatting, diff checks and CLI build passed.
+Check other E6 reasons and the single-child rule. No full gate.
+
 **OL-D220 qualification — PASS, synthetic CLI comparison only.** Tested
 d33d3b03 on `ol/v024-effect-coverage`. Both runs blocked alpha. Only the
 hard chain produced standalone E2 evidence. No change to verify or code.
