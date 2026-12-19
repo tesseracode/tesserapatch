@@ -163,6 +163,10 @@ func (a *assessment) checkParents(direct []store.Dependency) []store.Dependency 
 	var bindable []store.Dependency
 	oidLen := a.c.repo.OIDLength()
 	for _, d := range direct {
+		if a.proofs != nil && a.proofs.active[d.Slug] {
+			a.globalIssue(CodeGraphCycle, "parents."+d.Slug, "active parent proof cycle through %s", d.Slug)
+			continue
+		}
 		pev := a.evidenceOf(d.Slug, false)
 		if a.fatal != nil {
 			return nil
@@ -211,15 +215,10 @@ func (a *assessment) checkParents(direct []store.Dependency) []store.Dependency 
 			ok = false
 		}
 		if pev.entry != nil && pev.recipeRead && pev.entry.RecipeSHA256 != pev.recipeSHA {
-			code, detail := CodeParentCorrectionRequired, "generation records recipe "+orNone(pev.entry.RecipeSHA256)+", live recipe is "+orNone(pev.recipeSHA)
-			if has, err := a.hasCorrectionEvidence(d.Slug); err != nil {
-				a.globalErr(field, err)
-			} else if has {
-				code = CodeParentReceiptUnavailable
-				detail += "; the parent has correction evidence this build cannot use as authority"
+			ok = a.correctedParent(pev) && ok
+			if a.fatal != nil {
+				return nil
 			}
-			a.globalIssue(code, field, "%s", detail)
-			ok = false
 		}
 		if ok && !pev.proved() {
 			a.globalIssue(CodeParentUnproved, field, "parent %s proof was not evaluated", d.Slug)

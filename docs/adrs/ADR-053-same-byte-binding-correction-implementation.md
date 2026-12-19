@@ -748,3 +748,158 @@ CLI helpers are in `internal/cli/correction_readers.go`. C3 makes no
   host-compatibility finding while the historical proof still runs; the
   Linux `statx` call uses per-architecture syscall numbers, and an
   unlisted architecture reports birth time as unknown.
+
+## Accepted amendment OL-D163: attribution suffix and corrected parents
+
+**Design approved in OL-D163 and accepted in OL-D165.** Applies only to
+`correct-bindings` and full rechecks of its evidence. It does not relax
+ordinary record, verification, adoption, replacement closure or
+historical capture rules. No new receipt kind or
+authority for binding-only readers.
+
+### Why these two changes belong together
+
+At `07508376dc32` a separate attribution paragraph follows the Auto
+landing metadata. The terminal-only rule prevents accepting prose as
+evidence and avoids dependence on Git's configurable trailer parser.
+OL-D161 showed that recognizing this precise suffix allows the parent
+to pass independent replay. Telemetry still could not cite that correction:
+the previous writer rejected recipe drift even with a final parent receipt.
+ADR-024 A5 requires a full recheck, not trust in a prior success.
+
+### One additional message form
+
+Keep the native parser unchanged. At correction candidate enumeration
+only, classify a second form. Git log `%B` is a discovery hint, never
+the byte authority for this extension. For each potential extension,
+confirm the reachable full OID, commit type and parents, then read the
+complete raw commit object by OID using bounded length framing. Charge
+its declared size before reading against the shared proof budget and
+existing object cap. Require exact length, verified object identity and
+the first header/message LF-LF delimiter. No recoding, NUL splitting,
+or truncation. Fail closed on unavailable, malformed or inconsistent
+framing. Do not drop a malformed candidate from the ambiguity check.
+
+Inspect the entire original message for NUL, stray CR and record
+separators (0x1e and 0x1f); reject any. Normalize CRLF to LF and
+remove at most one final LF, rejecting another. Require a nonblank
+first line and nonblank lines in every paragraph (spaces and tabs
+alone do not count). Separate adjacent paragraphs by exactly one
+zero-length line, including immediately before metadata. Require a
+title paragraph, zero or more body paragraphs, then exactly these
+last two paragraphs:
+
+```text
+Tpatch-Feature: <slug>
+Tpatch-Patch-SHA: <patch>
+Tpatch-Recipe-SHA: <recipe>
+Tpatch-Base-Commit: <base>
+
+Co-authored-by: <name> <<address>>
+```
+
+Here angle-bracketed variables are placeholders; the address alone is
+surrounded by literal `<` and `>`. Require the existing canonical slug,
+two lowercase 64-hex digests and the full lowercase commit OID for the
+repository format. All separators and key case are literal. Name is
+nonempty printable ASCII excluding angle brackets, with no leading or
+trailing spaces. Address is one or more ASCII letters, digits or `._+-`,
+one `@`, then dot-separated nonempty ASCII alphanumeric or hyphen labels
+starting and ending alphanumerically. Attribution conveys no identity
+authority. No folding, padding, extra fields or blank lines within this
+suffix. Reject the extension if the preceding text contains `Tpatch-`
+or `Co-authored-by` anywhere, ASCII case-insensitively.
+
+Classify every candidate once, before applying the existing malformed
+and ambiguity rules to the union. Never retry after a failed proof,
+prefer one form over the other, or suppress another malformed candidate.
+Keep the commit OID as evidence; neither rewrite history nor manufacture
+an extra landing. Use the same correction-only recognition on recheck.
+
+### Child authority is derived, never copied
+
+1. Keep direct-parent native proof mandatory. Only when the selected
+   parent's recorded recipe differs from the live one may a child
+   correction use a final correction for that exact slug and generation.
+   No implicit correction, receipt search, missing generation, alternate
+   generation, changed patch or adoption is eligible.
+   In this first scope the cited correction may change only the recipe
+   digest: both old and live digests must be present, valid and
+   different. Absent-to-present is not eligible. No graph-context or
+   substitution change is allowed on a cited subject.
+
+   For each cited subject independently compare its historical
+   dependency multiset with its proved effective outgoing multiset.
+   Compare `(slug, kind, satisfied_by, satisfied_patch_id,
+   parent_generation, parent_patch_sha256, parent_recipe_sha256)` for
+   all kinds, preserving multiplicity and existing duplicate refusals.
+   Project missing optional values to their native zero values. Use
+   the proved effective recipe, not a stale ancestor manifest digest.
+   Receipt IDs, landing details and file identities are proof inputs,
+   not row fields. Any row difference disqualifies the cited subject.
+   This restriction does not apply to the root correction itself.
+
+   Example: root A may update its row for B. If B cites C, B must
+   already record C's effective digest and all other effective fields.
+   If B recorded C-old and proposes C-new, refuse B as a citation
+   even when its edge names match. In a diamond A→B→C and A→D→C
+   (B and D each cite C), both intermediates must independently pass
+   that equality; sharing C's completed proof cannot excuse either.
+2. Under one captured HEAD, inventory and configuration, inspect each
+   exact slot and transaction lane using the existing safe readers.
+   Require an active canonical final (0644), full recomputed `ir_` ID,
+   and no pending or conflicting work. An empty lane is not evidence.
+   Missing evidence still requires parent correction. Unavailable,
+   stale, invalid, unstable, audit-only or ambiguous evidence blocks
+   with the parent slug and specific cause. Never authorize from
+   `proof-not-rechecked`.
+3. Independently reconstruct the parent's correction from its original
+   generation and current inputs, not from receipt assertions. Recompute
+   ownership, manifest and entry IDs, source fields, graph and all direct
+   parents, unique landing and ancestry, forward/reverse patch proof,
+   stable ID, recipe gates and all postimages. Apply existing closure,
+   Rule 6 and statement checks. Require exact canonical final bytes and
+   ID from that reconstruction. Do not short-circuit on an existing
+   final. Dependent-only changes refresh impact and plan, not receipt
+   identity. No parent publication, cleanup or nested CLI invocation.
+4. Apply the same rule transitively. Detect an active-path cycle before
+   memoizing completed proofs by `(slug, generation, full receipt ID)`
+   within this snapshot only. Reject inconsistent repeated identities.
+   Charge all members to one existing 64 MiB assessment allowance and
+   count distinct participants against the existing closure bound.
+   No per-node budget resets or new input limits.
+5. Keep the child's historical rows unchanged. In its proposed binding
+   use the independently proved effective recipe digest and cite the
+   full parent receipt ID in the existing parent evidence. Preserve
+   generation and patch identity. Show old/new values, cited IDs and
+   affected dependents in preview. Bind parent finals in the plan;
+   keep transaction lanes as separate stability barriers, not plan
+   inputs. No citation for a native undrifted
+   parent. Old receipts and native-only plan vectors remain unchanged.
+6. Include every consulted final and lane in stability and publication
+   checks. Repeat full assessment under the existing feature-then-global
+   lock order after workspace admission, without acquiring nested parent locks. Before installing,
+   recheck captured identities, bytes, modes, HEAD, graph, configuration,
+   lanes and reviewed plan. Drift prevents publication. Recovery and
+   repeat acceptance require the same proof; no stale plan authorizes
+   a write. Preserve P-owned post-final cleanup and the existing
+   distinction between owned-stage discard and missing-stage reconstruction.
+
+### Acceptance evidence required before shipping
+
+Exercise LF/CRLF and native parity; a raw valid suffix followed by
+NUL and hidden prose, stray CR, extra final LF, blank title,
+missing/extra boundary lines, title/body decoys, duplicate,
+empty, reordered, malformed or folded keys, extra attribution/prose,
+mixed-form ambiguity and repository trailer configuration. Prove a
+parent-first chain and a shared ancestor, with negative controls for
+wrong ID, stale generation, changed recipe, changed outgoing edge,
+invalid replay despite matching bindings, pending lanes, cycles,
+budget exhaustion and drift between preview and installation.
+Rehearse Auto then telemetry at `cf9ef8999b` and `df3383e475` on
+independent disposable copies. Record Auto's historical versus
+effective Fusion row on each; a known receipt ID is not an exemption.
+Compare original manifests, product
+bytes/modes, cited IDs, affected dependents, repeat no-op and reader
+results. Preserve scanner's existing receipt vector. None of this
+establishes authority for the separate inbox replacement case.

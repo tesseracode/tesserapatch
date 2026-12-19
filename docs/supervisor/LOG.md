@@ -1,3 +1,1655 @@
+## Decision — OL-D224 — 2026-12-19 UTC
+
+Reconcile draft #39 with b6ab3050 for review only. Retain the three
+commands separately. The draft plan ID does not bind the reviewed
+effect evidence or decision comparison. Do not promote the writer or
+interpret its receipt as release qualification. Baseline remains blocked.
+
+## Decision — OL-D223 — 2026-12-19 UTC
+
+Accept #45 under OL-D107 §11, d8491e68 through
+e3896acc98600c7c0fc020d8f463bc09d60b810c plus tracking only.
+Supervisor verified the D26 correction requested by dcbb5469: name
+the child, verify it first, repair only confirmed loss, retry the parent
+and warn against re-landing. Three targeted regressions passed. Run
+50431695498 passed all five jobs; release skipped. Both Windows advisory
+differences against 155601520762 occurred on 154608328010 and 153277854074.
+No change to CI, allowlist, promotion, evidence authority or release gates.
+
+## Decision — OL-D222 — 2026-12-19 UTC
+
+Accept dcbb5469's D26 objection. Restore descendant-first verification,
+conditional repair and parent retry, with a shared R26 action suffix.
+Keep the nested explanation specific to missing landed content.
+
+## Review — OL-D221 — 2026-12-19 UTC
+
+**NEEDS REVISION — independent wave review, d8491e68..b94b9a2a.**
+
+**Blocking: R26 lost its required action.** ADR-013 D26:1657–1659
+requires the first ineligible descendant, rule and instruction to verify
+or repair it first. `internal/workflow/verify_overlap.go:850–853` keeps
+beta, E6 and the no-re-land warning but substitutes “inspect the recorded
+rewrites” for that instruction and drops the parent retry. This affects
+even a genuinely absent beta with no successful standalone explanation.
+Keep the clarification, tell operators to verify beta first and repair
+only confirmed loss, then retry `tpatch verify alpha`; a promoted beta
+alone cannot satisfy E6. Assert the action in the paired regression
+(`verify_overlap_a1_test.go:51–80`); its three message fragments pass
+despite the omission. SPEC:1075–1080 and CHANGELOG:35–36 explain the
+distinction but do not supersede D26.
+
+**Drift risk:** line 850 matches rendered prose from lines 628, 697–707
+and duplicates most of R26. Share the failure formatter and common
+action. Refusal, incomplete run, unstable snapshot, other check IDs and
+A3 publishing failures (line 893) currently retain generic R26; keep
+negative cases for those and the separate execution form.
+
+The pair passed: replacing beta's line blocks alpha at eligibility/E6
+despite beta's top-level promotion; keeping it reaches the two-writer
+R25 refusal with one direct child. D23 and A1 P3/P4 hold. P3's historical
+claim that this chain cannot be built end to end (ADR-013:1768–1774)
+is obsolete, not a reason to disable A3 historical closure. D220's
+chain and siblings instead both fail E6; standalone E2 consistency
+neither rescues verify nor proves caller coverage. Siblings stop at E1.
+
+Only report V8 text changes: single and aggregate human/JSON share
+the check; `verify.go:454–460,503–540`, `verify_all.go:319–346`.
+No verdict, exit, schema, persisted record, artifact or skill change;
+no secrets found. Offline serial +10 build to /dev/null, changed-Go
+formatting, diff check and focused A1/overlap including source guards,
+A5 nested reports/revalidation/scope, ACL135, A6T48, skill and recipe
+parity, lineage, behavior and standalone tests passed. Renderer paths
+reviewed by inspection; did not reproduce discarded D220 fixtures or
+hashes, run the full gate, access remotes or test downstream.
+
+## Decision — OL-D221 — 2026-12-19 UTC
+
+Accept D220 with review da2a273d. Clarify E6 remediation and retain
+paired hard-chain fixtures. Keep nested verification, eligibility,
+promotion, failure identifiers and exit codes unchanged.
+
+## Review — OL-D220 — 2026-12-19 UTC
+
+**APPROVED WITH NOTES** — independent review of 3865bf10. Contractual
+block, ambiguous remediation, no verdict bug. E6 runs a separate pinned
+verify without overlap promotion, not a lookup of beta's final row
+(ADR-013 D23, P3–P4; SPEC:1059–1074; `internal/workflow/verify_overlap.go:186–222,602–636,755–769`).
+
+Independent production `verify --all --no-write --json` pair using
+`verify_overlap_test.go:34–134`: same hard chain, beta edits line 2,
+gamma rewrites alpha's line 30. When gamma also replaces line 2, alpha
+fails E6 on beta (`landed-content-absent`) while beta passes via gamma.
+Keeping line 2 instead leaves both writers `materialized-clean`: alpha
+gets `recorded-descendant-evolution` but fails A1's two-descendant
+count even with only one direct child. Both exit 2. Smallest follow-up:
+document that “verify or repair beta first” refers to the nested check,
+not necessarily a broken final beta; pin this pair in a regression test
+without changing eligibility or promotion (`verify_overlap_a1_test.go:36–65`).
+
+Both probes left empty `.git/tpatch-verify` and `.tpatch/shadow` roots.
+`--no-write` skips Verify record persistence, not scratch allocation
+(`internal/cli/verify.go:195`, `internal/workflow/verify.go:462`,
+`internal/gitutil/trailers.go:406`, `internal/gitutil/shadow.go:82`).
+Before/after snapshots cannot exclude transient writes or establish
+standalone assessment behavior on a pristine tree.
+
+Sibling displacement fails E1 before E2: a shared parent does not bind
+gamma to beta (`internal/bindingcorrect/effect_lineage.go:167–218`).
+Chain evidence checks supplied observations and controls at the pin,
+not execution or the meaning of `show-label`/`send-data`. Repeating one
+token predicate under three consumer names proves neither caller coverage
+nor continuous preservation, approval or V8 success (SPEC:600–613;
+`effect_behavior.go:294–316`). Offline build and six focused tests passed
+(A1 above; `effect_lineage_test.go:92,130`, `effect_behavior_test.go:126`,
+`effect_exchange_test.go:65`). Did not reproduce the discarded wire
+artifacts or hashes. Synthetic only; probes removed, no gate.
+
+## Decision and dispatch — OL-D220 — 2026-12-19 UTC
+
+Accept D219 with review 3bc4751c. Qualify the same multiwriter history
+through both public commands. Distinguish a hard chain from sibling
+writers and preserve all verification failures. Do not infer a product
+defect from incomplete observations or treat E2 as a verification pass.
+
+## Review — OL-D219 — 2026-12-19 UTC
+
+**APPROVED WITH NOTES — independent review of b6a7bbb7.** The workflow
+is usable without a policy change for read-only evidence consistency,
+not for overriding verify, approving replacement or installing an edge.
+
+- SPEC:1059–1074 and `verify_overlap.go:808`: the two-writer refusal
+  concerns promotion after a failed current check, not every shared
+  path. A clean reverse check can bypass assessment. Another block or
+  an unrelated merge can preclude promotion without showing effect loss.
+- `effect_witness.go:relation` and `effect_lineage.go:walkEffects`: for
+  each prior path owner, recorded hard reachability may be transitive;
+  supersedes must be direct. Gamma hard on beta hard on alpha works;
+  gamma hard on beta superseding alpha lacks authority over alpha.
+  Siblings, later declarations and restored bytes cannot repair missing
+  witnesses. Supersession chains expand E2 coverage, not authority.
+- `effect_exchange.go:planStandalone` requires the original generation
+  at the pin and matching producer artifacts, not arbitrary historical
+  roots. Committed failures can survive status restoration; unrecorded
+  attempts need external retention. Landing runs have no controls;
+  candidate controls need distinct local direct children of the pin,
+  no reused trees, passing setup and isolated failures in order. Missing
+  controls or stale runs are evidence gaps, not proof of behavior loss.
+- Read “include both graphs” as coverage, not request fields. B1 derives
+  both, requires child **hard** on old and successor directly superseding
+  old, a matching consumed observable and a separate fresh child proof.
+  B2 needs the exact final request, two reviews and decision with three
+  distinct approving IDs plus independent selections. Same-tree repinning
+  cannot reuse that package. Match proves neither identity nor adequacy.
+
+Offline serial +10, `-p=1 -count=1`: selected A1 tests passed (2.225s);
+lineage expansion/refusals, replacement chain, behavior evidence, exchange
+stages/standalone lifecycle and decision passed (66.543s); AssessEffectsCLI
+and CompareDecisionCLI passed (1.816s). CLI build and diff check passed.
+Handoff only; no Go, assets, secrets or `.tpatch/` changes. Separate
+synthetic fixtures, not end-to-end binary qualification, downstream
+execution or a full gate.
+
+## Dispatch — OL-D219 — 2026-12-19 UTC
+
+Map the gap between current verification, structural explanations and
+external behavioral evidence using synthetic cases only. Identify what
+can be reported without changing a verdict. No authority change.
+
+## Decision — OL-D218 — 2026-12-19 UTC
+
+Accept #44 under OL-D107 §11. Fast-forward cfb506dc to
+0efbcd871f32e57bfbe10afb00f4a9d584b919b7 plus tracking only.
+Run 50254019839 attempt 2 passed all five jobs after a macOS capacity
+retry; release skipped. No new Windows advisory names against 154981958971.
+Reviews c812ff13 and 63688cf9 approved the comparator and CLI. D217
+only clarified documentation. Workflows and allowlist unchanged.
+
+Renewed implementation window: December 19, 02:12:28–16:12:28 UTC.
+Keep downstream qualification, independent approval and the guarded
+release run separate. No authority to tag or reuse a spent runner.
+
+## Decision — OL-D217 — 2026-12-18 UTC
+
+Ubuntu job 154994087148 and local ACL135 G6 flagged three independent
+B2 cases combined in one row. Give each case its own expected result.
+Keep the documentation guard and comparator unchanged.
+
+## Decision — OL-D216 — 2026-12-18 UTC
+
+Accept D215 for hosted qualification from cfb506dc. Review 63688cf9
+reproduced a match across two synthetic repositories, unavailable with
+a missing control, and contradiction retaining both findings when the
+selected length also differed. Publish only the read-only comparison
+wave. Neither approval nor downstream readiness follows; keep #39 open.
+
+## Review — OL-D215 — 2026-12-18 UTC
+
+**APPROVED — independent review of `d423f017..49c62deb`.** No blocker
+against SPEC or ADR-013 B2. The frontend bounds four records, preserves
+the request for one comparator call and reports both refusal lists.
+The public field tables sufficed without private helpers. Handoff accurate;
+no secrets or new persisted artifacts in the change.
+
+**Binary reproducer.** Followed D211 with native old, child and nextgen
+landings, hard and supersedes edges respectively. Used inert `.txt` blobs:
+require `OK`, forbid `SEND`. For old@1 preserved and consumed `display`,
+`External:[]`, sent `assess-effects --json` plan with six direct-child
+controls, reproduce with four ordered runs and two fresh controls, then
+check twice with the separate ChildScope run and `Variants:null`. All
+exited 0. Encoded the three records in Python per docs/dependencies.md
+using distinct synthetic IDs and SHA256/length over compact bytes without
+LF. Pin `a8dca2d927ca`, Q 18749 bytes, Binding `e98420679b71`, decision
+`2e40af1f56bd` (509 bytes); selections used full values.
+
+`compare-decision --json` from a nested `--path` returned identical
+`match` (0), both lists null, with and without terminal LF and in a local
+`--no-hardlinks` clone. Withheld only child control commit `607ba5f3cb21`
+in that clone: `unavailable` (2), history unknown. Selecting 510 bytes
+instead gave `contradiction` (2), `selected decision mismatch` plus the
+same unknown. Leading review space and request CRLF contradicted (2).
+Empty, oversized or extra records, missing or repeated selections,
+missing JSON, positional and mutation options failed (1), no stdout.
+Pending correction journal refused before report (2). Path, mode and
+SHA256 snapshots including `.git` stayed unchanged across probes.
+
+Verified six identical insertions, exact recovery of base guides, section
+SHA and normalized guide pins. Offline serial +10 production build,
+uncached CompareDecision, AssessEffects, guide projection, Skill parity
+and projection tests, `gofmt -l .` and diff checks passed. Fixtures
+removed. Synthetic consistency only, not authentication, currency or
+approval. No submitted evidence executed, full suite, gate, downstream
+or remote work.
+
+## Decision and dispatch — OL-D215 — 2026-12-18 UTC
+
+Accept D214 at c812ff13. Expose the comparator read-only. Keep the
+independent pin and decision digest outside the four bounded stdin
+records. Preserve normal dispatch barriers, report both refusal lists
+and distinguish a match from trust. Require independent binary review.
+
+## Review — OL-D214 — 2026-12-18 UTC
+
+**APPROVED — independent implementation review of `3c39fcca`.** No
+blocker against ADR-013 Amendment 8 B2 or D213 (`932e9c83`). Traced
+`decodeExchange`, the single `exchangeWithBudget` replay, child proof
+and `rr.Budget.Charge`. No path to match without complete matching
+replay and independent selections. Match means byte consistency only;
+authentication, actual role independence, withdrawal and release
+authority remain external.
+
+Disposable probes built flat JSON and SHA256/length links independently
+over a synthetic Git fixture. Exact records matched; all three pairwise
+ID collisions with rebuilt links contradicted. Checked pin and length
+changes, absent and malformed records, double LF and conflicting trees
+with pin, effect review and Q missing. With the first child control
+commit withheld in a local copy, a wrong selected length retained the
+replay unknown and won as contradiction. Altered structural, child scope
+and binding claims produced no comparisons against partial output.
+Correcting selection alone returned unavailable. Inputs and repository
+snapshots stayed unchanged.
+
+Exact shared allowance matched; one byte short did not. Earlier record
+and request refusals did not lead to a retry. Focused offline serial
+`TestEffectDecision`, `TestEffectDecisionBounds` and independent probes
+passed (98.358s), as did CLI build to `/dev/null`, changed Go formatting
+and implementation diff checks. Probes removed. Handoff matches scope;
+no CLI, asset, secret or persisted artifact changes. No full gate,
+external evidence execution, downstream or remote work.
+
+## Decision and dispatch — OL-D214 — 2026-12-18 UTC
+
+Accept 932e9c83 for implementation of the read-only B2 comparator
+inside bindingcorrect. Require synthetic replay, exact linked records,
+mixed findings and shared-budget boundaries. Separate review before
+CLI integration. No trust, writer, verification or release authority.
+
+## Review — OL-D213 — 2026-12-18 UTC
+
+**APPROVED WITH NOTES — independent conformance review of ADR-013 B2
+at 4b6f5bc8.** Both objections in 29f83002 are resolved for a read-only
+comparator. With all digests rebuilt and selected, `(alice,alice,bob)`,
+`(alice,bob,alice)` and `(bob,alice,alice)` in E2/B1/decider order each
+contradict. `Alice` and `alice` differ mechanically, not necessarily
+as people. Even a complete match authenticates nobody and grants no
+approval. Eligibility, authentication, withdrawal and release policy
+remain external, not implementation blockers.
+
+**Mixed findings.** An absent, unreadable or oversized review alone
+means unavailable; a bounded noncanonical review contradicts. Never
+hash absence as empty content. Compare available candidates and links
+in record order, including length as well as SHA256. Keep local findings
+when appending both replay lists. Change only the selected decision
+length and withhold a referenced child control commit from the clone:
+`variant` routes the `EffectView` error to `Unknown`, so contradiction
+wins with both findings retained. Removing a control entry from the run
+instead triggers `checkScopedRuns`'s wrong-count contradiction.
+
+**Implementation notes.** Use `decodeExchange` on Q after stripping
+at most one transport LF; explicitly require B1 check since v1 also
+accepts standalone check. Invalid encoding or shape contradicts; repo,
+reader or charge failure without a report adds unknown. `exchange`
+sets Evidence and ChildScope before `checkChild` can return diagnostics
+and zero Binding. Ignore all partial fields, not just Binding. Even
+without diagnostics require the complete v1 check result before comparing
+it; missing output is unknown, never a zero-value match.
+
+Charge bounded records before decoding on one `rr.Budget`; pass it to
+`exchangeWithBudget` once for Q, plan, artifacts and replay. Stop on
+failed aggregate charge, not `Used()` reaching the cap: `Charge` leaves
+usage unchanged on refusal. No retry with `ExchangeEffect` or second
+Q charge. Static review only; no submitted evidence executed.
+
+## Decision — OL-D213 — 2026-12-18 UTC
+
+Accept both D212 objections (29f83002). Require three pairwise distinct
+role IDs, not proof of identity. Specify bounded comparison order, stop
+conditions and mixed outcomes. Require independent conformance review
+before implementation. No reviewer trust or publication policy adopted.
+
+## Review — OL-D212 — 2026-12-18 UTC
+
+**NEEDS REVISION — ADR-013 Amendment 8 B2 at 673cf276.** Independent
+design review. Two read-only outcomes need rules before implementation:
+
+1. Can identical reviewer IDs match? Set both `Reviewer` strings to
+   `"alice"`, rebuild every dependent digest and select that exact
+   decision externally. The distinct-reviewer requirement suggests
+   refusal; the unauthenticated byte-match case suggests match without
+   reliance. Specify the mechanical rule for all three role pairs,
+   including whether `Decider` denotes the separate release owner.
+   Recommend refusing identical IDs for roles required to be distinct
+   (exact ASCII comparison). Different IDs cannot establish different
+   people, independence from observer/submitter or authentic consent.
+2. Define the three-way result when facts coexist. A canonical decision
+   differing from the selected digest is a known contradiction even if
+   replay lacks a control commit. Digest-first and replay-first readers
+   can return different verdicts. Specify precedence (recommend known
+   contradiction over unavailable, retaining both diagnostics), classify
+   malformed records versus missing inputs, and define when to stop.
+   `exchangeWithBudget` can return an error without a report; the report
+   can also contain E2 and ChildScope before child failure. Neither
+   partial fields nor empty diagnostics alone suffice for match.
+
+**Otherwise feasible.** The ordered flat records (not `effectBytes`'s
+Schema/Record wrapper), v1 target and digest shapes and final LF-stripped
+Q give an acyclic Q → effect review → binding review → decision chain.
+Compare every repeated field and both digest components against the
+same replay and independent pin/decision selection. `effect_binding.go`
+derives ChildScope from E2, not either review; `effect_behavior.go`
+checks distinct control trees across both proofs. D211 supports synthetic
+consistency only. Transfer control descendants explicitly; a clone of
+the pin alone need not contain them. Charge bounded records to one
+`rr.Budget` and pass it through once: exchange already charges Q, then
+plan, artifacts and replay. Do not double-charge Q or restart via
+`ExchangeEffect`. Neither prospective substitution nor ADR-053 changes
+historical rows or resolves failed attempts.
+
+**Not read-only blockers.** Maintainers own authentication, current
+conflict/revocation checks, maintenance, storage and release policy.
+Before any writer, demonstrate atomic refusal of a dangling symbolic
+slot (missing referent is not absence) and distinguish lookup failure
+from confirmed absence. After lost acknowledgement, identical direct
+bytes plus fresh comparison prove presence only; conflicting or ambiguous
+state stops, never overwrite or infer success from the blob. Static
+review only; no supplied evidence executed or gate run.
+
+## Decision and dispatch — OL-D212 — 2026-12-18 UTC
+
+Accept D211 (1eabf700) as synthetic qualification only. Draft a proposed
+contract for independently rechecking an exact-pin prospective decision.
+Compare external evidence with the draft local receipt; no authority
+or persistence choice is adopted. Require independent design review.
+
+## Qualification — OL-D211 — 2026-12-18 UTC
+
+**PASS — synthetic B1 consistency only.** Test sub-agent at 0f6625e8
+(base cfb506dc). No downstream baseline, replacement approval or binding
+authorization. Independent owner review of E2 and B1 remains outstanding.
+
+1. `GOPROXY=off GOSUMDB=off GOMAXPROCS=1 nice -n 10 go build -p=1 -o bin/d211/tpatch ./cmd/tpatch`.
+   In disposable Git, `init`, `add`, declare `child → old` hard and
+   `nextgen → old` supersedes before capture. For each in old/child/nextgen
+   order, commit manual prepare/implement with a write-file recipe, then
+   `record SLUG --files SLUG.py`. Land source, status, generation ledger
+   and canonical patch with the four native trailers and Copilot credit
+   in one final block; commit ancillary audit files separately.
+2. Pipe canonical v1 JSON per `docs/dependencies.md` to `tpatch feature
+   patch assess-effects --json`: old@1, preserved and consumed `display`,
+   `External:[]`, child/nextgen. Plan and reproduce exited 0. Python ran
+   committed blobs externally: require `OK`, forbid `SEND` on original old
+   and candidate child(old), nextgen and old. Run child(nextgen) separately
+   under ChildScope. Each candidate run used two unique direct children
+   of the pin: `WRONG` failed required only; `OK` plus `SEND` failed
+   forbidden only. All 13 executions completed setup.
+3. At synthetic pin b474ca2d37aa, check twice exited 0 with identical
+   stdout SHA-256 `b65c117763b5d30ea839abea3eb285acf1afad15d182e6110959f30a0bd91bb4`
+   (E2 `0fedc5acb8b7`, B1 `96455dd0bea0`). Substituting the E2 child run,
+   reusing an E2 control commit in B1, or moving Pin to a README-only
+   child with stale observations each exited 2, contradicted with empty
+   Binding. Before/after paths, modes and SHA-256 matched for all 244
+   fixture files including `.git`. No internal helpers, suite or gate.
+
+## Dispatch — OL-D211 — 2026-12-18 UTC
+
+Main cfb506dc includes merged #43. Independently exercise prospective
+binding using the production binary, synthetic local commits and public
+JSON only. Distinguish failures of the tool from missing owner evidence.
+
+## Decision — OL-D210 — 2026-12-18 UTC
+
+Accept #43 under OL-D107 §11: fast-forward unchanged d28af91a to
+92aa975e83a12baf35b5340de3be8a24ccdf1478 plus tracking only.
+Review 8d3bba46 accepted the CLI with a diagnostic ordering note,
+resolved by D206. D207–209 updated test inventories only. Run
+50139532149 attempt 2 passed five jobs after macOS capacity cancellation;
+release skipped. All three Windows advisory names absent from base job
+154157911120 were present on 152878171235. No workflow or allowlist delta.
+
+Overnight implementation window 07:37:04–17:37:04 UTC, same constraints.
+Downstream reports BASELINE BLOCKED: replay alone cannot establish
+preservation or approve replacement. Require independent evidence and
+review. No change to verification, writer authority, gate or tag policy.
+
+## Decision — OL-D209 — 2026-12-17 UTC
+
+Ubuntu job 154588230158 and local PI-12 inventory identified exactly
+one new NormalizePatchEffects call. Register effectParticipant.replay:
+it parses the committed patch and returns Unknown on parse failure.
+Keep exact per-site counts and the independent total; no parser change.
+
+## Decision — OL-D208 — 2026-12-17 UTC
+
+Ubuntu job 154567029224 and local PIB-214 found one added store
+function and no removals. Pin ValidSatisfiedBySHA as a pure helper
+whose only call is satisfiedBySHARe.MatchString. Both native callers
+retain the same syntax predicate and separate ancestry checks.
+
+## Decision — OL-D207 — 2026-12-17 UTC
+
+Ubuntu job 154563132449 reproduced stale guide pins at 1054552f.
+Removing exactly the seven assess-effects lines recovers main's bytes
+in each of six guides. Update the section and normalized guide pins;
+retain the A6 baseline and add a mutation of the new approval warning.
+
+## Decision — OL-D206 — 2026-12-17 UTC
+
+Accept OL-D204 and OL-D205 for hosted qualification. Order lifecycle
+checks by slug and generation so multiple refusals produce a stable
+first finding. WAVE_BASE d28af91a. No approval of the draft writer,
+downstream behavior, baseline, guarded delivery, tag or release.
+
+## Review — OL-D204/D205 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Standalone lifecycle and public effect exchange (`6c60ff72..5013ebe6`)
+
+### OL-D204 verdict: APPROVED
+
+Both standalone paths now use B1's committed lifecycle guard before
+scope construction. In a disposable SHA-1 repository the production CLI
+refused shadow and pending pointers at landing, at the pin and after a
+clean restoration in plan, reproduce and check (18/18). Each exited 2
+with the offending commit, no checks, scope or evidence. Restored pins
+`d989bf84` and `15a0f685` identified `eac4179f` and `298d63b3`, respectively.
+This closes the OL-D203 finding.
+
+### OL-D205 verdict: APPROVED WITH NOTES
+
+The documented plan at `c7105280` returned the same two checks from the
+root and nested `--path src`, with and without LF. Using only public JSON
+and Python's standard library, I supplied two direct-child variants and
+synthetic observations. Reproduce and check both exited 0 with evidence
+`d4a3af99…`. This tests encoding and consistency, not actual behavior,
+authentication or approval. B1 was covered by Go tests and code review,
+not a second end-to-end binary fixture.
+
+Unknown producer exited 2; CRLF, double LF, concatenated and oversized
+input exited 1. A correction journal blocked malformed input before a
+report (2). Snapshots including Git metadata showed no changes. One
+nonblocking diagnostic issue: `checkEffectLifecycle` ranges over the
+`l.Historical` map and stops at the first failure. Multiple bad producers
+can therefore yield different first diagnostics; consider sorting keys.
+This does not admit a blocked history or change a successful digest.
+
+### Checklist
+- [x] Offline CLI build, `gofmt -l .` and range `git diff --check` clean.
+- [x] `GOMAXPROCS=1 nice -n 10 go test -p=1 -count=1 ./... -run
+  '^Test(AssessEffects|EffectExchange|EffectBinding|EffectBehavior|CorrectBindingsCLI|CorrectBindingsMutualBarrier|Skill|RecipeAuthorityPublicParity|RecipeAuthorityCurrentChangelogScope)'`
+  passed (assets 0.374s, bindingcorrect 71.948s, CLI 5.264s), including
+  input bounds, read/write errors, redaction, dispatch and asset parity.
+- [x] SPEC, example, six assets, changelog and handoff agree. No new
+  tracked secrets, artifact writes or focused regressions found.
+
+### Action Taken
+
+Review only. No full gate, remote, downstream or publication work.
+
+## Dispatch — OL-D205 — 2026-12-17 UTC
+
+Expose ExchangeEffect as a read-only feature patch subcommand. Use
+bounded stdin and JSON output, keep dispatch barriers, refuse incomplete
+evidence and document the distinction between consistency and approval.
+Review OL-D204 with the public command before shipping.
+
+## Decision — OL-D204 — 2026-12-17 UTC
+
+Accept OL-D202. Require standalone E2 to apply the same committed
+lifecycle checks before exposing any scope as prospective B1.
+
+## Review — OL-D202/D203 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Committed reconciliation pointers and staged ExchangeEffect (`423e6720..0412b87a`)
+
+### OL-D202 verdict: APPROVED
+
+B1 refused pending and shadow pointers without tracked directories at
+the pin and across intervening status restoration. The pointer tests also
+distinguish stale (contradiction) from malformed (unknown). In disposable
+SHA-1 fixtures I inserted each pointer at alpha's native landing, restored
+clean status, then landed child hard on alpha and next superseding alpha.
+B1 identified the pending landing `86b626a7` and shadow landing `5c8b5180`
+as contradictions. A canonical candidate path under the wrong owner was
+unknown at `bc21c978`. None released a scope.
+
+### OL-D203 verdict: NEEDS REVISION
+
+**High — standalone E2 accepts the same unresolved committed history.**
+`internal/bindingcorrect/effect_exchange.go:144-156` proceeds from E1
+replay to requirements and scope without the lifecycle check used by
+`effect_binding.go:125`. Proposed Amendment 8 E1 makes pending lanes
+and lifecycle failures independent blockers, not just B1 conditions.
+
+On the same two histories, omit Child, Successor and Consumed. Plan
+preserved lookup (found/no-write) with explicit empty external users.
+Supply the four ordered observations and six distinct direct-child controls
+using the public wire records. Check reproduced the plan scope and returned
+Evidence `a5e28ced309eb000…` at pin `4d44ba03` (pending) and
+`4b46c2c15da142aa…` at `a71cad8e` (shadow), both diagnostic lists empty.
+This is a consistency defect in locally available history, not a claim
+about the synthetic observer, approval or live workspace.
+
+Apply the shared committed lifecycle checks to standalone lineage before
+returning a scope, on the same reader and budget. Regress plan, reproduce
+and check at landing, pin and after restoration, including invalid pointers.
+
+### Notes
+
+The codec bounds wire size, depth and array elements before typed decode
+and compares exact re-encoding. The reader requires a full direct commit
+of repository width. Checks derive from the plan and consumer closures,
+not observations. Partial, stale or malformed E2 does not unlock B1.
+Child proof has a distinct scope and shares control-tree uniqueness and
+the 64 MiB budget; a one-byte shortfall refused binding. External test
+adequacy, independent reproduction and authentication remain out of scope.
+
+### Checklist
+
+- [x] Offline `GOMAXPROCS=1`, nice +10, CLI build to `/dev/null`.
+- [x] `go test -p=1 -count=1 ./... -run '^Test(EffectExchange|EffectBinding|EffectBehavior|EffectIdentity|EffectLineageLimits|EffectLineageTransitions|PinnedInventory|PinnedGeneration|EffectHistory)'` passed (bindingcorrect 160.735s, recipereceipt 6.005s). No focused regression.
+- [x] `gofmt -l .` and range `git diff --check` clean.
+- [x] No tracked secrets, new `.tpatch/` artifacts, CLI/SPEC behavior or asset changes; parity not applicable.
+- [ ] CURRENT's lifecycle claim and no-blocker assessment miss standalone E2.
+
+### Action Taken
+
+Removed disposable fixtures. Review only; revision recommended to supervisor.
+
+## Dispatch — OL-D203 — 2026-12-17 UTC
+
+Expose reproducible read-only review stages internally before CLI
+integration. Derive scope before accepting observations, including
+the separate through-successor check only after E2. Never generate
+passing observations from a plan or treat a digest as approval.
+Include OL-D202 in the combined review.
+
+## Decision — OL-D202 — 2026-12-17 UTC
+
+Accept OL-D200. Require B1 to inspect committed reconciliation pointers
+even without lane files. Pending or shadow work blocks; malformed or
+unverifiable pointers do not establish resolution. Preserve live-state
+and approval boundaries.
+
+## Review — OL-D200/D201 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Replacement coverage and prospective binding (`ac2a1baa..4968e241`)
+
+### OL-D200 verdict: APPROVED
+
+The original omission now refuses. A disposable Git fixture extended
+alpha → beta → gamma → delta with a soft user of gamma and a hard user
+of both that user and delta. E2 required seven checks, refused a missing
+delta witness or missing retirement review, and refused delta as a direct
+replacement of alpha. Each hop expands coverage only. Reverse hard/soft
+closures remain separate per graph; E1 displacement authority is unchanged.
+
+### OL-D201 verdict: NEEDS REVISION
+
+**High — committed pending work can yield a consistent binding.**
+`internal/bindingcorrect/effect_binding.go:124-187` checks four directory
+roots and selected lifecycle fields, but ignores `Reconcile.OperationCandidate`
+and `Reconcile.ShadowPath`. Native coexistence checks recognize both
+(`internal/workflow/operation_candidate_lifecycle.go:792-803`).
+
+In a disposable SHA-1 repository, land alpha, child hard on alpha and
+next superseding alpha on disjoint paths. Commit an applied child with
+`operation_candidate` pending (`rc_aaaaaaaaaaaa`, source applied, path
+`.tpatch/reconcile-candidates/child/rc_aaaaaaaaaaaa`), without its directory.
+`store.ValidateOperationCandidateSummary` passed. With complete E2 rows
+and separately scoped child controls, B1 returned `305437fee5b301a6…`
+with neither unknowns nor contradictions. Independently, commit a child
+shadow path and restore status without resolution: `ae0a0b1a62faaac2…`
+also passed. Restored `failed_files=1` and a removed land journal both
+correctly blocked as controls.
+
+Refuse unresolved pointers at landing and every observed status change;
+classify unavailable or malformed evidence as unknown. Test pin-only and
+restored cases without tracked lane contents. An absent directory does
+not clear a committed pending pointer. This is not a live workspace check.
+
+### Notes
+
+Both direct rows must name the same OLD tuple even without overlap.
+Historical-only parents recurse at landing; retained shared ancestors
+also undergo current checks. Later declarations, stale retained tuples,
+after-graph cycles and proposed-only displacement refused. Both complete
+graphs, pin/tree, original and proposed tuples, E1/E2 and the consumed
+obligation enter the binding scope. Child observations have a separate
+domain and share the used-tree set and input budget with E2. Repeated
+identity was stable; reused, stale, partial and over-budget proofs refused.
+Test adequacy, reproduction and authentication remain external.
+
+### Checklist
+
+- [x] Offline `GOMAXPROCS=1`, nice +10, CLI build to `/dev/null`.
+- [x] `go test -p=1 -count=1 ./... -run '^Test(EffectBinding|EffectBehavior|EffectIdentity|EffectLineage|PinnedInventory|PinnedGeneration|EffectHistory)'`
+  passed (bindingcorrect 153.072s, recipereceipt 10.523s). Additional
+  negative probes exposed the finding above; fixtures removed.
+- [x] Formatting and diff checks; no new tracked secrets, `.tpatch`
+  artifacts, assets, CLI or SPEC behavior changes.
+- [ ] CURRENT's no-blocker assessment misses the committed status case.
+
+### Action Taken
+
+Returned D201 for revision. Review log only; no full gate, downstream
+work, remote operations or publication.
+
+## Dispatch — OL-D201 — 2026-12-17 UTC
+
+Implement the distinct B1 read-only binding assessment. Review with
+OL-D200's coverage correction. Preserve historical rows and failures;
+never use the proposed edge as evidence or E2 as substitution approval.
+
+## Decision — OL-D200 — 2026-12-17 UTC
+
+Accept OL-D198. Correct OL-D199 by following witnessed replacement
+chains for consumer coverage only. Require each registered hop to have
+its own direct witness. Do not infer transitive displacement authority.
+
+## Review — OL-D198/199 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Directory continuity and E2 evidence (`7ba28c80..623d5ab3`)
+
+### Verdict: NEEDS REVISION
+
+**D199 accepts incomplete evidence for a chain of replacements.** In a
+disposable SHA-1 repository, land alpha, beta superseding alpha, then
+gamma superseding beta, each on its own file. Register user hard on
+gamma and tail soft on user. Root E1 at gamma: all three generations
+replay and the pinned inventory reports no problems. For standalone
+preservation of alpha, explicitly review zero external users and submit
+only alpha's landing and alpha and beta candidate runs with paired
+controls. `assessEffectBehavior` returned evidence `6b7ce83b20033d02…`
+with no findings, despite missing gamma, user and tail entirely.
+
+`internal/bindingcorrect/effect_behavior.go:166-182` discovers and
+cross-checks only direct replacements of the original. The separate
+reverse hard/soft traversals correctly exclude supersedes, so they
+cannot recover the missing producer. Proposed A8 E2 requires all
+replacement roots. Follow independently witnessed direct replacements
+from each producer, checking registered successors at each hop, or
+refuse unsupported chains. Do not broaden E1 displacement authority.
+Regress both the omitted rows and an omitted successor witness; apply
+the complete set to retirement reviews too. This is a registered scope
+error, not test adequacy, authentication or deferred B1.
+
+### Notes
+
+D198 resolves the prior finding: expansion retains directory owners,
+child edits pass, loss even if restored and file substitution refuse.
+E1 binds both landing requirements and the final directory ledger.
+For included users, checks bind the original and candidate obligations,
+reviewed inventory, graphs and canonical observations. Controls require
+distinct changed direct-child trees, recomputed deltas, matching test,
+inputs and environment, successful setup and exactly the intended failure.
+Stale or duplicate results, invalid retirement rows, oversized inputs
+and one-byte shared-budget exhaustion refused in the focused tests.
+The disposable probe also confirmed missing external coverage refuses
+and the derived check limit accepts 4096 but not 4097.
+
+### Checklist
+
+- [x] Offline `GOMAXPROCS=1`, nice +10, CLI build to `/dev/null`.
+- [x] `go test -p=1 -count=1 ./... -run '^Test(EffectBehavior|EffectIdentity|EffectLineageDirectory|EffectLineageExpansion|PinnedInventory|PinnedGeneration|EffectHistory)'` passed (27.503s bindingcorrect, 10.534s recipereceipt).
+- [x] `gofmt -l .` and range diff check clean. Deterministic identities;
+  no tracked secrets, artifact writes, asset, CLI or verifier changes.
+- [ ] CURRENT describes the implementation but misses the E2 blocker.
+
+### Action Taken
+
+Removed the fixture. Recommend accepting D198 and returning D199 for
+revision. Review log only; no gate, downstream run or publication.
+
+## Dispatch — OL-D199 — 2026-12-17 UTC
+
+Implement E2 consumer coverage and behavioral evidence consistency.
+Include directory obligations from OL-D198 in the E1 evidence identity.
+Review the two together before relying on the resulting payload.
+No execution of evidence, approval, persistence or V8 changes.
+
+## Decision — OL-D198 — 2026-12-17 UTC
+
+Keep explicit directory obligations distinct from file contents. Verify
+the directory survives every transition and at the pin. A child edit
+alone does not displace a directory requirement.
+
+## Review — OL-D196/197 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Parent discovery and E1 lineage (`57cd8861..3c767555`)
+
+### Verdict: NEEDS REVISION
+
+**D197 drops an explicit directory requirement after landing.** In a
+disposable SHA-1 repo, seed `keep/only`, then land alpha with
+`ensure-directory keep` and `write-file src/alpha.txt`. Land beta on
+its own file, then gamma with hard rows to both, rewriting both files.
+From roots beta and alpha, the control correctly returns two writer
+chains. Delete `keep/only` in an ordinary commit so `keep` disappears
+from Git, then restore it in another. At **both** pins the proof returns
+three nodes, only the two file paths and no findings. At the first pin
+an original operation's required path does not even exist.
+
+`internal/bindingcorrect/effect_landing.go:340-368` checks the directory
+at landing only. `effect_lineage.go:121-142` carries only product file
+deltas into the ledger and endpoint checks. Proposed A8 E1 requires
+every original operation, not just files changed by the patch. Retain
+explicit directory requirements through expansion, check existence
+and type across transitions and at the pin, or withhold both results
+when unsupported. Add loss and loss/restore regressions; an unrelated
+child edit that leaves the directory intact need not displace it.
+
+### Checklist
+
+- [x] Offline `GOMAXPROCS=1 nice -n 10 go test -p=1 -count=1 ./...`
+  with CURRENT's D197 selector passed (bindingcorrect 150.862s,
+  recipereceipt 10.794s); serial CLI build to `/dev/null` passed.
+- [x] Formatting and range diff checks clean. No CLI, asset, artifact
+  format or secret changes. No regression observed in selected tests.
+- [ ] Complete E1 endpoints and handoff's no-blockers assessment: see above.
+
+### Notes
+
+D196 verified through child-only lineage: space, doubled colon, mixed
+tab/equals/colon and CR/equals nonterminal competitors all withheld
+graph and ledger. Independent controls also refused duplicate and
+unattributed gamma landings and a missing unchanged terminal blob.
+Reviewed original tree reads, shared budget, earliest-witness restart,
+16/17 participants and 256/257 transitions across the union. File
+writers replay the full delta and must cover every prior owner including
+the last by direct supersedes or hard-only reachability. File restore,
+extra changes, mode/OID mismatch and absence controls passed. Absence
+is a helper check, not a supported deletion recipe. No finding on
+deferred E2/B1, lifecycle or unsupported transformations.
+
+### Action Taken
+
+Removed disposable tests. Review only; no full gate, remote, downstream
+access or release. Returned the E1 finding for supervisor disposition.
+
+## Dispatch — OL-D197 — 2026-12-17 UTC
+
+Implement the read-only E1 path ledger and endpoint checks. Include
+OL-D196's parent discovery controls in the combined review. Do not
+equate an explained transition with a behavioral or binding verdict.
+
+## Decision — OL-D196 — 2026-12-17 UTC
+
+Align nonterminal discovery with the terminal parser's complete
+separator set. Exercise both reported cases through a child-only graph.
+No native acceptance changes.
+
+## Review — OL-D195 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: OL-D194 discovery and OL-D195 historical witnesses (`668e3ee6..53775f9f`)
+
+### Verdict: NEEDS REVISION
+
+**A malformed competitor can still leave a usable hard parent.** In a
+disposable SHA-1 repository I landed `parent`, then `child` with a hard
+row to `parent`. I appended a same-tree commit copying the parent's
+four-field message, changing only the feature line to `Tpatch-Feature parent`
+or `Tpatch-Feature:: parent` and adding a blank line followed by `notes`.
+Both child-only proofs returned two historical nodes, `hard(child:1,
+parent:1) = true`, no unknowns and no contradictions. Without the notes
+both refused as malformed. `Tpatch-Feature=parent` refused either way;
+`Tpatch-Feature parent-item` correctly did not block `parent`.
+
+At `internal/bindingcorrect/effect_landing.go:61-105`, nonterminal
+discovery requires `:` or `=` and strips only one separator. The raw
+colon check also misses both spellings. Only the terminal paragraph
+gets `ParseLandingTrailers`' malformed-key handling. Apply equivalent
+key-boundary and value recognition to companion-bearing paragraphs for
+refusal only. Add recursive regressions requiring no graph or relation;
+keep isolated examples, other slugs and the exact native grammar distinct.
+
+### Checklist
+
+- [x] Focused offline `GOMAXPROCS=1 nice -n 10 go test -p=1 -count=1 ./...`
+  with CURRENT's D195 selector passed (bindingcorrect 84.188s,
+  recipereceipt 11.009s); serial CLI build to `/dev/null` passed.
+- [x] `gofmt -l .` and range diff check clean. No artifact, asset, CLI
+  or secret changes. Handoff describes the implementation and test scope.
+- [ ] Exact unambiguous historical evidence (proposed A8 E1/B1): see above.
+
+### Notes
+
+No separate recursion defect found. Owner snapshots bind the selected
+entry digest and rows even on memo hits; target replay checks its own
+generation and earlier position. Conflicting diamonds and active cycles
+abort publication. Distinct generations share the 16 slots across roots;
+the longest linear suffix to one pin bounds the union at 256 transitions.
+One reader budget covers the scan and replays. Only hard edges compose;
+supersedes and soft are direct. Later-touch attribution, endpoints and
+behavior remain deferred, not findings. Removed the fixture; no full
+gate, remote or downstream run.
+
+## Dispatch — OL-D195 — 2026-12-17 UTC
+
+OL-D194 reproduced four malformed competitor acceptances before the
+fix. Focused checks now refuse all four without accepting new grammar.
+Include this boundary in independent review of recursive witnesses.
+Build bounded historical witnesses only, not approval or substitution.
+
+## Decision — OL-D194 — 2026-12-17 UTC
+
+Recognize malformed same-slug metadata before filtering candidates.
+This is refusal-only discovery; keep the native acceptance block locked.
+
+## Review — OL-D193 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Single-participant historical proof for recursive witnesses (`3e6c2e37..d8b28e69`)
+
+### Verdict: NEEDS REVISION
+
+**Malformed competitors still disappear before uniqueness.** In a disposable
+SHA-1 fixture I appended a same-tree child to a valid `next` landing,
+copying its message and changing only `Tpatch-Feature: next` to
+`Tpatch-Feature:\n next` (LF then one space). `ParseLandingTrailers`
+returned `["\n next"]`. At `internal/bindingcorrect/effect_landing.go:67-75`
+the raw line has no value and `strings.Cut` discards the continuation.
+The child is skipped before `nativeEffectBlock`; the original gets
+`Historical` with neither unknown nor contradiction. SPEC explicitly
+disallows continuations. The same false positive occurred with
+`Tpatch-Feature=next` and a blank line before either credit or prose:
+the raw matcher needs a colon and the terminal parser sees no feature.
+The equals spelling alone and separated credit alone both refused.
+
+Recognize these same-slug declarations in the original metadata block
+for refusal only, before filtering candidates. Add valid-plus-malformed
+regressions; do not accept folded values or correction-only attribution
+as native proof. This blocks using the result as a recursive witness.
+
+### Checks and action
+
+The specific 8289721d cases now refuse: conflicting raw feature, trailing
+prose, prose competitor and tree upper. The adjacent Copilot credit matches
+`cli/land.go:445-456`; the separate paragraph remains correction-only.
+Missing upper is unknown, wrong type contradicted, genuine commit accepted.
+An independent upper read charged 139 bytes on the pin budget and refused
+with 138 left. No further blocker found in fixed generation comparison,
+landing-time rows, paired delta, isolated patch index or recipe replay.
+
+Offline nice +10, `GOMAXPROCS=1`, `go test -p=1 -count=1 ./... -run`
+with EffectLanding, EffectHistory, PinnedInventory, PinnedGeneration,
+CorrectionAttribution, ReadCommit, Budget, CommittedReader, LandCommit
+and native Land success/digest selectors passed. CLI build to `/dev/null`,
+`gofmt -l .` and range diff checks clean. Handoff reflects the prior
+fixes. No new artifacts, secrets, CLI or asset changes. Disposable probes
+removed; no gate or downstream run. Returned for attribution revision.
+
+## Decision — OL-D193 — 2026-12-17 UTC
+
+Resolve both OL-D192 findings before relying on participant evidence.
+Require unambiguous terminal native attribution and a verified original
+commit for a supplied upper. Keep the correction-only parser unchanged.
+
+## Review — OL-D192 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Proposed Amendment 8 E1 single-participant replay (`3e6c2e37..638ce4ba`)
+
+### Verdict: NEEDS REVISION
+
+1. **Native attribution false positives.** `bindingcorrect/effect_landing.go:48-65`
+   counts parsed values, not raw attestations. In separate disposable
+   SHA-1 landings, both an earlier `Tpatch-Feature: other` paragraph
+   before the normal landing message and a `not a trailer` line directly
+   after the four trailers returned `Historical` with no findings. The
+   former has two raw attestations (compare `verify_closure_history.go:967-976`);
+   for the latter Git reported no feature trailer at all. `EffectTrailers`
+   verifies original bytes but the correction parser ignores stray prose.
+   Require one raw feature agreeing with one native terminal block and
+   reject malformed blocks without relying on local trailer configuration.
+   Add both controls, including malformed competition with a valid landing.
+2. **Invalid generation source accepted.** At `bindingcorrect/effect_landing.go:116-122`
+   the decoded generation goes to replay without validating a supplied
+   `upper.commit`. A `commit` upper naming a tree, with recomputed generation
+   ID and matching fixed tuple, returned `Historical`. The ID binds the
+   string, not its type. Mirror `evidence.go:429-451` for this participant:
+   require full-width original commit evidence on the shared budget;
+   distinguish unavailable evidence from wrong type. Test both.
+
+The original single-parent/base comparison, paired deltas, four owner
+metadata exceptions, isolated index and recipe file/mode comparisons
+are distinct from attribution. Independent extra deletion and malformed
+same-slug competitor controls refused. Rows check landing-time tuples
+and artifact hashes, not pin metadata; recursive witness replay, later
+ownership, endpoint and semantic decisions remain deferred, not findings.
+
+### Checklist and action
+
+Offline `GOMAXPROCS=1`, nice +10, `go test -p=1 -count=1 ./... -run
+'^Test(EffectLanding|EffectHistory|PinnedInventory|PinnedGeneration|CorrectionAttribution|CommittedReader|ReadCommit|Budget)'`
+and CLI build to `/dev/null` passed; gofmt and range diff clean. No
+artifact, secret, asset or CLI changes. Handoff describes scope but
+overstates exact attribution. Probes removed; review only, returned for
+revision. No gate, remote or downstream run.
+
+## Decision — OL-D192 — 2026-12-17 UTC
+
+Accept the paired traversal observations reviewed at 828020a0. Next
+prove an individual participant's landing and replay against committed
+historical artifacts, not candidate declarations. Do not infer owner
+coverage, current behavior or substitution from a single replay.
+
+## Review — OL-D191 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Both D190 collector follow-ups against ADR-013 proposed Amendment 8
+
+### Verdict: APPROVED — read-only observations (`2d583f10..52186e9d`)
+
+Both follow-ups are resolved. Original first-parent headers still drive
+every step. Equal roots skip expansion, not commits (256 steps over
+6,000 files; 257 refuses). Required objects retain type, framing, hash
+and size checks. Expanded trees must parse in Git order with unique
+names. Each visit charges the shared budget before cloning and sorting
+by literal name, including cached aliases; the cache keeps Git order.
+Changed regular sides are verified once per blob per walk, including
+mode-only changes. No map iteration chooses the next charge. Traversal
+order need not equal final full-path order. Exact cap and repeated
+one-byte-short controls confirm stable usage, refusal detail and nil
+output. The 8/64 MiB limits stand.
+
+Independent temporary tests compared all transition fields with adjacent
+`git ls-tree -rz` snapshots over seven steps each on SHA-1 and SHA-256.
+Both matched, including edit/restore, an empty step, `p.txt` before
+`p/x` before `p0`, executable changes, case distinctions, shared trees,
+file/directory swaps and deletion/recreation. A missing blob and a
+truncated subtree left unchanged did not hide a sibling addition.
+Flipping that blob's mode refused history-unavailable; dropping that
+subtree refused proof-unsupported. Neither returned partial results.
+
+Equality proves no delta, not availability or validity. Future E1 work
+must independently read required landing and pin paths, replay changes
+and establish participants and displaced owners under the shared limits.
+No attribution, behavior approval or change to #39 follows here.
+
+### Checklist
+- [x] Offline `GOMAXPROCS=1`, nice +10, `go test -p=1 -count=1 ./...`
+  with CURRENT selectors plus D191 and ParseTree; CLI build to `/dev/null`.
+- [x] Changed Go files formatted; range diff check clean. Handoff accurate.
+- [x] No secrets, artifact, CLI, SPEC behavior or asset changes; parity N/A.
+
+Temporary fixtures removed. Review log only; no full suite, gate,
+remote or downstream work. Supervisor decision pending.
+
+## Decision — OL-D191 — 2026-12-17 UTC
+
+Accept d9c988bf's contract review for read-only implementation. Address
+both collector notes before attribution. Compare original tree entries
+in deterministic order. An equal subtree ID proves no transition there,
+not availability or behavior of its contents. Independently read and
+verify all evidence needed for replay and affected endpoints later.
+Do not increase proof budgets or publish a verdict.
+
+## Review — OL-D190 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: Amendment 8 re-review and read-only transition collection
+
+### Verdict: APPROVED — proposal only (`a6834f8a..a5462279`)
+
+All three D189 objections are addressed. E1 covers every displaced
+generation through the last writer, including deletes, and counts
+recursive landing-time witnesses. B1 requires both original edges even
+without overlap, separates OLD's historical parents from retained current
+chains and binds a distinct substitution digest and child controls. E2
+derives both claims' consumers from roots and both reverse hard/soft
+closures plus explicit external review. Required and forbidden assertions
+each need a matched, specifically failing variant. Neither consistency
+nor a submitted digest confers approval.
+
+Native evidence is possible, not guaranteed. `internal/workflow/patch_generations.go:248`
+snapshots **all** declared kinds, including supersedes, copying latest
+parent number and patch/recipe hashes when available. Missing parents
+can leave zero/empty fields. Recording is not landing: `internal/cli/land.go`
+stages feature metadata, so read the owner's status and generation entry
+from its exact landing tree and resolve the tuple against the earlier
+target landing. Neither trailers nor generation ID alone bind dependency
+rows. Absent, late, stale or ambiguous evidence cannot be backfilled at
+the pin. The earliest landing's own parent/replay needs separate proof.
+
+### Verdict: APPROVED WITH NOTES — observations only (`a5462279..6e2ddd01`)
+
+No caller-supplied sequence is accepted. From the captured commit, each
+next OID comes from the original first parent until exact landing, not a
+revision listing. Type, framing and content hash checks bind each object;
+strict raw trees reject duplicate, unordered, truncated and invalid entries.
+Missing in-range objects, merges, late/duplicate parents, unreachable
+endpoints and overflow yield no partial sequence. This is not fsck:
+`effectCommit` accepts e.g. tree and parent followed by a blank line
+without author or committer. That does not change the parent chain or
+establish a native landing. Returned Go slices are mutable observations,
+not proof inputs to trust later.
+
+Literal Git names remain distinct (including case); this does not prove
+host alias safety. Adjacent mode/OID comparisons preserve edit/restore,
+delete/recreate, executable flips and empty steps. Success is chronological
+and path-sorted. Minor determinism defect at `effect_history.go:153-167`:
+map order precedes sorting, so unequal record sizes on exhaustion can
+vary Budget.Used and refusal detail, not the code or nil result. Charge
+in canonical order and test repeated short budgets with unequal changes.
+
+**Scope follow-up before integration.** Full snapshots fail closed but
+are impractical for ordinary sizeable repositories. Even zero steps read
+every distinct blob (one Git process each); an unrelated >8 MiB blob or
+symlink blocks the walk. At `6e2ddd01` local tree accounting gives
+31,089,779 distinct blob bytes plus 146,167 expanded entry bytes per
+snapshot. Even 256 empty transitions over that tree exceed 64 MiB
+before tree bodies, commits or replay. This is overcollection, not a
+false agreement or a reason to raise limits.
+
+Keep every commit pair; skip equal tree OIDs, compare verified changed
+trees by literal name and mode, descend differing and one-sided subtrees
+including file/directory swaps, and verify both changed blob sides plus
+independently required landing/pin paths. Charge expanded work even on
+cache hits, retain 8/64 MiB and 256, refuse missing required objects and
+unsupported changes. Test large unchanged siblings, shared subtree aliases,
+malformed changed trees and case-only renames. Do not claim availability
+of skipped bodies.
+
+### Checklist
+
+Focused offline `GOMAXPROCS=1`, nice +10, `go test -p=1 -count=1 ./...`
+with EffectHistory, CommittedReader, ReadCommit, Budget, HeadCommitAndGitDirs,
+PinnedGenerations, PinnedInventory and ValidateDependencies prefixes passed.
+CLI build to `/dev/null`, `gofmt -l .` and range diff checks clean. Handoff
+accurate; no secrets, artifacts, assets, CLI, SPEC or authority changes.
+No full suite, gate, remote or downstream access. #39 remains blocked.
+
+## Decision — OL-D190 — 2026-12-17 UTC
+
+Accept OL-D188 as observations only. Revise Amendment 8 for all three
+OL-D189 objections. Start bounded transition collection only; no positive
+assessment until independent review of both policy and implementation.
+
+## Review — OL-D189 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: ADR-013 proposed Amendment 8 at `a20efd6c`, read-only feasibility
+
+### Verdict: NEEDS REVISION
+
+Bounded transition collection is feasible. Three decisions block a
+reproducible consistency verdict, not collection of observations:
+
+1. **E1, relation scope.** If B legitimately changes A's path and C
+   depends only on A, matching B's postimage does not prove C may
+   replace B's effect. Specify which owners must be covered: require
+   landing-time evidence to each displaced owner, including the last
+   writer, or refuse ambiguous overlap. Reconstruct every hop from
+   generation-specific rows at that time, not pin-time declarations.
+   Count intermediate witnesses and later writers in the bounded set.
+2. **B1, proof identity.** A declaration at the pin need not have
+   existed at the successor's landing, particularly without a shared
+   path to trigger E1. Require the exact successor-to-old supersedes
+   row and child-to-old hard row at their respective landings. Define
+   original rows by owner, generation and kind, including how to handle
+   OLD's historical parents separately from retained current chains.
+   Bind a distinct substitution payload to both graphs, original and
+   proposed tuples, E1/E2 digests and child control results. Never use
+   the proposed edge to prove a historical hop or reuse effect approval.
+3. **E2, coverage.** Only Superseded explicitly derives transitive
+   consumers. Preserved could pass a producer test while a second
+   consumer fails. For both, specify edge kinds and roots, union reverse
+   reachability before/after, and require explicit unregistered-user
+   review. Derive required rows per consumer and obligation independently
+   of submitted results. Bind each broken variant's exact change and
+   expected assertion to the same test, inputs and environment; a control
+   breaking only the positive check cannot demonstrate that the forbidden
+   effect is detected. Require sensitivity for each assertion, including B1.
+
+Missing coverage, unsupported history, unavailable identities, exhausted
+limits or indeterminate results must refuse a positive assessment even
+when other rows match. Keep known contradictions distinct from unknowns.
+Digest equality establishes consistency only; independent reproduction
+and trusted out-of-band approval remain separate. No repository or caller
+digest authenticates itself. Schema implementation, history replay and
+control collection are future work, not defects in OL-D188. Proposal and
+handoff agree on inactive status; no change to SPEC or authority.
+
+## Review — OL-D188 — 2026-12-17 UTC
+
+**Reviewer**: Copilot, independent review
+**Task**: `79f78aa0..9998b6ad`, pinned graph and generation observations
+
+### Verdict: APPROVED
+
+D181 fixed: all ten duplicate cases produce one owner-local ambiguity,
+no false agreement or absent-row diagnosis, and preserve the sibling.
+The diamond compares both incoming rows even though BASE is read once;
+staling NEXT's row leaves LEFT intact. Original CHILD-to-OLD evidence
+stays separate from the proposed tuple. OLD is counted within 16 but
+its outgoing history is not current authority.
+
+Rule 5 retains exactly 40 case-insensitive hex digits even for SHA-256
+pins; ancestry stays unknown. Rule 6 uses native healthy states and
+blocked outcomes for observed fan-in, presuming only the proposed child
+healthy for write conflicts. Duplicate targets are deliberately stricter
+than native same-kind admission. Closure lifecycle failures remain visible.
+The 8 MiB input and shared 64 MiB limits hold at cap and refuse overflow.
+Tuple agreement can coexist with unknown or mismatched artifacts; it is
+not replay, lifecycle clearance or eligibility.
+
+Focused offline uncached tests passed at nice +10, `GOMAXPROCS=1`,
+`-p=1`: pinned inventory/generations, committed reader, subject limits,
+budgets, native dependency and bulk validation, reader audit and historical
+V8 controls. CLI build to `/dev/null`, changed Go formatting and range
+diff checks passed. Handoff matches scope. No new artifacts, secrets,
+asset, CLI or SPEC changes. Review only; no full suite, gate, downstream
+access, push or release.
+
+## Proposal — OL-D189 — 2026-12-17 UTC
+
+Review ADR-013 proposed Amendment 8 alongside, but separately from,
+OL-D188 at 9998b6ad. Evidence consistency is not authenticated approval.
+Do not change V8, historical rows or publication while reviewing.
+
+## Dispatch — OL-D188 — 2026-12-17 UTC
+
+The operator extended unattended implementation by eight hours through
+2026-12-18 01:00 UTC. Target one v0.24.0 with historical #29, reviewed
+current effects and prospective #39. No waiver, downstream changes,
+guarded run or release authorized by the extension. Start from main
+d28af91a; exclude the draft writer. First isolate committed graph and
+generation diagnostics. Independently review before relying on them.
+
+## Review and decision — OL-D186 — 2026-12-17 UTC
+
+**Verdict: APPROVED** for the documentation slice `ab011d3f..c05f3ba0`.
+Supervisor review confirmed the public example distinguishes replay
+from behavior, preserves failed attempts, and discloses no downstream
+details. CLI syntax, documentation parity and diff checks passed.
+Hosted `49989981003` passed five jobs; release skipped. Windows
+advisory names numbered 635 vs 636 on main. Both differing LFS cases
+(tracked global conversion and indexed fallback) appeared on earlier
+jobs `153326492393` and `153277854074`. Fast-forward under OL-D107 §11.
+No release gate this window: #39 remains blocked and no approved
+delivery can meet the 08:29 UTC capture cutoff. No attempt consumed.
+
+## Decision — OL-D183 — 2026-12-17 UTC
+
+Publish process-only guidance in the dependency guide. The retrospective
+explains persistence, not the first introducing operation or equivalence.
+Keep downstream artifacts private. No product contract change.
+
+## Decision — OL-D182 — 2026-12-17 UTC
+
+Accept #41 at `de6fab08818ae5a4979f1ab7747bd036f96caa8e` under
+OL-D107 §11. Run `49770129481` attempt 2 passed all five jobs,
+including macOS observer `153670017727`; release skipped. The 608
+Windows advisory names match attempt 1 exactly. Only tracking changed
+after qualification. Fast-forward main without a tag. Keep #29 open
+for reporter confirmation. #39 remains mandatory: downstream reports
+baseline blocked. Publish prevention guidance without private details.
+
+The operator extended supervision to Thursday Dec 17 at 09:00 Pacific
+(17:00 UTC). Prior runner times have expired. Even with the same
+eight-hour reserve, capture must start before 08:29 UTC, admission
+before 08:42 UTC, tail 16:42 UTC and hard stop 16:57 UTC. These are
+planning limits only, not a delivery or authorization to launch.
+
+## Decision — OL-D178 — 2026-12-16 UTC
+
+Accept `9a2ae950` for offline layout only. Preserved the reviewed
+material. In a separate `runner-work-rev18-replay` copy, synthetic
+replay now rejects stale capture, out-of-window stages, nonzero exits
+and conflicting cleanup. The first local rerun exposed that the wrapper
+uses null for no unverifiable relay; after matching that explicit value
+all five checks passed, with identical synthetic receipt output.
+Validator SHA-256 `2c666b92270bbeb702d97a0e93070e024aaaff99670fb6faa1bc8f0985a87e31`.
+No live evidence inferred. The final delivery still needs independent
+review of clock freshness, terminal outcome, cleanup and host admission.
+
+## Review — OL-D177 — 2026-12-16 UTC
+
+**Reviewer**: Independent Copilot reviewer at `1eafb8da`
+**Task**: OL-D174 offline layout and runway only.
+
+### Checklist
+- [x] Verified 17/17 files under manifest SHA-256
+  `6ee247b7284d39bb57ccdec77295edab1101b72194fd48be071c60621ea06234`.
+  Regenerated byte-identical outputs in private disposable copies under
+  `bin/v024`; plan SHA-256 `f24db4a337e98b751ac4e1f9b32c7c971e30a38ef457d3974b1e59f1e4a4e1af`.
+- [x] Five offline tests and 95 selected inherited fixtures passed;
+  synthetic log reproduced byte for byte. Handoff scope accurate.
+- [x] Log only; no secrets, product, SPEC or asset changes. Real Go
+  checks and the gate were out of scope and not run.
+
+### Verdict: APPROVED WITH NOTES
+
+Offline preparation only. **No runner, attempt, deployment or release approval.**
+
+### Notes
+
+All six layout blobs match `91a89bb2`. Independently parsed serial argv
+match blocking CI after removing serial `-p=1`; ordered workload SHA-256
+`38eef63700b4974ddcdb2f584f0a7f5207126dc561c3e9114b1bbb37cbc0f98c`.
+All 43 stage/tool/requested/effective argument tuples match: 01-03
+gofmt/vet/build (inject `-p=1` for vet/build), then 17 module-wide and
+23 CLI-only tests, `-count=1 -timeout 40m`. Receipt 04 removes exactly
+the disjoint B-H, J-Q and R sets restored at 18-20, outside the old A/S
+exclusions. Old shards 15-37 shift to 18-40; AR core is receipt 32,
+AX 43. This proves the partition delta, not final-source discovery.
+All-position drift/deletion/duplication/reordering and extra invocation
+were refused. Another 387 receipt mutations failed across all positions,
+including the exact 120s admission and 4500s command boundaries.
+
+Rev17 remains spent: 38/38 evidence hashes verified, 04 blocked at the
+command wall after CLI failed at 2400.607s, not a completed timing.
+Failed status and cleanup identity `(37255, Tue Dec 15 21:29:56 2026)`
+match the exclusion, not signal authority. Rev15 span rounded up plus
+split, AR, waits and slack gives 12938+4500+2400+5160+2640 = 27638s.
+Eight hours exceeds the 255m minimum but is conditional: 4500s is one
+shared split allowance, not four bounds; all caps plus waits total 55h11m.
+OL-D173's hosted AR pass (1533.020s) and timeout (2310.94s) do not
+calibrate the old Mac. Extra runway cannot extend 37m/39m observer
+or 40m package limits.
+
+UTC: Dec 16 open 18:10:13; capture strictly before 21:39:13, admission
+strictly before 21:52:13; finish before Dec 17 05:52:13, hard stop
+06:07:13, end 06:10:13 (13m/8h/15m/3m). Recheck clocks and runway;
+defer if late or unresolved. No extension or retry.
+
+`validate.py:replay` accepted capture at opening with admission nearly
+four hours later, and a nominal pass with `group_cleanup.remaining=true`.
+It does not bind stage times to the run or prove exit/cleanup outcomes.
+These are limits of the illustrative replay, not live checks. Disabled
+main, null source, false authority/deployability and absent delivery,
+installer, transport and claim preclude using this as a delivery.
+
+### Action Taken
+
+Returned to supervisor. Require #39 disposition, #41 and final hosted
+qualification, fresh clean exact source/base/tip and toolchain pins,
+regenerated workload, fully pinned delivery including transport and
+window, full fixtures and independent review before explicit authority.
+Require all eight checks, one attached +10 serial attempt, lanes off,
+GOMAXPROCS=1, exclusive claim and spent-root checks. Enforce ADR-052:
+fresh pinned five-minute same-host/boot baseline (age <=15m), fixed
+ceil(median external Go)+3, fresh normal pressure, >=20% available,
+>=8 GiB free and no competitor per admission. Retain pressure, swap,
+disk, external-Go, heartbeat/gap, ownership and deadline guards through
+cleanup (45s limit); verify exact receipts, exits, survivors and timely
+terminal evidence before any PASS. Separate release-check still required.
+
+## Decision — OL-D177 — 2026-12-16 UTC
+
+Review OL-D174 offline layout only. Verified 17 files against
+`6ee247b7284d39bb57ccdec77295edab1101b72194fd48be071c60621ea06234`
+(manifest SHA-256). Plan `f24db4a337e98b751ac4e1f9b32c7c971e30a38ef457d3974b1e59f1e4a4e1af`
+is synthetic, not a delivery. Proposed eight-hour reserve requires
+capture before 21:39:13 UTC and admission before 21:52:13 UTC Dec 16.
+Review the derivation and controls independently. No host access,
+attempt, deadline extension or release approval.
+
+## Decision — OL-D174 — 2026-12-16 UTC
+
+Operator renewed unattended supervision from 2026-12-16 18:10:13 UTC
+until 2026-12-17 06:10:13 UTC. Do not reuse rev17. Prepare the new
+43-command workload offline; require exact final source, independent
+runner review, ADR-052 admission, runtime and cleanup margin before
+any new attempt. No bypass of #39, hosted evidence or release-check.
+
+#41 run `49770129481` attempt 1 passed four jobs, release skipped,
+only macOS observer failed. Same-head observer retry `153670017727`
+queued. Main run `49755702584` passed. Windows advisory inventories
+by distinct failing name: 608 on `153326492393`, 636 on `153277854074`.
+Both candidate-only names, TestRGAS5CaptureIndexedAttributeFallbackRefuses/diff=document
+and TestRGAS5CaptureOversizedIndexedAttributeFallbackRefuses, occurred
+on `152878171235`; the latter also appeared on `153066212681`.
+
+## Blocker — OL-D173 — 2026-12-16 UTC
+
+Hosted #41 run `49770129481` attempt 1 at `de6fab08`: macOS observer
+`153326492443` failed after 2310.94s in AR core. PIB-511 reported
+RUN=1 PASS=0; the other ten listed targets had not started. This is a
+timeout, not evidence of ten separate regressions or a PIB-511 assertion.
+AR uses 37m inner/39m outer. Main macOS core passed in 1533.020s and
+candidate Ubuntu core in 146.142s. No observer or workflow delta.
+GitHub refused the individual job rerun while the workflow was active.
+Retry that job on the same head after completion; inspect any other
+failures independently. Do not relax coverage or change the PR head.
+
+## Decision — OL-D172 — 2026-12-16 UTC
+
+Accept review `5093a15d` for hosted qualification of isolated source
+`89b8ae3ed86d7ab16d7076f94d6a5ad704180992`, clean Go 1.26.5 CLI SHA-256
+`08629f2560839fae9f05aa37a80c089f26df2dd3080db48da9543e5a86e1c1a9`.
+Detached private copies: Auto then telemetry at `cf9ef8999b` and
+`df3383e475`, scanner at `cf9ef8999b` and `d7ff2a4539`. All seven
+proofs passed in each case. Paired 0644 files matched OL-D170:
+
+| Subject | Receipt | Final SHA-256 |
+|---|---|---|
+| Auto | `ir_bdd8b8393af077a11cfb48c33b1815ef713eaca32e62530e074510bfae35169c` | `f44d34e5b4395c133dcf68badea07bd6c5761b5f1f8b3cd06e6323b17a7cc1d8` |
+| Telemetry | `ir_9d480bea516e160bc7f91da9e562232723bc80e839978fbf66f573efb8dc320c` | `ed43ab42740ff7e19d2c6cbf5545525339d806e64b916ade83d9b75aabffcbb4` |
+| Scanner | `ir_d845a187c529108eb0e42948df5e92069828e55f479e1693a7fb837241b78983` | `77e8ab41b8015b7d4d55ecc51c94574eb20f3dc7a6cc78816df340a4148e6625` |
+
+Telemetry refused until Auto publication, then cited the full Auto ID.
+The shared scanner plan went stale as expected; only plan ID changed
+on refresh. Six repeats were no-ops. Independent inventories preserved
+existing bytes, modes, symlinks, dependents and HEADs; previous aggregate
+inventory serialization was not reproduced. Readers remained informational
+and doctor retained exit 1. Keep #29 open for reporter confirmation.
+No #39 policy, serial retry, merge or release approval here.
+
+## Review — OL-D171 — 2026-12-16 UTC
+
+**Reviewer**: Copilot, independent historical #29 review
+**Task**: `992d4e04..89b8ae3e` on `91a89bb2`, ADR-053 OL-D163
+
+### Verdict: APPROVED
+
+Compared with `77e91786..b04394b1`. Ordinary code and test deltas
+match except for adapting landing selection to main: recorded base
+equality and ancestry remain mandatory. Replacement members stay
+native-only. Loose discovery only refuses; malformed siblings precede
+uniqueness. Positive attribution uses the bounded, hash-checked original
+object, reachable OID and matching parents, not recoded log bytes.
+
+Citations require independent recursive reconstruction, exact effective
+outgoing rows, generation, canonical 0644 bytes and full ID. Active-path
+and shared proof limits remain in force. Finals bind the plan; lanes
+are rechecked separately. Locked assessment and installation revalidation
+cover resume; cleanup and binding-only readers retain separate authority.
+No #39, budget, shard, asset or secret changes. SPEC and handoff agree.
+
+Uncached +10 serial controls (`GOMAXPROCS=1`, `-p=1`) passed:
+recipereceipt 24.585s, bindingcorrect 427.392s, CLI correction and
+recipe-assessment selection 377.752s. Changed Go formatting and wave
+diff checks passed. Rejected an incorrectly stamped build; explicit
+landing Git paths produced Go 1.26.5 `vcs.modified=false` at
+`89b8ae3ed86d7ab16d7076f94d6a5ad704180992`, CLI SHA-256
+`08629f2560839fae9f05aa37a80c089f26df2dd3080db48da9543e5a86e1c1a9`.
+Independent historical replay follows this verdict. No gate or push.
+
+## Decision — OL-D171 — 2026-12-16 UTC
+
+Isolate historical correction from the unapproved prospective writer.
+`ec803608` records OL-D170 qualification on the combined development
+branch. OL-D163 design approved by `fec191a2`, implementation through
+`b04394b1` approved by `639c9937`. Preserve #40 and requalify the
+isolated implementation. #39 remains independently in release scope.
+
+## Decision — OL-D164 — 2026-12-16 UTC
+
+Accept #40 for main under OL-D107 §11. Run `49737317622` at
+`e7aaa4d1` passed five jobs; release skipped. Windows advisory
+failure `IndexedAttributeFallbackRefuses/diff=document` also occurred
+in candidate job `152878171235` and earlier main `151463001996`.
+The only extra failing name versus that candidate, `tracked=false/global/filter=lfs`,
+was present on main in `153066212681`. No Windows fix claimed.
+Hosted macOS CLI shard times for 1/15/16/17 were 314/408/233/185 s;
+the longest CLI package was 1192 s. These are not serial host bounds.
+Fast-forward the reviewed head plus tracking only. No tag or retry.
+
+## Decision — OL-D154 — 2026-12-16 UTC
+
+Close rev17 as FAILED, not an infrastructure false alarm. Verified
+38/38 evidence hashes against manifest `9669925c4666da17` and archive
+`d4979cd9cbd14bf5`. Gate exit 1, report exit 0, zero retries. After
+internal/cli exceeded 2400s the command reached its 4500s limit.
+Cleanup terminated the remaining make root and reported no outstanding
+inspection. Prior supervisor stood down. The attached-run hold is over;
+main remains unchanged pending #40 CI. No further attempt authorized.
+
+## Decision — OL-D153 — 2026-12-16 UTC
+
+Accept `f729ce86` for hosted qualification after independent approval
+`b00a9cbd`. Use a draft branch only. No merge while rev17 is attached;
+verify final evidence and cleanup. Require new serial authorization and
+independent runner review before any replacement attempt. No release.
+
+## Review — OL-D152 — 2026-12-16 UTC
+
+**Reviewer**: Copilot, independent local review
+**Task**: Shard repair `214b4bd7..f729ce86c94720ed929da0e40cdf95a2954832f1`
+
+### Verdict: APPROVED
+
+No findings at any severity in the partition change. This is not release
+approval. Counts establish ownership, not runtime or memory headroom.
+
+### Evidence
+
+- Applied both serial plans by package, run and skip to Go 1.26.5 native
+  Darwin/arm64 `go test -list . -json ./...` discovery. Each entry had one
+  owner before and after; no registrations changed. Old shard 1's 3,084
+  tests became 870 residual, 651 B-H, 549 J-Q and 1,014 R (684, 468, 319
+  and 735 outside CLI). Shards 2-14 are unchanged; 15-37 moved intact to
+  18-40. The 3,478 Tests plus three Fuzz targets equal the earlier 3,481
+  estimate, not 3,481 Tests. Both LifetimeGate targets and CanonicalSlug
+  remain in shard 1 for seed execution. No runnable examples.
+- Independently checked build-selected `go list -test` generated registries
+  with CGO off, not text matches inside fixture strings. Darwin arm64 and
+  amd64 each had 3,478 Tests, Linux amd64 3,472 (3,475 with fuzz), Windows
+  amd64 2,887 and FreeBSD/OpenBSD/NetBSD/DragonFly amd64 2,900 each. Three
+  fuzz targets on each; no omissions, overlaps or unexpected moves. All
+  40 shards populated on Darwin/Linux. This is selection evidence only;
+  Windows jobs and BSD compile checks are unchanged.
+- Compared ordered blocking non-Windows CI commands including the separate
+  observer job: exact serial match after removing local `-p=1` in both
+  revisions. Preserved `-count=1`, 40m and serial `GOMAXPROCS=1`. Lane
+  membership and order map exactly after insertion. Store `TestIntentArchiveCorruptRepairCommandsAreShellSafeAndExact`
+  remains in 1; lane B's module walks require its atomic success status.
+  Heavy 3/6/24/26/29 stay together; solo 32-34 require both lanes to pass.
+- Focused uncached CLI guards passed (204.023s), including Windows, fake
+  lanes, split ownership and mutations for missing, duplicated, narrowed,
+  retimed or misplaced commands. All 40 profiler tests passed: 43 full
+  stages, 40 partition, 17 broad, pilot retains legacy AR and AP observer
+  (shards 18 and 33). Profiler pins the split, not every unrelated command;
+  the Go parity guard checks the full plan. CLI build, changed Go formatting,
+  shell syntax and diff checks passed. Handoff consistent; no product,
+  artifact, asset or secret changes.
+
+### Limits
+
+No full gate, hosted or remote execution, runner change or push. Keep main
+frozen and release blocked pending fresh hosted qualification and a newly
+authorized ADR-052 guarded serial run (lanes off, nice +10).
+
+## Decision — OL-D152 — 2026-12-16 UTC
+
+Dispatch local partition repair only. Analysis 679a1d4c partitions
+the first shard into the residual and B-H, J-Q and R across all packages.
+The offline inventory preserves 3,481 Darwin and 3,475 Linux declarations;
+Go discovery and elapsed-time margin remain unverified. Require independent
+review, new hosted qualification and a new authorized gate on changed
+source. Keep main frozen, rev17 untouched and #39 separate.
+
+## Blocker — OL-D151 — 2026-12-16 UTC
+
+At 06:30 UTC rev17 evidence `04-go.stdout` reported `internal/cli`
+FAIL at 2400.607s. The package timer expired; the named RGAS4 invalid
+subtest had run for 0s. This does not isolate a faulty test. Preserve
+the original runner through final receipt and cleanup. No retry, tag,
+or main change. Investigate exact-coverage partition options offline.
+
+Proposal 03153d0f is not approved. At downstream `116dee9b` the
+successor recipe is 8,770,397 bytes and the rehearsal recorded prior
+blocks for both copilot-cli-provider and phase1-foundation. The proposed
+8 MiB and healthy-closure rules would refuse this case. Require explicit
+evidence of resolution, not just age; no expanded budget by default.
+
+## Review — OL-D150 — 2026-12-16 UTC
+
+**Reviewer**: 0963373e, static review of #39 `895bad68..1029eb6d`.
+
+### Verdict: NEEDS REVISION
+
+One surviving shared file does not prove the replacement closure at
+the pin. OLD's status is not independent producer evidence. No accepted
+contract covers graph conflicts, blocked ancestors or expanded budgets.
+Direct blob identity, post-publication HEAD drift and CLI/independent
+replay coverage are incomplete. Historical refusal remains correct.
+No build or test verdict from this review. Hold publication; request
+a proposed contract and evidence matrix for independent review first.
+
+## Decision — supervision transfer and #39 review — 2026-12-16 UTC
+
+**OL-D149.** Operator transferred supervision here including the missed
+request to address #29 via #39. The old owner was queued a report-only
+instruction, not interrupted. Confirm it has stood down before publishing.
+Keep main frozen through rev17 disposition. OL-D145 applies to rev17
+only; no retries. Review `1029eb6d` independently against downstream
+needs. Do not count the earlier candidate's gate toward changed source.
+
+## Validation — rev17 admitted and running tests — 2026-12-16T05:33Z
+
+**OL-D148.** Reverified both manifests before each stage. Dry receipt
+matched; install exited 0 with 12/12 readbacks. Prior attempt and
+summary hashes matched. OneDrive and Creative Cloud both accepted
+normal quit requests. Standalone preflight matched the expected host,
+boot, tools, three locks, workload, source and live tip. The single
+attached attempt started at 05:24:43 UTC. Ambient capture completed,
+checks 1–7 passed and command 04 produced a passing assets result.
+No overall verdict. Keep main frozen. Never relaunch.
+
+## Decision — rev17 approved for one replacement attempt — 2026-12-16 UTC
+
+**OL-D147. APPROVED WITH NOTES.** Independent reviewer `d2d57479`
+verified all five reproductions and repairs, 330/330 offline executions,
+68 timestamp decisions and four terminal guards. No open P1/P2. Local
+VM counters changed after quiet admission; they neither invalidate the
+offline checks nor qualify the old Mac. Slot turnover preserves the
+original age. Supervisor verified the report
+`0fc91544552a4171e06645f0b3e4abb4588e69d8934e98094b77773160ca4114`,
+approval manifest
+`73867c45f076a9eb7b028c07786077b2d9a99bd529ff14f64f57b5b9430d02b1`,
+18 approval and 69 material pins, prior archive and unchanged main.
+
+Authorize only the OL-D146 delivery for `b1c67f43` under OL-D145.
+Keep main frozen at `895bad68`. Verify pins and time before each
+stage. Require exact dry plan, install readback, standalone preflight
+and fresh host admission. Compare locks and tools to rev16. One attached
+gate only; stop on discrepancy, no retry. Verify cleanup and terminal
+evidence before release-check. No tag or issue changes.
+
+## Review dispatch — rev17 watchdog repair — 2026-12-16T05:08Z
+
+**OL-D146.** Implementer `029bf47e` reproduced five concurrent
+publication failures on retained rev16 and passed the same five cases
+on rev17. This establishes a failure mechanism, not the precise timing
+of the spent attempt. Offline entries passed 124/30/10/42/124 with no
+skips or retries. Supervisor verified six returned hashes and all 69
+material pins. Review delivery
+`6ee45411bfba757773b987f7b5f7e5eb7dfba1df4652c6e5946fd72e054ddf96`
+independently, including slot turnover, exact age bounds, spent-root
+exclusions and OL-D145 deadlines. Assess the local post-admission VM
+counter changes separately from Mac admission. No deployment, main
+push or authorization to run pending review and supervisor decision.
+
+## Decision — extended replacement window and main CI — 2026-12-16 UTC
+
+**OL-D145.** The original capture and admission cutoffs had elapsed
+when authorization arrived. The operator explicitly extended to
+09:00 Pacific Dec 16 (17:00 UTC), same margins and independent review.
+This supersedes OL-D144's original deadlines for rev17 only. Use
+Dec 16 UTC opening 04:51, capture before 12:14, admission before 12:27,
+runner tail 16:42 and hard stop 16:57. No late pass or retry. Require
+offline reproduction, repair, fresh review of exact delivery, supervisor
+approval and all original host controls. No reuse of rev16.
+
+Main `895bad68` run `49669133652` attempt 2 succeeded: all five jobs
+passed, including macOS observer `153066138088`; release skipped.
+Keep main frozen through the authorized attempt.
+
+## Decision — rev16 failed; new authorization for rev17 — 2026-12-16 UTC
+
+**OL-D144.** Rev16 is spent. The attached invocation exited 1 at
+01:26:12 UTC; report exit 0, no retries. Checks 1–7 passed on
+`b1c67f43` (clean before and after). At check 8, the supervisor
+reported a command wall-time violation before command 04 spawned its
+backend. No tests ran. All three completed commands fit within 100 s
+combined, far below the 4,500 s per-command limit. No monitor stop,
+unresolved identities or observed survivors. Private receipts archive
+SHA-256 `c1cd39bd66ace8594afcf9ad284b737d12e83ce7c67e594cc5b8741b915ade9c`.
+
+The watchdog samples time before reading concurrently published
+records. A new start after that sample makes the computed age negative.
+Reproduce and repair this race across all watchdog bounds in a new
+private delivery; preserve true future-time refusals and exact limits.
+The operator authorized **one new attempt only after fresh independent
+approval** within the unchanged OL-D142 deadlines. Dispatch local
+implementation only. Preserve rev16 and earlier evidence. Keep main
+frozen. No release-check until actual PASS; no tag or issue changes.
+
+## Validation — rev16 admitted — 2026-12-16T01:25Z
+
+**OL-D143.** Dry plan matched the reviewed stdout. Install exited 0,
+12/12 readbacks verified. Only Creative Cloud was active among the
+two approved apps; normal quit requested. Preflight exited 0, with
+the expected host, three locks, toolchain, workload and live tip.
+One attached invocation started at 01:19:19 UTC. Ambient capture
+completed; command 02 and fresh resource evidence observed. This is
+not a PASS. No retry or main push. GitHub accepted the main observer
+rerun (job `153066138088`).
+
+## Decision — rev16 approved for guarded validation — 2026-12-16T01:18Z
+
+**OL-D142. APPROVED.** Reviewer `a8bda8f8` independently passed
+121/30/10/42/121 offline executions, no skips or retries, no open P1
+or P2. Prior-root uncertainty can refuse, never authorize a signal.
+The supervisor verified all 18 approval pins and 46 material hashes.
+Review report SHA-256 `a48adbf229ec6c2bcda1146d2f6e928e037a92158b87491feef70ed107640eb3`;
+approval manifest `7a22784dc18f1d70b7d65f97dfb9479a863ae33ade70d12b745668bcdabf0775`.
+
+Authorize only this reviewed delivery under OL-D140/141. Freeze main;
+recheck the clock and pins at each stage. Dry plan, one install, normal
+quit of active authorized apps only, standalone preflight, then one
+attached serial gate if admitted. Stop on any discrepancy without retry.
+Hosted macOS tests passed; only the unallocated observer needs a rerun.
+No release-check before gate PASS, no tag or issue closure.
+
+## Review dispatch — old-Mac validation runner rev16 — 2026-12-16T01:04Z
+
+**OL-D141.** Local implementation `fe02d0ca` completed the offline
+fixtures (121/30/10/42/121, no skips or retries) and dry install.
+Supervisor verified 46 material pins. Review the exact private delivery
+`83e98f3a5e33c1708f52fb9d90410b4f349430dcffae57e9a50b27d7754c7a2a`
+and the conservative prior-root exclusion: the archived start time is
+unknown, and exclusion must never grant signal authority. Require
+independent fixtures and approval before any deployment. The operator
+declined T3 pairing and approved only the established SSH connection for
+this validation. No gate attempt, app change or main push. Main macOS
+test job still active; observer retry remains pending.
+
+## Decision — guarded serial validation window and R5 — 2026-12-16T00:50Z
+
+**OL-D140.** The operator extended the four-hour window to eight hours,
+ending Dec 16 at 00:43 Pacific. Conservative bounds on Dec 16 UTC:
+start 00:44, capture before 03:57, admit before 04:10, tail 08:25,
+hard stop 08:40, authorization ends 08:43. Preserve the 4h15m runtime
+reserve, cleanup and reporting margins. One guarded attempt, no retry.
+Prepare a new private runner from the reviewed rev15 seal 5 precedent
+for `b1c67f4394d46a884eeb26f36c0339b912090811`, WAVE_BASE `722f6973`,
+product `78eff79c`. Require independent review of exact pins, fresh
+telemetry and all ADR-052 controls before use. Supervisor may request
+ordinary quit of OneDrive and Adobe apps on the old Mac if active;
+no forced quits, document loss, helper cleanup or other app changes.
+
+The operator explicitly approved OL-D110 R5: exclude only OS-managed
+access time changes caused by reads. No timestamp restoration. Fresh
+Darwin runs of `TestReceiptPubNoOpWritesNothing` (both lane cases),
+`TestReceiptPubJournalFreeTail` and `TestCorrectBindingsCLIScratchZeroWrite`
+passed at `b1c67f43`. No change to production or the documented promise.
+
+Remote main is `895bad68`, tracking only over the candidate. Main run
+`49669133652` needs a macOS observer rerun: job `152988253945` was
+cancelled before acquiring a runner. GitHub refused the rerun while
+the macOS test job was active. Windows inventory: 635 failing pairs,
+eight packages, no new failures. Keep validation tracking off main
+until disposition. Require a guarded PASS before release-check.
+This window requests prerequisites, not tagging or issue closure.
+
 ## Decision — v0.24.0 candidate accepted for main, release deferred — 2026-12-15
 
 **OL-D139. APPROVED for main.** Lift the OL-D137 hold. PR #38

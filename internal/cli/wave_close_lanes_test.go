@@ -98,10 +98,10 @@ func s7WaveCloseSoloRecord(test string) string { return "[^" + test + "$]" }
 
 // s7WaveCloseHeavyShards are the shards (1-based, serial-script order) whose
 // peak RSS reached 2.5 GiB or more on the reference host (old-Mac serial gate
-// at b8a5f37), plus merged S6 (TW-Q3, 2026-11-13), renumbered when shard 14
-// was inserted (OL-D32). Keeping them in one lane means no two of them run
+// at b8a5f37), plus merged S6 (TW-Q3, 2026-11-13), renumbered for OL-D32
+// and OL-D152. Keeping them in one lane means no two of them run
 // at once.
-var s7WaveCloseHeavyShards = []int{3, 6, 21, 23, 26, 31}
+var s7WaveCloseHeavyShards = []int{3, 6, 24, 26, 29, 34}
 
 // s7WaveCloseAuditedUnsetVariables are the non-recording variables the
 // concurrency audit assumed unset: live provider traffic and Git directory
@@ -231,37 +231,43 @@ func TestS7WaveCloseLaneParity(t *testing.T) {
 			return move(body, "lane_a='1 ", "lane_a='1 13 ")
 		}},
 		{name: "heavy-shards-split", mutate: func(body string) string {
-			return move(move(body, " 26 28 ", " 28 "), " 20 24'\n", " 20 24 26'\n")
+			return move(move(body, " 29 31 ", " 31 "), " 23 27'\n", " 23 27 29'\n")
 		}},
 		{name: "merged-s6-in-lane-a", mutate: func(body string) string {
-			return move(move(body, " 27 3 4 ", " 27 4 "), "lane_a='1 14 2 ", "lane_a='1 14 2 3 ")
+			return move(move(body, " 30 3 4 ", " 30 4 "), "lane_a='1 14 15 16 17 2 ", "lane_a='1 14 15 16 17 2 3 ")
 		}},
 		{name: "lane-b-idles-at-barrier", mutate: func(body string) string {
-			return move(move(body, "lane_b='16 ", "lane_b='3 16 "), " 27 3 4 ", " 27 4 ")
+			return move(move(body, "lane_b='19 ", "lane_b='3 19 "), " 30 3 4 ", " 30 4 ")
 		}},
 		{name: "shard-1-not-first", mutate: func(body string) string {
-			return move(body, "lane_a='1 14 2 ", "lane_a='14 1 2 ")
+			return move(body, "lane_a='1 14 15 16 17 2 ", "lane_a='14 15 16 17 1 2 ")
 		}},
 		{name: "a5-split-in-lane-b", mutate: func(body string) string {
-			return move(move(body, "lane_a='1 14 2 ", "lane_a='1 2 "), " 27 3 4 ", " 27 14 3 4 ")
+			return move(move(body, "lane_a='1 14 15 16 17 2 ", "lane_a='1 15 16 17 2 "), " 30 3 4 ", " 30 14 3 4 ")
 		}},
 		{name: "a5-split-in-solo", mutate: func(body string) string {
-			return move(move(body, "lane_a='1 14 2 ", "lane_a='1 2 "), "solo='29 30 31'", "solo='14 29 30 31'")
+			return move(move(body, "lane_a='1 14 15 16 17 2 ", "lane_a='1 15 16 17 2 "), "solo='32 33 34'", "solo='14 32 33 34'")
 		}},
 		{name: "a5-split-dropped", mutate: func(body string) string {
-			return move(body, "lane_a='1 14 2 ", "lane_a='1 2 ")
+			return move(body, "lane_a='1 14 15 16 17 2 ", "lane_a='1 15 16 17 2 ")
+		}},
+		{name: "ranges-reordered", mutate: func(body string) string {
+			return move(body, " 14 15 16 17 ", " 14 16 15 17 ")
+		}},
+		{name: "r-in-lane-b", mutate: func(body string) string {
+			return move(move(body, " 16 17 2 ", " 16 2 "), " 30 3 4 ", " 30 17 3 4 ")
 		}},
 		{name: "a5-split-later-in-lane-a", mutate: func(body string) string {
-			return move(body, "lane_a='1 14 2 10 ", "lane_a='1 2 14 10 ")
+			return move(body, "lane_a='1 14 15 16 17 2 10 ", "lane_a='1 2 14 15 16 17 10 ")
 		}},
 		{name: "a5-split-at-lane-a-end", mutate: func(body string) string {
-			return move(body, "lane_a='1 14 2 10 19 20 24'", "lane_a='1 2 10 19 20 24 14'")
+			return move(body, "lane_a='1 14 15 16 17 2 10 22 23 27'", "lane_a='1 2 10 22 23 27 14 15 16 17'")
 		}},
 		{name: "a5-split-narrowed-in-serial", shards: func(body string) string {
 			return move(body, "-run '^TestA5.*$'", "-run '^TestA5Windows$'")
 		}},
 		{name: "shard-1-in-lane-b", mutate: func(body string) string {
-			return move(move(body, "lane_a='1 ", "lane_a='"), "lane_b='16 ", "lane_b='1 16 ")
+			return move(move(body, "lane_a='1 ", "lane_a='"), "lane_b='19 ", "lane_b='1 19 ")
 		}},
 		{name: "recording-switch-not-refused", mutate: func(body string) string {
 			return move(body, "TPATCH_UPDATE_ROC_S0_GOLDENS ", "")
@@ -284,10 +290,10 @@ func TestS7WaveCloseLaneParity(t *testing.T) {
 			return move(body, "\"$tmp/b.out\" 2>&1 9<\"$marker\" &", "\"$tmp/b.out\" 2>&1 &")
 		}},
 		{name: "solo-shard-in-lane", mutate: func(body string) string {
-			return move(move(body, "solo='29 30 31'", "solo='30 31'"), " 28 32 ", " 28 29 32 ")
+			return move(move(body, "solo='32 33 34'", "solo='33 34'"), " 31 35 ", " 31 32 35 ")
 		}},
 		{name: "solo-holds-lane-shard", mutate: func(body string) string {
-			return move(move(body, " 28 32 ", " 28 "), "solo='29 30 31'", "solo='29 30 31 32'")
+			return move(move(body, " 31 35 ", " 31 "), "solo='32 33 34'", "solo='32 33 34 35'")
 		}},
 		{name: "solo-without-lanes-passing", mutate: func(body string) string {
 			return move(body, "if [ \"$status_a\" -eq 0 ] && [ \"$status_b\" -eq 0 ]; then\n", "if true; then\n")
@@ -887,8 +893,7 @@ func validateS7WaveCloseLaneScript(lanes, shards string, switches []string) erro
 	if laneOf[1] != 0 || order[0][0] != 1 {
 		return errors.New("shard 1 must start lane A")
 	}
-	// The A5 split (OL-D32) was measured inside shard 1, at the head of
-	// lane A; it runs right after shard 1 so the measured lane balance holds.
+	// Keep all four splits at the head of lane A after the scratch barrier.
 	split := slices.Index(commands, s7WaveCloseA5SplitCommand) + 1
 	if split == 0 {
 		return errors.New("serial script lost the A5 split shard")
@@ -898,6 +903,12 @@ func validateS7WaveCloseLaneScript(lanes, shards string, switches []string) erro
 	}
 	if len(order[0]) < 2 || order[0][1] != split {
 		return fmt.Errorf("A5 split shard %d must run right after shard 1 in lane A", split)
+	}
+	for i, pattern := range []string{s7CIBHPattern, s7CIJQPattern, s7CIRPattern} {
+		command := "go test -p=1 ./... -count=1 -timeout 40m -run '" + pattern + "'"
+		if len(order[0]) <= i+2 || commands[order[0][i+2]-1] != command {
+			return fmt.Errorf("lane A position %d must run %s", i+3, pattern)
+		}
 	}
 	broad := false
 	for _, shard := range order[1] {
@@ -942,7 +953,7 @@ func validateS7WaveCloseLaneScript(lanes, shards string, switches []string) erro
 const s7WaveCloseA5SplitCommand = "go test -p=1 ./... -count=1 -timeout 40m -run '^TestA5.*$'"
 
 // s7WaveCloseShard1Marker is in shard 1's fake go record and in no other.
-const s7WaveCloseShard1Marker = "[-skip][^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*)$]"
+const s7WaveCloseShard1Marker = "[-skip][^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*|[B-HJ-R].*)$]"
 
 // s7WaveCloseFakeGo records each invocation's load-bearing environment and
 // argv on one line. The commands of shard 1 and of lane B's first shard wait
@@ -1417,12 +1428,12 @@ func TestS7WaveCloseLaneRunner(t *testing.T) {
 		{name: "second-signal-exits", from: s7WaveCloseLaneTraps, to: "trap cleanup EXIT\n" +
 			"trap 'exit 130' INT\ntrap 'exit 143' TERM\ntrap 'exit 129' HUP\n"},
 		{name: "solo-runs-after-lane-failure", from: "if [ \"$status_a\" -eq 0 ] && [ \"$status_b\" -eq 0 ]; then\n", to: "if true; then\n"},
-		{name: "solo-in-lane-b", from: "lane_b='16 ", to: "lane_b='29 30 31 16 "},
+		{name: "solo-in-lane-b", from: "lane_b='19 ", to: "lane_b='32 33 34 19 "},
 	} {
 		t.Run(broken.name, func(t *testing.T) {
 			mutated := strings.Replace(lanes, broken.from, broken.to, 1)
 			if broken.name == "solo-in-lane-b" {
-				mutated = strings.Replace(mutated, "\nsolo='29 30 31'\n", "\nsolo=''\n", 1)
+				mutated = strings.Replace(mutated, "\nsolo='32 33 34'\n", "\nsolo=''\n", 1)
 			}
 			if mutated == lanes {
 				t.Fatal("mutation changed nothing")

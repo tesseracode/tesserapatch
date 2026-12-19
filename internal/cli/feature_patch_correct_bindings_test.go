@@ -46,6 +46,11 @@ func cbGitOut(t *testing.T, dir string, stdin []byte, args ...string) string {
 // research case A, eligible for a same-byte binding correction.
 func cbFixture(t *testing.T) (dir, root string) {
 	t.Helper()
+	return cbLanding(t, false)
+}
+
+func cbLanding(t *testing.T, matchingRecipe bool) (dir, root string) {
+	t.Helper()
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
 		t.Fatal(err)
@@ -80,6 +85,9 @@ func cbFixture(t *testing.T) (dir, root string) {
 	write(".tpatch/features/demo/artifacts/post-apply.patch", patch)
 
 	recorded := cbSHA(`{"feature":"demo","operations":[]}`)
+	if matchingRecipe {
+		recorded = cbSHA(recipe)
+	}
 	upper := store.GenerationUpper{Kind: "working-tree"}
 	capture := store.GenerationCapture{Mode: "pathspec", Pathspecs: []string{src}, ClaimIDs: []string{}}
 	gen := store.PatchGeneration{

@@ -21,6 +21,9 @@ import (
 // later dependency paths.
 var satisfiedBySHARe = regexp.MustCompile(`^[0-9a-fA-F]{40}$`)
 
+// ValidSatisfiedBySHA checks Rule 5 syntax only, not ancestry.
+func ValidSatisfiedBySHA(value string) bool { return satisfiedBySHARe.MatchString(value) }
+
 // Sentinel errors for dependency validation. Callers can match with
 // errors.Is. The 5 rules are sourced from PRD §3.3 and ADR-011 D5.
 var (
@@ -232,7 +235,7 @@ func ValidateDependenciesWith(s *Store, slug string, deps []Dependency, env Vali
 		// apply-time gate's contract; the reachability check hardens
 		// against fabricated-but-well-formed values.
 		if d.SatisfiedBy != "" && parent.State == StateUpstreamMerged {
-			if !satisfiedBySHARe.MatchString(d.SatisfiedBy) {
+			if !ValidSatisfiedBySHA(d.SatisfiedBy) {
 				return fmt.Errorf("%w: %s -> %s satisfied_by=%q", ErrSatisfiedByMalformed, slug, d.Slug, d.SatisfiedBy)
 			}
 			ok, aerr := env.ancestry(s.Root, d.SatisfiedBy, "HEAD")
@@ -340,7 +343,7 @@ func ValidateAllFeatures(s *Store) []error {
 				out = append(out, fmt.Errorf("%w: %s -> %s parent state %q", ErrSatisfiedByRequiresUpstream, f.Slug, d.Slug, parent.State))
 			}
 			if d.SatisfiedBy != "" && parent.State == StateUpstreamMerged {
-				if !satisfiedBySHARe.MatchString(d.SatisfiedBy) {
+				if !ValidSatisfiedBySHA(d.SatisfiedBy) {
 					out = append(out, fmt.Errorf("%w: %s -> %s satisfied_by=%q", ErrSatisfiedByMalformed, f.Slug, d.Slug, d.SatisfiedBy))
 					continue
 				}

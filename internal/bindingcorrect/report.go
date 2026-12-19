@@ -460,7 +460,7 @@ var remediation = map[recipereceipt.Code]string{
 	CodeParentMissing:                     "A declared parent is not a tracked feature.",
 	CodeParentUnproved:                    "A proposed parent's own evidence or landing does not prove; a child's copied snapshot proves nothing.",
 	CodeParentCorrectionRequired:          "A proposed parent's recipe or manifest disagrees with its own evidence; the parent needs its own correction first.",
-	CodeParentReceiptUnavailable:          "A proposed parent has pending or published correction evidence this build cannot use as authority.",
+	CodeParentReceiptUnavailable:          "Inspect the named parent's final and transaction lane. Only an independently reproduced, current recipe-only correction can authorize this edge.",
 	CodeGraphInvalid:                      "The live dependency graph is invalid for this feature; repair status.depends_on first.",
 	CodeGraphCycle:                        "The live dependency graph has a cycle through this feature's closure.",
 	CodeKindConflict:                      "A parent is declared more than once with different kinds.",
@@ -574,6 +574,9 @@ func (r Report) WriteHuman(w io.Writer) error {
 		fmt.Fprintf(&b, "proposed recipe: %s %s\n", p.Recipe.Path, p.Recipe.human())
 		for _, row := range p.Parents {
 			fmt.Fprintf(&b, "  proposed parent %s (%s): generation %d patch %s recipe %s landing %s%s\n", row.Slug, row.Kind, row.Generation, row.Patch.SHA256, orNone(row.Recipe.SHA256), row.Landing.Commit, satisfaction(row.SatisfiedBy, row.SatisfiedPatchID))
+			if row.Receipt != "" {
+				fmt.Fprintf(&b, "    parent receipt: %s\n", row.Receipt)
+			}
 		}
 		for _, s := range p.Statements {
 			fmt.Fprintf(&b, "  statement %s: %s %s\n", s.Parent, s.File.Path, s.File.human())

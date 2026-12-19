@@ -56,8 +56,13 @@ func oldRows(e *store.PatchGeneration) []DependencyRow {
 // parentRow is a proved parent's complete proposed row.
 func (a *assessment) parentRow(d store.Dependency) ParentRow {
 	pev := a.ev[d.Slug]
+	var citation string
+	if a.proofs != nil {
+		citation = a.proofs.completed[d.Slug].id
+	}
 	return ParentRow{
-		Slug: d.Slug, Kind: d.Kind, SatisfiedBy: d.SatisfiedBy,
+		Receipt: citation,
+		Slug:    d.Slug, Kind: d.Kind, SatisfiedBy: d.SatisfiedBy,
 		Generation: uint64(pev.entry.Generation), GenerationID: pev.entry.GenerationID,
 		Manifest:      a.identity(featureRel(d.Slug, relManifest)),
 		Entry:         Digest{SHA256: pev.subj.EntryRaw.SHA256, Length: pev.subj.EntryRaw.Length},

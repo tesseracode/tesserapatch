@@ -2,7 +2,627 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+**OL-D224 — draft #39 reconciliation, 2026-12-19 UTC.** WAVE_BASE
+b6ab305001d16642eaa0c28b2885faeec05cef4d. Preserve the draft command
+alongside assess-effects and compare-decision in internal/cli/feature_patch.go.
+No writer approval: the draft receipt does not attest the separate effect
+or decision review. Keep publication and release blocked. Check the combined
+command surface and review the evidence boundary before promoting this draft.
+The #29 reporter confirmed refusal behavior, not historical repair.
+Formatting, diff checks, CLI build and focused TestPinnedBindingRoundTrip,
+TestAssessEffectsCLI and TestCompareDecisionCLI passed. Hosted CI pending.
+Rev18 is offline replay material only; it cannot authorize a live gate.
+
+**OL-D223 — 2026-12-19 UTC.** #45 accepted, d8491e68..e3896acc.
+Hosted run 50431695498 passed. The D26 correction preserves the
+descendant-first action and parent retry. Earlier handoffs below are
+historical. Downstream qualification, historical confirmation and a
+fresh authorized release run remain outstanding. No verdict change.
+
+**OL-D221 — 2026-12-19 UTC.** Clarify nested E6 remediation and
+distinguish it from the two-clean-writer refusal. No verdict change.
+Review `internal/workflow/verify_overlap.go`, `verify_overlap_a1_test.go`,
+SPEC and CHANGELOG against da2a273d. The paired test failed on the old
+guidance only. Focused A1, overlap, ACL135, projection and parity cases
+passed after the change; formatting, diff checks and CLI build passed.
+Check other E6 reasons and the single-child rule. No full gate.
+
+**OL-D220 qualification — PASS, synthetic CLI comparison only.** Tested
+d33d3b03 on `ol/v024-effect-coverage`. Both runs blocked alpha. Only the
+hard chain produced standalone E2 evidence. No change to verify or code.
+
+```sh
+GOPROXY=off GOSUMDB=off GOMAXPROCS=1 nice -n 10 go build -p=1 -o "$tmp/tpatch" ./cmd/tpatch
+# From each fixture root with that binary on PATH:
+pin=$(git rev-parse HEAD)
+tpatch verify --all --no-write --json
+tpatch feature patch assess-effects --json < "$request"
+```
+
+Build exited 0. In each linear Git repo seed `toy.txt` with `OFF`, run
+`tpatch init`, `tpatch add "Toy $s" --slug "$s"` for alpha, beta, gamma,
+then `tpatch feature deps beta add alpha:hard` and
+`tpatch feature deps gamma add "$parent:hard"` before capture. Commit graph.
+For each writer in order, author the three intent files and canonical
+write-file recipe (sha256: preimage, empty search/replace, two-space
+indent and LF), `tpatch prepare "$s" --manual`, `tpatch implement "$s" --manual`,
+commit preparation, rewrite the line to `OK $s`, `tpatch record "$s" --files toy.txt`
+(all six complete). Land only source, status.json, artifacts/patch-generations.json
+and artifacts/post-apply.patch with D211's four trailers and credit in one
+final block. Commit audit files separately. Initial fixture error: landing
+patches/001-record.patch instead gave plan exit 2, unexpected excluded
+path and absent canonical blob in both graphs. Rebuilt both as above.
+
+**Verify** (all features together, exit 2 each): exact landings, historical
+passed, gamma `materialized-clean`. Alpha current `absent`, failed_at
+`landed-content-absent`, overlap `invalid-or-missing-evidence`, verdict_effect
+`none` in both. First explanation failure was E6 on beta's own current
+failure, not a two-child count refusal. Alpha retained E6 even where
+beta's final result passed.
+
+**Standalone**: pipe canonical v1 per docs/dependencies.md:411–466 with
+Pin equal to that full HEAD, alpha@1, preserved display (show-label,
+send-data), External [], no child, successor or consumed observable.
+
+- Chain (parent beta), `74a9209017ec805f51ee2d882e8cf7741fb35da1`:
+  verify 2 passed/1 failed; beta `explained-by-descendant` via gamma,
+  `current-anchor-passed`. Plan exit 0, Structural `ae70d4c18341`,
+  Scope `9b6c5f4c9393`. Replan with six unique direct-child variant
+  commits and trees (no HEAD move): exit 0, same scope. Python read
+  `git show COMMIT:toy.txt` as data, requiring first token OK and
+  forbidding SEND. Alpha landing `3a8c6f214836` without controls, then
+  candidate alpha, beta, gamma passed. Per consumer, `WRONG SLUG` failed
+  required only and `OK SEND SLUG` forbidden only. All ten setups passed.
+  With ordered Runs, Variants and Child null, reproduce and check twice
+  exited 0, Contradicted/Unknown null, Evidence `ba6ee5e8efe8` (1071 bytes).
+  Both check stdout SHA256s `b5115993581ef2ed103a787715f14bf812c9575c647b463e7d543f81986e1693`.
+- Siblings (parent alpha), `73ff14c2e68dd9fafcdbcc431b2e2392eda87c28`:
+  verify 1 passed/2 failed; beta current absent, `unexplained-content-loss`.
+  Plan exit 2, Contradicted `"{gamma 1} displaced unbound owner {beta 1} at toy.txt"`,
+  Unknown and Checks null, empty Structural/Scope. Shared parent gives no
+  authority over beta. Stopped before observations, not an E2 failure.
+
+Compared paths, modes and file SHA256 including `.git` around each call.
+First verify added only empty `.git/tpatch-verify` and `.tpatch/shadow`;
+no file changes. Repeat chain verify and all assessments changed nothing.
+No submitted evidence executed. One shared token predicate by consumer
+does not establish real caller coverage, continuous preservation or owner
+approval. No suite, gate, downstream or remote work. Temporary fixtures
+removed; only this handoff changed. Next: independent review.
+
+**OL-D220 — 2026-12-19 UTC.** WAVE_BASE d8491e68958180c8c6b2e4ab3d9721cdf3203b5d.
+Qualify the multiwriter case using a synthetic production CLI fixture.
+Compare verify --no-write and standalone assess-effects on the same
+pin. Record any prerequisite that blocks planning before observations.
+No verdict changes or downstream actions.
+
+**OL-D219 findings — dc21e939, ol/v024-effect-coverage.** Handoff only.
+V8 tests patch presence at captured HEAD; GH #25 A1 can explain a
+failed current check. Neither establishes that an observable survived.
+The fixed-pin commands do not change verify. Anchors below are under
+`internal/workflow` (V8/A1) and `internal/bindingcorrect` (E/B).
+
+| Synthetic case | Current anchor / A1 | Independent fixed-pin assessment |
+|---|---|---|
+| One recorded rewrite | Exact parent, historical pass, retained composition, one direct hard child clean in the same run, no intervening merge or other block: top-level `explained-by-descendant` (`verify_overlap.go:808`, SPEC:1059–1074). | E1 replays recorded generations and checks path states, modes and endpoints, not meaning. A bound rewrite could remove the behavior. |
+| Two writers, different lines of one file | Even explained composition stays blocked (`verify_overlap_a1_test.go:36`). | E1 can prove alpha → beta → gamma, but siblings bound only to alpha lack authority over each other. Each writer needs a hard or supersedes witness to **every** earlier owner; soft, unrelated or retrofitted edges do not suffice (`effect_lineage.go:167–218`, `effect_lineage_test.go:92,130`). |
+| Disjoint effects | A different path can break a caller without disturbing reverse apply (`verify_landed.go:1182`). | E1 does not infer semantic coupling from untouched paths. Conversely, independent hunks on one tracked path are not independent owners. Use consumer tests; no hunk-level exemption. |
+| Unrecorded loss, then restoration | Unexplained loss blocks when replay fails; restoring parent bytes can pass without assessment (`verify_overlap_test.go:278–318`). | An unexplained committed touch still contradicts E1 after restore or delete/recreate. Recorded evolution plus passing endpoint tests cannot establish uninterrupted behavior between endpoints. |
+| Other blockers / failed attempts | Bad recipe coverage or even an unrelated merge prevents promotion (`verify_overlap_a1_test.go:71,126`); neither diagnoses behavior loss. | Committed failed verify/reconcile or unresolved shadow can independently stop assessment (`effect_binding.go:146–225`). Restoring status need not clear history (`effect_exchange_test.go:177`). No live or exhaustive external attempt log. |
+| Incomplete evidence / changed pin | A clean anchor supplies no missing tests. | Missing/duplicate runs, setup failure or wrong controls cannot establish E2. Replan and rerun on pin change; even same-tree repinning contradicts the selected B2 package (`effect_behavior_test.go:126`, `effect_exchange_test.go:117`, `effect_decision_test.go:100`). |
+
+**Smallest workflow** (`docs/dependencies.md:426–466`): for preservation,
+use standalone `feature patch assess-effects --json` at one commit:
+`plan` → independently run original landing and candidate checks →
+`reproduce` → `check`. Cover each obligation for producers, transitive
+hard/soft consumers and declared externals; each candidate needs distinct
+required-broken and forbidden-broken controls with setup passing. Replacement
+also needs direct supersession and per-consumer retirement evidence
+(`effect_behavior.go:97,162,304`). Owners must identify omitted callers,
+test adequacy and failed attempts; retain failures separately. Synthetic
+observation consistency is not independent execution or approval.
+
+Only for prospective child hard-edge substitution, include both graphs,
+direct child→old and successor→old supersedes records, then a separate
+child run through the successor with fresh controls (`effect_binding.go:41–141`).
+B2 `feature patch compare-decision` replays that final B1 request against
+both reviews and the decision with independently selected pin, SHA256 and
+length (`effect_decision.go:62,109`). Contradiction outranks unavailable;
+match authenticates nothing and installs no edge. Neither command bypasses
+unsupported history, missing baseline or independent replacement approval.
+
+**Reproduction** (passed: workflow 2.582s, bindingcorrect 92.032s).
+Other anchors are source inspection, not a joint CLI or downstream run.
+Next: independent review; no full gate or publication.
+
+```sh
+GOPROXY=off GOSUMDB=off GOMAXPROCS=1 nice -n 10 go test -p=1 -count=1 ./internal/workflow ./internal/bindingcorrect -run '^Test(A4T5LaterEditFailsAtTheCurrentAnchor|A1(TwoDirectChildrenAreRefused|PromotionPersistsPassed|AnotherBlockFailureKeepsTheBlock|UnrelatedMergeIsRefused)|Effect(Lineage(Expansion|Refusals|Transitions)|Behavior(Consumers|Evidence)|Exchange(Stages|StandaloneLifecycle)|BindingEvidence|Decision))$'
+```
+
+**OL-D219 — 2026-12-19 UTC.** WAVE_BASE d8491e68958180c8c6b2e4ab3d9721cdf3203b5d.
+Assess coverage of later edits by current verification and the separate
+read-only evidence commands. Identify representational gaps and missing
+owner evidence separately. No change to verdicts or release authority.
+
+**OL-D218 — 2026-12-19 UTC.** #44 accepted, cfb506dc..0efbcd87.
+Run 50254019839 passed after a same-head retry. Earlier handoffs below
+are historical. Next: confirm #29 with the reporter, obtain the #39
+baseline and independent replacement decision, and compare the complete
+package at its selected commit. No automatic substitution or release.
+Guarded validation requires a fresh reviewed runner and authorization.
+
+**OL-D215 implementation — 2026-12-18 UTC.** Review against d423f017 on
+ol/v024-binding-qualification. The feature_patch.go registration and
+feature_patch_compare_decision.go frontend enforce independent selections
+and bounded four-record framing before one CompareEffectDecision call.
+The comparator owns Q's optional LF. No evidence execution or writes.
+Updated SPEC, v0.24 CHANGELOG, docs/dependencies.md and six shipped guides.
+Verified identical insertion and byte-for-byte recovery of all six base
+guides before changing only v0.24 pins in recipe_identity_doc_delta_test.go.
+Added sensitivity and assets/assets_test.go parity coverage.
+
+Offline serial uncached requested selector passed (assets 0.908s, CLI
+14.407s, gitutil 0.924s) after replacing a disallowed skill docs link
+with inline guidance. gofmt, diff checks and CLI build passed. Binary
+smoke: help, nested-path redacted contradiction (2), extra LF (1).
+feature_patch_compare_decision_test.go covers framing, flags, dispatch,
+nonmutation, redaction, short writes and all status/exit mappings.
+Match and unavailable tested at output layer, not with a full binary
+B1 package. Next: independent review. No full gate, remote or downstream
+qualification; authentication and decision currency remain external.
+
+**OL-D215 — 2026-12-18 UTC.** WAVE_BASE cfb506dc6efdba590decb14cdcaf3a970699c226.
+Integrate feature patch compare-decision with CompareEffectDecision
+approved at c812ff13. Four LF-separated inputs: effect review, binding
+review, decision, final request. Select pin, SHA256 and length separately.
+Update SPEC, v0.24 changelog, dependency guide, shipped guidance and
+parity guards. No authentication, execution, writer, verifier or gate.
+Downstream approval and baseline still outstanding.
+
+**OL-D210 — 2026-12-18 UTC.** #43 read-only assessment accepted at
+92aa975e after five hosted jobs passed. Prior pending notes below are
+historical. Next: qualify prospective binding via the public binary.
+Downstream baseline and replacement approval remain outstanding.
+Keep #29 and #39 mandatory. No release gate or publication authorized.
+
+**OL-D209 — 2026-12-17 UTC.** #43 Ubuntu failed the parser call-site
+inventory at 87754e32. Reproduced locally; register the single E1 replay
+call in recipe_authority_s0_pi12_test.go. Offline serial parser and source
+inventories, landing replay, PIB-214 and guide projections passed, as did
+formatting and CLI build. Hosted qualification pending.
+
+**OL-D206 — 2026-12-17 UTC.** Hosted qualification pending on
+ol/v024-effect-review, WAVE_BASE d28af91a82626ccfa7157be51d5fd11a08a304e5.
+Review 8d3bba46 accepted standalone guards and approved assess-effects
+with a diagnostic-order note. Sort lifecycle checks by slug and generation.
+This slice reports consistency only. Keep #39 draft and release blocked.
+
+**OL-D204/205 combined review — 2026-12-17 UTC.** Review the committed
+lifecycle checks together with the read-only assess-effects frontend
+on 8b785ceb plus this change. CLI registration, implementation, tests
+and matching-recipe fixture are under internal/cli/feature_patch*.
+SPEC.md, CHANGELOG.md v0.24, docs/dependencies.md, all six shipped
+instructions and assets/assets_test.go now cover the exchange.
+
+Offline GOMAXPROCS=1 nice -n 10 go test -p=1 -count=1 ./... -run
+'^Test(AssessEffects|EffectExchange|CorrectBindingsCLI|CorrectBindingsMutualBarrier|Skill|RecipeAuthorityPublicParity|RecipeAuthorityCurrentChangelogScope)'
+passed (assets 0.465s, bindingcorrect 22.969s including
+TestEffectExchangeStandaloneLifecycle, CLI 5.761s). CLI build and
+binary smoke passed for help, unknown evidence (2) and redacted invalid
+input (1); synthetic Git plan success (0) exercised through Cobra.
+Formatting and diff checks clean. No blockers. Check framing and both
+refusal lists; evidence consistency grants no authority. No full gate,
+downstream work, remote action or publication.
+
+**OL-D205 validation — 2026-12-17 UTC.** The focused CLI tests passed
+(1.783s), including the docs/dependencies.md example, nested path,
+zero-write snapshots, bounded stdin, output failures and dispatch refusal.
+Checking SPEC, changelog, six assets and combined lifecycle coverage.
+
+**OL-D205 implementation — 2026-12-17 UTC.** Registered the read-only
+frontend in feature_patch.go and feature_patch_assess_effects.go. The
+existing correction fixture now also supports a matching recipe. Testing
+the documented plan through Cobra against that synthetic Git landing.
+
+**OL-D205 — 2026-12-17 UTC.** Integrate `feature patch assess-effects`
+with bounded canonical JSON on stdin, explicit pin in the request,
+read-only ExchangeEffect and machine-readable reports. Preserve normal
+dispatch barriers. Distinguish usage/I/O errors, policy refusal and
+successful stages. Document a working example and update asset parity.
+Review with D204. No approval, mutation, release or downstream action.
+
+**OL-D204 — 2026-12-17 UTC.** Standalone and prospective plans now
+share committed lifecycle checks in effect_binding.go. Corrected both
+effect_exchange.go and effect_behavior.go. New standalone exchange
+regressions reproduced skipped checks before correction and now refuse
+pending and shadow pointers at landing, pin and restored histories in
+all stages. Focused offline serial tests at +10 passed (39.175s), CLI
+build, formatting and diff checks passed.
+
+**OL-D203 implementation — 2026-12-17 UTC.** Ready for review on
+1062815c plus this change. ExchangeEffect(root, raw) takes canonical
+json.Marshal(EffectRequest) bytes at a full local pin. Plan derives
+the E1 identity, E2 scope, ordered checks, original and candidate
+targets and optional direct-child deltas. Reproduce requires external
+E2 observations before releasing B1's distinct child scope. Check
+recomputes everything including lifecycle and control uniqueness.
+No prior report is accepted. The entire request must fit 8 MiB;
+wire bytes, artifact reads and committed replay share 64 MiB.
+Either diagnostic list blocks consistency. No execution or authority.
+
+effect_exchange_test.go and effect_exchange_codec_test.go cover both
+paths, malformed input, stale observations, restored lifecycle residue
+and a one-byte-short final budget. Offline GOMAXPROCS=1, nice +10,
+go test -p=1 -count=1 ./... -run
+'^Test(EffectExchange|EffectBinding|EffectBehavior|EffectIdentity|EffectLineageLimits|EffectLineageTransitions|PinnedInventory|PinnedGeneration|EffectHistory)'
+passed (bindingcorrect 177.542s, recipereceipt 10.544s), as did CLI
+build to /dev/null, gofmt and diff checks. No blockers. Review stage
+separation and canonical encoding; adequacy and approval stay external.
+
+**OL-D203 validation — 2026-12-17 UTC.** Added effect_exchange.go
+and effect_exchange_codec.go; split B1 planning and child checking in
+effect_binding.go and shared variant validation with effect_behavior.go.
+Initial synthetic Git exchange tests passed (29.648s). Added standalone
+artifact comparisons and negative variant cases for the combined run.
+The first combined run caught a changed incomplete-coverage diagnostic
+in TestEffectBindingHistory/old-history. Restored the original B1
+coverage refusal before checking observations.
+
+**OL-D203 — 2026-12-17 UTC.** Implement bounded read-only evidence
+exchange for standalone E2 and prospective B1. Return the derived
+scope and checks before results, derive control identities from local
+commits and expose separate child scope after E2. Recompute evidence
+from the same fixed pin for each stage. No CLI or authority yet.
+
+**OL-D202 — 2026-12-17 UTC.** Corrected 423e6720's lifecycle gap in
+effect_binding.go. Eight pending, shadow, stale and malformed cases at
+the pin and after status restoration reached coverage before correction;
+all now refuse at the exact status commit. Focused offline serial binding
+selectors passed at +10 (75.524s), CLI build, formatting and diff checks
+passed. Include effect_binding_test.go in combined review.
+
+**OL-D201 implementation — 2026-12-17 UTC.** Ready for combined
+OL-D200/D201 review on `7b9414a6` plus this change. B1 derives all
+retained roots and OLD from the pinned inventory, proves the original
+rows via E1 before assessing E2, and requires a distinct through-successor
+child scope and fresh control trees. The versioned digest binds both graph
+identities, tuples, pin/tree, consumed obligation and all three proofs.
+The shared reader enforces 8/64 MiB, 16 generations and 256 transitions.
+No authorization, writer, CLI, verifier, publication or downstream change.
+
+Offline `GOMAXPROCS=1`, nice +10, `go test -p=1 -count=1 ./... -run
+'^Test(EffectBinding|EffectBehaviorReplacementChain|EffectBehavior|EffectIdentity|EffectLineageLimits|EffectLineageTransitions|PinnedInventory|PinnedGeneration|EffectHistory)'`
+passed (bindingcorrect 128.179s, recipereceipt 10.647s), as did the CLI
+build to `/dev/null`, changed-file gofmt and diff checks. No blockers.
+Review historical-only vs retained ancestry, no-overlap declarations,
+proposed-only displacement refusal and E2/B1 separation. Lane checks
+conservatively refuse committed residue or intervening lane changes;
+they cannot attest to a live workspace. Failed attempts are not resolved
+here. Independent reproduction, adequacy and digest approval remain external.
+
+**OL-D201 validation — 2026-12-17 UTC.** Added `effect_binding.go`
+and `effect_binding_test.go` with shared scoped checks in
+`effect_behavior.go` and `effect_behavior_test.go`. The initial Git
+fixture for historical-only ancestry also displaced a product path;
+E1 correctly refused it. Isolated manifest advancement for the rerun.
+
+**OL-D201 — 2026-12-17 UTC.** Implement B1 on one pinned reader and
+budget. Bind both graphs, exact historical and proposed tuples, E1/E2
+and separate consumer evidence. No authorization or publication.
+
+**OL-D200 — 2026-12-17 UTC.** Fixed omitted replacement chains in
+effect_behavior.go. The new real Git regression in effect_behavior_test.go
+reproduced three-row acceptance before correction. Six rows now pass;
+omitted witnesses, consumers and retirement reviews refuse. Focused
+offline serial selectors passed at +10 (27.817s), CLI build, formatting
+and diff checks passed. Review together with B1.
+
+**OL-D199 implementation — 2026-12-17 UTC.** On `01a7aa7a`,
+`internal/bindingcorrect/effect_behavior.go`, `effect_identity.go` and
+their tests add read-only E2 consistency. `pinned_inventory.go` retains
+both edge sets; E2 reads graphs without the B1 generation assessment.
+`internal/recipereceipt/effect_landing.go` exposes the pinned tree and
+shared input charge. Versioned identities bind E1 including directories,
+graphs, reviewed users, obligations, original landing and candidate runs.
+Each candidate check requires two distinct local direct-child trees
+with recomputed deltas and canonical result bytes. Maximum 4096 checks;
+8 MiB per input and 64 MiB shared. No execution of evidence, approval,
+behavioral verdict, binding authority, publication, CLI or verifier change.
+
+The initial supersession fixture exposed an unintended child-manifest
+requirement; separated graph reading from generation assessment and
+reran offline at nice +10, `GOMAXPROCS=1`: `go test -p=1 -count=1
+./... -run '^Test(EffectBehavior|EffectIdentity|EffectLineageDirectory|PinnedInventory|PinnedGeneration|EffectHistory)'`
+passed (bindingcorrect 20.260s, recipereceipt 10.632s), as did CLI build
+to `/dev/null`, changed-file gofmt and diff checks. No downstream or gate.
+No blockers. Review with OL-D198. Independent reproduction, test adequacy
+and completeness of the external-user inventory remain reviewer duties.
+
+**OL-D199 — 2026-12-17 UTC.** Implement ADR-013 proposed Amendment 8
+E2. Derive complete consumer coverage independently of result rows,
+require matched controls for each assertion and produce deterministic
+evidence identity. No behavioral approval or dependency rewrite.
+
+**OL-D198 — 2026-12-17 UTC.** Fixed 7ba28c80's directory omission in
+effect_landing.go and effect_lineage.go. Multi-root directory loss,
+restoration and replacement by file reproduced before correction.
+All three now refuse; child edits preserve the directory owner.
+Focused lineage selectors across ./... passed offline at +10 (24.740s),
+CLI build, formatting and diff check passed. Review with E2.
+
+**OL-D197 implementation — 2026-12-17 UTC.** Added `effect_lineage.go`
+and real Git controls in `effect_lineage_test.go` in `internal/bindingcorrect`.
+`effect_witness.go` extends one memoized scan; `internal/recipereceipt/effect_landing.go`
+opens a shared-budget view at the actual touch. From fixed roots on
+`0cad9bd3`, each discovered writer must replay its complete landing and
+cover every earlier path owner by direct supersession or hard-only
+reachability. Restart from the earliest witness after expansion. Only
+return the graph and ledger after checking all pinned modes, blob OIDs
+and absences. Unknowns and contradictions both withhold results.
+
+Offline serial `GOMAXPROCS=1`, nice +10: `go test -p=1 -count=1 ./...
+-run '^Test(EffectLineage|EffectWitness|EffectLanding|EffectHistory|NativeEffectBlock|PinnedInventory|PinnedGeneration|CorrectionAttribution)'`
+passed (bindingcorrect 151.058s, recipereceipt 10.917s), including D196,
+16/17 generations, 256/257 transitions and one-byte budget exhaustion.
+CLI build to `/dev/null`, changed-file gofmt and diff checks passed.
+No downstream or gate. Next: independent review. No blockers. Recipes
+cannot express deletion; unexplained deletion/recreation refuses even
+when restored. Absence is tested separately. Structural evidence only;
+no behavioral verdict, binding authority, publication, CLI or writer.
+
+**OL-D197 — 2026-12-17 UTC.** Derive later writers from actual touches,
+verify their complete historical evidence and displaced owners, and
+check terminal path states at the pin. Refuse unrelated edit/restore
+and incomplete evidence. No behavior, binding or publication authority.
+
+**OL-D196 — 2026-12-17 UTC.** Corrected 57cd8861's malformed parent
+discovery finding in effect_landing.go. Three separator cases in
+effect_witness_test.go returned usable hard relations before correction;
+all now refuse. Focused witness, native block and historical selectors
+passed offline across ./... at +10, CLI build and formatting passed.
+
+**OL-D195 implementation — 2026-12-17 UTC.** Added `effect_witness.go`
+and shared landing scans and historical targets in `effect_landing.go`
+under `internal/bindingcorrect` on `f7fa85b6`. `effect_landing_test.go`
+uses the shared scan API. `effect_witness_test.go` covers repaired or
+missing evidence, conflicting diamonds, cycles, independent generations,
+ordering, relation kinds, exact limits and budget exhaustion in real Git.
+Only completed graphs expose historical relations. Each target must
+match the selected entry digest and rows from its owner's landing.
+The earliest replay bounds the union of linear suffixes to one pin.
+
+Passed offline at nice +10, `GOMAXPROCS=1`: `go test -p=1 -count=1
+./... -run '^Test(EffectWitness|EffectLanding|EffectHistory|PinnedInventory|PinnedGeneration|CorrectionAttribution)'`
+(bindingcorrect 84.434s, recipereceipt 10.809s), CLI build to `/dev/null`,
+changed-file gofmt and diff checks. No full gate or downstream run.
+Next: independent review with OL-D194. No blockers. No later-touch
+authorization, current verdict, eligibility or publication.
+
+**OL-D195 — 2026-12-17 UTC.** Implement bounded recursive historical
+witnesses. Resolve each row from its owner's landing, independently
+prove the target earlier in the same history, preserve historical parent
+versions and reject conflicting diamonds. No proposed edge as evidence.
+Review together with OL-D194 before relying on any results.
+
+**OL-D194 — 2026-12-17 UTC.** In effect_landing.go and its tests,
+folded and nonterminal malformed competitors are refusal-only evidence.
+Four false positives reproduced before correction. D192 selectors passed
+offline at +10, as did CLI build, formatting and diff checks.
+
+**OL-D193 — 2026-12-17 UTC.** Corrected both findings in 8289721d.
+The two effect_landing.go files now require one raw feature and the
+terminal producer block, and check supplied upper commits via ReadCommit
+on the shared budget. effect_landing_test.go reproduced four false
+positives and a misclassified competitor before correction. All five
+now refuse as expected. Same-block producer credit and genuine commit
+controls pass. Repeated D192 offline selectors across ./... at +10,
+CLI build, formatting and diff checks passed. No new authority.
+
+**OL-D192 implementation — 2026-12-17 UTC.** On `3e6c2e37`, added `effect_landing.go` in
+`internal/bindingcorrect` and `internal/recipereceipt` for original
+landing selection, paired history, row checks and isolated replay.
+Synthetic controls in `internal/bindingcorrect/effect_landing_test.go`.
+`replayEffectParticipant` takes a pinned reader and fixed identity.
+Only the owner's status, manifest, canonical patch and recipe are
+metadata exceptions. The landing view shares the pin's budget and tree
+cache. The complete isolated patch index and recipe file overlay must
+match the observed product delta. Later metadata cannot supply evidence
+or rewrite landing declarations. Missing inputs and contradictions
+remain separate; only a completed replay returns `Historical`.
+
+Offline `GOPROXY=off GOSUMDB=off GOMAXPROCS=1 nice -n 10 go test -p=1
+-count=1 ./... -run '^Test(EffectLanding|EffectHistory|PinnedInventory|PinnedGeneration|CorrectionAttribution)'`
+passed (bindingcorrect 13.610s, recipereceipt 10.857s). Same environment
+and niceness, `go build -p=1 -o /dev/null ./cmd/tpatch` passed.
+Formatting and diff checks clean. SHA-1 modification and SHA-256 creation,
+candidate drift, duplicate and non-native trailers, forged/missing rows,
+unrelated paths, mode, patch, recipe, later-only data, mixed findings
+and budget exhaustion covered. No full gate or downstream run.
+
+Next: independent review. No blockers. This is one participant only:
+no recursive witness proof, later-touch authorization, lifecycle or
+current-effect decision. Unsupported transformations (including
+deletions not expressible by the recipe executor) do not establish replay.
+
+**OL-D192 — 2026-12-17 UTC.** Implement read-only E1 participant
+attribution and replay on top of 828020a0. Require a unique exact
+native landing, original single parent, landing-tree declarations,
+generation rows and verified patch/recipe bytes. Match the complete
+product delta, not just overlapping paths. Reuse the shared budget.
+Preserve unknowns and contradictions. No writer, behavioral verdict,
+prospective authority or change to the historical correction path.
+
+**OL-D191 implementation — 2026-12-17 UTC.** On `2d583f10`, changed
+`internal/recipereceipt/effect_history.go` and `effect_history_test.go`.
+Compare adjacent original trees by literal name, charge each expansion
+before copying and sorting even on cache hits, and verify changed blob
+sides including mode flips. Keep every commit and sort output by full
+path. Equal subtrees and unchanged blobs are skipped, not proven
+available. Independently required paths still need separate reads.
+Shared 8/64 MiB and 256 transition limits unchanged; no partial results.
+
+Passed offline at nice +10, `GOMAXPROCS=1`: `go test -p=1 -count=1
+./... -run '^Test(EffectHistory|CommittedReader|ReadCommit|Budget|HeadCommitAndGitDirs|PinnedGenerations|PinnedInventory|ValidateDependencies)'`,
+CLI build to `/dev/null`, changed-file gofmt and diff checks. Controls
+cover SHA-1/SHA-256, exact cap and repeated one-byte-short usage/detail,
+256 empty steps over 6,000 files, oversized unchanged versus changed
+blobs, missing subtrees, cached aliases, case renames, file/directory
+swaps and malformed trees. Independent review pending. No full suite,
+gate, remote, downstream, authority or writer changes. #39 remains blocked.
+
+**OL-D191 — 2026-12-17 UTC.** Replace full snapshots in EffectHistory
+with deterministic paired tree traversal. Skip identical subtrees and
+unchanged blobs, not intervening commits. Bound work including cached
+tree re-expansion. Preserve changed-object checks and limits. Prove
+repeatable exhaustion, unrelated oversized blob isolation and 256 empty
+transitions on a nontrivial tree. No change to evidence authority.
+
+**OL-D190 implementation — 2026-12-17 UTC.** Added the read-only
+`CommittedReader.EffectHistory` in `internal/recipereceipt/effect_history.go`
+and synthetic `effect_history_test.go` on `a5462279`. Walk original
+commit headers from the captured pin to the exact landing, then return
+chronological transitions with both tree IDs and sorted literal file
+deltas. Keep empty commits, mode changes, deletes/recreates and restores.
+No partial evidence on failure. Full snapshots check even unchanged
+entries and verify each distinct blob once per walk. Unsupported or
+oversized unrelated files can therefore block collection. Expanded
+paths and records consume the same reader budget; 8/64 MiB unchanged.
+
+Passed offline with GOMAXPROCS=1 and nice +10: `go test -p=1 -count=1
+./... -run '^Test(EffectHistory|CommittedReader|ReadCommit|Budget|HeadCommitAndGitDirs)'`,
+CLI build to `/dev/null`, changed-file gofmt and diff checks. Controls
+include SHA-1/SHA-256, 256/257 transitions, exact/shared cap and one
+byte short, missing objects, merges, shallow/replaced history, malformed
+headers and truncated Git replies. No full suite, gate, remote or
+downstream work. Independent review pending. This does not identify
+participants, replay landings, authorize displacement, issue a verdict
+or change CLI, verification or publication. #39 remains blocked.
+
+**OL-D190 — 2026-12-17 UTC.** OL-D188 approved as observations only.
+Revised ADR-013 proposal addresses displaced owners, historical versus
+prospective identities and per-assertion consumer controls. Pending
+re-review. Implement bounded read-only Git transition collection now:
+direct immutable endpoints, every intervening touch including restores,
+fail closed on incomplete history, merges and exhausted shared budget.
+No positive assessment, verifier changes or publication.
+
+**OL-D189 — 2026-12-17 UTC.** Review ADR-013 proposed Amendment 8
+separately from OL-D188. Challenge history, proof identity, behavior
+coverage, trust boundary and the ban on self-authorization. No product
+authority change. Implementation starts with read-only evidence only.
+
+**OL-D188 implementation — 2026-12-17 UTC.** On `79f78aa0`, ported
+`internal/bindingcorrect/pinned_inventory.go`, `pinned_generations.go`
+and both test files from `52db8608`, plus only the native Rule 5 syntax
+predicate extraction in `internal/store/validation.go`. Existing reader
+and fixtures sufficed. D181's ten duplicate cases require one ambiguity,
+no agreement for that target under that owner, and intact sibling agreement.
+Observations only: no writer, eligibility, CLI, history, lifecycle, #41
+or 8/64 MiB limit changes. Syntactic validity does not establish ancestry.
+
+Focused offline `go test -p=1 -count=1` across `./...` at nice +10,
+`GOMAXPROCS=1`, passed (pinned inventory/generations, committed reader,
+dependency validation, budget, subject limits and historical audit).
+CLI build to `/dev/null`, changed-file gofmt and diff checks passed.
+No full suite, gate, remote or downstream access. Independent review
+pending; #39 baseline remains blocked.
+
+**OL-D188 — 2026-12-17 UTC.** WAVE_BASE d28af91a82626ccfa7157be51d5fd11a08a304e5.
+Port only the read-only prospective inventory and generation checks,
+including the duplicate-target correction, onto current main. No draft
+writer, new limit, verdict or lifecycle exception. Record focused serial
+results here for independent review. Next: review the effect and binding
+contract before adding authority. Baseline blocked. Implementation ends
+2026-12-18 01:00 UTC; guarded validation remains deferred.
+
+**OL-D186 — 2026-12-17 UTC.** #42 documentation accepted at `c05f3ba0`
+against WAVE_BASE `ab011d3f04ce24480acdca3a018221e9a62cdf89`.
+Keep #39 mandatory. Baseline blocked; defer guarded validation to
+a fresh window with a reviewed delivery. No release or tag.
+
+**OL-D182 — 2026-12-17 UTC.** #41 accepted at `de6fab08` after
+hosted retry. Keep #29 open for reporter confirmation. #39 is mandatory
+and blocked on a new downstream baseline. Publish sanitized guidance.
+Window extended through 17:00 UTC Dec 17; prior cutoffs below are
+superseded. No live runner approved, no release or tag.
+
+**OL-D178 — 2026-12-16 UTC.** Offline layout approved with notes.
+Synthetic replay corrected separately. #39 disposition and #41 hosted
+qualification remain open. No deployment. Require reviewed final
+delivery and capture strictly before 13:39:13 Pacific or defer.
+
+**OL-D174 — 2026-12-16 UTC.** New 12-hour window ends 2026-12-17
+06:10:13 UTC. #41 retry `153670017727` queued on `de6fab08`; both
+Windows advisory differences predate the change. Keep tracking local
+pending disposition. Prepare 43-command runner offline, no launch.
+
+**OL-D172 — 2026-12-16 UTC.** Isolated #29 implementation `89b8ae3e`
+approved by `5093a15d`. All six historical cases passed. Next: hosted
+qualification against WAVE_BASE `91a89bb29d58cdd33ab4e3dfe5611c366113c3dc`
+including Windows advisory comparison. Do not close #29. The prospective
+#39 goal and fresh guarded serial qualification remain outstanding.
+
+**2026-12-16 UTC, OL-D164: #40 accepted for main.** Hosted CI passed
+on `e7aaa4d1`; Windows advisory differences were previously observed.
+Check push CI separately. #29 remains required. Requalify the final
+source with a reviewed, newly authorized serial gate before release.
+
+**2026-12-16 UTC, OL-D154: rev17 closed FAILED, cleanup complete.**
+Qualification of #40 `e7aaa4d1` is pending. Inspect hosted results
+including Windows inventory and both package and command timings.
+No retry under the spent authorization. #39 still needs revision.
+
+**2026-12-16 UTC, OL-D153: partition approved for hosted CI only.**
+Qualify the reviewed split on a separate draft branch. Keep main frozen
+through rev17 return and cleanup verification. No rerun or release
+authorized. #39 remains separate and needs revision.
+
+**2026-12-16 UTC, OL-D152: local shard repair awaiting review.** WAVE_BASE
+`895bad688dd1f8e7302b93c843faaa0de71378ed`. Split only shard 1 into
+residual, B-H, J-Q and R across all packages, preserving 40m, uncached
+execution and the scratch barrier. Updated serial and lane scripts,
+CI, lane/timeout/Windows guards, profiler and tests, AGENTS and ADR-013.
+Local darwin/arm64 discovery assigned 3,478 top-level `Test` entries
+exactly once across 40 shards. Focused Go guards passed (206.896s),
+as did 40 profiler tests, shell syntax, changed-file gofmt and CLI build.
+No full suite, remote execution, push or gate retry. Hosted coverage and
+old-Mac timing remain unverified; release remains blocked.
+
+**2026-12-16 UTC, OL-D151: release blocked.** Rev17 command 04
+reported a 40-minute CLI package timeout. Await final receipt and verify
+cleanup. No retry authorized. Assess first-shard partitioning offline
+without dropping coverage or raising timeouts. #39 proposal would refuse
+the actual pin (two blocked ancestors and an oversized recipe); no
+receipt policy accepted. Keep main frozen.
+
+**2026-12-16 UTC, OL-D150: #39 needs revision.** Before implementation,
+review a proposed contract for pin-wide prerequisite evidence, independently
+derived producer lineage, graph and resource policy, exact direct receipt
+identity, committed-but-drifted outcomes and cross-clone CLI qualification.
+Keep both real historical #29 cases separate from prospective substitution.
+Do not publish or unfreeze main. Rev17 remains attached to its original owner.
+
+**2026-12-16 UTC, OL-D149: #39 under independent review.** Existing
+candidate accepted, not released. Preserve the attached rev17 gate and
+verify its receipts and cleanup before unfreezing main. The 16:57 UTC
+hard stop applies only to rev17. Require downstream #29 evidence and
+fresh qualification for any expanded release. No tag on partial proof.
+
+**2026-12-16 UTC, OL-D148: rev17 running the serial tests.**
+Main CI passed. Both invocations are spent. Do not relaunch.
+Keep main frozen through attached return and disposition.
+
+**2026-12-16 UTC, OL-D142: runner approved; guarded validation phase.**
+Keep main frozen at `895bad68`. One attempt only on `b1c67f43`.
+
+**2026-12-16 UTC, OL-D141: rev16 awaiting independent review.** The
+product remains accepted. No deployment or serial gate attempt yet.
+
+**2026-12-16 UTC, OL-D140: release validation in progress.** Operator
+confirmed the kernel atime exception and extended the window through
+08:43 UTC. Exact candidate `b1c67f43` is contained in `895bad68`.
 
 **2026-12-15, OL-D139: v0.24.0 candidate accepted for main, not
 released.** PR #38 at `b1c67f43` passed hosted qualification. The
@@ -672,10 +1292,25 @@ OL-D25); its implementation needs a new dispatch.
   publisher), C2b (publication and recovery) and C3 (binding-only
   readers), review each, then release v0.24.0 (OL-D107).
   WAVE_BASE `722f69737daa01425c796bf403843a31584bd7f0`.
-- **Status**: Blocked (OL-D139); product and hosted candidate accepted, guarded release validation pending. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
+- **Status**: In Progress (OL-D147); guarded validation. Guidance `be7af017`, C1 `d9d999ad`, C2a `a58bbb4b`, C2b `2cc027c2` and C3 `78eff79c` accepted. #25 rerun reviewed and commented (OL-D109). #19 P4 and slice 3 deferred; #19 remains open.
 - **Assigned**: 2026-12-14
 
 ## Session Summary
+
+OL-D147: follow `bin/v024/runner-review-rev17/report.txt` from the
+original `bin/v024/runner-work-rev17/` only, with no retries.
+
+OL-D146: rev17 samples time after reading each timestamp and rechecks
+slot identity before judging a hold. Review offline before any host use.
+
+OL-D142: rev16 approved for one attached attempt after installation
+and preflight. Existing SSH only. Keep local tracking off main.
+
+OL-D141: independent review must resolve the rev15 process-start
+uncertainty and confirm all ADR-052 controls for this delivery.
+
+OL-D140: R5 approved. Prepare a new runner with the bounds in LOG.
+Independent review before any deployment. No main pushes during the run.
 
 OL-D139: the native Windows rerun closed the six new test failures.
 Land the reviewed product with tracking only. No release claim.
@@ -879,6 +1514,22 @@ bytes, SHA-256 `447b5461ac7bd1c60820042cc043460acf38e370243eca07f88a1da574b6204e
 
 ## Current State
 
+OL-D148: attached session `rev17-gate` started 05:24:43 UTC. Inspect
+`bin/v024/runner-work-rev17/hosted-rev17/` and `bin/v024/supervisor-rev17/`
+on return. Require final results and cleanup before release-check.
+
+OL-D144: attached gate ended 01:26:12 UTC. Receipts under
+`bin/v024/runner-work/hosted-rev16/` and `bin/v024/supervisor-rev16/`.
+Use `bin/v024/runner-work-rev17/` for the new local delivery.
+
+OL-D142: no outstanding runner findings. Approval is not admission.
+
+OL-D141: offline dry plan only. Existing SSH for approved validation
+only; no T3 pairing. Main observer rerun pending.
+
+OL-D140: validation Mac reachable by existing transport. Main macOS
+observer not assigned a runner; retry on unchanged SHA when possible.
+
 OL-D139: hosted source `b1c67f4394d46a884eeb26f36c0339b912090811`
 is the intended serial gate input. Check containment on `origin/main`
 and the separate main push run. No current-window gate has run.
@@ -916,6 +1567,16 @@ Docker Desktop and OneDrive remain quit on the old Mac after the OL-D42
 hygiene; restarting them is the operator's call.
 
 ## Files Changed
+
+OL-D146: private runner and evidence in `bin/v024/runner-work-rev17/`.
+Only tracking changed in the release-state checkout.
+
+OL-D142: tracking only; review evidence in `bin/v024/runner-review-rev16`.
+
+OL-D141: private runner and evidence under `bin/v024/runner-work/`;
+tracked changes limited to CURRENT and LOG.
+
+OL-D140: tracking only, private runner evidence outside tracked sources.
 
 OL-D139: CURRENT, HISTORY, ROADMAP and supervisor LOG only.
 
@@ -1076,6 +1737,31 @@ reads and pure store/workflow staging helpers; see SPEC's “Recipe
 identity assessment” section. No writer is wired to the new plan.
 
 ## Test Results
+
+OL-D148: install and preflight passed. After fresh admission, checks
+1–7 passed. At 05:33 UTC command 04 was running, with assets passing.
+The full gate has not returned.
+
+OL-D147: independent 330/330 offline executions, five red/green cases,
+68 timing decisions and four terminal guards passed. No host verdict yet.
+
+OL-D146: five race cases failed on rev16 and passed on rev17. All 330
+offline executions passed. Local suite-01 recorded +3 pageouts and
++23,811 swapouts after quiet admission, not validation-host telemetry.
+The dry plan did not execute. The replacement attempt remains unused.
+
+OL-D144: rev16 install, preflight and checks 1–7 passed. Gate failed
+before the first test backend spawned. Cleanup reported no unresolved
+processes. Require regression coverage for concurrent stage publication.
+
+OL-D142: independent offline validation 324/324, no skips or retries.
+Approval and material manifests verified. No gate result yet.
+
+OL-D141: 324 offline executions passed. Dry install did not execute
+or read live main. All 46 material hashes verified.
+
+OL-D140: both no-op lane cases, journal tail and CLI scratch controls
+passed at the exact candidate. Main Windows: no new failures.
 
 OL-D139: `49638374360` passed all five blocking jobs. Windows
 receiptslot and recipereceipt both passed; the nonblocking suite still
@@ -1410,9 +2096,8 @@ v0.23.1 evidence.
 
 ## Next Steps
 
-0. **v0.24.0 window (OL-D107/139).** Verify main push CI. Obtain the
-   old-Mac start/stop window and R5 confirmation. Prepare and review a
-   fresh ADR-052 runner, then run one guarded serial gate at +10 with
+0. **v0.24.0 window (OL-D107/147).** Main observer passed. Use
+   independently approved rev17 for one guarded serial gate at +10 with
    `WAVE_CLOSE_TEST_LANES=0`. Require PASS before `make release-check`.
    The notes include OL-D109's recipe-owner rule and `inventory-unreadable`
    advisory. Items 3–4 wait for the next release. #25 follow-ups
@@ -1432,13 +2117,15 @@ v0.23.1 evidence.
 
 ## Blockers
 
-OL-D139: no current ADR-052 bounded window and independently reviewed
-runner. Do not reuse the v0.23.1 launcher. No tag or release comments.
+OL-D147: rev17 approved. Require fresh host admission and actual PASS.
+Dec 16 UTC: open 04:51, capture before 12:14,
+admit before 12:27; tail 16:42, hard stop 16:57. Authorization expires
+17:00 UTC (09:00 Pacific). No tag or release comments.
 If the original staged receipt is
 missing and its exact bytes cannot be reconstructed, preserve the journal
 for manual investigation. Stale resume must still refuse.
 Zero-write means no tpatch write; kernel atime on reads is excluded
-(OL-D110 R5, operator confirmation still open). Native Linux and macOS
+(OL-D110 R5, operator confirmed at OL-D140). Native Linux and macOS
 failure injection passed; no physical power-loss qualification.
 
 The #19 recipe contract is accepted (OL-D59). Writers stay disabled until

@@ -82,6 +82,8 @@ of scope; see `docs/adrs/ADR-031-rejected-feature-state-data-model.md` D6.
 | `tpatch recipe adopt <slug> [--json] [--path]` | Read-only assessment of historical recipe adoption at the recorded apply base; writes nothing (GH #19) |
 | `tpatch recipe recover <slug> [--inspect] [--path]` | Read-only inspection of a feature's recipe and correction transaction lanes; changes nothing (GH #19, #29) |
 | `tpatch feature patch correct-bindings <slug> [--json] [--accept <plan-id>\|--discard-prepared <original-plan-id>] [--path]` | Preview a same-byte correction by default; explicitly publish, resume, clean up or discard owned prepared work (GH #29) |
+| `tpatch feature patch assess-effects --json [--path ROOT]` | Assess external evidence against a fixed commit, read-only |
+| `tpatch feature patch compare-decision --json --pin COMMIT --decision-sha256 HEX --decision-length BYTES [--path ROOT]` | Compare a separately selected prospective binding decision, read-only |
 | `tpatch apply <slug> [--mode auto\|prepare\|started\|execute\|done] [--dry-run] [--path]` | Execute recipe or record session |
 | `tpatch prepare <slug> [mode and report flags] [--path]` | Complete, adopt, regenerate, inspect, or abandon an intent-bundle transaction; unrelated to `apply --mode prepare` |
 | `tpatch feature intent-archive list <slug> [--json] [--quiet] [--path]` | Inspect retained prior intent bytes and archive repair state |
@@ -593,6 +595,47 @@ still uses its released anchor sources and report/storage schemas; this
 change does not enable typed recipe receipt verification or recipe
 receipt publication.
 
+#### Fixed-commit effect assessment
+
+`tpatch feature patch assess-effects --json [--path ROOT]` uses ordinary
+project discovery and dispatch barriers. Supply one canonical Go
+`json.Marshal(EffectRequest)` object (`tpatch/effect-request/v1`) on
+non-interactive stdin, at most 8 MiB plus one optional LF then EOF.
+Require explicit full local commit `Pin` and `Stage` on every request.
+The request, artifact reads and replay share a 64 MiB budget.
+
+`plan` derives structural identity, targets, ordered checks, scope and
+optional control deltas. `reproduce` checks external observations
+(`tpatch/effect-observation/v1`), including separate required and forbidden
+broken controls, and derives a distinct prospective child scope where
+applicable. `check` recomputes the evidence and requires separate child
+results and controls for substitution. Stale evidence cannot carry over.
+See [wire example and stage rules](docs/dependencies.md#assess-effects-at-a-fixed-commit).
+
+Emit one compact `tpatch/effect-report/v1` plus LF. Exit 2 if either
+`Contradicted` or `Unknown` is nonempty, 1 for usage or I/O errors,
+0 only for stage success. No execution of evidence, writes, acceptance,
+discard, receipts, live-state claims or verifier changes. Consistency
+does not establish adequacy or approval; independently reproduce and
+review the evidence and any separate binding digest out of band.
+
+#### Comparing a prospective binding decision
+
+`tpatch feature patch compare-decision --json` requires exactly one independent
+`--pin` (40 or 64 lowercase hex digits), `--decision-sha256` (64 lowercase
+hex digits) and `--decision-length` (positive decimal uint64). Ordinary
+discovery (`--path ROOT`) and dispatch barriers apply. On noninteractive
+stdin supply canonical effect review, binding review, decision (each
+1–65536 bytes), then the exact B1 `check` request (1 byte to 8 MiB).
+Separate records with LF; allow one optional terminal LF then EOF.
+No delimiter enters a digest. Compare once under the shared 64 MiB budget.
+
+Emit compact LF-terminated JSON with `Schema` `tpatch/decision-comparison/v1`,
+`Status`, `Contradicted` and `Unknown` in order. Retain both findings:
+`contradiction` takes precedence over `unavailable` (exit 2); only `match`
+exits 0. Usage, framing and I/O errors exit 1. No execution of evidence,
+mutation, authentication or approval. See [record layouts](docs/dependencies.md#compare-a-binding-decision).
+
 #### Same-byte binding correction (GH #29)
 
 Corrections are prospective diagnostics only. They do not change verify
@@ -625,6 +668,52 @@ terminal paragraph (never the title paragraph), the exact keys, and
 `Key: value` or an empty `Key:`. Empty occurrences count. Any other
 spelling of a landing key, or a continuation line, makes the commit
 `landing-trailer-malformed`.
+
+Only ordinary `correct-bindings` assessments and their full rechecks
+also accept a penultimate paragraph of exactly `Tpatch-Feature`,
+`Tpatch-Patch-SHA`, `Tpatch-Recipe-SHA`, `Tpatch-Base-Commit`, in that
+order with literal `: `, canonical slug, two lowercase 64-hex digests
+and full lowercase base OID. It must follow a title and optional body
+and precede one final `Co-authored-by: Name <address>` line. The name
+is printable ASCII without angle brackets or outer spaces; the local
+part uses ASCII alphanumerics or `._+-`, then one `@` and dot-separated
+alphanumeric labels with internal hyphens allowed. Neither `Tpatch-`
+nor `Co-authored-by` may appear anywhere earlier (ASCII case ignored).
+Use LF or CRLF, exactly one empty line between paragraphs, no whitespace-only
+lines and at most one final newline. NUL, stray CR and bytes 0x1e/0x1f
+anywhere in the original message disqualify this form.
+
+Git log only discovers candidates. Verify the complete bounded commit
+object against its reachable OID and parents under the shared proof
+budget. Malformed evidence blocks before uniqueness across both forms;
+attribution neither identifies an authority nor relaxes replay.
+The entire replacement closure remains native-only.
+
+For ordinary corrections, a direct parent whose generation records a
+different recipe needs its own published correction first. An empty lane
+is not evidence (`parent-correction-required`). Only the exact current
+generation's canonical 0644 final can qualify. Both recipe digests must
+be present and valid. Pending, conflicting, audit-only or irreproducible
+evidence blocks with the parent and cause (`parent-receipt-unavailable`).
+An undrifted parent receives no citation.
+
+Reconstruct each cited correction from the original generation, current
+graph and independent landing, patch and recipe proofs, recursively,
+never from a reader verdict. Require exact bytes and full `ir_` ID.
+For **each cited subject**, every historical outgoing row must equal
+its proved effective row as a multiset across all kinds: slug, kind,
+`satisfied_by`, `satisfied_patch_id`, generation, patch and effective
+recipe digest, with absent optional values projected to native zeros.
+This permits recipe-only corrections, not changed edges or substitutions.
+The root may update its proposed rows; history stays unchanged. Human
+output and `proposed_bindings.parents[].receipt` show the full cited ID.
+
+One snapshot shares the proof budget and closure bound, rejects active
+cycles and reuses completed proofs only for identical slug, generation
+and receipt ID. Parent finals are reviewed plan inputs; transaction lanes
+remain separate stability checks. Acceptance and prepared resume repeat
+the proof under the root's existing locks and before installation, with
+no nested parent locks, publication or cleanup.
 
 A canonical patch that changes any `.tpatch/` path (its first component
 compared case-insensitively) is not a native feature patch and is refused
@@ -982,6 +1071,13 @@ names the child and says not to re-land or reconcile the feature. The run
 can exit 0 and the persisted record passes. Otherwise the run stays red
 and the V8 remediation states which condition failed. See ADR-013
 Amendment 3 (D28–D37).
+
+E6 checks the descendant separately, without promoting its own overlap
+explanation. If beta passes only because gamma explains its changes,
+beta cannot in turn explain alpha's current anchor. Inspect the recorded
+rewrites before attempting a repair. This differs from the count rule:
+even if both descendants are clean, two recorded writers cannot promote
+alpha, even when only one is its direct hard child.
 
 **Historical closure (GH #25 A3, schema 1.4).** When a landed feature's
 hard parent M (or another hard member of its closure) blocks because M's

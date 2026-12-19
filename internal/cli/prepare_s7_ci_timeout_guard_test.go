@@ -32,7 +32,7 @@ type s7CITimeoutStep struct {
 }
 
 const (
-	s7CISplitPattern               = `^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*)$`
+	s7CISplitPattern               = `^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*|[B-HJ-R].*)$`
 	s7CIAVPPattern                 = `^TestAVP.*$`
 	s7CIS6Pattern                  = `^TestS6[A-Z].*$`
 	s7CIS7EarlyPattern             = `^TestS7A[A-O].*$`
@@ -46,6 +46,9 @@ const (
 	s7CIS7AXPattern                = `^TestS7AX.*$`
 	s7CIS7OtherPattern             = `^TestS7(A([YZ]|[^A-Z]|$)|[B-Z]).*$`
 	s7CIA5Pattern                  = `^TestA5.*$`
+	s7CIBHPattern                  = `^Test[B-H].*$`
+	s7CIJQPattern                  = `^Test[J-Q].*$`
+	s7CIRPattern                   = `^TestR.*$`
 	s7CIARPartitionPattern         = `^(TestS7AR.*|TestS7Observed(AMThroughAO|AP|AQ|AR(Core|Purge|Claims)|AS|AT|AU|AV|AW|AX)RegistrationAuthority)$`
 	s7CIAMThroughAOObserverPattern = `^TestS7ObservedAMThroughAORegistrationAuthority$`
 	s7CIAPObserverPattern          = `^TestS7ObservedAPRegistrationAuthority$`
@@ -86,7 +89,10 @@ const (
 		s7CIGenericCommandPrefix + s7CIS7AWPattern + "'\n" +
 		s7CIGenericCommandPrefix + s7CIS7AXPattern + "'\n" +
 		s7CIGenericCommandPrefix + s7CIS7OtherPattern + "' -skip '" + s7CIARPartitionPattern + "'\n" +
-		s7CINonWindowsA5Command
+		s7CINonWindowsA5Command + "\n" +
+		s7CIGenericCommandPrefix + s7CIBHPattern + "'\n" +
+		s7CIGenericCommandPrefix + s7CIJQPattern + "'\n" +
+		s7CIGenericCommandPrefix + s7CIRPattern + "'"
 	s7CINonWindowsAMThroughAOObserverCommand = `go test ./internal/cli -count=1 -timeout 40m -run '` + s7CIAMThroughAOObserverPattern + `'`
 	s7CINonWindowsAPObserverCommand          = `go test ./internal/cli -count=1 -timeout 40m -run '` + s7CIAPObserverPattern + `'`
 	s7CINonWindowsAQObserverCommand          = `go test ./internal/cli -count=1 -timeout 40m -run '` + s7CIAQObserverPattern + `'`
@@ -157,6 +163,24 @@ func TestS7WaveCloseShardParity(t *testing.T) {
 	if err := validateS7WaveCloseShardParity(makefile, script); err != nil {
 		t.Fatal(err)
 	}
+	workflow, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "ci.yml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, pattern := range []string{s7CIBHPattern, s7CIJQPattern, s7CIRPattern} {
+		command := s7CIGenericCommandPrefix + pattern + "'"
+		for _, replacement := range []string{"", command + "\n" + command,
+			strings.Replace(command, "./...", "./internal/cli", 1),
+			strings.Replace(command, ".*", ".+", 1),
+			strings.Replace(command, "40m", "60m", 1)} {
+			hosted := strings.Replace(string(workflow), command, strings.ReplaceAll(replacement, "\n", "\n          "), 1)
+			serial := strings.Replace(script, strings.Replace(command, "go test ", "go test -p=1 ", 1),
+				strings.ReplaceAll(replacement, "go test ", "go test -p=1 "), 1)
+			if validateS7CIFullSuiteTimeouts(hosted) == nil || validateS7WaveCloseShardParity(makefile, serial) == nil {
+				t.Fatalf("accepted mutation of %s to %q", pattern, replacement)
+			}
+		}
+	}
 	for _, fixture := range []struct {
 		name           string
 		mutateMakefile func(string) string
@@ -197,7 +221,7 @@ func TestS7WaveCloseShardParity(t *testing.T) {
 		{
 			name: "shard-1-skip-keeps-a5",
 			mutateScript: func(body string) string {
-				return strings.Replace(body, "|AVP.*|A5.*)$'", "|AVP.*)$'", 1)
+				return strings.Replace(body, "|AVP.*|A5.*|[B-HJ-R].*)$'", "|AVP.*|[B-HJ-R].*)$'", 1)
 			},
 		},
 		{
@@ -1067,7 +1091,7 @@ func TestS7CIFullSuiteTimeoutGuard(t *testing.T) {
 		{
 			name: "full-suite-skip-keeps-a5",
 			mutation: strings.Replace(workflow, s7CINonWindowsFullCommand,
-				strings.Replace(s7CINonWindowsFullCommand, "|AVP.*|A5.*)$", "|AVP.*)$", 1), 1),
+				strings.Replace(s7CINonWindowsFullCommand, "|AVP.*|A5.*|[B-HJ-R].*)$", "|AVP.*|[B-HJ-R].*)$", 1), 1),
 		},
 		{
 			name: "ar-partition-removed",
@@ -1383,6 +1407,9 @@ func TestS7CIFullSuiteTimeoutGuard(t *testing.T) {
 		"tools/go.mod/README":                         "a directory named go.mod is not a module\n",
 		"tools/internal/cli/kept_directory_test.go":   "package cli\n\nfunc TestS6AKept() {}\n",
 		"internal/store/unrelated_test.go":            "package store\n\nfunc TestUnrelated() {}\n",
+		"internal/store/bh_test.go":                   "package store\nfunc TestH() {}\n",
+		"internal/store/jq_test.go":                   "package store\nfunc TestQ() {}\n",
+		"internal/store/r_test.go":                    "package store\nfunc TestR() {}\n",
 		"internal/workflow/a5_kept_test.go":           "package workflow\n\nfunc TestA5Kept() {}\n",
 		"internal/store/.tpatch/hidden_state_test.go": "package store\n\nfunc TestS7AXHidden() {}\n",
 	} {
@@ -1404,7 +1431,8 @@ func TestS7CIFullSuiteTimeoutGuard(t *testing.T) {
 	}
 	slices.Sort(visited)
 	if want := []string{
-		"internal/cli/kept_test.go", "internal/workflow/a5_kept_test.go",
+		"internal/cli/kept_test.go", "internal/store/bh_test.go", "internal/store/jq_test.go",
+		"internal/store/r_test.go", "internal/workflow/a5_kept_test.go",
 		"tools/internal/cli/kept_directory_test.go",
 	}; !slices.Equal(visited, want) {
 		t.Fatalf("S7 partition walk visited %q, want %q (root module only)", visited, want)
@@ -1914,7 +1942,8 @@ func validateS7CITestStrategy(
 
 // s7CIA5Pattern (index 12) is the ADR-013 Amendment 5 verify-closure family,
 // split out of shard 1 so neither half nears the 40-minute budget (OL-D32).
-const s7CIGenericShardCount = 13
+// B-H, J-Q and R (indices 13-15) also run across all packages.
+const s7CIGenericShardCount = 16
 
 func s7CITestShardPatterns() []string {
 	return []string{
@@ -1922,6 +1951,7 @@ func s7CITestShardPatterns() []string {
 		s7CIS7EarlyPattern, s7CIS7APPattern, s7CIS7AQPattern, s7CIS7ASPattern,
 		s7CIS7ATPattern, s7CIS7AUPattern, s7CIS7AVPattern, s7CIS7AWPattern,
 		s7CIS7AXPattern, s7CIS7OtherPattern, s7CIA5Pattern,
+		s7CIBHPattern, s7CIJQPattern, s7CIRPattern,
 		s7CIAMThroughAOObserverPattern, s7CIAPObserverPattern, s7CIAQObserverPattern,
 		s7CIASObserverPattern, s7CIATObserverPattern, s7CIAUObserverPattern,
 		s7CIAVObserverPattern, s7CIAWObserverPattern, s7CIAXObserverPattern,
@@ -1961,7 +1991,16 @@ func s7CISplitTestOwner(rel, name string, shards []string) (int, error) {
 
 func TestS7MemoryShardCoverageSensitivity(t *testing.T) {
 	patterns := s7CITestShardPatterns()
+	split := regexp.MustCompile(s7CISplitPattern)
+	if split.MatchString("TestIntentArchiveCorruptRepairCommandsAreShellSafeAndExact") {
+		t.Fatal("store scratch test must remain in shard 1")
+	}
 	for _, row := range []struct{ rel, name string }{
+		{"internal/store/bh_test.go", "TestB"},
+		{"internal/store/bh_test.go", "TestH"},
+		{"internal/store/jq_test.go", "TestJ"},
+		{"internal/store/jq_test.go", "TestQ"},
+		{"internal/store/r_test.go", "TestR"},
 		{"internal/intent/avp_classification_test.go", "TestAVPStructuralClassification"},
 		{"internal/workflow/verify_closure_history_gate_test.go", "TestA5Windows"},
 		{"internal/gitutil/argv_encoding_test.go", "TestA5ClosureGitutil_ArgvCarries"},
@@ -1972,6 +2011,9 @@ func TestS7MemoryShardCoverageSensitivity(t *testing.T) {
 		{"internal/cli/prepare_s7_ar_guard_test.go", "TestS7ARRev17ReviewerRepros"},
 		{"internal/cli/prepare_s7_registration_test.go", "TestS7ObservedARPurgeRegistrationAuthority"},
 	} {
+		if !split.MatchString(row.name) {
+			t.Fatalf("%s also runs in shard 1", row.name)
+		}
 		owner, err := s7CISplitTestOwner(row.rel, row.name, patterns)
 		if err != nil {
 			t.Fatal(err)
@@ -2055,15 +2097,13 @@ func validateS7ARPartitionTestOwners(root string) error {
 }
 
 // walkS7PartitionTestFiles visits the root module's `_test.go` files that
-// mention S6, S7, AVP or A5 tests. Like `go test ./...`, it never descends into
+// mention a split family. Like `go test ./...`, it never descends into
 // a nested module (a directory below root with its own go.mod): the root
 // module's CI never runs those tests.
 func walkS7PartitionTestFiles(root string, visit func(path string, content []byte) error) error {
+	prefix := regexp.MustCompile(`Test(S6|S7|AVP|A5|[B-HJ-R])`)
 	return walkRootModuleTestFiles(root, func(path string, content []byte) error {
-		if !strings.Contains(string(content), "TestS6") &&
-			!strings.Contains(string(content), "TestS7") &&
-			!strings.Contains(string(content), "TestAVP") &&
-			!strings.Contains(string(content), "TestA5") {
+		if !prefix.Match(content) {
 			return nil
 		}
 		return visit(path, content)

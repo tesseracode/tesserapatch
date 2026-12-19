@@ -542,6 +542,7 @@ func (a *assessment) describeBaseDifference(ev *evidence, base recipereceipt.Com
 // the digest grammar, then a unique candidate naming the live patch,
 // live recipe and recorded base, with exactly one parent.
 func (a *assessment) selectLanding(ev *evidence) bool {
+	allowAttribution := a.nativeOnly != nil && !a.nativeOnly[ev.slug]
 	commits, err := a.trailerCommits()
 	if err != nil {
 		a.note(ev, "landing", err)
@@ -557,6 +558,23 @@ func (a *assessment) selectLanding(ev *evidence) bool {
 				malformed = append(malformed, tc)
 			}
 			continue
+		}
+		// Refusal discovery must not depend on a well-formed attribution.
+		if allowAttribution && !raw && looseAttributionFeature(tc.Body, ev.slug) {
+			malformed = append(malformed, tc)
+			continue
+		}
+		if allowAttribution && raw && len(tc.Feature) == 0 && strings.Contains(tc.Body, "Co-authored-by:") {
+			t, valid, err := a.c.repo.CorrectionAttribution(a.c.head, *tc, ev.budget)
+			if err != nil {
+				a.note(ev, "landing", err)
+				return false
+			}
+			if valid && t.Feature[0] == ev.slug {
+				candidate := *tc
+				candidate.Feature, candidate.PatchSHA256, candidate.RecipeSHA256, candidate.BaseCommit = t.Feature, t.PatchSHA256, t.RecipeSHA256, t.BaseCommit
+				tc = &candidate
+			}
 		}
 		parsed, mentioned := false, false
 		for _, v := range tc.Feature {
@@ -612,6 +630,46 @@ func (a *assessment) selectLanding(ev *evidence) bool {
 	ev.checks[checkSingleParent] = "pass"
 	ev.parent = ev.landing.Parents[0]
 	return true
+}
+
+func looseAttributionFeature(body, slug string) bool {
+	const key = gitutil.TrailerFeature
+	// A loose spelling is evidence only in a metadata paragraph followed
+	// by attribution. A title or isolated example is not a landing.
+	var title, pastTitle, feature, companion, metadata bool
+	for line := range strings.SplitSeq(body, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			pastTitle = title
+			metadata = feature && companion
+			feature, companion = false, false
+			continue
+		}
+		title = true
+		if !pastTitle {
+			continue
+		}
+		end := strings.IndexAny(line, " \t:=")
+		if end < 0 {
+			end = len(line)
+		}
+		name := line[:end]
+		value := strings.TrimLeft(line[end:], " \t")
+		field := strings.HasPrefix(value, ":") || strings.HasPrefix(value, "=")
+		if metadata && field && strings.EqualFold(name, "Co-authored-by") {
+			return true
+		}
+		// Only the first line of the immediately following paragraph can
+		// connect an attribution to this metadata block.
+		metadata = false
+		if field && (strings.EqualFold(name, gitutil.TrailerPatchSHA) || strings.EqualFold(name, gitutil.TrailerRecipeSHA) || strings.EqualFold(name, gitutil.TrailerBaseCommit)) {
+			companion = true
+		}
+		if strings.EqualFold(name, key) && strings.TrimLeft(line[end:], " \t:=") == slug {
+			feature = true
+		}
+	}
+	return false
 }
 
 func trailerGrammarOK(tc *recipereceipt.TrailerCommit, oidLen int) bool {

@@ -8335,6 +8335,19 @@ partition sentence named here, and no test, threshold or timeout.
   tests still fall in shard 1, but the A5 tests now run in shard 14.
   The rest of D65 stands.
 
+### OL-D152 — Split the residual shard after the rev17 CLI timeout (2026-12-16)
+
+Rev17 command 04 exhausted the 40-minute `internal/cli` package budget.
+Keep that timeout and uncached execution. In the serial script and blocking
+non-Windows CI, shard 1 now skips `^Test(S6[A-Z].*|S7[A-Z].*|AVP.*|A5.*|[B-HJ-R].*)$`.
+Shards 2-14 remain unchanged. New `./...` shards 15-17 select
+`^Test[B-H].*$`, `^Test[J-Q].*$` and `^TestR.*$`. Their disjoint union is
+exactly the added exclusion; `TestI` stays with the store scratch barrier.
+Old shards 15-37 become 18-40 without changing their commands. All four
+splits follow shard 1 in lane A. Observer isolation and both Windows steps
+are unchanged. The profiler includes all 17 broad commands in its 43-stage
+plan. This supersedes the partition counts above, not the closure contract.
+
 ## Proposed Amendment 7 — Accepting a manual recipe at a validated base (GH #19)
 
 **Status: ACCEPTED 2026-12-12 at rev-4 (OL-D59); not implemented.** The
@@ -9215,3 +9228,253 @@ and deferring the default manual cutover until native Windows writer
 qualification; no temporary Windows regression is authorized. These
 answers authorize #19 implementation in A7.6's slice order only. They do
 not authorize #20/#29 migration, downstream writes, a release or tag.
+
+## Proposed Amendment 8 — reviewed current effects and prospective bindings (OL-D189)
+
+**Proposed, not active.** These are separate, opt-in assessments of a
+fixed candidate, not new V8 passes. Historical replay answers whether
+the recorded result was produced. A1 can explain a single direct child.
+Neither a matching path, reverse application, a `supersedes` declaration
+nor an ADR-053 receipt establishes a consumer's current behavior.
+
+### E1. Independent structural record
+
+Derive the record from a full direct commit pin and its tree, not from
+the submitted explanation. Use one committed reader, one shared 64 MiB
+budget and existing per-input limits throughout. Disable replacements;
+refuse shallow, incomplete or ambiguous history. Bound the walk to 256
+commits after the earliest relevant landing and 16 participating features
+including the old parent. Refuse overflow, never truncate. Require exact
+unique native landings, matching generation, base, patch and recipe
+identities and successful historical replay for every participant.
+Preserve blocked attempts, pending lanes and lifecycle failures as
+independent blockers. Unknown is not agreement.
+
+Walk every parent transition to the pin, refusing merges. For every
+original operation record the exact path, mode and blob or absence on
+both sides. Compare actual tree changes, not just endpoint differences.
+Every subsequent touch must belong to an independently identified later
+landing, reproduce its entire recorded change and match the preceding
+state. Require an already bound hard descendant or an explicit successor
+relation independently evidenced at that landing. Neither a later edit
+of status nor the proposed binding is historical authorization. Reject
+unexplained touches even if restored, path escapes, ambiguous ownership
+and unsupported transformations. Recheck all affected paths at the pin.
+If there is no later touch, require the unchanged result, not an
+attestation. Structural agreement alone is never behavioral agreement.
+
+Retain all preceding participating writers of each path from the
+original operation onward, including deletions. Cover every displaced
+generation, including the last writer. C depending only on A cannot
+displace B after B changed A's result. Require a direct supersedes
+edge or a hard-only chain to each owner. At each hop require the
+owner's landing-time declaration and matching generation row naming
+the exact earlier target generation and artifact hashes. Recurse at
+that target's own landing. Count later writers and intermediate
+witnesses toward the limits, one slot per distinct (slug, generation).
+Extend the walk back to the earliest witness. Refuse unbound hops.
+
+### E2. Review evidence and trust boundary
+
+Keep evidence external to the candidate to avoid a self-referential pin.
+Bind a versioned, deterministic review payload to E1, the specific
+observable obligation, affected consumers, test definitions, environment,
+input identities and result artifact digests. Recompute each digest from
+bounded supplied bytes. Do not execute commands from evidence. Reject
+missing, repeated, extra, stale or conflicting rows and noncanonical
+encodings. Distinguish observed results from the reviewer's judgement.
+
+- **Preserved:** the same obligation passes on the original landing and
+  candidate. Exercise both the required outcome and a named forbidden
+  side effect. A separate broken variant of the candidate must fail the
+  same check for the expected assertion, not a setup error.
+- **Superseded:** identify the retired obligation and replacement, show
+  the original behavior at its landing, and require explicit retirement
+  review and the same candidate checks and broken control for every
+  affected consumer. Derive registered consumers from both dependency
+  graphs, including transitive users; review unregistered users explicitly.
+  Never retire an obligation still required by a consumer.
+
+For both claims, start at the original and all replacement producers.
+Include those roots and the union of their reverse hard and soft
+closures computed separately before and after substitution (use the
+unchanged graph alone for a standalone claim). Supersedes identifies
+replacements, not consumption. Require explicit review of unregistered
+consumers even if none exist. Derive expected candidate rows from this
+set plus reviewed external consumers and the independently fixed
+obligations, never from result rows. For each consumer and obligation,
+including B1's child, require distinct controls for each required and
+forbidden assertion. Bind each variant's exact delta from the pin and
+resulting tree. Keep test, inputs and environment identical and require
+the designated assertion failure, not just a nonzero exit.
+
+The tool cannot infer test adequacy or reviewer independence from JSON.
+An independent reviewer must reproduce the checks and approve the exact
+payload digest out of band. A caller-supplied digest comparison checks
+identity, not authentication. Without an independently trusted approval
+mechanism report at most evidence consistency, never authorization.
+Do not consume a repository-provided approval as a trust root.
+
+### B1. Prospective claim, never historical repair
+
+Bind the child, old parent and successor generation tuples, consumed
+obligation, E1 and E2 identities and both graphs to the same pin.
+Require exactly one recorded direct hard child-to-old row and a declared
+successor of old. Replace only that edge in memory. Validate complete
+committed inventory and native graph rules before and after, including
+write-subject conflicts. Compare every original row to its historical
+evidence and independently prove all retained prerequisite chains against
+their effective generations. Require a separate positive, forbidden-effect
+and broken-control demonstration through the child using the successor.
+An effect review cannot double as approval of the substitution.
+
+Even without overlap require the hard row at the child's landing and
+the supersedes row at the successor's landing, each bound to the same
+old generation. Key original rows by owner slug, generation, kind and
+target slug; compare the full historical target tuple, recursively
+proving old's parents as recorded, not against today's generations.
+Independently check retained current chains even for shared ancestors.
+Never use the proposed edge in historical evidence. Hash a distinct
+versioned binding payload containing the commit and tree, both complete
+canonical graphs, original and proposed tuples, E1 and E2 digests,
+consumed obligation and separate child results and controls. Require
+independent review of this binding digest. For all stages report known
+contradictions separately from unknowns; either prevents consistency.
+
+The original row, verification and failed attempts remain intact. A
+failed attempt requires its own parent-first resolution linked to that
+attempt. A changed pin invalidates both assessments. No writer, implicit
+dependency traversal change, receipt publication, limit exception or
+release authority follows from this proposal.
+
+### B2. Rechecking one release decision (#39, OL-D212; proposed only)
+
+Can this maintained successor supply **this child's one hard prerequisite
+for this obligation at this commit**? B1 can support a human yes, not
+establish continued maintenance or change what the child landed against.
+Trailers and generation rows record history; `supersedes` declares intent.
+ADR-053 corrects same-byte bindings, not observed behavior or consent to
+retire an obligation. Committing approval into the candidate changes the
+pin. D211 reproduced `assess-effects` consistency on synthetic evidence,
+not approval. Its v1 exchange already suffices for manual review; what
+is missing is a repeatable comparison to **which decision was reviewed**.
+
+**External first.** Keep the evidence and decision outside Git if desired.
+Propose only a read-only comparator: take an independently selected full
+release commit, expected decision digest, decision bytes, two review
+records and the exact final request. Reuse `exchangeWithBudget` once,
+not a supplied report or successive CLI invocations. Require the ordinary
+barriers and a B1 `check` (`Consumed` and `Child` present, `Variants:null`).
+Recompute the candidate commit and tree, E1, E2 and B1 from local objects.
+Compare the selected commit to both request and result, never default
+to HEAD. Return match, contradiction or unavailable, **never approved**.
+
+Proposed byte contract (fields in order, closed Go `json.Marshal` structs,
+no LF, exact round trip; reject duplicate, missing, extra or unknown
+versions). `D` is `{SHA256,Length}` over exact bytes, lowercase hex and
+unsigned byte count. `Q` is canonical `tpatch/effect-request/v1` after
+removing only the optional transport LF. Use full v1 report values, not
+prefixes, pretty JSON or a stdout hash. Each row starts with `Schema`
+equal to `tpatch/<name>/v1`:
+
+| Name | Remaining fields in order |
+|---|---|
+| `effect-review` | Candidate, D(Q), Structural, Scope, Evidence, Reviewer, Verdict |
+| `binding-review` | Candidate, D(Q), D(effect-review), ChildScope, Binding, Reviewer, Verdict |
+| `binding-decision` | Candidate, D(Q), D(effect-review), D(binding-review), Decider, Verdict |
+
+Here `D(x)` denotes a field named for its input (`Request`, `EffectReview`,
+`BindingReview` respectively). Candidate is `{Commit,Tree}`. Principals
+are nonempty strings of visible ASCII bytes (0x21–0x7e). `Decider` is
+the separate release owner. Compare all three IDs pairwise by exact
+bytes, without normalization or case folding. Equal IDs in **any** pair
+contradict the contract, even with recomputed digests. Different IDs
+do not establish independence. Require literal `"approve"` in
+each supplied record to match. No generated verdicts. B1's `Binding`
+already commits both graphs, generation tuples, consumed obligation,
+E1/E2 and the distinct child proof (`effect_binding.go`); Q fixes even
+the submitted artifact bytes. Review the final package in order. Any Q
+change requires both reviews again. A separate release owner reviews
+the assembled decision and conveys D(binding-decision) independently.
+
+Require distinct accountable E2 and B1 reviewers independent of the
+submitter and observer. Reproduce E2 coverage, retirement and controls,
+then separately exercise the child through the maintained successor and
+review the substitution. Authenticate each exact record and role via
+an independently administered channel; compare principals, not aliases.
+Neither matching strings, Git identity, local refs nor a digest supplied
+with the package proves that. Consult the current external decision
+history for conflicts, withdrawal and expiry at every use. An offline
+copy cannot establish completeness or non-revocation. Without that check
+stop at byte consistency; never pick the newest or first convenient copy.
+
+Transfer Q, records, detached authentication material, reproducible test
+inputs/environment and complete Git history including **all control
+commits** (descendants not reachable from the pin). Recheck in a second
+repository; humans run inspected tests separately, never the comparator.
+No fetch, evidence execution or workspace writes. Bound each new record
+to 64 KiB before decoding; keep the 8 MiB request and existing artifact,
+4096-check, 16-witness and 256-transition limits. Charge records, receipt
+reads, request and replay to one 64 MiB budget per operation, including
+rechecks; no reset per phase or fallback after exhaustion.
+
+**Comparison order and stops (OL-D213).** Collect `Contradicted` and
+`Unknown` separately. Any contradiction wins over unavailable; retain
+both lists. Otherwise any unknown means unavailable. Only a complete
+comparison with neither finding returns match.
+
+1. Inspect the independent pin and decision digest, then effect review,
+   binding review, decision and Q in that order. Missing (zero bytes),
+   unreadable or over-limit inputs are unknown; never parse truncated
+   bytes. Present, bounded but malformed selections or records, including
+   noncanonical encoding and unsupported schemas, contradict. Charge
+   each record before decoding. On aggregate exhaustion add unknown and
+   stop immediately, retaining earlier findings.
+2. Check every available role, verdict, repeated candidate, selected
+   pin and digest link, comparing both hash and length against available
+   complete bytes. Mismatches contradict. Do not infer mismatches from
+   missing data. Even if a record fails, replay a bounded available Q
+   once, subject to ordinary barriers and remaining budget. Let the
+   exchange charge Q once. Invalid v1 request encoding or wrong B1 stage
+   or shape contradicts; other exchange errors without a report are
+   unknown. No replay if Q is unavailable or a barrier prevents it.
+3. Preserve both replay finding lists. Never compare partial report
+   fields. If neither list has findings, require the v1 check report,
+   full candidate, Structural, Scope, Evidence, ChildScope and Binding;
+   missing or unusable output is unknown. Compare complete output to
+   the independent pin and every available record; differences contradict.
+   Thus a wrong selected digest plus missing control yields contradiction
+   **and** the replay's unknown, not a match or a lost diagnostic.
+
+**Alternative, not selected: create-only local Git receipt.** A shared
+worktree lookup helps rediscovery, not trust or portability. Preview
+read-only after comparison: show exact decision blob bytes, Git blob OID
+and `refs/tpatch/bindings/v1/<pin>/<child>/<old>` from validated slugs.
+One slot per original edge deliberately collides across rival successors
+or obligations. Plan ID = D of the same canonical encoding with Schema
+`tpatch/binding-publication/v1`, then Ref, BlobOID, Decision (decision
+digest). Accept only that explicit ID after fresh comparison and plan
+equality under repository-wide exclusion. Write and verify the blob,
+then atomically create the direct ref expecting absence, never dereference,
+replace or delete. Require qualified hook isolation and durability before
+offering writes. Check read-only by exact slot, object type, OID and bytes
+plus full external recheck. The blob retains neither Q nor control objects;
+normal clone need not transfer the ref. No implicit import or repair.
+
+| Acceptance tests | Required outcome |
+|---|---|
+| Identical complete package, both refusal lists empty, all named digests populated and equal, repeated in another clone | Same match; no mutation, authority or freshness claim |
+| Recompute the package with equal E2/B1, E2/decider or B1/decider IDs | Contradiction in each case, even if the selected digest agrees |
+| A required review is missing and all other checks pass | Unavailable |
+| A supplied review is malformed | Contradiction |
+| The selected decision digest differs and replay is unavailable | Contradiction; retain the replay finding in `Unknown` |
+| Plan, reproduce, standalone check, swapped reviews, reused control, wrong child, changed bytes or new commit even with equal tree | Refuse; never reuse partial report fields |
+| Either diagnostic list populated, pending lane, failed attempt, missing history/control, malformed input, I/O or cap exceeded | No match; retain known contradictions separately from unknowns; no publication |
+| Self-asserted or unauthenticated match, missing current policy evidence, conflicting or revoked approval | No reliance even on exact bytes; unresolved conflicts block, not last-writer-wins |
+| Ref option: absent on check, stale plan, symbolic ref, wrong object or competing different creator | Refuse; no overwrite. Only absent plus valid accept may create; identical existing plus full recheck is a no-op |
+| Crash, lost acknowledgement or failed durability/readback | Report indeterminate; inspect exact slot afresh. Identical plus recheck establishes presence only; confirmed absence allows fresh preview/retry; otherwise stop. Never roll back or infer success from an orphan blob |
+
+Reserve reviewer eligibility, maintenance criteria, trust roots, revocation
+and conflict resolution, retention, storage and any release consumption
+for explicit policy decisions. No change to verify, historical provenance,
+dependency traversal, failed-attempt resolution or release gates.

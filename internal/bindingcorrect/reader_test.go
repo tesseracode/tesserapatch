@@ -286,37 +286,14 @@ func TestReaderParentBindings(t *testing.T) {
 }
 
 // citedParent publishes a parent correction and a child correction
-// whose parent row cites it. C2b never cites a parent receipt, so the
-// child's receipt is re-encoded with the citation and the parent's
-// unchanged current bindings.
+// whose parent row cites it through the real publication path.
 func citedParent(t *testing.T) (*fixture, string) {
 	f := newFixture(t, "sha1")
 	drifted(f, "parent")
 	old := shaHex("an older child recipe")
 	f.land(spec{slug: "child", deps: hard("parent"), recipe: true, recordedRecipe: &old})
-	manRel := featureRel("parent", relManifest)
-	drift := f.read(manRel)
-	g := f.latest("parent")
-	g.RecipeSHA256 = shaHex(f.read(featureRel("parent", relRecipe)))
-	g.GenerationID = store.ComputeGenerationID("parent", g.Generation, g.PatchSHA256, g.RecipeSHA256, g.BaseCommit, g.Upper, g.Capture)
-	f.saveManifest("parent")
-	published(t, f, "child")
-	f.write(manRel, drift)
 	parent := published(t, f, "parent")
-	subj, err := recipereceipt.ReadSubject([]byte(drift))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var m store.PatchGenerationsManifest
-	if err := json.Unmarshal([]byte(drift), &m); err != nil {
-		t.Fatal(err)
-	}
-	rewriteReceipt(t, f, "child", 1, func(c *recipereceipt.Correction) {
-		p := &c.Parents[0]
-		d := recipereceipt.DigestOf([]byte(drift))
-		p.Manifest = recipereceipt.Identity{Present: true, SHA256: d.SHA256, Length: d.Length, Mode: 0o644}
-		p.Entry, p.GenerationID, p.Receipt = subj.EntryRaw, m.Generations[0].GenerationID, parent.ReceiptID
-	})
+	published(t, f, "child")
 	return f, parent.ReceiptID
 }
 

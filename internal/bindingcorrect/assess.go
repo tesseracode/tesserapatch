@@ -34,7 +34,11 @@ type assessment struct {
 	c    *capture
 	slug string
 
-	ev         map[string]*evidence
+	ev map[string]*evidence
+	// Non-nil only for ordinary correction assessments. Fix each parent's
+	// policy before checkParents can populate the shared evidence cache.
+	nativeOnly map[string]bool
+	proofs     *parentProofs
 	issues     []issue
 	fatal      error
 	historyErr error
@@ -95,6 +99,13 @@ func assessCaptured(opts Options, c *capture) Report {
 	if rerr := c.recheck(); rerr != nil {
 		return blockedReport(rep, rerr)
 	}
+	if a.proofs != nil {
+		for _, pub := range a.proofs.slots {
+			if err := pub.recheck(); err != nil {
+				return blockedReport(rep, newRefusal(CodeStalePlan, recipereceipt.ExitPolicy, "parent %s: %v", pub.slot.Slug, err))
+			}
+		}
+	}
 	if a.publication != nil {
 		if rerr := a.publication.recheck(); rerr != nil {
 			return blockedReport(rep, rerr)
@@ -140,6 +151,7 @@ func (a *assessment) run(rep Report) (Report, error) {
 		a.issues = append(a.issues, issueOf("history", a.historyErr))
 	}
 
+	a.nativeOnly = make(map[string]bool)
 	sub := a.evidenceOf(a.slug, true)
 	if a.fatal != nil {
 		return rep, a.fatal
@@ -171,11 +183,13 @@ func (a *assessment) run(rep Report) (Report, error) {
 		}
 	}
 	for _, s := range closure {
+		a.nativeOnly[s] = true
 		if !listed[s] {
 			listed[s] = true
 			slugs = append(slugs, s)
 		}
 	}
+	a.proofs = &parentProofs{active: map[string]bool{a.slug: true}, members: listed, completed: make(map[string]parentIdentity)}
 	lanes, err := c.probeLanes(slugs)
 	if err != nil {
 		return rep, err

@@ -24155,3 +24155,272 @@ five blocking jobs and removed all 23 new failing test/subtest names.
 The two CI fixes changed only tests and tracking. OL-D139 records the
 exact jobs and comparison. No release tag: the guarded serial gate,
 R5 confirmation and release-check remain pending.
+
+## 2026-12-16 UTC — OL-D139 landing and R5 disposition
+
+Main advanced to `895bad68`, tracking only over `b1c67f43`. OL-D140
+records explicit operator confirmation of the kernel atime exception
+after the native no-op and scratch tests. No release or tag yet.
+
+## 2026-12-16 UTC — rev16 runner accepted (OL-D140–142)
+
+Implementation `fe02d0ca` and review `a8bda8f8` each passed all 324
+offline executions. The conservative prior-process exclusion cannot
+grant authority. Supervisor verified both manifests before authorizing
+the guarded validation sequence. No deployment or gate result inferred.
+
+## 2026-12-16 UTC — rev16 stopped before tests (OL-D143–144)
+
+The single invocation ran 01:19:19–01:26:12 UTC. Install, preflight,
+ambient baseline, admission and checks 1–7 passed. The watchdog stopped
+command 04 before backend spawn. No unresolved cleanup. Evidence retained,
+qualification blocked. The operator authorized one separately reviewed
+replacement attempt without extending the window.
+
+## 2026-12-16 UTC — replacement runner accepted (OL-D145–147)
+
+Operator extended the window to 09:00 Pacific Dec 16. Implementation
+`029bf47e` and independent review `d2d57479` each reproduced five
+watchdog races, verified the repairs and passed 330 offline executions.
+No open P1/P2. Main CI succeeded on attempt 2. Approval of rev17 is
+not a gate result. The product candidate remains `b1c67f43`.
+
+## 2026-12-16 06:43 UTC — OL-D152 partition review
+
+`214b4bd7..f729ce86`, approved `b00a9cbd`. Split shard 1 four ways
+across all packages after the CLI package timer expired. Darwin's
+3,478 tests and three fuzz targets have exactly one owner each. Both
+focused guard runs and 40 profiler cases passed. No runtime margin
+claim; hosted qualification and a new guarded gate remain outstanding.
+
+## 2026-12-16 06:46:35 UTC — rev17 returned
+
+`b1c67f43` against `895bad68`: checks 1–7 passed, 3/40 commands
+passed. Command 04 hit both the CLI package and command wall limits.
+Cleanup complete. Evidence retained in `bin/v024/supervisor-rev17/`.
+Do not reuse this attempt or treat the successful report as a pass.
+
+## 2026-12-16 08:39 UTC — OL-D164 partition accepted for main
+
+`895bad68..e7aaa4d1`, implementation `f729ce86`, review `b00a9cbd`.
+Five hosted jobs passed. The Windows advisory differences recur on
+earlier source. No old-Mac timing claim and no release approval.
+
+## 2026-12-16 09:26 UTC — OL-D164 landing
+
+Merged #40 at `91a89bb2`; hosted source `e7aaa4d1`. Proceed to
+isolate OL-D170 historical correction evidence on this base.
+
+## 2026-12-16 10:00 UTC — OL-D171 isolated correction
+
+`91a89bb2..89b8ae3e` carried only the ordinary attribution and parent
+reproof changes, preserving mandatory recorded base and existing limits.
+Implementation serial controls passed (receipt 0.952s, binding 136.266s,
+CLI 295.045s). Independent review `5093a15d` approved after controls
+(24.585s, 427.392s, 377.752s respectively). All six historical repairs
+matched the original vectors; no prospective substitution or release.
+
+## 2026-12-16 18:10 UTC — OL-D173 timeout disposition
+
+Attempt 1 failed only macOS AR core. GitHub accepted the same-head
+retry after the workflow finished. No timeout or coverage changes.
+
+## 2026-12-16 18:15 UTC — OL-D174 offline preparation
+
+Generated 43-command layout from `91a89bb2` only. 95 retained and
+five new offline controls passed. All receipts synthetic. No release
+source selected or admission attempted. OL-D177 reviews feasibility.
+
+## 2026-12-16 18:18 UTC — OL-D177 offline review
+
+`9a2ae950` approved the offline layout with notes. The reviewer
+reproduced 43 commands and 387 mutation refusals. OL-D178 hardened
+the illustrative replay only; no live run approved or consumed.
+
+## 2026-12-17 06:11 UTC — OL-D182 historical correction accepted
+
+`91a89bb2..de6fab08`, implementation `89b8ae3e`, approval `5093a15d`.
+Six historical cases and five hosted jobs passed after the macOS retry.
+Separate prospective substitution remains blocked; no release approval.
+
+## 2026-12-17 06:12 UTC — OL-D182 landing
+
+#41 merged on main at `ab011d3f`. Downstream reported baseline blocked
+and supplied a process-only retrospective. OL-D183 documents prevention.
+
+## 2026-12-17 08:27 UTC — OL-D183 dependency guidance
+
+`ab011d3f..c05f3ba0` adds parent-first recovery and prevention guidance
+to `docs/dependencies.md`. OL-D186 approved after documentation parity
+and five hosted jobs passed. No product behavior or release change.
+
+## 2026-12-17 16:51 UTC — OL-D186 to OL-D188
+
+Documentation accepted on main d28af91a. The next implementation
+window keeps both release goals and the independent baseline hold.
+
+## 2026-12-17 16:56 UTC — OL-D188 and OL-D189
+
+Review a6834f8a approved the graph observations at 9998b6ad and
+requested three contract revisions before a consistency verdict.
+
+## 2026-12-17 17:02 UTC — OL-D190
+
+Review d9c988bf approved the revised proposal at a5462279 and accepted
+collector 6e2ddd01 with deterministic accounting and traversal follow-ups.
+
+## 2026-12-17 17:07 UTC — OL-D191
+
+Review 828020a0 approved 2d583f10..52186e9d. Independent Git snapshots
+matched seven transitions in each object format. Equal subtrees prove
+no change, not availability of skipped blobs.
+
+## 2026-12-17 17:14 UTC — OL-D192
+
+Review 8289721d requested stricter original attribution and upper
+object verification in 638ce4ba. OL-D193 addresses both findings.
+
+## 2026-12-17 17:19 UTC — OL-D193 and OL-D194
+
+Review 668e3ee6 confirmed the earlier corrections and found malformed
+competitors skipped before uniqueness. OL-D194 corrects discovery only.
+
+## 2026-12-17 17:28 UTC — OL-D195
+
+Review 57cd8861 found nonterminal separator drift in recursive discovery.
+OL-D196 addresses it without changing native acceptance.
+
+## 2026-12-17 17:42 UTC — OL-D197
+
+Review 7ba28c80 confirmed malformed parent refusal and identified a
+missing directory obligation. OL-D198 retains it through the pin.
+
+## 2026-12-17 17:51 UTC — OL-D198 and OL-D199
+
+Review ac2a1baa accepted directory continuity and found missing consumers
+of indirect replacements. OL-D200 expands coverage, not authority.
+
+## 2026-12-17 18:05 UTC — OL-D200 and OL-D201
+
+Review 423e6720 approved replacement coverage but found unresolved
+committed pointers despite missing lane directories. OL-D202 checks
+the pointers independently at landing and every status transition.
+
+## 2026-12-17 18:22 UTC — OL-D202 and OL-D203
+
+Review 6c60ff72 approved the prospective pointer checks and identified
+the missing standalone guard. OL-D204 applies it before scope creation.
+
+## 2026-12-17 18:29 UTC — OL-D204 and OL-D205
+
+Review 8d3bba46 approved the lifecycle fix and approved the read-only
+CLI at 5013ebe6 with one ordering note. All 18 standalone lifecycle
+cases refused; the public JSON stages ran against synthetic evidence.
+
+## 2026-12-17 18:35 UTC — OL-D206
+
+Run 50126785813 failed the Ubuntu guide projection at 1054552f.
+OL-D207 corrects stale test data without changing the public assets.
+
+## 2026-12-17 19:04 UTC — OL-D207
+
+5d5af40e refreshed the six normalized guide pins and common section hash.
+Documentation projections, skill parity, assess-effects, build and formatting
+passed locally. Ubuntu run 50127799697 then exposed a separate PIB-214 failure.
+
+## 2026-12-17 19:32 UTC — OL-D208
+
+87754e32 pinned the shared Rule 5 helper and its only callee in PIB-214.
+Source rows, ledger sensitivity, guide projections, Rule 5 and inventory
+selectors passed locally, as did formatting and build. Ubuntu run
+50133808860 exposed an unregistered strict parser caller.
+
+## 2026-12-18 07:38 UTC — OL-D188–209, #43 accepted
+
+d28af91a..92aa975e: pinned graph, history, lineage, behavioral and
+prospective evidence plus read-only CLI. Independent review required
+repairs to attribution, directory retention, consumer closure and
+lifecycle refusal. Final CLI review 8d3bba46 accepted with one ordering
+note, fixed in D206. D207–209 restored three strict test inventories.
+Five hosted jobs passed on the same source after one infrastructure retry.
+No downstream verdict or writer authority follows from this acceptance.
+
+## 2026-12-18 07:38 UTC — OL-D210
+
+GitHub confirmed #43 merged; origin/main verified at cfb506dc.
+Downstream maintainers still own effect classification and approval.
+
+## 2026-12-18 07:41 UTC — OL-D211
+
+0f6625e8..1eabf700: production CLI prospective synthetic qualification
+passed 13 toy executions, repeatability, independent controls, stale pin
+and non-mutation checks. Not evidence about a downstream application.
+
+## 2026-12-18 07:44 UTC — OL-D212
+
+673cf276 proposed an external decision comparator instead of publishing
+local refs. Review 29f83002 returned reviewer identity and mixed refusal
+semantics for revision. No product or release change.
+
+## 2026-12-18 07:45 UTC — OL-D213
+
+4b6f5bc8 clarified three distinct role IDs and mixed refusal precedence.
+932e9c83 approved with implementation notes for read-only comparison.
+
+## 2026-12-18 07:54 UTC — OL-D214
+
+3c39fcca added CompareEffectDecision and synthetic Git tests. Focused
+serial tests and build passed. Review c812ff13 confirmed linked records,
+role separation, partial replay refusal, shared accounting and no mutation.
+Accepted for CLI integration only.
+
+## 2026-12-18 08:02 UTC — OL-D215
+
+49c62deb integrated compare-decision, documentation and six guides.
+Review 63688cf9 confirmed matching synthetic packages in two repositories,
+missing controls, mixed findings, framing, dispatch and nonmutation.
+Focused offline tests, formatting and binary build passed.
+
+## 2026-12-18 08:08 UTC — OL-D216
+
+Submitted 02d6222f as #44. Ubuntu run 50253430396 flagged an ambiguous
+row in the B2 acceptance table; OL-D217 separates the outcomes.
+
+## 2026-12-19 02:13 UTC — OL-D217–218, #44 accepted
+
+cfb506dc..0efbcd87: comparator approved c812ff13, CLI approved 63688cf9.
+ACL135 passed after separating the B2 refusal cases. All five hosted jobs
+passed on attempt 2; the initial macOS test never acquired a runner.
+Two synthetic repositories matched. Withholding a control and changing
+selection retained both findings. This does not establish owner approval.
+
+## 2026-12-19 02:13 UTC — OL-D218
+
+GitHub confirmed #44 merged. Verified origin/main at d8491e68.
+Downstream evidence and historical confirmation remain separate tasks.
+
+## 2026-12-19 02:18 UTC — OL-D219
+
+b6a7bbb7 mapped current-anchor verification and fixed-pin evidence.
+Review 3bc4751c accepted with notes: hard reachability can be transitive,
+supersession must be direct and behavioral observations cannot replace
+missing structural evidence. Joint binary qualification follows.
+
+## 2026-12-19 02:22 UTC — OL-D220
+
+3865bf10 compared verification and standalone assessment. Review
+da2a273d distinguished a nested E6 failure from a two-writer count
+refusal. A separate successful assessment does not promote either.
+
+## 2026-12-19 02:26 UTC — OL-D221
+
+b94b9a2a clarified nested E6 but omitted the required descendant-first
+action. Reviewer dcbb5469 requested correction and stronger assertions.
+
+## 2026-12-19 04:06 UTC — OL-D222–223, #45 accepted
+
+d8491e68..e3896acc. Reviews 3bc4751c and da2a273d distinguished
+nested E6 from the two-clean-writer refusal. Review dcbb5469 caught
+the lost D26 action. The stronger regression failed before correction;
+all three targeted checks and five hosted jobs passed afterward.
+Ordinary R26 and the single-child promotion rule remain unchanged.

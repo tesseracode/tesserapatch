@@ -15,9 +15,43 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D223 — #45 ACCEPTED (d8491e68..e3896acc):** Matrix b6a7bbb7 reviewed at
+3bc4751c. Joint qualification 3865bf10 reviewed at da2a273d.
+Nested E6 guidance restored the D26 action after review dcbb5469.
+Hosted qualification complete; promotion unchanged.
+
+**✅ OL-D218 — #44 ACCEPTED (cfb506dc..0efbcd87):** Comparator
+3c39fcca approved at c812ff13; CLI 49c62deb approved at 63688cf9.
+Hosted qualification complete. Synthetic B1
+qualification passed at 1eabf700. Design 4b6f5bc8 reviewed at 932e9c83
+for read-only implementation only. Authentication remains external.
+
+**🔨 OL-D188 — v0.24.0:** Pair historical #29 with independently
+reviewed current-effect evidence and prospective #39 binding. Start
+with read-only graph checks (approved at a6834f8a). Paired traversal
+approved at 828020a0. Directory continuity accepted at ac2a1baa.
+Replacement-chain coverage approved at 423e6720. Prospective lifecycle
+checks approved at 6c60ff72. Read-only CLI reviewed at 8d3bba46;
+**✅ #43 ACCEPTED (OL-D210), d28af91a..92aa975e:** deterministic
+lifecycle ordering and hosted qualification complete. Downstream
+baseline, prospective authorization and release remain blocked.
+
+**✅ Dependency best practices (OL-D186):** #42 `ab011d3f..c05f3ba0`
+accepted. See the [prerequisite review checklist](dependencies.md#best-practices-when-a-prerequisite-changes).
+
+**✅ Historical #29 integration accepted (OL-D182):** `91a89bb2..de6fab08`
+approved by `5093a15d`; six historical cases and hosted CI passed.
+#39 remains mandatory and blocked on a new baseline.
+
+**✅ Partition accepted (2026-12-16, OL-D164):** `895bad68..e7aaa4d1`
+passed hosted qualification after review `b00a9cbd`. Release remains
+blocked on #29 and fresh serial qualification after the rev17 timeout.
+
 **✅ Candidate accepted (2026-12-15, OL-D139): v0.24.0 — #29 same-byte
 binding correction.** `722f6973..b1c67f43` passed hosted qualification.
-Release pending ADR-052 serial validation, R5 and release-check.
+OL-D140: R5 confirmed. OL-D145: main CI passed. Rev16 stopped before
+tests. OL-D147: rev17 approved for one guarded ADR-052 validation
+within the extended window, then release-check on success.
 The operator moved #29 ahead of the rest of #19
 because it blocks another team. Slices: C1 read-only assessment, C2a
 kind-generic A6 publisher, C2b publication/recovery, C3 binding-only

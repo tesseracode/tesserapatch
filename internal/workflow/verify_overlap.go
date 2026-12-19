@@ -612,7 +612,7 @@ func (ctx *verifyRunContext) sameRunDescendantVerify(s *store.Store, slug string
 	}
 	if cached, ok := ctx.overlapVerifyMemo[slug]; ok {
 		if ctx.a3 != nil && ctx.a3.latch != nil && len(cached.closureEvidenceMembers) > 0 {
-			return overlapNestedVerify{detail: "its own same-run verify failed at " + FailedAtSnapshotUnstable}
+			return overlapNestedVerify{detail: nestedFailureDetail(FailedAtSnapshotUnstable)}
 		}
 		return cached
 	}
@@ -625,7 +625,7 @@ func (ctx *verifyRunContext) sameRunDescendantVerify(s *store.Store, slug string
 	case err != nil || report == nil:
 		res = overlapNestedVerify{detail: "its own same-run verify could not complete"}
 	case report.Verdict != "passed":
-		res = overlapNestedVerify{detail: "its own same-run verify failed" + nestedFailureSuffix(report)}
+		res = overlapNestedVerify{detail: nestedFailureDetail(nestedFailureReason(report))}
 	default:
 		res.closure = a3CloneExplanations(report.ClosureExplanations)
 		res.record = a3FreezeRecord(report.a3exec)
@@ -694,13 +694,21 @@ func cloneBoolPtr(b *bool) *bool {
 	return &v
 }
 
-func nestedFailureSuffix(r *VerifyReport) string {
+func nestedFailureDetail(reason string) string {
+	const prefix = "its own same-run verify failed"
+	if reason == "" {
+		return prefix
+	}
+	return prefix + " at " + reason
+}
+
+func nestedFailureReason(r *VerifyReport) string {
 	if r.FailedAt != "" {
-		return " at " + r.FailedAt
+		return r.FailedAt
 	}
 	for _, c := range r.Checks {
 		if !c.Passed && !c.Skipped && c.Severity != SeverityWarn {
-			return " at " + c.ID
+			return c.ID
 		}
 	}
 	return ""
@@ -847,7 +855,11 @@ func remediationR26Execution(slug, step, detail string) string {
 }
 
 func remediationR26(slug, descendant, rule, detail string) string {
-	return fmt.Sprintf("landed feature: post-apply.patch postimage is not present at HEAD; recorded descendant %s may explain it but cannot be used as evidence (%s: %s) — verify or repair %s first, then re-run tpatch verify %s; do NOT re-land %s yet", descendant, rule, detail, descendant, slug, slug)
+	action := "verify or repair " + descendant + " first"
+	if rule == OverlapRuleE6 && detail == nestedFailureDetail(FailedAtLandedContentAbsent) {
+		action = "nested verification does not use explained-by-descendant; verify " + descendant + " first and repair only confirmed loss"
+	}
+	return fmt.Sprintf("landed feature: post-apply.patch postimage is not present at HEAD; recorded descendant %s may explain it but cannot be used as evidence (%s: %s) — %s, then re-run tpatch verify %s; do NOT re-land %s yet", descendant, rule, detail, action, slug, slug)
 }
 
 // writeOverlapAssessment renders the D26 human lines.
