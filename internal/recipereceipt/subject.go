@@ -69,9 +69,17 @@ func manifestKey(k string) bool {
 // not replace the native loader; callers run that first and refuse
 // what it refuses.
 func ReadSubject(data []byte) (*Subject, error) {
+	return readSubject(data, MaxFileBytes)
+}
+
+func (c *CommittedReader) ReadSubject(data []byte) (*Subject, error) {
+	return readSubject(data, c.FileLimit())
+}
+
+func readSubject(data []byte, limit int64) (*Subject, error) {
 	amb := func(format string, args ...any) error { return refuse(CodeSubjectAmbiguous, format, args...) }
-	if int64(len(data)) > MaxFileBytes {
-		return nil, refuse(CodeLimitExceeded, "manifest is %d bytes, cap %d", len(data), MaxFileBytes)
+	if int64(len(data)) > limit {
+		return nil, refuse(CodeLimitExceeded, "manifest is %d bytes, cap %d", len(data), limit)
 	}
 	if !utf8.Valid(data) {
 		return nil, amb("manifest is not valid UTF-8")

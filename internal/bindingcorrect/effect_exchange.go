@@ -126,7 +126,7 @@ func (r *behaviorReport) planStandalone(c *rr.CommittedReader, p behaviorPlan) (
 	for _, name := range names {
 		e, ok := inv.read(c, featureRel(name, relManifest), rr.EntryBlob)
 		if ok {
-			inv.recordGeneration(name, e.Data)
+			inv.recordGeneration(c, name, e.Data)
 		}
 		g := inv.Generations[name]
 		if g == nil {

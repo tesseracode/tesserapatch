@@ -36,7 +36,12 @@ func TestAssessEffectsBounds(t *testing.T) {
 }
 
 func TestAssessEffectsFileLimit(t *testing.T) {
-	_, root := cbLandingSized(t, true, 8_770_397)
+	t.Run("recipe", func(t *testing.T) { checkEffectFileLimit(t, 8_770_397, 0) })
+	t.Run("manifest", func(t *testing.T) { checkEffectFileLimit(t, 0, 9<<20) })
+}
+
+func checkEffectFileLimit(t *testing.T, recipeSize, manifestSize int) {
+	_, root := cbLandingSized(t, true, recipeSize, manifestSize)
 	pin := strings.TrimSpace(cbGitOut(t, root, nil, "rev-parse", "HEAD"))
 	doc, err := os.ReadFile("../../docs/dependencies.md")
 	if err != nil {

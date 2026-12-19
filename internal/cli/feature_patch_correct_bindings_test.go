@@ -50,10 +50,10 @@ func cbFixture(t *testing.T) (dir, root string) {
 }
 
 func cbLanding(t *testing.T, matchingRecipe bool) (dir, root string) {
-	return cbLandingSized(t, matchingRecipe, 0)
+	return cbLandingSized(t, matchingRecipe, 0, 0)
 }
 
-func cbLandingSized(t *testing.T, matchingRecipe bool, size int) (dir, root string) {
+func cbLandingSized(t *testing.T, matchingRecipe bool, size, manifestSize int) (dir, root string) {
 	t.Helper()
 	dir, err := filepath.EvalSymlinks(t.TempDir())
 	if err != nil {
@@ -107,6 +107,9 @@ func cbLandingSized(t *testing.T, matchingRecipe bool, size int) (dir, root stri
 		Feature: "demo", CurrentGeneration: 1, Generations: []store.PatchGeneration{gen}}, "", "  ")
 	if err != nil {
 		t.Fatal(err)
+	}
+	if manifestSize > len(manifest)+1 {
+		manifest = append(manifest, strings.Repeat(" ", manifestSize-len(manifest)-1)...)
 	}
 	write(".tpatch/features/demo/artifacts/patch-generations.json", string(manifest)+"\n")
 	status, err := json.MarshalIndent(store.FeatureStatus{ID: "demo", Slug: "demo", Title: "demo", State: store.StateApplied,

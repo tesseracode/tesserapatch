@@ -1,3 +1,9 @@
+## Review — OL-D225 — 2026-12-19 UTC
+
+**NEEDS REVISION** — Independent review of 367be657 found that manifest
+subject decoding still uses the default cap after the larger committed
+read. Carry the replay allowance through decoding and test both limits.
+
 ## Decision — OL-D223 — 2026-12-19 UTC
 
 Accept #45 under OL-D107 §11, d8491e68 through

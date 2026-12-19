@@ -4,6 +4,15 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D225 revision: hosted jobs passed on 367be657. Independent review
+found a second 8 MiB gate in manifest validation. Replay now passes
+the committed reader to generation validation; receipt readers retain
+their old ceiling. Focused generation, subject, budget and CLI checks
+and build passed, including a 9 MiB manifest at the exact configured
+limit. Revised hosted suite and review pending.
+The downstream pilot cleared the size refusal at 9 MiB but not landing
+metadata checks. The aggregate budget and missing manifests remain separate.
+
 OL-D225 (2026-12-19 UTC), WAVE_BASE b6ab305001d16642eaa0c28b2885faeec05cef4d.
 Bound the opt-in file allowance on read-only effect assessment and decision
 replay. Preserve request, aggregate and writer limits. Baseline blocked.
