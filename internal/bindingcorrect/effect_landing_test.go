@@ -131,6 +131,35 @@ func TestEffectLandingHistorical(t *testing.T) {
 	}
 }
 
+func TestEffectLandingCompanions(t *testing.T) {
+	for _, marker := range []string{"recipe-provenance.json", "recipe-stale.json", ""} {
+		t.Run("optional-"+marker, func(t *testing.T) {
+			f := newFixture(t, "sha1")
+			f.land(spec{slug: "next", recipe: true})
+			want := effectTuple(f.latest("next"))
+			files := []string{"analysis.md"}
+			if marker != "" {
+				files = append(files, "exploration.md", "spec.md", "record.md",
+					"artifacts/apply-packet.md", "artifacts/apply-session.json",
+					"artifacts/manual-validation.md", "artifacts/post-apply-diff.txt",
+					"artifacts/recipe-coverage.json", "artifacts/recipe-capture-event.json",
+					"artifacts/"+marker)
+				f.write(featureRel("next", "patches/001-apply.patch"), f.read(featureRel("next", relPatch)))
+			}
+			for _, path := range files {
+				f.write(featureRel("next", path), "not proof")
+			}
+			f.git("add", "-A")
+			f.git("commit", "--amend", "--no-edit", "-q")
+			r := effectRead(f, f.head(), want, false)
+			if r.Historical == nil || len(r.Historical.Product) != 1 ||
+				len(r.Historical.Step.Changes) < len(files)+1 {
+				t.Fatalf("optional companions: %+v", r)
+			}
+		})
+	}
+}
+
 func TestEffectLandingRefusals(t *testing.T) {
 	for _, tc := range []struct {
 		name, reason string
@@ -138,6 +167,8 @@ func TestEffectLandingRefusals(t *testing.T) {
 	}{
 		{"forged", "stale parent tuple", false}, {"missing", "missing or inconsistent row", false},
 		{"extra", "product paths", false}, {"metadata", "unexpected excluded path", false},
+		{"foreign", "unexpected excluded path", false}, {"snapshot", "unexpected excluded path", false},
+		{"executable", "unexpected metadata mode", false}, {"no-manifest", "expected blob", true},
 		{"duplicate", "duplicate native landing", false}, {"recipe", "recipe postimage", false},
 		{"patch", "patch identity", false}, {"mode", "patch identity", false},
 		{"later", "expected blob", true}, {"budget", string(rr.CodeLimitExceeded), true},
@@ -169,6 +200,17 @@ func TestEffectLandingRefusals(t *testing.T) {
 				f.write("unrelated", "extra")
 			case "metadata":
 				f.write(featureRel("next", "notes.txt"), "extra")
+			case "foreign":
+				f.write(featureRel("old", "record.md"), "foreign")
+			case "snapshot":
+				f.write(featureRel("next", "patches/002-record.patch"), "not the patch")
+			case "no-manifest":
+				f.remove(featureRel("next", relManifest))
+				f.write(featureRel("next", "artifacts/recipe-coverage.json"), "{}")
+			case "executable":
+				path := featureRel("next", "record.md")
+				f.write(path, "notes")
+				f.git("add", "--chmod=+x", path)
 			case "duplicate":
 				f.commit(land.trailers.message("next"))
 			case "mode":
@@ -182,8 +224,8 @@ func TestEffectLandingRefusals(t *testing.T) {
 				want.Number++
 			}
 			switch tc.name {
-			case "extra", "metadata", "mode", "later", "mixed":
-				if tc.name != "mode" {
+			case "extra", "metadata", "mode", "later", "mixed", "foreign", "snapshot", "no-manifest", "executable":
+				if tc.name != "mode" && tc.name != "executable" {
 					f.git("add", "-A")
 				}
 				f.git("commit", "--amend", "--no-edit", "-q")

@@ -6,6 +6,9 @@ All notable changes to tpatch are recorded here.
 
 ### Recipe assessment and ownership (#19)
 
+- Read-only landing assessment now recognizes optional native feature
+  records without requiring them or treating them as product changes.
+
 - Read-only `assess-effects` and `compare-decision` can opt into larger
   files with `--max-file-mib` (8 to 16, default 8). The total stays 64 MiB.
 

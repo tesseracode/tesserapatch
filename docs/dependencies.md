@@ -430,6 +430,25 @@ recipes and replayed file images only. The request still has its 8 MiB
 limit and repeated reads still count toward the shared 64 MiB budget.
 The flag never changes receipt or verification policy.
 
+**Optional landing files.** No project must generate additional files
+for assessment. A landing may include any subset of the following regular,
+non-executable files under its own `.tpatch/features/<slug>/` directory:
+
+- `analysis.md`, `exploration.md`, `spec.md`, `record.md`;
+- under `artifacts/`: `apply-packet.md`, `apply-session.json`,
+  `manual-validation.md`, `post-apply-diff.txt`, `recipe-capture-event.json`,
+  `recipe-coverage.json`, `recipe-provenance.json`, `recipe-stale.json`;
+- a new `patches/NNN-<label>.patch` snapshot identical to the canonical
+  patch, with a positive number padded to at least three digits and a
+  native label (`apply`, `record`, `reconcile`, `cycle`, `refresh`, `fixup`).
+
+The committed transition retains these changes. Replay does not treat
+them as product edits, rely on their contents as proof or override separate
+coverage or stale-recipe checks. Unknown excluded paths, other owners,
+deletions and mode changes remain refusals. A missing generation manifest
+must be investigated at the reported revision; a later copy is not proof
+of the original landing. A total-budget refusal is not proof of absence.
+
 1. **plan** returns `Original` and `Candidate` commit/tree pairs, E1
    `Structural`, E2 `Scope` and ordered `Checks` (Consumer, Obligation,
    Landing). Sort obligations by original name and external slugs uniquely.

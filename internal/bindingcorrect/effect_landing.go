@@ -3,6 +3,7 @@ package bindingcorrect
 import (
 	"bytes"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"unicode/utf8"
@@ -230,17 +231,16 @@ func (s *effectScan) replayEffectParticipant(slug string, want inventoryGenerati
 	}
 	collectFindings()
 	for _, d := range step.Changes {
-		switch d.Path {
-		case featureRel(slug, relStatus), featureRel(slug, relManifest), featureRel(slug, relPatch), featureRel(slug, relRecipe):
+		if landingMetadata(slug, d, patch.OID) {
 			if d.After.Mode != rr.CommittedModeRegular || d.Before.Mode != "" && d.Before.Mode != rr.CommittedModeRegular {
 				r.Contradicted = append(r.Contradicted, "unexpected metadata mode: "+d.Path)
 			}
-		default:
-			if nativeExcludedPrefix(d.Path) != "" {
-				r.Contradicted = append(r.Contradicted, "unexpected excluded path: "+d.Path)
-			}
-			l.Product = append(l.Product, d)
+			continue
 		}
+		if nativeExcludedPrefix(d.Path) != "" {
+			r.Contradicted = append(r.Contradicted, "unexpected excluded path: "+d.Path)
+		}
+		l.Product = append(l.Product, d)
 	}
 	if len(r.Unknown)+len(r.Contradicted) != 0 {
 		return r
@@ -287,6 +287,28 @@ func checkEffectRows(inv *pinnedInventory, c *rr.CommittedReader, owner string, 
 	if len(bySlug) != 0 {
 		inv.Contradicted = append(inv.Contradicted, "undeclared generation rows")
 	}
+}
+
+var landingSnapshot = regexp.MustCompile(`^patches/([0-9]{3}|[1-9][0-9]{3,})-(apply|record|reconcile|cycle|refresh|fixup)\.patch$`)
+
+// These files remain in the committed transition, not in the product
+// delta. Their presence and contents never establish proof or approval.
+func landingMetadata(slug string, d rr.EffectChange, patchOID string) bool {
+	rel, owned := strings.CutPrefix(d.Path, featureRel(slug, ""))
+	if !owned {
+		return false
+	}
+	switch rel {
+	case relStatus, relManifest, relPatch, relRecipe,
+		"analysis.md", "spec.md", "exploration.md", "record.md",
+		"artifacts/apply-packet.md", "artifacts/apply-session.json",
+		"artifacts/manual-validation.md", "artifacts/post-apply-diff.txt",
+		"artifacts/recipe-capture-event.json", "artifacts/recipe-coverage.json",
+		"artifacts/recipe-provenance.json", "artifacts/recipe-stale.json":
+		return true
+	}
+	return d.Before == (rr.EffectState{}) && patchOID != "" && d.After.OID == patchOID &&
+		!strings.HasPrefix(rel, "patches/000-") && landingSnapshot.MatchString(rel)
 }
 
 func (r *effectParticipant) replay(c *rr.CommittedReader, l *effectLanding, g store.PatchGeneration, patch, recipe []byte) {

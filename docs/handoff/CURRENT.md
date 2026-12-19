@@ -2,7 +2,19 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+OL-D228, 2026-12-19. WAVE_BASE a9760da1d4cfdae4f51cf4e39ee7c7ba579a2680.
+Window ends 20:41 Pacific. Recognize optional native per-feature files
+in read-only landing replay, not as evidence. Preserve mandatory inputs,
+product matching, aggregate budget and release refusal. Review manifest
+diagnostics separately from the draft receipt contract.
+Changed effect_landing.go and its fixtures, SPEC, dependencies and changelog.
+Targeted landing, exchange, assessment and comparison tests, formatting,
+diff and CLI build passed. Full hosted suite and independent review pending.
+Check minimal and partial layouts, cross-owner paths and snapshot identity.
+The pin inventory and historical replay each load generation data; missing
+manifest reports need the exact owner and revision before concluding loss.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
 Run 50472141684 passed. Supervisor verified the manifest correction.
