@@ -4,6 +4,14 @@
 
 **Cluster state**: AWAITING REVIEW
 
+**OL-D222 — 2026-12-19 UTC.** D221 returned by dcbb5469. Require
+verification of the named descendant first, repair only on confirmed
+loss, then retry the parent. Retain the nested explanation and check
+unrelated failures still use ordinary R26. The strengthened assertion
+failed before the correction. Offline serial A1, overlap, ACL135,
+projection and asset selectors passed after it, as did the CLI build,
+formatting and diff checks. Hosted qualification pending.
+
 **OL-D221 — 2026-12-19 UTC.** Clarify nested E6 remediation and
 distinguish it from the two-clean-writer refusal. No verdict change.
 Review `internal/workflow/verify_overlap.go`, `verify_overlap_a1_test.go`,

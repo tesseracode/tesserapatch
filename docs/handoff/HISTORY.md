@@ -24411,3 +24411,8 @@ missing structural evidence. Joint binary qualification follows.
 3865bf10 compared verification and standalone assessment. Review
 da2a273d distinguished a nested E6 failure from a two-writer count
 refusal. A separate successful assessment does not promote either.
+
+## 2026-12-19 02:26 UTC — OL-D221
+
+b94b9a2a clarified nested E6 but omitted the required descendant-first
+action. Reviewer dcbb5469 requested correction and stronger assertions.

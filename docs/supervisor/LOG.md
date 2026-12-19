@@ -1,3 +1,9 @@
+## Decision — OL-D222 — 2026-12-19 UTC
+
+Accept dcbb5469's D26 objection. Restore descendant-first verification,
+conditional repair and parent retry, with a shared R26 action suffix.
+Keep the nested explanation specific to missing landed content.
+
 ## Review — OL-D221 — 2026-12-19 UTC
 
 **NEEDS REVISION — independent wave review, d8491e68..b94b9a2a.**

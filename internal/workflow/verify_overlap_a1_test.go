@@ -72,10 +72,28 @@ func TestA1ChainDistinguishesNestedFailureFromWriterCount(t *testing.T) {
 			}
 			msg := checkByID(t, r, CheckPostApplyPatchReplayClean).Remediation
 			if !strings.Contains(msg, "nested verification") || !strings.Contains(msg, "explained-by-descendant") ||
+				!strings.Contains(msg, "verify beta first") || !strings.Contains(msg, "repair only confirmed loss") ||
+				!strings.Contains(msg, "re-run tpatch verify alpha") ||
 				!strings.Contains(msg, "do NOT re-land alpha") {
 				t.Fatalf("missing E6 guidance: %s", msg)
 			}
 		})
+	}
+}
+
+func TestA1OtherFailuresKeepOrdinaryR26(t *testing.T) {
+	for _, detail := range []string{
+		"its own same-run verify refused its lifecycle state",
+		"its own same-run verify could not complete",
+		"its own same-run verify failed at " + FailedAtSnapshotUnstable,
+		"its own same-run verify failed at " + CheckIntentFilesPresent,
+		"its own same-run verify failed at parent-landing-drift",
+	} {
+		msg := remediationR26("alpha", "beta", OverlapRuleE6, detail)
+		if !strings.Contains(msg, "verify or repair beta first, then re-run tpatch verify alpha") ||
+			strings.Contains(msg, "explained-by-descendant") {
+			t.Errorf("unexpected R26: %s", msg)
+		}
 	}
 }
 
