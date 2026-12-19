@@ -1,3 +1,39 @@
+## Review — OL-D220 — 2026-12-19 UTC
+
+**APPROVED WITH NOTES** — independent review of 3865bf10. Contractual
+block, ambiguous remediation, no verdict bug. E6 runs a separate pinned
+verify without overlap promotion, not a lookup of beta's final row
+(ADR-013 D23, P3–P4; SPEC:1059–1074; `internal/workflow/verify_overlap.go:186–222,602–636,755–769`).
+
+Independent production `verify --all --no-write --json` pair using
+`verify_overlap_test.go:34–134`: same hard chain, beta edits line 2,
+gamma rewrites alpha's line 30. When gamma also replaces line 2, alpha
+fails E6 on beta (`landed-content-absent`) while beta passes via gamma.
+Keeping line 2 instead leaves both writers `materialized-clean`: alpha
+gets `recorded-descendant-evolution` but fails A1's two-descendant
+count even with only one direct child. Both exit 2. Smallest follow-up:
+document that “verify or repair beta first” refers to the nested check,
+not necessarily a broken final beta; pin this pair in a regression test
+without changing eligibility or promotion (`verify_overlap_a1_test.go:36–65`).
+
+Both probes left empty `.git/tpatch-verify` and `.tpatch/shadow` roots.
+`--no-write` skips Verify record persistence, not scratch allocation
+(`internal/cli/verify.go:195`, `internal/workflow/verify.go:462`,
+`internal/gitutil/trailers.go:406`, `internal/gitutil/shadow.go:82`).
+Before/after snapshots cannot exclude transient writes or establish
+standalone assessment behavior on a pristine tree.
+
+Sibling displacement fails E1 before E2: a shared parent does not bind
+gamma to beta (`internal/bindingcorrect/effect_lineage.go:167–218`).
+Chain evidence checks supplied observations and controls at the pin,
+not execution or the meaning of `show-label`/`send-data`. Repeating one
+token predicate under three consumer names proves neither caller coverage
+nor continuous preservation, approval or V8 success (SPEC:600–613;
+`effect_behavior.go:294–316`). Offline build and six focused tests passed
+(A1 above; `effect_lineage_test.go:92,130`, `effect_behavior_test.go:126`,
+`effect_exchange_test.go:65`). Did not reproduce the discarded wire
+artifacts or hashes. Synthetic only; probes removed, no gate.
+
 ## Decision and dispatch — OL-D220 — 2026-12-19 UTC
 
 Accept D219 with review 3bc4751c. Qualify the same multiwriter history
