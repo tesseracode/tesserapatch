@@ -24416,3 +24416,11 @@ refusal. A separate successful assessment does not promote either.
 
 b94b9a2a clarified nested E6 but omitted the required descendant-first
 action. Reviewer dcbb5469 requested correction and stronger assertions.
+
+## 2026-12-19 04:06 UTC — OL-D222–223, #45 accepted
+
+d8491e68..e3896acc. Reviews 3bc4751c and da2a273d distinguished
+nested E6 from the two-clean-writer refusal. Review dcbb5469 caught
+the lost D26 action. The stronger regression failed before correction;
+all three targeted checks and five hosted jobs passed afterward.
+Ordinary R26 and the single-child promotion rule remain unchanged.

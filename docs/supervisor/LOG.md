@@ -1,3 +1,14 @@
+## Decision — OL-D223 — 2026-12-19 UTC
+
+Accept #45 under OL-D107 §11, d8491e68 through
+e3896acc98600c7c0fc020d8f463bc09d60b810c plus tracking only.
+Supervisor verified the D26 correction requested by dcbb5469: name
+the child, verify it first, repair only confirmed loss, retry the parent
+and warn against re-landing. Three targeted regressions passed. Run
+50431695498 passed all five jobs; release skipped. Both Windows advisory
+differences against 155601520762 occurred on 154608328010 and 153277854074.
+No change to CI, allowlist, promotion, evidence authority or release gates.
+
 ## Decision — OL-D222 — 2026-12-19 UTC
 
 Accept dcbb5469's D26 objection. Restore descendant-first verification,
