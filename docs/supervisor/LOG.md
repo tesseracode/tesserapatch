@@ -1,3 +1,9 @@
+## Dispatch — OL-D219 — 2026-12-19 UTC
+
+Map the gap between current verification, structural explanations and
+external behavioral evidence using synthetic cases only. Identify what
+can be reported without changing a verdict. No authority change.
+
 ## Decision — OL-D218 — 2026-12-19 UTC
 
 Accept #44 under OL-D107 §11. Fast-forward cfb506dc to

@@ -24393,3 +24393,8 @@ ACL135 passed after separating the B2 refusal cases. All five hosted jobs
 passed on attempt 2; the initial macOS test never acquired a runner.
 Two synthetic repositories matched. Withholding a control and changing
 selection retained both findings. This does not establish owner approval.
+
+## 2026-12-19 02:13 UTC — OL-D218
+
+GitHub confirmed #44 merged. Verified origin/main at d8491e68.
+Downstream evidence and historical confirmation remain separate tasks.

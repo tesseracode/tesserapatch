@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+**OL-D219 — 2026-12-19 UTC.** WAVE_BASE d8491e68958180c8c6b2e4ab3d9721cdf3203b5d.
+Assess coverage of later edits by current verification and the separate
+read-only evidence commands. Identify representational gaps and missing
+owner evidence separately. No change to verdicts or release authority.
 
 **OL-D218 — 2026-12-19 UTC.** #44 accepted, cfb506dc..0efbcd87.
 Run 50254019839 passed after a same-head retry. Earlier handoffs below
