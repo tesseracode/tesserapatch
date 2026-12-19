@@ -2,7 +2,70 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+**OL-D220 qualification — PASS, synthetic CLI comparison only.** Tested
+d33d3b03 on `ol/v024-effect-coverage`. Both runs blocked alpha. Only the
+hard chain produced standalone E2 evidence. No change to verify or code.
+
+```sh
+GOPROXY=off GOSUMDB=off GOMAXPROCS=1 nice -n 10 go build -p=1 -o "$tmp/tpatch" ./cmd/tpatch
+# From each fixture root with that binary on PATH:
+pin=$(git rev-parse HEAD)
+tpatch verify --all --no-write --json
+tpatch feature patch assess-effects --json < "$request"
+```
+
+Build exited 0. In each linear Git repo seed `toy.txt` with `OFF`, run
+`tpatch init`, `tpatch add "Toy $s" --slug "$s"` for alpha, beta, gamma,
+then `tpatch feature deps beta add alpha:hard` and
+`tpatch feature deps gamma add "$parent:hard"` before capture. Commit graph.
+For each writer in order, author the three intent files and canonical
+write-file recipe (sha256: preimage, empty search/replace, two-space
+indent and LF), `tpatch prepare "$s" --manual`, `tpatch implement "$s" --manual`,
+commit preparation, rewrite the line to `OK $s`, `tpatch record "$s" --files toy.txt`
+(all six complete). Land only source, status.json, artifacts/patch-generations.json
+and artifacts/post-apply.patch with D211's four trailers and credit in one
+final block. Commit audit files separately. Initial fixture error: landing
+patches/001-record.patch instead gave plan exit 2, unexpected excluded
+path and absent canonical blob in both graphs. Rebuilt both as above.
+
+**Verify** (all features together, exit 2 each): exact landings, historical
+passed, gamma `materialized-clean`. Alpha current `absent`, failed_at
+`landed-content-absent`, overlap `invalid-or-missing-evidence`, verdict_effect
+`none` in both. First explanation failure was E6 on beta's own current
+failure, not a two-child count refusal. Alpha retained E6 even where
+beta's final result passed.
+
+**Standalone**: pipe canonical v1 per docs/dependencies.md:411–466 with
+Pin equal to that full HEAD, alpha@1, preserved display (show-label,
+send-data), External [], no child, successor or consumed observable.
+
+- Chain (parent beta), `74a9209017ec805f51ee2d882e8cf7741fb35da1`:
+  verify 2 passed/1 failed; beta `explained-by-descendant` via gamma,
+  `current-anchor-passed`. Plan exit 0, Structural `ae70d4c18341`,
+  Scope `9b6c5f4c9393`. Replan with six unique direct-child variant
+  commits and trees (no HEAD move): exit 0, same scope. Python read
+  `git show COMMIT:toy.txt` as data, requiring first token OK and
+  forbidding SEND. Alpha landing `3a8c6f214836` without controls, then
+  candidate alpha, beta, gamma passed. Per consumer, `WRONG SLUG` failed
+  required only and `OK SEND SLUG` forbidden only. All ten setups passed.
+  With ordered Runs, Variants and Child null, reproduce and check twice
+  exited 0, Contradicted/Unknown null, Evidence `ba6ee5e8efe8` (1071 bytes).
+  Both check stdout SHA256s `b5115993581ef2ed103a787715f14bf812c9575c647b463e7d543f81986e1693`.
+- Siblings (parent alpha), `73ff14c2e68dd9fafcdbcc431b2e2392eda87c28`:
+  verify 1 passed/2 failed; beta current absent, `unexplained-content-loss`.
+  Plan exit 2, Contradicted `"{gamma 1} displaced unbound owner {beta 1} at toy.txt"`,
+  Unknown and Checks null, empty Structural/Scope. Shared parent gives no
+  authority over beta. Stopped before observations, not an E2 failure.
+
+Compared paths, modes and file SHA256 including `.git` around each call.
+First verify added only empty `.git/tpatch-verify` and `.tpatch/shadow`;
+no file changes. Repeat chain verify and all assessments changed nothing.
+No submitted evidence executed. One shared token predicate by consumer
+does not establish real caller coverage, continuous preservation or owner
+approval. No suite, gate, downstream or remote work. Temporary fixtures
+removed; only this handoff changed. Next: independent review.
 
 **OL-D220 — 2026-12-19 UTC.** WAVE_BASE d8491e68958180c8c6b2e4ab3d9721cdf3203b5d.
 Qualify the multiwriter case using a synthetic production CLI fixture.
