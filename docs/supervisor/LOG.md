@@ -1,3 +1,16 @@
+## Decision — OL-D230 — 2026-12-20 UTC
+
+**APPROVED** for main under OL-D107 §11. Independent approval and
+run 50561752694 cover 2f6d3e19d46c2e03173667cd106616126ad0d8e3.
+Five hosted jobs passed; release skipped. Fast-forward from a9760da1
+with tracking only. No release, writer approval or budget change.
+
+## Review — OL-D228 — 2026-12-20 UTC
+
+**APPROVED** by independent follow-up reviewer at 2f6d3e19. Mandatory
+read failures still block replay and cannot supply a historical result.
+CI qualification remains separate.
+
 ## Review — OL-D228 — 2026-12-20 UTC
 
 **NEEDS REVISION** — Gemini 4 Neon, static review of c73059f2.

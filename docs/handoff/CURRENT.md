@@ -2,30 +2,12 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
 
-OL-D228 review revision: reproduced false snapshot contradictions on
-missing and over-budget patch reads at c73059f2. Replay now stays
-unavailable without asserting a mismatch. Landing, decision and guard
-tests passed, including deletion, modification, mode and numbering
-controls. Formatting and CLI build passed; hosted qualification pending.
-
-OL-D228 revision: Ubuntu caught two unregistered evidence filenames.
-Register only landingMetadata under the existing read-only source guard.
-The phase boundary, planted writer and unregistered reader controls,
-landing cases, formatting, diff and CLI build passed. Hosted retry pending.
-
-OL-D228, 2026-12-19. WAVE_BASE a9760da1d4cfdae4f51cf4e39ee7c7ba579a2680.
-Window ends 20:41 Pacific. Recognize optional native per-feature files
-in read-only landing replay, not as evidence. Preserve mandatory inputs,
-product matching, aggregate budget and release refusal. Review manifest
-diagnostics separately from the draft receipt contract.
-Changed effect_landing.go and its fixtures, SPEC, dependencies and changelog.
-Targeted landing, exchange, assessment and comparison tests, formatting,
-diff and CLI build passed. Full hosted suite and independent review pending.
-Check minimal and partial layouts, cross-owner paths and snapshot identity.
-The pin inventory and historical replay each load generation data; missing
-manifest reports need the exact owner and revision before concluding loss.
+OL-D230: #48 accepted at 2f6d3e19 after independent re-review and
+hosted run 50561752694. BASELINE BLOCKED. Reconcile #49 and draft #39;
+investigate aggregate budget and manifest provenance separately.
+Overnight engineering window extended through Dec 20 07:47 Pacific.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
 Run 50472141684 passed. Supervisor verified the manifest correction.
