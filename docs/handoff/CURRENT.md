@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D251: pinned_effect_test.go isolates the historical generation guard
+with an unchanged fresh proof and a relinked decision for another
+generation. The model refused after exactly the structural charge, before
+comparison. Focused preview test and CLI build passed. Queue for push
+after run 50613725781. Test only; BASELINE BLOCKED.
+
 OL-D248: pinned_effect_test.go preserves decision diagnostics. Missing
 review, simultaneous contradiction and missing review, and relinked stale
 evidence yield no ID. Accept and check refuse before charging capture.

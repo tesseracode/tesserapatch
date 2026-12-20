@@ -104,6 +104,16 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	if _, err := pinnedBindingWithBudget(preview, structural); err != nil {
 		t.Fatal(err)
 	}
+	// Change only the requested generation, not the supplied proof. The
+	// join must refuse after fresh capture but before decision replay.
+	wrongGeneration := q
+	wrongGeneration.Plan.Original.Number++
+	mismatched := decisionInputs(t, wrongGeneration, r, [3]string{"one", "two", "three"})
+	probe := rr.NewBudget()
+	id, comparison := modelReviewedPlan(preview, p.Proof, rr.DigestOf(mismatched.Decision), mismatched, probe)
+	if id != (rr.Digest{}) || comparison.Status != "" || probe.Used() != structural.Used() {
+		t.Fatalf("generation mismatch: id=%v comparison=%+v used=%d want=%d", id, comparison, probe.Used(), structural.Used())
+	}
 	if result := CompareEffectDecisionWithBudget(preview.Path, p.Proof.Pin, selected, in, replay); result.Status != DecisionMatch {
 		t.Fatalf("standalone replay: %+v", result)
 	}
