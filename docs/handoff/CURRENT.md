@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D229 follow-up: distinguish repeated identical edits from distinct
+ordered edits on one path, including nonadjacent repeats.
+Both duplicate fixtures failed on 8e2e7e93. Manual publication and direct
+apply now reject repeated path/search/replacement triples. Distinct edits,
+duplicate refusals, existing S3 controls and S6 soak passed, as did CLI
+build and formatting. Hosted suite and independent review pending.
+
 OL-D229 (#47), WAVE_BASE a9760da1d4cfdae4f51cf4e39ee7c7ba579a2680.
 Compare ordered same-file replacement publication across v0.16/v0.17
 and main. No generator changes or expansion of complete coverage.

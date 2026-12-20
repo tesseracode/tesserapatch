@@ -41,7 +41,26 @@ func SimulateRecipeCoverage(obs patchobs.Observation, recipe ApplyRecipe) (Cover
 	return simulateCoverage(obs, recipe, assignments, surplus), nil
 }
 
+func checkDuplicateReplacements(recipe ApplyRecipe) error {
+	type edit struct{ path, search, replacement string }
+	seen := make(map[edit]int)
+	for i, op := range recipe.Operations {
+		if op.Type != "replace-in-file" {
+			continue
+		}
+		key := edit{op.Path, op.Search, op.Replace}
+		if first, exists := seen[key]; exists {
+			return fmt.Errorf("duplicate replacement on %q at operations %d and %d", op.Path, first, i+1)
+		}
+		seen[key] = i + 1
+	}
+	return nil
+}
+
 func coverageAssignments(obs patchobs.Observation, recipe ApplyRecipe) ([][]int, bool, error) {
+	if err := checkDuplicateReplacements(recipe); err != nil {
+		return nil, false, err
+	}
 	assignments := make([][]int, len(obs.Effects))
 	byPath := map[string]int{}
 	for i, entry := range obs.Effects {

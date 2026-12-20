@@ -8,7 +8,8 @@ All notable changes to tpatch are recorded here.
 
 - Restore manual recipes with multiple ordered replacements on the same
   file (#47). Coverage stays incomplete; explicit apply checks each search
-  for a unique match before writing.
+  for a unique match before writing. Repeating the identical replacement
+  on the same path is refused, even across intervening edits.
 
 - Read-only `assess-effects` and `compare-decision` can opt into larger
   files with `--max-file-mib` (8 to 16, default 8). The total stays 64 MiB.

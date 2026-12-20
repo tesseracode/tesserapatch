@@ -196,9 +196,36 @@ func (f *rgaS6Soak) legacy(slug string, stale bool) {
 	f.verify(slug, "recipe-coverage-missing")
 }
 
-// RGA-360 keeps one populated fork throughout: two landed legacy features,
-// a landed generated customization, a repeatedly maintained feature and an
-// unsupported deletion. P1 repairs are explicit operator actions, never replay.
+func TestDuplicateReplacementRefused(t *testing.T) {
+	const edit = `{"type":"replace-in-file","path":"labels.txt","search":"alpha","replace":"alpha!"}`
+	const other = `{"type":"replace-in-file","path":"labels.txt","search":"omega","replace":"last"}`
+	for name, ops := range map[string]string{
+		"adjacent":  edit + "," + edit,
+		"separated": edit + "," + other + "," + edit,
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := modesFixture(t, "demo")
+			const input = "alpha\nomega\n"
+			path := modesWriteFile(t, root, "labels.txt", input)
+			rgaS0CommitAll(t, root)
+			modesWriteFile(t, root, ".tpatch/features/demo/artifacts/apply-recipe.json",
+				`{"feature":"demo","operations":[`+ops+`]}`)
+			for _, args := range [][]string{
+				{"apply", "demo", "--mode", "execute"},
+				{"implement", "demo", "--manual"},
+			} {
+				_, stderr, code := runCmdExit(append(args, "--path", root)...)
+				if code == 0 || !strings.Contains(stderr, "duplicate replacement") {
+					t.Fatalf("%v: expected duplicate replacement refusal: %d %s", args, code, stderr)
+				}
+			}
+			if got, err := os.ReadFile(path); err != nil || string(got) != input {
+				t.Fatalf("changed product: %q %v", got, err)
+			}
+		})
+	}
+}
+
 func TestOrderedReplacementLifecycle(t *testing.T) {
 	const raw = `{"feature":"demo","operations":[{"type":"replace-in-file","path":"labels.txt","search":"alpha","replace":"first"},{"type":"replace-in-file","path":"labels.txt","search":"omega","replace":"last"}]}`
 	for _, tc := range []struct {
@@ -252,6 +279,9 @@ func TestOrderedReplacementLifecycle(t *testing.T) {
 	}
 }
 
+// RGA-360 keeps one populated fork throughout: two landed legacy features,
+// a landed generated customization, a repeatedly maintained feature and an
+// unsupported deletion. P1 repairs are explicit operator actions, never replay.
 func TestRGAS6CumulativeDownstreamSoak(t *testing.T) {
 	root := modesFixture(t, "generated-flags")
 	s, err := store.Open(root)

@@ -117,6 +117,11 @@ func RecipeExecutePreflight(root, slug string, status store.FeatureStatus, snap 
 		readErr = os.ErrNotExist
 	}
 	recipe, err = LoadRecipeBytes(slug, snap.Recipe.Bytes, readErr)
+	if err == nil {
+		if problem := checkDuplicateReplacements(recipe); problem != nil {
+			return recipe, "", problem.Error(), nil
+		}
+	}
 	if err == nil && a.Rung == 3 {
 		if problem := checkReplacementGroups(root, recipe); problem != nil {
 			return recipe, "", problem.Error(), nil
