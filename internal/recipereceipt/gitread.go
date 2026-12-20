@@ -79,6 +79,7 @@ func NewDiagnosticPlanBudget(file, total int64) (*Budget, error) {
 }
 
 func (b *Budget) HistoryBlobBytes() int64 { return b.historyBytes }
+func (b *Budget) DiagnosticOnly() bool    { return b != nil && b.diagnosticTotal != 0 }
 func (b *Budget) FileLimitBytes() int64   { return b.fileLimit() }
 
 const MaxEffectFileBytes = 16 << 20

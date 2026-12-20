@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D267: enforce the diagnostic boundary at internal exchange and
+decision comparison entry points, including explicit 64 MiB diagnostics.
+gitread.go exposes DiagnosticOnly; effect_exchange.go and effect_decision.go
+reject before reading input. Focused serial isolation, history, exchange,
+comparison and CLI tests and build passed. Queued behind the active run.
+
 OL-D266: standalone plan diagnostic only. Keep ordinary evidence budgets
 unchanged; allow extra work only for discarded history blob bodies.
 gitread.go and effect_history.go retain the separate ordinary cap and

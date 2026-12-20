@@ -64,6 +64,9 @@ func CompareEffectDecisionWithBudget(root, pin string, selected rr.Digest, in Ef
 }
 
 func compareDecision(root, pin string, selected rr.Digest, in EffectDecisionInputs, budget *rr.Budget) EffectDecisionResult {
+	if budget.DiagnosticOnly() {
+		return EffectDecisionResult{Status: DecisionUnavailable, Unknown: []string{"diagnostic budget cannot compare a decision"}}
+	}
 	var r EffectDecisionResult
 	r.inspect(root, pin, selected, in, budget)
 	switch {

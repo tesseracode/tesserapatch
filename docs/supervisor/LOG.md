@@ -1,3 +1,9 @@
+## Review — OL-D266 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** at bd7b2702 for diagnostic use only. The upper
+limit bounds cumulative work, not memory or elapsed time. OL-D267 will
+reject diagnostic budgets at both canonical evidence entry points.
+
 ## Decision — OL-D255 — 2026-12-20 UTC
 
 **APPROVED** for main only under OL-D107 §11. Run 50626179699 at

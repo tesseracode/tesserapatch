@@ -62,6 +62,22 @@ func exchangeRuns(t *testing.T, p EffectReport) []EffectRun {
 	return runs
 }
 
+func TestEffectDiagnosticIsolation(t *testing.T) {
+	for _, total := range []int64{64 << 20, 10240 << 20} {
+		b, err := rr.NewDiagnosticPlanBudget(rr.MaxFileBytes, total)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if out, err := ExchangeEffectWithBudget("", nil, b); out != nil || err == nil || !strings.Contains(err.Error(), "diagnostic budget") {
+			t.Fatalf("exchange did not reject diagnostic budget: %s %v", out, err)
+		}
+		got := CompareEffectDecisionWithBudget("", "", rr.Digest{}, EffectDecisionInputs{}, b)
+		if got.Status != DecisionUnavailable || len(got.Contradicted) != 0 || len(got.Unknown) != 1 || !strings.Contains(got.Unknown[0], "diagnostic budget") || b.Used() != 0 {
+			t.Fatalf("comparison did not reject diagnostic budget: %+v", got)
+		}
+	}
+}
+
 func TestEffectDiagnosticHistory(t *testing.T) {
 	f := newFixture(t, "sha1")
 	f.land(spec{slug: "alpha", recipe: true})

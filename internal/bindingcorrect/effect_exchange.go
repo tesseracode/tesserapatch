@@ -28,6 +28,9 @@ func ExchangeEffectWithBudget(root string, raw []byte, budget *rr.Budget) ([]byt
 }
 
 func exchangeWithBudget(root string, raw []byte, budget *rr.Budget) ([]byte, error) {
+	if budget.DiagnosticOnly() {
+		return nil, errors.New("diagnostic budget cannot produce an effect report")
+	}
 	q, err := decodeExchange(raw)
 	if err != nil {
 		return nil, err
