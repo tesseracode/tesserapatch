@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D265: subject.go requires literal zero before reporting empty history.
+subject_test.go reproduced null, negative zero and nonzero selectors
+returning absence before the fix. Paired committed fixtures in
+pinned_effect_test.go distinguish valid absence from malformed selection;
+neither reaches comparison or issues an identity. Serial subject and
+pinned checks and CLI build passed. Queued behind existing hosted run.
+
 OL-D264: pinned.go retains OpenRepo's physical root via gitread.go;
 pinned_preview.go checks it at the endpoint and treats absent subjects
 as unavailable. Focused serial pinned tests and CLI build passed.
@@ -11,7 +18,7 @@ pinned_effect_test.go covers a retargeted alias, graft and HEAD drift,
 missing blob, empty generation history, scratch cleanup, dangling slot,
 patch-only marker and nested golden bytes. A transport clone lacked
 fixture objects; a complete independent copy without hard links produced
-the same identity. Awaiting review. No CLI or writer.
+the same identity. Review found the selector issue above. No CLI or writer.
 
 OL-D262: internal/bindingcorrect/pinned_preview.go joins fresh structural
 capture to decision replay without slot access. pinned_effect_test.go now

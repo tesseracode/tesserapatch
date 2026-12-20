@@ -359,5 +359,13 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	if got := reviewedPinnedPreview(preview, rr.DigestOf(empty.Decision), empty, rr.NewBudget()); got.Status != "unavailable" || got.Identity != nil || got.Comparison != nil || !strings.Contains(got.Reason, string(rr.CodeSubjectAbsent)) {
 		t.Fatalf("empty history: %+v", got)
 	}
+	manifest := featureRel("child", relManifest)
+	f.write(manifest, strings.Replace(f.read(manifest), `"current_generation": 0`, `"current_generation": null`, 1))
+	preview.Pin = f.commit("malformed empty history selector")
+	q.Pin = preview.Pin
+	malformed := decisionInputs(t, q, r, [3]string{"one", "two", "three"})
+	if got := reviewedPinnedPreview(preview, rr.DigestOf(malformed.Decision), malformed, rr.NewBudget()); got.Status != "refused" || got.Identity != nil || got.Comparison != nil || !strings.Contains(got.Reason, string(rr.CodeSubjectAmbiguous)) {
+		t.Fatalf("malformed empty history: %+v", got)
+	}
 	checkScratch()
 }

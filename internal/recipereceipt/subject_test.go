@@ -89,6 +89,9 @@ func TestReadSubjectRefuses(t *testing.T) {
 		code     Code
 	}{
 		{"empty generations", subjectManifest(), CodeSubjectAbsent},
+		{"empty null selector", `{"current_generation":null,"generations":[]}`, CodeSubjectAmbiguous},
+		{"empty negative zero", `{"current_generation":-0,"generations":[]}`, CodeSubjectAmbiguous},
+		{"empty nonzero selector", `{"current_generation":1,"generations":[]}`, CodeSubjectAmbiguous},
 		{"top-level duplicate", sub(`"version": 1,`, `"version": 1, "version": 1,`), CodeSubjectAmbiguous},
 		{"top-level duplicate generations", sub(`"feature": "child",`, `"feature": "child", "generations": [],`), CodeSubjectAmbiguous},
 		{"nested duplicate in older entry", sub(`"generation_id": "g1",`, `"generation_id": "g1", "generation_id": "g1",`), CodeSubjectAmbiguous},

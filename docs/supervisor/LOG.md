@@ -1,3 +1,9 @@
+## Review — OL-D264 — 2026-12-20 UTC
+
+**NEEDS REVISION** at 0683a9ee. Physical isolation findings resolved.
+An empty manifest with a null selector still reports absence. OL-D265
+must distinguish malformed selection from valid zero before comparison.
+
 ## Review — OL-D262 — 2026-12-20 UTC
 
 **NEEDS REVISION** at e7534d9b. Retain the resolved repository root,
