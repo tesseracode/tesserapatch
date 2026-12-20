@@ -1,3 +1,10 @@
+## Decision — OL-D254 — 2026-12-20 UTC
+
+Require direct satisfaction before choosing either hard-edge path.
+Two synthetic manifests with satisfied_patch_id alone produced structural
+previews despite effect replay's stricter rule. Reject both consistently.
+No change to receipt format or authority; writer approval remains blocked.
+
 ## Decision — OL-D248 — 2026-12-20 UTC
 
 Preserve both contradictory and unavailable findings from comparison,

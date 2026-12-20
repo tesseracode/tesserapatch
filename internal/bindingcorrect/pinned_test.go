@@ -10,6 +10,39 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
+func TestPinnedBindingPatchOnlySatisfaction(t *testing.T) {
+	for _, marked := range []string{"old", "other"} {
+		t.Run(marked, func(t *testing.T) {
+			f := newFixture(t, "sha1")
+			o := f.land(spec{slug: "old", recipe: true})
+			s := f.land(spec{slug: "successor", recipe: true, deps: []store.Dependency{{Slug: "old", Kind: "supersedes"}}})
+			f.land(spec{slug: "other", recipe: true})
+			deps := hard("old", "other")
+			var rows []store.GenerationDependency
+			for _, d := range deps {
+				parent := effectTuple(f.latest(d.Slug))
+				row := parent.direct(d.Slug, d.Kind)
+				if d.Slug == marked {
+					row.SatisfiedPatchID = strings.Repeat("a", 40)
+				}
+				rows = append(rows, row)
+			}
+			f.land(spec{slug: "child", source: s.src, recipe: true, deps: deps, rows: rows})
+			path := featureRel("old", relStatus)
+			st, err := decodeStatus([]byte(f.read(path)))
+			if err != nil {
+				t.Fatal(err)
+			}
+			st.Apply.BaseCommit = o.commit
+			f.write(path, string(wire(t, st)))
+			q := PinnedRequest{Path: f.root, Pin: f.commit("freeze"), Child: "child", Old: "old", Replacement: "successor", Statement: "test direct edge"}
+			if p, err := PinnedBinding(q); p != nil || err == nil || !strings.Contains(err.Error(), "indirect satisfaction unsupported") {
+				t.Fatalf("expected indirect satisfaction refusal for %s, preview=%t err=%v", marked, p != nil, err)
+			}
+		})
+	}
+}
+
 func TestPinnedBindingRoundTrip(t *testing.T) {
 	f := newFixture(t, "sha1")
 	o := f.land(spec{slug: "old", recipe: true})

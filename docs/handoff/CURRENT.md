@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D254: pinned.go now rejects patch-only satisfaction markers on both
+substituted and ordinary hard rows. Both committed fixture cases in
+pinned_test.go reproduced false previews before the fix. Both refusals,
+round trip, preview comparison and CLI build passed afterward. Updated
+the GH29 case study. Push after run 50624299121; review and fresh CI
+pending. BASELINE BLOCKED.
+
 OL-D251: pinned_effect_test.go isolates the historical generation guard
 with an unchanged fresh proof and a relinked decision for another
 generation. The model refused after exactly the structural charge, before

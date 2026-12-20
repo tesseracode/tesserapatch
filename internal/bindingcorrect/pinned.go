@@ -113,7 +113,7 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 		return nil, fmt.Errorf("old parent has no divergent base trees")
 	}
 	matches := func(d store.GenerationDependency, e *store.PatchGeneration) bool {
-		return d.SatisfiedBy == "" && d.ParentGeneration == e.Generation && d.ParentPatchSHA256 == e.PatchSHA256 && d.ParentRecipeSHA256 == e.RecipeSHA256
+		return d.ParentGeneration == e.Generation && d.ParentPatchSHA256 == e.PatchSHA256 && d.ParentRecipeSHA256 == e.RecipeSHA256
 	}
 	seen := map[string]bool{}
 	proved := map[string]pinnedNode{}
@@ -180,12 +180,12 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 			if d.Kind != store.DependencyKindHard {
 				continue
 			}
-			if d.SatisfiedBy != "" {
-				return n, fmt.Errorf("%s: indirect satisfaction unsupported", slug)
-			}
 			row, ok := rows[d.Slug]
 			if !ok {
 				return n, fmt.Errorf("%s: unrecorded hard edge %s", slug, d.Slug)
+			}
+			if d.SatisfiedBy != "" || row.SatisfiedBy != "" || row.SatisfiedPatchID != "" {
+				return n, fmt.Errorf("%s: indirect satisfaction unsupported for %s", slug, d.Slug)
 			}
 			delete(rows, d.Slug)
 			next := d.Slug
@@ -200,7 +200,7 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 			if err != nil {
 				return n, err
 			}
-			if next == d.Slug && (row.SatisfiedBy != "" || row.ParentGeneration != parent.Generation || row.ParentPatchSHA256 != parent.PatchSHA256 || row.ParentRecipeSHA256 != parent.RecipeSHA256) {
+			if next == d.Slug && (row.ParentGeneration != parent.Generation || row.ParentPatchSHA256 != parent.PatchSHA256 || row.ParentRecipeSHA256 != parent.RecipeSHA256) {
 				return n, fmt.Errorf("%s: hard row does not match proved %s generation", slug, next)
 			}
 			ok, err = repo.IsAncestor(parent.Landing, n.Predecessor)

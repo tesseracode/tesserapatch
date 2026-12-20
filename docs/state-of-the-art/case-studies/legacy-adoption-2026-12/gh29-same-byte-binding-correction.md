@@ -10,6 +10,8 @@ It is for the case where a maintained successor has its own reachable, provable 
 The draft shares one 64 MiB proof budget across the entire structural
 closure. The separate decision comparison is not part of the stored
 receipt. A structural plan ID does not identify an approved decision.
+Every hard dependency must be direct. A recorded `satisfied_patch_id`
+rules out direct satisfaction even when `satisfied_by` is empty.
 
 ```sh
 # In a disposable, self-contained full-history checkout at $pin:
