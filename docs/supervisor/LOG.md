@@ -1,3 +1,19 @@
+## Decision — OL-D235 — 2026-12-20 UTC
+
+**BLOCKED**. Synthetic preview and effect plan disagree on the same
+divergent-base fixture at 3f2c1267. The shared path required by preview
+triggers an unbound-owner contradiction in historical replay. An explicit
+hard edge to the successor instead fails post-substitution graph checks.
+These two cases do not prove all substitutions impossible. Preserve both
+checks; require a joint positive witness before proposing writer changes.
+
+## Decision — OL-D232 follow-up — 2026-12-20 UTC
+
+**BLOCKED** for acceptance. Run 50571025845 passed five validation jobs
+at 3f2c1267379a5263a5813f4d36d06496c3a543d5; release skipped. The plan
+ID and slot bytes cover structural proof only. A passing separate decision
+comparison cannot establish which evidence the receipt accepted.
+
 ## Decision — OL-D232 — 2026-12-20 UTC
 
 Reconcile draft #39 with 9af06cf3. No change to receipt authority.

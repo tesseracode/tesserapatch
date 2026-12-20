@@ -4,8 +4,16 @@
 
 **Cluster state**: AWAITING REVIEW
 
-OL-D232: integrate #48 at 9af06cf3. Keep #39 draft: structural replay
-still cannot attest reviewed effect evidence or a matching decision.
+OL-D235: synthetic same-pin cross-check at 3f2c1267. The divergent
+shared-path preview succeeds but effect planning refuses the child's
+displacement of an unbound successor. Adding an explicit hard successor
+edge instead yields an invalid post-substitution graph. Both produce
+zero checks. Require a positive cross-contract fixture before integration;
+do not treat the proposed edge as historical authority.
+
+OL-D232: integrated #48 at 9af06cf3. Run 50571025845 passed at 3f2c1267.
+Keep #39 draft. Review how preview, acceptance and recheck bind the
+same request, evidence, child scope, binding and matching decision.
 BASELINE BLOCKED. No publication approval.
 
 OL-D227: merge a9760da1 into draft #39. Preserve the pinned recipe
