@@ -4,12 +4,18 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D247: pinned_effect_test.go now checks that the joined charge equals
+the sum of two nonzero standalone charges and uses that sum for both
+boundary cases. Focused test and CLI build passed. Queue this test-only
+follow-up for push after d4cd32d4 CI finishes to avoid cancelling it.
+
 OL-D246: pinned.go shares the proof budget across nodes. The test-only
 join in pinned_effect_test.go regenerates the preview, compares the entire
 proof, and passes the same budget to decision replay. Exact and one-byte
 short boundaries, framing, altered rows and selections, pinned round trip
-and CLI build passed. Updated the GH29 case study. Hosted CI and review
-pending. No receipt format or approval changes. BASELINE BLOCKED.
+and CLI build passed. Updated the GH29 case study. Independent review
+approved with notes; hosted CI pending. No receipt format or approval
+changes. BASELINE BLOCKED.
 
 OL-D244: exercise same-pin decision selection and substitution identity
 in a test-only model in pinned_effect_test.go. Distinct selected decisions

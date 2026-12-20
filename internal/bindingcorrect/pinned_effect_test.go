@@ -87,6 +87,17 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	if !ok {
 		t.Fatal("matching decision refused")
 	}
+	structural, replay := rr.NewBudget(), rr.NewBudget()
+	if _, err := pinnedBindingWithBudget(preview, structural); err != nil {
+		t.Fatal(err)
+	}
+	if result := CompareEffectDecisionWithBudget(preview.Path, p.Proof.Pin, selected, in, replay); result.Status != DecisionMatch {
+		t.Fatalf("standalone replay: %+v", result)
+	}
+	want := structural.Used() + replay.Used()
+	if structural.Used() == 0 || replay.Used() == 0 || budget.Used() != want {
+		t.Fatalf("combined charge %d, structural %d, replay %d", budget.Used(), structural.Used(), replay.Used())
+	}
 	other := decisionInputs(t, q, r, [3]string{"one", "two", "four"})
 	second, ok := model(p.Proof, rr.DigestOf(other.Decision), other, rr.NewBudget())
 	if !ok || first == second {
@@ -99,7 +110,7 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	framed.Request = append(bytes.Clone(in.Request), '\n')
 	for _, over := range []int64{0, 1} {
 		b := rr.NewBudget()
-		if err := b.Charge(rr.MaxTotalProofBytes - budget.Used() + over); err != nil {
+		if err := b.Charge(rr.MaxTotalProofBytes - want + over); err != nil {
 			t.Fatal(err)
 		}
 		id, ok := model(p.Proof, selected, framed, b)

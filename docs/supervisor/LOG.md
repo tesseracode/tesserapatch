@@ -1,3 +1,10 @@
+## Review — OL-D246 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** by independent static reviewer at d4cd32d4.
+Shared closure accounting and the test-only decision join passed review.
+Measure structural and replay costs separately; proof mutations exercise
+fresh equality, not the row-count guard in isolation. No writer approval.
+
 ## Review — OL-D244 — 2026-12-20 UTC
 
 **APPROVED WITH NOTES** by independent static reviewer at 2d25c25f,
