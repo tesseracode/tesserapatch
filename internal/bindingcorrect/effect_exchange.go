@@ -124,7 +124,7 @@ func (r *behaviorReport) planStandalone(c *rr.CommittedReader, p behaviorPlan) (
 	inv.Generations = map[string]*inventoryGeneration{}
 	var roots []effectRoot
 	for _, name := range names {
-		e, ok := inv.read(c, featureRel(name, relManifest), rr.EntryBlob)
+		e, ok := inv.effectManifest(c, name, "candidate")
 		if ok {
 			inv.recordGeneration(c, name, e.Data)
 		}

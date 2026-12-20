@@ -8,6 +8,7 @@ All notable changes to tpatch are recorded here.
 
 - Read-only landing assessment now recognizes optional native feature
   records without requiring them or treating them as product changes.
+  Standalone manifest lookup failures identify the role and commit read.
 
 - Read-only `assess-effects` and `compare-decision` can opt into larger
   files with `--max-file-mib` (8 to 16, default 8). The total stays 64 MiB.

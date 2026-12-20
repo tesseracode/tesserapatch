@@ -146,7 +146,7 @@ func (s *effectScan) touchRoot(w *effectWitnesses, oid string) (effectRoot, bool
 			return effectRoot{}, false
 		}
 		inv := pinnedInventory{Pin: w.Pin, Generations: map[string]*inventoryGeneration{}}
-		if e, ok := inv.read(view, featureRel(slug, relManifest), rr.EntryBlob); ok {
+		if e, ok := inv.effectManifest(view, slug, "later writer"); ok {
 			inv.recordGeneration(view, slug, e.Data)
 		}
 		if g := inv.Generations[slug]; g != nil {

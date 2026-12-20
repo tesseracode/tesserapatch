@@ -160,6 +160,75 @@ func TestEffectLandingCompanions(t *testing.T) {
 	}
 }
 
+func TestEffectManifestBudget(t *testing.T) {
+	f := newFixture(t, "sha1")
+	pin := f.land(spec{slug: "alpha", recipe: true}).commit
+	b := rr.NewBudget()
+	c := lineageReader(f, pin, b)
+	if err := b.Charge(rr.MaxTotalProofBytes - b.Used()); err != nil {
+		t.Fatal(err)
+	}
+	inv := pinnedInventory{Unknown: []string{"prior"}}
+	_, ok := inv.effectManifest(c, "alpha", "landing")
+	want := "landing at " + pin + ": " + featureRel("alpha", relManifest) + ": " + string(rr.CodeLimitExceeded)
+	if ok || len(inv.Unknown) != 2 || inv.Unknown[0] != "prior" || !strings.HasPrefix(inv.Unknown[1], want) || len(inv.Contradicted) != 0 {
+		t.Fatalf("budget refusal: %+v", inv)
+	}
+}
+
+func TestEffectManifestProvenance(t *testing.T) {
+	for _, role := range []string{"candidate", "landing", "prerequisite", "later writer"} {
+		t.Run(role, func(t *testing.T) {
+			f := newFixture(t, "sha1")
+			a := f.land(spec{slug: "alpha", recipe: true})
+			slug := "alpha"
+			switch role {
+			case "prerequisite":
+				f.land(spec{slug: "next", recipe: true, deps: hard("alpha")})
+			case "later writer":
+				slug = "beta"
+				sharedLanding(f, slug, hard("alpha"), a.src)
+			}
+			path := featureRel(slug, relManifest)
+			f.remove(path)
+			f.git("add", "--", path)
+			f.git("commit", "--amend", "--no-edit", "-q")
+			view := f.head()
+			pin := view
+			if role != "candidate" {
+				f.saveManifest(slug)
+				pin = f.commit("restore manifest after landing")
+			}
+			var unknown []string
+			switch role {
+			case "candidate":
+				r := exchangeReport(t, f, exchangeRequest(pin))
+				unknown = r.Unknown
+				if len(r.Checks) != 0 {
+					t.Fatal("planned checks without a candidate manifest")
+				}
+			case "later writer":
+				r := proveEffectLineage(lineageReader(f, pin, rr.NewBudget()), witnessRoot(f, "alpha"))
+				unknown = r.Unknown
+			default:
+				owner := "alpha"
+				if role == "prerequisite" {
+					owner = "next"
+				}
+				scan := effectScan{reader: lineageReader(f, pin, rr.NewBudget())}
+				r := scan.replayEffectParticipant(owner, effectTuple(f.latest(owner)))
+				unknown = r.Unknown
+				if r.Historical != nil {
+					t.Fatal("accepted a later manifest as historical proof")
+				}
+			}
+			if !strings.Contains(strings.Join(unknown, " "), role+" at "+view+": "+path+": expected blob, found absent") {
+				t.Fatalf("wrong lookup provenance at pin %s: %v", pin, unknown)
+			}
+		})
+	}
+}
+
 func TestEffectLandingSnapshotBudget(t *testing.T) {
 	f := newFixture(t, "sha1")
 	f.land(spec{slug: "next", recipe: true, content: strings.Repeat("x", 1<<20) + "\n"})

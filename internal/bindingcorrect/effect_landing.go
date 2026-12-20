@@ -130,6 +130,16 @@ type effectScan struct {
 	trailers []rr.TrailerCommit
 }
 
+// The historical view can differ from the assessment pin.
+func (inv *pinnedInventory) effectManifest(c *rr.CommittedReader, slug, role string) (rr.CommittedEntry, bool) {
+	start := len(inv.Unknown)
+	entry, ok := inv.read(c, featureRel(slug, relManifest), rr.EntryBlob)
+	for i := start; i < len(inv.Unknown); i++ {
+		inv.Unknown[i] = fmt.Sprintf("%s at %s: %s", role, c.Commit(), inv.Unknown[i])
+	}
+	return entry, ok
+}
+
 // The caller supplies an independently fixed tuple, not a status or graph
 // to trust. In particular, never fill in missing rows from the candidate.
 func (s *effectScan) replayEffectParticipant(slug string, want inventoryGeneration) effectParticipant {
@@ -163,7 +173,7 @@ func (s *effectScan) replayEffectParticipant(slug string, want inventoryGenerati
 		r.Contradicted = append(r.Contradicted, inv.Contradicted...)
 		r.Unknown = append(r.Unknown, inv.Unknown...)
 	}
-	manifest, ok := inv.read(view, featureRel(slug, relManifest), rr.EntryBlob)
+	manifest, ok := inv.effectManifest(view, slug, "landing")
 	if ok {
 		inv.recordGeneration(view, slug, manifest.Data)
 	}
@@ -273,7 +283,7 @@ func checkEffectRows(inv *pinnedInventory, c *rr.CommittedReader, owner string, 
 			inv.Unknown = append(inv.Unknown, "unsupported substitution: "+d.Slug)
 			continue
 		}
-		if e, ok := inv.read(c, featureRel(d.Slug, relManifest), rr.EntryBlob); ok {
+		if e, ok := inv.effectManifest(c, d.Slug, "prerequisite"); ok {
 			inv.recordGeneration(c, d.Slug, e.Data)
 			if parent := inv.Generations[d.Slug]; parent != nil {
 				if row != parent.direct(d.Slug, d.Kind) {

@@ -2,7 +2,17 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+OL-D233, 2026-12-20 UTC. WAVE_BASE 9af06cf335f388b94837a2fb333acac7aeb8437e.
+Attribute effect manifest lookup refusals to the role and actual committed
+view. Preserve original findings, proof limits and success identities.
+Changed effect_exchange, effect_landing, effect_lineage, landing tests,
+SPEC, dependencies and changelog. Four lookup roles, restored manifests,
+exhausted budget, landing refusals, exchange, lineage, source guards,
+formatting and CLI build passed. Independent review and hosted CI pending.
+BASELINE BLOCKED: this attributes lookup failures, not decode failures,
+and does not resolve the aggregate resource limit.
 
 OL-D230: #48 accepted at 2f6d3e19 after independent re-review and
 hosted run 50561752694. BASELINE BLOCKED. Reconcile #49 and draft #39;
