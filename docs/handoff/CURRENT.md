@@ -11,13 +11,15 @@ Changed effect_exchange, effect_landing, effect_lineage, landing tests,
 SPEC, dependencies and changelog. Four lookup roles, restored manifests,
 exhausted budget, landing refusals, exchange, lineage, source guards,
 formatting and CLI build passed. Independent review approved 35a14e1c.
-Await hosted CI before acceptance.
+OL-D238: run 50574976269 passed at 35a14e1c. Integrated #49 from
+f2087621; only the supervisor log conflicted. Await combined hosted CI.
 BASELINE BLOCKED: this attributes lookup failures, not decode failures,
 and does not resolve the aggregate resource limit.
 
-OL-D230: #48 accepted at 2f6d3e19 after independent re-review and
-hosted run 50561752694. BASELINE BLOCKED. Reconcile #49 and draft #39;
-investigate aggregate budget and manifest provenance separately.
+OL-D236: #49 accepted at 898ef0a3 after independent review and hosted
+run 50571027292. Ordered edits remain incomplete coverage. #48 passed
+post-merge run 50570889078. Verify #49 on main and reconcile #50 and
+draft #39. BASELINE BLOCKED on evidence, aggregate budget and qualification.
 Overnight engineering window extended through Dec 20 07:47 Pacific.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.

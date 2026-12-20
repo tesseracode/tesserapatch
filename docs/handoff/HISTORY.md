@@ -24442,3 +24442,15 @@ review found false snapshot contradictions on unavailable patch reads.
 Missing and over-budget reads now block replay without claiming mismatch.
 Mode, numbering, modification, deletion and owner controls passed.
 Independent re-review approved; five hosted jobs passed, release skipped.
+
+## 2026-12-20 04:51 UTC — OL-D229/231/236 — #49 accepted
+
+9af06cf3..898ef0a3. The synthetic ordered replacement lifecycle passed
+on v0.16, failed at manual implementation from v0.17, and now produces
+the same canonical patch as v0.16. Duplicate triples, including separated
+repeats, are refused. Two reviews requested revisions for lexical and
+physical aliases, intervening writes, then case variants before creation.
+Execute and auto regressions, bounded simulation, prefix controls, source
+guard, lifecycle and soak passed. Independent integration review approved;
+five hosted validation jobs passed, release skipped. No generator changes
+or expansion of complete coverage. Compact generation remains deferred.

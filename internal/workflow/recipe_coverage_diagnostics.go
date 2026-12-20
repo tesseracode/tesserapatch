@@ -117,5 +117,74 @@ func RecipeExecutePreflight(root, slug string, status store.FeatureStatus, snap 
 		readErr = os.ErrNotExist
 	}
 	recipe, err = LoadRecipeBytes(slug, snap.Recipe.Bytes, readErr)
+	if err == nil {
+		if problem := checkDuplicateReplacements(recipe); problem != nil {
+			return recipe, "", problem.Error(), nil
+		}
+		if problem := checkReplacementGroups(root, recipe, a.Rung == 3); problem != nil {
+			return recipe, "", problem.Error(), nil
+		}
+	}
 	return recipe, warning, "", err
+}
+
+func checkReplacementGroups(root string, recipe ApplyRecipe, bound bool) error {
+	groups := make(map[string][]int)
+	count := 0
+	for i, op := range recipe.Operations {
+		if op.Type == "replace-in-file" {
+			count++
+			groups[op.Path] = append(groups[op.Path], i+1)
+		}
+	}
+	if count < 2 {
+		return nil
+	}
+	// A write through another name can invalidate the simulated prefix.
+	// Resolve once per spelling, including operations outside the group.
+	targets := make(map[string]recipePrefixTarget)
+	var paths []string
+	for _, op := range recipe.Operations {
+		if _, seen := targets[op.Path]; seen {
+			continue
+		}
+		target := resolveRecipePrefixTarget(root, op.Path)
+		if target.err != nil {
+			return fmt.Errorf("cannot resolve operation target %q: %w", op.Path, target.err)
+		}
+		targets[op.Path] = target
+		paths = append(paths, op.Path)
+	}
+	for i, op := range recipe.Operations {
+		indexes := groups[op.Path]
+		if len(indexes) == 0 || indexes[0] != i+1 {
+			continue
+		}
+		target := targets[op.Path]
+		for _, path := range paths {
+			if path == op.Path {
+				continue
+			}
+			other := targets[path]
+			// Before creation there is no file identity to distinguish case variants.
+			absentPair := target.info == nil && other.info == nil
+			if sameRecipePrefixTarget(target, other) || (absentPair && strings.EqualFold(target.path, other.path)) {
+				return fmt.Errorf("aliased replacement target %q and %q; use one canonical path", op.Path, path)
+			}
+		}
+		if !bound || len(indexes) < 2 {
+			continue
+		}
+		if target.info == nil || !target.info.Mode().IsRegular() {
+			return fmt.Errorf("ordered replacements require a safe regular file: %s", op.Path)
+		}
+		text, err := readRecipePrefixImage(target.path)
+		if err != nil {
+			return err
+		}
+		if _, err := replayReplacements(text, recipe, indexes); err != nil {
+			return err
+		}
+	}
+	return nil
 }

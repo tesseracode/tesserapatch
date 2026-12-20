@@ -15,6 +15,10 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D236 — #49 ACCEPTED (9af06cf3..898ef0a3):** Restore ordered
+same-file replacements with incomplete coverage and duplicate safeguards.
+The optional compact generator in #47 remains deferred.
+
 **✅ OL-D230 — #48 ACCEPTED (a9760da1..2f6d3e19):** Landing replay
 recognizes optional native companions without granting evidence authority.
 Aggregate budget and missing manifest attribution remain open.
