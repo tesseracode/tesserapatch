@@ -1,3 +1,8 @@
+## Decision — OL-D256 — 2026-12-20 UTC
+
+Integrate main 579bcb2f into draft #39. Preserve both supervisor histories
+and keep the draft awaiting review. No change to receipt authority.
+
 ## Decision — OL-D254 — 2026-12-20 UTC
 
 Require direct satisfaction before choosing either hard-edge path.
@@ -75,6 +80,27 @@ comparison cannot establish which evidence the receipt accepted.
 ## Decision — OL-D232 — 2026-12-20 UTC
 
 Reconcile draft #39 with 9af06cf3. No change to receipt authority.
+
+## Decision — OL-D255 — 2026-12-20 UTC
+
+**APPROVED** for main only under OL-D107 §11. Run 50626179699 at
+b895d6ef03bdab08407a8e69fd9c87720f4d12c0 passed five validation jobs;
+release skipped. Production code matches independent review at eba28b01.
+Both review notes covered by the typed commit-read boundary test.
+Tracking-only close from 4b1d6b19. No waiver or writer approval.
+
+## Review — OL-D250 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** by independent static reviewer at eba28b01.
+No blocking objections. Add a direct typed refusal assertion at the
+separate landing commit read, after allowing the first history walk.
+
+## Decision — OL-D250 — 2026-12-20 UTC
+
+An unchanged synthetic feature produced two checks after seven unrelated
+8 MiB revisions but none after eight. Identify which history phase hits
+a limit without claiming it accounts for all prior charges. Preserve
+object reads, refusal codes and the shared allowance. No waiver.
 
 ## Decision — OL-D241 — 2026-12-20 UTC
 

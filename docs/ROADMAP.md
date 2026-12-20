@@ -15,6 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D255 — #51 ACCEPTED (4b1d6b19..b895d6ef):** Identify the
+landing history phase of a limit refusal. No change to proof limits.
+
 **✅ OL-D241 — #50 ACCEPTED (f2087621..734017e3):** Manifest lookup
 failures identify the role and actual revision. Aggregate proof limits
 and evidence requirements remain unchanged.

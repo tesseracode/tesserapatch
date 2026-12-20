@@ -24463,3 +24463,12 @@ manifest later does not prove its presence at landing. Budget exhaustion
 remains unavailable. Focused provenance, replay, lineage, guard and build
 checks passed. Independent review approved 35a14e1c; implementation
 unchanged after integration. Five hosted jobs passed, release skipped.
+
+## 2026-12-20 13:55 UTC — OL-D250/255 — #51 accepted
+
+4b1d6b19..b895d6ef. Limit diagnostics distinguish post-landing history,
+landing commit and landing transition. Independent review approved
+eba28b01 with notes. Added the exact commit-read boundary and typed
+refusal control; production code unchanged. Focused tests and CLI build
+passed. Run 50626179699 passed five validation jobs, release skipped.
+Phase attribution does not identify the largest charge or relax the cap.

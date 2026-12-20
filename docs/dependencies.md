@@ -430,6 +430,12 @@ recipes and replayed file images only. The request still has its 8 MiB
 limit and repeated reads still count toward the shared 64 MiB budget.
 The flag never changes receipt or verification policy.
 
+When a limit interrupts landing history verification, `post-landing history`
+identifies the walk from the pin back to the landing, `landing commit`
+the separate commit read, and `landing transition` the comparison against
+its immediate parent. The phase identifies where the limit was reached,
+not which operation consumed most of the shared budget.
+
 **Optional landing files.** No project must generate additional files
 for assessment. A landing may include any subset of the following regular,
 non-executable files under its own `.tpatch/features/<slug>/` directory:

@@ -229,6 +229,65 @@ func TestEffectManifestProvenance(t *testing.T) {
 	}
 }
 
+func TestEffectLandingCommitLimit(t *testing.T) {
+	f := newFixture(t, "sha1")
+	a := f.land(spec{slug: "alpha", recipe: true})
+	repo, err := rr.OpenRepo(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := rr.NewBudget()
+	c, err := repo.NewCommittedReader(a.commit, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Leave exactly enough for the initial walk, not the separate commit read.
+	before := b.Used()
+	if _, err := c.EffectHistory(a.commit); err != nil {
+		t.Fatal(err)
+	}
+	walk := b.Used() - before
+	if err := b.Charge(rr.MaxTotalProofBytes - b.Used() - walk); err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, err = c.EffectLanding(a.commit, a.base)
+	if rr.CodeOf(err) != rr.CodeLimitExceeded || !strings.HasPrefix(err.Error(), "landing commit: ") ||
+		b.Used() != rr.MaxTotalProofBytes {
+		t.Fatalf("expected typed commit limit after walk: %v, used=%d", err, b.Used())
+	}
+}
+
+func TestEffectLandingHistoryLimitContext(t *testing.T) {
+	f := newFixture(t, "sha1")
+	f.land(spec{slug: "alpha", recipe: true, content: strings.Repeat("x", 1<<20) + "\n"})
+	want := effectTuple(f.latest("alpha"))
+	repo, err := rr.OpenRepo(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, phase := range []string{"landing transition", "post-landing history"} {
+		if phase == "post-landing history" {
+			f.write("unrelated.txt", strings.Repeat("y", 1<<20))
+			f.commit("unrelated change")
+		}
+		b := rr.NewBudget()
+		c, err := repo.NewCommittedReader(f.head(), b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := b.Charge(rr.MaxTotalProofBytes - b.Used() - (512 << 10)); err != nil {
+			t.Fatal(err)
+		}
+		scan := effectScan{reader: c}
+		r := scan.replayEffectParticipant("alpha", want)
+		if r.Historical != nil || len(r.Contradicted) != 0 || len(r.Unknown) != 1 ||
+			!strings.Contains(r.Unknown[0], phase+": "+string(rr.CodeLimitExceeded)) ||
+			!strings.Contains(r.Unknown[0], "proof/capture bytes would reach") {
+			t.Errorf("%s: unknown=%v contradicted=%v", phase, r.Unknown, r.Contradicted)
+		}
+	}
+}
+
 func TestEffectLandingSnapshotBudget(t *testing.T) {
 	f := newFixture(t, "sha1")
 	f.land(spec{slug: "next", recipe: true, content: strings.Repeat("x", 1<<20) + "\n"})

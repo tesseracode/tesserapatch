@@ -4,6 +4,9 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D256: integrated main 579bcb2f including #51. Only the supervisor log
+conflicted. Main validation run 50634027691 pending. BASELINE BLOCKED.
+
 OL-D254: pinned.go now rejects patch-only satisfaction markers on both
 substituted and ordinary hard rows. Both committed fixture cases in
 pinned_test.go reproduced false previews before the fix. Both refusals,
@@ -91,11 +94,11 @@ Formatting, diff checks, CLI build and focused TestPinnedBindingRoundTrip,
 TestAssessEffectsCLI and TestCompareDecisionCLI passed. Hosted CI pending.
 Rev18 is offline replay material only; it cannot authorize a live gate.
 
-OL-D241: #50 accepted at 734017e3 after independent review and hosted
-run 50584536638. #49 passed main run 50582917497. Verify #50 on main
-and reconcile draft #39. BASELINE BLOCKED on receipt evidence, aggregate
-budget and downstream qualification. Lookup provenance does not restore
-missing manifests. Preserve endpoint object verification.
+OL-D255: #51 accepted at b895d6ef after independent production review
+and hosted run 50626179699. #50 passed main run 50593449670. Verify
+#51 on main and reconcile draft #39. BASELINE BLOCKED on receipt
+evidence, aggregate budget and downstream qualification. Diagnostics
+do not recover missing historical evidence or raise resource limits.
 Overnight engineering window extended through Dec 20 07:47 Pacific.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
