@@ -101,7 +101,7 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 		t.Fatal("matching decision refused")
 	}
 	structural, replay := rr.NewBudget(), rr.NewBudget()
-	if _, err := pinnedBindingWithBudget(preview, structural); err != nil {
+	if _, err := buildPinnedProof(preview, structural); err != nil {
 		t.Fatal(err)
 	}
 	// Change only the requested generation, not the supplied proof. The
@@ -244,22 +244,26 @@ func modelReviewedPlan(preview PinnedRequest, proof pinnedProof, selected rr.Dig
 		q.Plan.Original.Slug != proof.Old || q.Plan.Successor != proof.Replacement {
 		return rr.Digest{}, EffectDecisionResult{}
 	}
-	fresh, err := pinnedBindingWithBudget(preview, budget)
-	if err != nil || !reflect.DeepEqual(fresh.Proof, proof) {
+	fresh, err := buildPinnedProof(preview, budget)
+	if err != nil || !reflect.DeepEqual(fresh.proof, proof) {
 		return rr.Digest{}, EffectDecisionResult{}
 	}
-	var matches int
+	var children, rows int
 	for _, node := range proof.Nodes {
 		if node.Feature != proof.Child {
 			continue
 		}
+		children++
 		for _, row := range node.HistoricalRows {
-			if row.Kind == store.DependencyKindHard && row.Slug == proof.Old && row.ParentGeneration == q.Plan.Original.Number {
-				matches++
+			if row.Kind == store.DependencyKindHard && row.Slug == proof.Old {
+				rows++
+				if row != fresh.original {
+					return rr.Digest{}, EffectDecisionResult{}
+				}
 			}
 		}
 	}
-	if matches != 1 {
+	if children != 1 || rows != 1 || fresh.original.ParentGeneration != q.Plan.Original.Number {
 		return rr.Digest{}, EffectDecisionResult{}
 	}
 	result := CompareEffectDecisionWithBudget(preview.Path, proof.Pin, selected, in, budget)

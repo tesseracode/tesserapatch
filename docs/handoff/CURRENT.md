@@ -4,6 +4,15 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D261: pinned.go separates structural capture from the legacy slot tail,
+retains original generation identity and preserves underlying evidence
+issues and fatal causes. gitread.go checks for a non-nil default ceiling.
+pinned_test.go and pinned_effect_test.go cover image/ID correspondence,
+conflicting slot independence, invalid budgets, typed exhaustion, direct
+rows and the test-only join. Focused serial tests and CLI build passed.
+Review against the legacy contract before adding a combined orchestrator.
+No new CLI or writer. Queue behind active b509d5ac CI. BASELINE BLOCKED.
+
 OL-D260: revised GH29 proposal after OL-D259 review. Specify default-only
 file limits for the new preview, independent outcome and comparison,
 fresh endpoint checks, direct ownership, canonical identity and legacy

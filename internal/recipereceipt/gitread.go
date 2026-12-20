@@ -85,6 +85,11 @@ func NewBudget() *Budget { return &Budget{} }
 // Used reports the bytes charged so far.
 func (b *Budget) Used() int64 { return b.used }
 
+// HasDefaultFileLimit excludes absent budgets and elevated replay ceilings.
+func (b *Budget) HasDefaultFileLimit() bool {
+	return b != nil && b.fileLimit() == MaxFileBytes
+}
+
 // Charge reserves n bytes before they are read or constructed. It
 // refuses limit-exceeded at cap+1 and leaves the allowance unchanged.
 func (b *Budget) Charge(n int64) error {

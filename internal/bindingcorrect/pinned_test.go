@@ -3,10 +3,12 @@
 package bindingcorrect
 
 import (
+	"bytes"
 	"encoding/json"
 	"strings"
 	"testing"
 
+	rr "github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -78,6 +80,34 @@ func TestPinnedBindingRoundTrip(t *testing.T) {
 	if p.Verdict != "preview" || len(p.Proof.SharedPaths) != 1 {
 		t.Fatal(p)
 	}
+	b := rr.NewBudget()
+	built, err := buildPinnedProof(q, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := wire(t, p.Proof)
+	old := effectTuple(f.latest("old"))
+	if !bytes.Equal(built.image, want) || store.SHA256HexBytes(want) != p.Plan ||
+		built.original != old.direct("old", store.DependencyKindHard) || b.Used() == 0 {
+		t.Fatal("structural image, identity or budget mismatch")
+	}
+	elevated, err := rr.NewEffectBudget(9 << 20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, invalid := range []*rr.Budget{nil, elevated} {
+		if _, err := buildPinnedProof(q, invalid); err == nil {
+			t.Fatal("accepted absent or elevated structural budget")
+		}
+	}
+	short := rr.NewBudget()
+	if err := short.Charge(rr.MaxTotalProofBytes - b.Used() + 1); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := buildPinnedProof(q, short); got != nil || rr.CodeOf(err) != rr.CodeLimitExceeded {
+		t.Fatalf("expected typed structural limit, got %v", err)
+	}
+	capture := q
 	q.Check = true
 	refuse(q, "no accepted")
 	q.Check = false
@@ -94,6 +124,11 @@ func TestPinnedBindingRoundTrip(t *testing.T) {
 	}
 	q.Statement += " revised"
 	refuse(q, "conflicting")
+	capture.Statement = q.Statement
+	revised, err := buildPinnedProof(capture, rr.NewBudget())
+	if err != nil || bytes.Equal(revised.image, want) {
+		t.Fatalf("existing conflicting slot affected capture: %v", err)
+	}
 	f.write(s.src, "changed after review\n")
 	f.commit("drift")
 	refuse(q, "HEAD does not match")

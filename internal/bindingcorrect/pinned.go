@@ -45,13 +45,71 @@ func PinnedBinding(q PinnedRequest) (*PinnedResult, error) {
 }
 
 func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult, error) {
+	accept, check := q.Accept, q.Check
+	if check && accept != "" {
+		return nil, fmt.Errorf("distinct child, old parent, successor and a bounded review statement required")
+	}
+	q.Accept, q.Check = "", false
+	built, err := buildPinnedProof(q, budget)
+	if err != nil {
+		return nil, err
+	}
+	id := store.SHA256HexBytes(built.image)
+	if accept != "" && accept != id {
+		return nil, fmt.Errorf("stale or incorrect plan ID")
+	}
+	fresh, err := rr.OpenRepo(built.root)
+	if err != nil {
+		return nil, err
+	}
+	if err = fresh.CheckHistory(); err != nil {
+		return nil, err
+	}
+	found, err := fresh.PinnedSlot(q.Pin, q.Child, built.image, accept != "")
+	if err != nil {
+		return nil, err
+	}
+	if now, err := built.repo.HeadCommit(); err != nil || now != q.Pin {
+		return nil, fmt.Errorf("HEAD changed; recheck the requested pin")
+	}
+	if check && !found {
+		return nil, fmt.Errorf("no accepted receipt for this exact pin and child")
+	}
+	verdict := "preview"
+	if found {
+		verdict = "accepted-pinned-binding"
+	}
+	return &PinnedResult{verdict, id, built.proof}, nil
+}
+
+type pinnedCapture struct {
+	root     string
+	repo     *rr.Repo
+	proof    pinnedProof
+	image    []byte
+	original store.GenerationDependency
+}
+
+type pinnedEvidenceError struct {
+	message string
+	issues  []issue
+	cause   error
+}
+
+func (e *pinnedEvidenceError) Error() string { return e.message }
+func (e *pinnedEvidenceError) Unwrap() error { return e.cause }
+
+func buildPinnedProof(q PinnedRequest, budget *rr.Budget) (*pinnedCapture, error) {
+	if q.Check || q.Accept != "" || !budget.HasDefaultFileLimit() {
+		return nil, fmt.Errorf("structural capture requires a default-limit budget and no slot operation")
+	}
 	for _, s := range []string{q.Child, q.Old, q.Replacement} {
 		if _, err := rr.CanonicalSlug(s); err != nil {
 			return nil, err
 		}
 	}
 	if q.Child == q.Old || q.Child == q.Replacement || q.Old == q.Replacement ||
-		strings.TrimSpace(q.Statement) == "" || len(q.Statement) > 4096 || !utf8.ValidString(q.Statement) || (q.Check && q.Accept != "") {
+		strings.TrimSpace(q.Statement) == "" || len(q.Statement) > 4096 || !utf8.ValidString(q.Statement) {
 		return nil, fmt.Errorf("distinct child, old parent, successor and a bounded review statement required")
 	}
 	root, err := filepath.Abs(q.Path)
@@ -86,7 +144,7 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 		}
 		ev := &evidence{slug: slug, subject: true, budget: c.budget, checks: map[string]string{}}
 		if !a.loadStatus(ev) || !a.loadManifest(ev) || len(ev.issues) > 0 || a.fatal != nil {
-			return nil, fmt.Errorf("%s: incomplete status or manifest: %v %v", slug, ev.issues, a.fatal)
+			return nil, &pinnedEvidenceError{fmt.Sprintf("%s: incomplete status or manifest: %v %v", slug, ev.issues, a.fatal), ev.issues, a.fatal}
 		}
 		if ev.entry.GenerationID != ev.recomputed {
 			return nil, fmt.Errorf("%s: generation ID mismatch", slug)
@@ -98,7 +156,7 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 		return nil, err
 	}
 	if enabled, err := a.dagEnabled(); err != nil || !enabled {
-		return nil, fmt.Errorf("pin requires enabled feature dependencies: %v", err)
+		return nil, &pinnedEvidenceError{message: fmt.Sprintf("pin requires enabled feature dependencies: %v", err), cause: err}
 	}
 	proof.OldManifestSHA256 = old.subj.Manifest.SHA256
 	proof.DeclaredBase, err = repo.ReadCommit(old.entry.BaseCommit, c.budget)
@@ -112,9 +170,8 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 	if proof.DeclaredBase.Tree == proof.ProducerBase.Tree {
 		return nil, fmt.Errorf("old parent has no divergent base trees")
 	}
-	matches := func(d store.GenerationDependency, e *store.PatchGeneration) bool {
-		return d.ParentGeneration == e.Generation && d.ParentPatchSHA256 == e.PatchSHA256 && d.ParentRecipeSHA256 == e.RecipeSHA256
-	}
+	original := store.GenerationDependency{Slug: q.Old, Kind: store.DependencyKindHard,
+		ParentGeneration: old.entry.Generation, ParentPatchSHA256: old.entry.PatchSHA256, ParentRecipeSHA256: old.entry.RecipeSHA256}
 	seen := map[string]bool{}
 	proved := map[string]pinnedNode{}
 	var successorPaths []string
@@ -138,7 +195,7 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 				return n, fmt.Errorf("%s is not active and healthy", slug)
 			}
 			if ok, err := repo.IsAncestor(up, ev.entry.BaseCommit); err != nil || !ok {
-				return n, fmt.Errorf("%s: blocked reconcile target not strictly older than proved baseline", slug)
+				return n, &pinnedEvidenceError{message: fmt.Sprintf("%s: blocked reconcile target not strictly older than proved baseline", slug), cause: err}
 			}
 		}
 		a.loadPatch(ev)
@@ -148,12 +205,12 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 			a.proveLanding(ev)
 		}
 		if a.fatal != nil || !ev.proved() || ev.recipeSHA != ev.entry.RecipeSHA256 {
-			return n, fmt.Errorf("%s: landing/recipe not proved: %v %v", slug, ev.issues, a.fatal)
+			return n, &pinnedEvidenceError{fmt.Sprintf("%s: landing/recipe not proved: %v %v", slug, ev.issues, a.fatal), ev.issues, a.fatal}
 		}
 		if slug == q.Child {
 			present, detail, err := repo.PatchPresentAt(ev.patch, head+"^{tree}")
 			if err != nil || !present {
-				return n, fmt.Errorf("child patch not present at pin: %s %v", detail, err)
+				return n, &pinnedEvidenceError{message: fmt.Sprintf("child patch not present at pin: %s %v", detail, err), cause: err}
 			}
 		}
 		n = pinnedNode{Feature: slug, ManifestSHA256: ev.subj.Manifest.SHA256, GenerationID: ev.recomputed, Generation: ev.entry.Generation, PatchSHA256: ev.entry.PatchSHA256, RecipeSHA256: ev.recipeSHA, Landing: ev.landing.OID, Predecessor: ev.parent, PredecessorTree: ev.parentTree, BlobSetSHA256: ev.blobSetSHA, HistoricalRows: ev.entry.Dependencies}
@@ -190,7 +247,7 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 			delete(rows, d.Slug)
 			next := d.Slug
 			if slug == q.Child && next == q.Old {
-				if !matches(row, old.entry) {
+				if row != original {
 					return n, fmt.Errorf("original hard row does not match old generation")
 				}
 				next = q.Replacement
@@ -205,7 +262,7 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 			}
 			ok, err = repo.IsAncestor(parent.Landing, n.Predecessor)
 			if err != nil || !ok {
-				return n, fmt.Errorf("%s: %s not landed before dependent: %v", slug, next, err)
+				return n, &pinnedEvidenceError{message: fmt.Sprintf("%s: %s not landed before dependent: %v", slug, next, err), cause: err}
 			}
 			if next != d.Slug {
 				// Require actual product continuity across the substituted edge:
@@ -255,30 +312,8 @@ func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult,
 	if err != nil {
 		return nil, err
 	}
-	id := store.SHA256HexBytes(image)
-	if q.Accept != "" && q.Accept != id {
-		return nil, fmt.Errorf("stale or incorrect plan ID")
+	if len(image) == 0 || len(image) > rr.MaxReceiptFileBytes {
+		return nil, fmt.Errorf("invalid pinned receipt")
 	}
-	fresh, err := rr.OpenRepo(root)
-	if err != nil {
-		return nil, err
-	}
-	if err = fresh.CheckHistory(); err != nil {
-		return nil, err
-	}
-	found, err := fresh.PinnedSlot(head, q.Child, image, q.Accept != "")
-	if err != nil {
-		return nil, err
-	}
-	if now, err := repo.HeadCommit(); err != nil || now != head {
-		return nil, fmt.Errorf("HEAD changed; recheck the requested pin")
-	}
-	if q.Check && !found {
-		return nil, fmt.Errorf("no accepted receipt for this exact pin and child")
-	}
-	verdict := "preview"
-	if found {
-		verdict = "accepted-pinned-binding"
-	}
-	return &PinnedResult{verdict, id, proof}, nil
+	return &pinnedCapture{root: root, repo: repo, proof: proof, image: image, original: original}, nil
 }

@@ -1,3 +1,9 @@
+## Review — OL-D260 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** at 4b5aab3f. Independent design review cleared
+the slot-free builder extraction. Preserve typed causes, dispatch barriers
+and scratch isolation. No writer approval.
+
 ## Review — OL-D259 — 2026-12-20 UTC
 
 **NEEDS REVISION** at 20416612. Independent static review identified a
