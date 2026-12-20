@@ -6,6 +6,9 @@ All notable changes to tpatch are recorded here.
 
 ### Recipe assessment and ownership (#19)
 
+- Standalone `assess-effects` plans can diagnose history budget refusals
+  with `--max-total-mib`. Diagnostic output cannot replace a normal plan.
+
 - Identify the landing history phase that encountered a limit during
   effect assessment without changing proof limits or refusal codes.
 - Restore manual recipes with multiple ordered replacements on the same

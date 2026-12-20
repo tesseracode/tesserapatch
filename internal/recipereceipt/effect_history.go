@@ -120,6 +120,17 @@ func (c *CommittedReader) effectEntries(tree, prefix string) ([]treeEntry, error
 	return entries, nil
 }
 
+func (c *CommittedReader) verifyHistoryBlob(oid string) error {
+	b := c.budget
+	if b.diagnosticTotal == 0 || c.repo.correctionRead != nil {
+		_, err := c.repo.readObject(CodeHistoryUnavailable, oid, "blob", b)
+		return err
+	}
+	// The body is verified and discarded here, never cached or replayed.
+	_, err := c.repo.readObjectLimited(CodeHistoryUnavailable, oid, "blob", b.fileLimit(), func(n int64) error { return b.reserve(n, true) })
+	return err
+}
+
 func (c *CommittedReader) effectChanges(step *EffectTransition, prefix, before, after string, verified map[string]bool) error {
 	if before == after {
 		return nil
@@ -161,9 +172,10 @@ func (c *CommittedReader) effectChanges(step *EffectTransition, prefix, before, 
 				trees[i] = e.oid
 			case modeRegular, modeExecutable:
 				if !verified[e.oid] {
-					if _, err := c.repo.readObject(CodeHistoryUnavailable, e.oid, "blob", c.budget); err != nil {
+					if err := c.verifyHistoryBlob(e.oid); err != nil {
 						return err
 					}
+
 					verified[e.oid] = true
 				}
 				files[i] = EffectState{e.mode, e.oid}

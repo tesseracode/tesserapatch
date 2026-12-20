@@ -2,6 +2,7 @@ package bindingcorrect
 
 import (
 	"encoding/json"
+	"errors"
 	"maps"
 	"slices"
 
@@ -31,22 +32,61 @@ func exchangeWithBudget(root string, raw []byte, budget *rr.Budget) ([]byte, err
 	if err != nil {
 		return nil, err
 	}
-	repo, err := rr.OpenRepo(root)
+	out, err := runExchange(root, q, len(raw), budget)
 	if err != nil {
 		return nil, err
+	}
+	return json.Marshal(out)
+}
+
+// EffectPlanDiagnostic deliberately carries no executable checks or identities.
+type EffectPlanDiagnostic struct {
+	Schema, Pin                                string
+	MaxTotalBytes, MaxFileBytes, MaxOtherBytes int64
+	ChargedBytes, HistoryBlobBytes             int64
+	CheckCount                                 int
+	Contradicted, Unknown                      []string
+}
+
+func DiagnoseEffectPlan(root string, raw []byte, file, total int64) (EffectPlanDiagnostic, error) {
+	var d EffectPlanDiagnostic
+	q, err := decodeExchange(raw)
+	if err != nil || q.Stage != "plan" || q.Consumed != nil || q.Variants != nil {
+		return d, errors.New("expected canonical standalone plan without variants")
+	}
+	b, err := rr.NewDiagnosticPlanBudget(file, total)
+	if err != nil {
+		return d, err
+	}
+	out, err := runExchange(root, q, len(raw), b)
+	if err != nil {
+		return d, err
+	}
+	return EffectPlanDiagnostic{
+		Schema: "tpatch/effect-plan-diagnostic/v1", Pin: q.Pin,
+		MaxTotalBytes: total, MaxFileBytes: file, MaxOtherBytes: rr.MaxTotalProofBytes,
+		ChargedBytes: b.Used(), HistoryBlobBytes: b.HistoryBlobBytes(),
+		CheckCount: len(out.Checks), Contradicted: out.Contradicted, Unknown: out.Unknown,
+	}, nil
+}
+
+func runExchange(root string, q EffectRequest, size int, budget *rr.Budget) (EffectReport, error) {
+	repo, err := rr.OpenRepo(root)
+	if err != nil {
+		return EffectReport{}, err
 	}
 	c, err := repo.NewCommittedReader(q.Pin, budget)
 	if err != nil {
-		return nil, err
+		return EffectReport{}, err
 	}
-	if err = c.ChargeEffectInput(int64(len(raw))); err != nil {
-		return nil, err
+	if err = c.ChargeEffectInput(int64(size)); err != nil {
+		return EffectReport{}, err
 	}
 	var r bindingReport
 	out := r.exchange(c, q)
 	out.Schema, out.Stage = EffectReportV1, q.Stage
 	out.Contradicted, out.Unknown = r.Contradicted, r.Unknown
-	return json.Marshal(out)
+	return out, nil
 }
 
 func (r *bindingReport) exchange(c *rr.CommittedReader, q EffectRequest) (out EffectReport) {

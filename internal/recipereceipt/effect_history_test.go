@@ -31,6 +31,25 @@ func refuseEffect(t *testing.T, c *CommittedReader, landing string, code Code) {
 	wantCode(t, err, code)
 }
 
+func TestEffectDiagnosticBudget(t *testing.T) {
+	const capBytes int64 = 10240 << 20
+	for _, n := range []int64{MaxTotalProofBytes - 1, capBytes + 1} {
+		if _, err := NewDiagnosticPlanBudget(MaxFileBytes, n); err == nil {
+			t.Fatal(n)
+		}
+	}
+	b, err := NewDiagnosticPlanBudget(9<<20, capBytes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if b.Charge(MaxTotalProofBytes) != nil || CodeOf(b.Charge(1)) != CodeLimitExceeded || b.Used() != MaxTotalProofBytes {
+		t.Fatal("ordinary allowance widened")
+	}
+	if b.reserve(capBytes-MaxTotalProofBytes, true) != nil || CodeOf(b.reserve(1, true)) != CodeLimitExceeded || b.Used() != capBytes || b.HistoryBlobBytes() != capBytes-MaxTotalProofBytes {
+		t.Fatal("aggregate boundary")
+	}
+}
+
 func TestEffectFileBudget(t *testing.T) {
 	for _, n := range []int64{MaxFileBytes - 1, MaxEffectFileBytes + 1} {
 		if _, err := NewEffectBudget(n); err == nil {

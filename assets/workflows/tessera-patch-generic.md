@@ -170,6 +170,8 @@ Phase → artifact → state contract (the `--manual` flag validates this):
   to `tpatch feature patch assess-effects --json` (8 MiB plus optional LF).
   For larger replay files, use the same `--max-file-mib` (8-16, default 8)
   on all stages and compare-decision. The total remains 64 MiB.
+  Standalone plan only, without variants: `--max-total-mib` (64-10240)
+  allows extra discarded history reads for diagnostics, not usable checks.
   Keep the full commit Pin fixed across `plan`, `reproduce`, then `check`.
   Supply external observations and distinct required and forbidden controls,
   including separate child evidence for substitution. Never execute evidence.

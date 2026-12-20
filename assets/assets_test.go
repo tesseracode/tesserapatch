@@ -113,6 +113,7 @@ var requiredAnchors = []struct {
 	{"recipe-identity/preserve", "Never delete a lane by name."},
 	{"correction/preview", "`tpatch feature patch correct-bindings <slug> --json`"},
 	{"effects/command", "`tpatch feature patch assess-effects --json`"},
+	{"effects/diagnostic", "`--max-total-mib` (64-10240)"},
 	{"effects/stages", "`plan`, `reproduce`, then `check`"},
 	{"effects/refusal", "Stop on `Contradicted` or `Unknown`"},
 	{"effects/authority", "Consistency is not approval"},

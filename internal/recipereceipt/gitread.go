@@ -60,7 +60,26 @@ func (r *Repo) CheckHistory() error { return r.historyErr }
 type Budget struct {
 	used            int64
 	effectFileBytes int64
+	diagnosticTotal int64
+	historyBytes    int64
 }
+
+// NewDiagnosticPlanBudget permits extra bytes only for transient verified
+// history bodies. Never enlarge the allowance for retained proof data.
+func NewDiagnosticPlanBudget(file, total int64) (*Budget, error) {
+	if total < MaxTotalProofBytes || total > 10240<<20 {
+		return nil, fmt.Errorf("diagnostic total must be 64-10240 MiB")
+	}
+	b, err := NewEffectBudget(file)
+	if err != nil {
+		return nil, err
+	}
+	b.diagnosticTotal = total
+	return b, nil
+}
+
+func (b *Budget) HistoryBlobBytes() int64 { return b.historyBytes }
+func (b *Budget) FileLimitBytes() int64   { return b.fileLimit() }
 
 const MaxEffectFileBytes = 16 << 20
 
@@ -88,8 +107,18 @@ func (b *Budget) Used() int64 { return b.used }
 // Charge reserves n bytes before they are read or constructed. It
 // refuses limit-exceeded at cap+1 and leaves the allowance unchanged.
 func (b *Budget) Charge(n int64) error {
-	if n < 0 || n > MaxTotalProofBytes-b.used {
-		return refuse(CodeLimitExceeded, "proof/capture bytes would reach %d+%d, cap %d", b.used, n, MaxTotalProofBytes)
+	return b.reserve(n, false)
+}
+
+func (b *Budget) reserve(n int64, history bool) error {
+	total := max(int64(MaxTotalProofBytes), b.diagnosticTotal)
+	if n < 0 || n > total-b.used {
+		return refuse(CodeLimitExceeded, "proof/capture bytes would reach %d+%d, cap %d", b.used, n, total)
+	}
+	if history {
+		b.historyBytes += n
+	} else if other := b.used - b.historyBytes; n > MaxTotalProofBytes-other {
+		return refuse(CodeLimitExceeded, "non-history-body proof/capture bytes would reach %d+%d, cap %d", other, n, MaxTotalProofBytes)
 	}
 	b.used += n
 	return nil

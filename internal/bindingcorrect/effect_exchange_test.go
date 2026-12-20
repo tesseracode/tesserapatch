@@ -62,6 +62,29 @@ func exchangeRuns(t *testing.T, p EffectReport) []EffectRun {
 	return runs
 }
 
+func TestEffectDiagnosticHistory(t *testing.T) {
+	f := newFixture(t, "sha1")
+	f.land(spec{slug: "alpha", recipe: true})
+	for i := range 8 {
+		f.write("unrelated", strings.Repeat(string(rune('a'+i)), 8<<20))
+		f.commit("unrelated history")
+	}
+	q := exchangeRequest(f.head())
+	normal := exchangeReport(t, f, q)
+	if !strings.Contains(strings.Join(normal.Unknown, " "), "post-landing history") {
+		t.Fatal(normal.Unknown)
+	}
+	raw := wire(t, q)
+	d, err := DiagnoseEffectPlan(f.root, raw, rr.MaxFileBytes, 64<<20)
+	if err != nil || d.CheckCount != 0 || strings.Join(normal.Unknown, " ") != strings.Join(d.Unknown, " ") {
+		t.Fatal(d, err)
+	}
+	d, err = DiagnoseEffectPlan(f.root, raw, rr.MaxFileBytes, 65<<20)
+	if err != nil || d.CheckCount != 2 || len(d.Unknown)+len(d.Contradicted) != 0 || d.HistoryBlobBytes < 64<<20 || d.ChargedBytes > 65<<20 {
+		t.Fatal(d, err)
+	}
+}
+
 func TestEffectExchangeStages(t *testing.T) {
 	f := newFixture(t, "sha1")
 	f.land(spec{slug: "alpha", recipe: true})
@@ -89,13 +112,22 @@ func TestEffectExchangeStages(t *testing.T) {
 		if binding {
 			q.Plan.Child, q.Plan.Successor = "child", "next"
 			q.Consumed = &q.Plan.Obligations[0].Candidate
+			if _, err := DiagnoseEffectPlan(f.root, wire(t, q), rr.MaxFileBytes, 128<<20); err == nil {
+				t.Fatal("diagnosed binding plan")
+			}
 		}
 		q.Variants = ids[:6]
+		if _, err := DiagnoseEffectPlan(f.root, wire(t, q), rr.MaxFileBytes, 128<<20); err == nil {
+			t.Fatal("diagnosed variants")
+		}
 		plan := exchangeReport(t, f, q)
 		if plan.Structural.SHA256 == "" || plan.Scope.SHA256 == "" || plan.Original.Commit != original || plan.Candidate.Commit != pin || len(plan.Checks) != 4 || len(plan.Variants) != 6 || plan.ChildCheck != nil || plan.Evidence.SHA256 != "" {
 			t.Fatalf("plan: %+v", plan)
 		}
 		q.Stage, q.Variants, q.Runs = "reproduce", nil, exchangeRuns(t, plan)
+		if _, err := DiagnoseEffectPlan(f.root, wire(t, q), rr.MaxFileBytes, 128<<20); err == nil {
+			t.Fatal("diagnosed reproduction")
+		}
 		if binding {
 			q.Variants = ids[6:]
 		}
@@ -110,6 +142,9 @@ func TestEffectExchangeStages(t *testing.T) {
 			q.Child = &exchangeRuns(t, proof)[0]
 		}
 		q.Stage, q.Variants = "check", nil
+		if _, err := DiagnoseEffectPlan(f.root, wire(t, q), rr.MaxFileBytes, 128<<20); err == nil {
+			t.Fatal("diagnosed check")
+		}
 		final := exchangeReport(t, f, q)
 		if final.Evidence != proof.Evidence || (final.Binding.SHA256 != "") != binding || len(final.Contradicted)+len(final.Unknown) != 0 {
 			t.Fatalf("check: %+v", final)

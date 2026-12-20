@@ -430,6 +430,19 @@ recipes and replayed file images only. The request still has its 8 MiB
 limit and repeated reads still count toward the shared 64 MiB budget.
 The flag never changes receipt or verification policy.
 
+To diagnose a standalone `plan` without variants, use
+`tpatch feature patch assess-effects --json --max-total-mib 256 < plan.json`.
+Supply the flag once (64-10240 MiB), independently of `--max-file-mib`.
+Start small and run serially in isolation: the limit bounds charged bytes,
+not elapsed time or peak memory. Only discarded history blob bodies may
+use extra capacity. All other charges together still have 64 MiB.
+The diagnostic JSON (`tpatch/effect-plan-diagnostic/v1`) reports `Pin`,
+`MaxTotalBytes`, `MaxFileBytes`, `MaxOtherBytes`, `ChargedBytes`,
+`HistoryBlobBytes` (included in the total), `CheckCount`, `Contradicted`
+and `Unknown`. Exit 2 means refusal; 0 is diagnostic success only.
+Even at 64 this does not issue checks. Omit the flag for ordinary planning;
+it is not available for binding, reproduction, checking or decision comparison.
+
 When a limit interrupts landing history verification, `post-landing history`
 identifies the walk from the pin back to the landing, `landing commit`
 the separate commit read, and `landing transition` the comparison against

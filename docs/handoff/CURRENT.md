@@ -2,7 +2,18 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+OL-D266: standalone plan diagnostic only. Keep ordinary evidence budgets
+unchanged; allow extra work only for discarded history blob bodies.
+gitread.go and effect_history.go retain the separate ordinary cap and
+verify each transient body. effect_exchange.go and the assess-effects
+CLI emit counts and findings, not a normal plan. SPEC, dependencies,
+CHANGELOG and six shipped guides updated. Focused serial budget, history,
+exchange, CLI, asset parity and build checks passed. Eight distinct 8 MiB
+revisions refuse at 64 and yield two diagnostic checks at 65. The 10240
+boundary is accounting coverage, not a host capacity claim. Independent
+review and hosted qualification pending. BASELINE BLOCKED.
 
 OL-D255: #51 accepted at b895d6ef after independent production review
 and hosted run 50626179699. #50 passed main run 50593449670. Verify

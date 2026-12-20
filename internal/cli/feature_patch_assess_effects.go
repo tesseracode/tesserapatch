@@ -20,18 +20,21 @@ func featurePatchAssessEffectsCmd() *cobra.Command {
 		Long: `Read one canonical tpatch/effect-request/v1 from non-interactive stdin
 (8 MiB plus one optional LF, then EOF). Supply a full local commit Pin and
 Stage (plan, reproduce or check). See docs/dependencies.md for an example.
-Writes a tpatch/effect-report/v1 to stdout. No evidence execution, live
+Writes a tpatch/effect-report/v1 to stdout. With --max-total-mib, accepts
+only standalone plan without variants; emits tpatch/effect-plan-diagnostic/v1
+with counts, limits and findings, not checks. No evidence execution, live
 state assessment or approval. Exit 0 for stage success, 2 for refusal,
 1 for usage or I/O errors.`,
 		RunE: runAssessEffects,
 	}
 	cmd.Flags().Bool("json", false, "Require canonical JSON input and emit JSON (required)")
 	addEffectFileLimit(cmd)
+	cmd.Flags().StringArray("max-total-mib", nil, "Diagnostic standalone plan only (64-10240 MiB); only discarded history blobs may use extra bytes")
 	return cmd
 }
 
 func addEffectFileLimit(cmd *cobra.Command) {
-	cmd.Flags().StringArray("max-file-mib", nil, "Per-file replay limit in MiB (8-16, default 8); total remains 64 MiB")
+	cmd.Flags().StringArray("max-file-mib", nil, "Per-file replay limit in MiB (8-16, default 8); default total 64 MiB")
 }
 
 func effectBudget(cmd *cobra.Command) (*recipereceipt.Budget, error) {
@@ -79,6 +82,25 @@ func runAssessEffects(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	if cmd.Flags().Changed("max-total-mib") {
+		values, err := cmd.Flags().GetStringArray("max-total-mib")
+		if err != nil || len(values) != 1 {
+			return errors.New("supply --max-total-mib exactly once")
+		}
+		mib, err := strconv.ParseUint(values[0], 10, 16)
+		if err != nil || mib < 64 || mib > 10240 {
+			return errors.New("supply --max-total-mib as an integer from 64 to 10240")
+		}
+		d, err := bindingcorrect.DiagnoseEffectPlan(root, raw, budget.FileLimitBytes(), int64(mib)<<20)
+		if err != nil {
+			return errors.New("assess-effects: diagnostic requires canonical standalone plan without variants and an accessible repository and pin")
+		}
+		out, err := json.Marshal(d)
+		if err != nil {
+			return err
+		}
+		return writeEffectReport(cmd, out, len(d.Contradicted) != 0 || len(d.Unknown) != 0)
+	}
 	out, err := bindingcorrect.ExchangeEffectWithBudget(root, raw, budget)
 	if err != nil {
 		return errors.New("assess-effects: invalid canonical request or inaccessible repository or pin")
@@ -87,11 +109,15 @@ func runAssessEffects(cmd *cobra.Command, args []string) error {
 	if json.Unmarshal(out, &report) != nil || report.Schema != bindingcorrect.EffectReportV1 {
 		return errors.New("assess-effects: invalid exchange report")
 	}
+	return writeEffectReport(cmd, out, len(report.Contradicted) != 0 || len(report.Unknown) != 0)
+}
+
+func writeEffectReport(cmd *cobra.Command, out []byte, refused bool) error {
 	out = append(out, '\n')
 	if n, err := cmd.OutOrStdout().Write(out); err != nil || n != len(out) {
 		return errors.New("assess-effects: cannot write report")
 	}
-	if len(report.Contradicted) != 0 || len(report.Unknown) != 0 {
+	if refused {
 		return &ExitCodeError{Code: 2, Message: "assess-effects: stage refused"}
 	}
 	return nil

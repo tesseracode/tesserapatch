@@ -131,6 +131,22 @@ func TestAssessEffectsCLI(t *testing.T) {
 		if out, _, code := run(strings.NewReader(bad), nil, "--json"); code != 1 || out != "" {
 			t.Fatalf("bad input: %d %s", code, out)
 		}
+		for _, total := range []string{"63", "10241", "64.5", "", "-1"} {
+			if out, _, code := run(strings.NewReader(raw), nil, "--json", "--max-total-mib="+total); code != 1 || out != "" {
+				t.Fatal(total, code, out)
+			}
+		}
+		if out, _, code := run(strings.NewReader(raw), nil, "--json", "--max-total-mib=64", "--max-total-mib=64"); code != 1 || out != "" {
+			t.Fatal(code, out)
+		}
+		for _, input := range []string{raw, strings.Replace(raw, `"demo"`, `"absent"`, 1)} {
+			out, stderr, code := run(strings.NewReader(input), nil, "--json", "--max-total-mib=10240", "--max-file-mib=9")
+			var d bindingcorrect.EffectPlanDiagnostic
+			if json.Unmarshal([]byte(out), &d) != nil || d.Schema != "tpatch/effect-plan-diagnostic/v1" || d.Pin != pin || d.MaxTotalBytes != 10240<<20 || d.MaxFileBytes != 9<<20 || d.MaxOtherBytes != 64<<20 || d.ChargedBytes <= d.HistoryBlobBytes || strings.Contains(out, `"Checks"`) ||
+				input == raw && (code != 0 || d.CheckCount != 2 || d.HistoryBlobBytes == 0) || input != raw && (code != 2 || len(d.Unknown) == 0) {
+				t.Fatalf("diagnostic %d %s %s", code, stderr, out)
+			}
+		}
 	}
 	for _, flags := range [][]string{nil, {"--json=false"}, {"--json", "SECRET"}, {"--json", "--accept"}, {"--json", "--discard-prepared"}} {
 		if _, _, code := run(strings.NewReader(raw), nil, flags...); code != 1 {
