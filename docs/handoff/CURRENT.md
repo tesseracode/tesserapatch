@@ -2,46 +2,12 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
 
-OL-D231: integrate #48 at 9af06cf3. Requalify the merged head and
-review the absent case-variant control before acceptance.
-
-OL-D229: execute and auto both created the file before refusal or success
-at 4b09e4dc. Preflight now rejects case-fold-equivalent absent targets
-without probing by writing. Distinct existing files retain identity checks.
-Focused tests, formatting and CLI build passed. Distinct case-sensitive
-control awaits hosted Linux. Window extended through Dec 20 07:47 Pacific.
-
-OL-D229 review revision: reproduced three duplicate applications and
-one partial write at e4b7e10c. Apply preflight now resolves all operation
-targets for multi-replacement recipes and rejects aliases before writes.
-Execute/auto regressions, S3 simulation and size controls, S5 prefix,
-source guard, ordered lifecycle, S6 soak, formatting and CLI build passed.
-Hosted tests and independent acceptance pending. BASELINE BLOCKED.
-
-OL-D229 follow-up: distinguish repeated identical edits from distinct
-ordered edits on one path, including nonadjacent repeats.
-Both duplicate fixtures failed on 8e2e7e93. Manual publication and direct
-apply now reject repeated path/search/replacement triples. Distinct edits,
-duplicate refusals, existing S3 controls and S6 soak passed, as did CLI
-build and formatting. Hosted suite and independent review pending.
-
-OL-D229 (#47), WAVE_BASE a9760da1d4cfdae4f51cf4e39ee7c7ba579a2680.
-Compare ordered same-file replacement publication across v0.16/v0.17
-and main. No generator changes or expansion of complete coverage.
-Synthetic two-edit lifecycle passed on v0.16.0, failed at manual implement
-on v0.17.0 and main, then passed with identical canonical patch bytes on
-the candidate. Coverage assignment in 503a0b4d reached the CLI via
-c5247afd. Review recipe_coverage_simulation.go, recipe_coverage_diagnostics.go
-and recipe_authority_s6_soak_test.go against SPEC and CHANGELOG.
-Grouped replacements stay incomplete. Missing/ambiguous second search
-refused before product writes. Focused CLI/workflow checks, build and
-formatting passed; independent review and hosted CI pending.
-
-OL-D230: #48 accepted at 2f6d3e19 after independent re-review and
-hosted run 50561752694. BASELINE BLOCKED. Reconcile #49 and draft #39;
-investigate aggregate budget and manifest provenance separately.
+OL-D236: #49 accepted at 898ef0a3 after independent review and hosted
+run 50571027292. Ordered edits remain incomplete coverage. #48 passed
+post-merge run 50570889078. Verify #49 on main and reconcile #50 and
+draft #39. BASELINE BLOCKED on evidence, aggregate budget and qualification.
 Overnight engineering window extended through Dec 20 07:47 Pacific.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
