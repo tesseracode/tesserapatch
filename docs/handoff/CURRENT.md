@@ -2,7 +2,144 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+OL-D265: subject.go requires literal zero before reporting empty history.
+subject_test.go reproduced null, negative zero and nonzero selectors
+returning absence before the fix. Paired committed fixtures in
+pinned_effect_test.go distinguish valid absence from malformed selection;
+neither reaches comparison or issues an identity. Serial subject and
+pinned checks and CLI build passed. Queued behind existing hosted run.
+
+OL-D264: pinned.go retains OpenRepo's physical root via gitread.go;
+pinned_preview.go checks it at the endpoint and treats absent subjects
+as unavailable. Focused serial pinned tests and CLI build passed.
+pinned_effect_test.go covers a retargeted alias, graft and HEAD drift,
+missing blob, empty generation history, scratch cleanup, dangling slot,
+patch-only marker and nested golden bytes. A transport clone lacked
+fixture objects; a complete independent copy without hard links produced
+the same identity. Review found the selector issue above. No CLI or writer.
+
+OL-D262: internal/bindingcorrect/pinned_preview.go joins fresh structural
+capture to decision replay without slot access. pinned_effect_test.go now
+exercises the implementation, golden identity, typed findings, aggregate
+boundaries, matching/conflicting slot independence, repository invariance
+and endpoint drift. Focused serial preview and legacy tests and CLI build
+passed. Review requested revisions addressed in OL-D264.
+
+OL-D261: pinned.go separates structural capture from the legacy slot tail,
+retains original generation identity and preserves underlying evidence
+issues and fatal causes. gitread.go checks for a non-nil default ceiling.
+pinned_test.go and pinned_effect_test.go cover image/ID correspondence,
+conflicting slot independence, invalid budgets, typed exhaustion, direct
+rows and the test-only join. Focused serial tests and CLI build passed.
+Review against the legacy contract before adding a combined orchestrator.
+No new CLI or writer. Queue behind active b509d5ac CI. BASELINE BLOCKED.
+
+OL-D260: revised GH29 proposal after OL-D259 review. Specify default-only
+file limits for the new preview, independent outcome and comparison,
+fresh endpoint checks, direct ownership, canonical identity and legacy
+compatibility gates. Documentation only; re-review before implementation.
+
+OL-D259: proposed a production read-only evidence contract in the GH29
+case study for independent review. No command, receipt or writer change.
+Repeat fixed-pin budget diagnostics requested; keep BASELINE BLOCKED.
+
+OL-D257: pinned_effect_test.go now requires unavailable status, a
+proof/capture limit diagnostic, no contradictions and no ID one byte
+short. Focused transitive test and CLI build passed. Run 50635056502
+passed on 57c241ae; follow-up b509d5ac pushed. Independent review approved
+OL-D247/248/251/254 at 57c241ae with this note. No writer approval.
+
+OL-D256: integrated main 579bcb2f including #51. Only the supervisor log
+conflicted. Main validation run 50634027691 passed. BASELINE BLOCKED.
+
+OL-D254: pinned.go now rejects patch-only satisfaction markers on both
+substituted and ordinary hard rows. Both committed fixture cases in
+pinned_test.go reproduced false previews before the fix. Both refusals,
+round trip, preview comparison and CLI build passed afterward. Updated
+the GH29 case study. Integrated tests and CLI build passed on 0f3b26cd.
+Independent review approved with notes; fresh CI pending. BASELINE BLOCKED.
+
+OL-D251: pinned_effect_test.go isolates the historical generation guard
+with an unchanged fresh proof and a relinked decision for another
+generation. The model refused after exactly the structural charge, before
+comparison. Focused preview test and CLI build passed. Run 50624299121
+passed five validation jobs at 91a90f68; release skipped.
+
+OL-D248: pinned_effect_test.go preserves decision diagnostics. Missing
+review, simultaneous contradiction and missing review, and relinked stale
+evidence yield no ID. Accept and check refuse before charging capture.
+Focused preview test and CLI build passed. Run 50613725781 at 40880a57
+passed five validation jobs with release skipped. Review pending with
+OL-D247. Test model only; no writer or baseline approval.
+
+OL-D247: pinned_effect_test.go now checks that the joined charge equals
+the sum of two nonzero standalone charges and uses that sum for both
+boundary cases. Focused test and CLI build passed.
+
+OL-D246: pinned.go shares the proof budget across nodes. The test-only
+join in pinned_effect_test.go regenerates the preview, compares the entire
+proof, and passes the same budget to decision replay. Exact and one-byte
+short boundaries, framing, altered rows and selections, pinned round trip
+and CLI build passed. Updated the GH29 case study. Independent review
+approved with notes; run 50602647628 passed all five validation jobs
+at d4cd32d4 (release skipped). No receipt format or approval
+changes. BASELINE BLOCKED.
+
+OL-D244: exercise same-pin decision selection and substitution identity
+in a test-only model in pinned_effect_test.go. Distinct selected decisions
+yield distinct model IDs. Cross-selection and five identity mismatches
+refused. Focused fixture, formatting and CLI build passed. Review the
+contract only: no receipt format, writer or CLI changes. BASELINE BLOCKED.
+
+OL-D243: synthetic transitive fixture at e42b4f8d confirmed two distinct
+decisions matched their own selections and shared one structural plan ID.
+Cross-selection contradicted. Temporary probe removed; no receipt writes.
+Keep #39 blocked pending explicit decision binding and recheck.
+
+OL-D242: integrated #50 from 4b1d6b19. Only the supervisor log
+conflicted. Preview, decision, receipt round trip, manifest controls
+and CLI build passed. Keep #39 draft pending receipt evidence review.
+
+OL-D239: pinned_effect_test.go exercises the same-pin draft preview
+and effect decision with a recorded child -> bridge -> successor path.
+Five checks and synthetic comparison match. Without this historical
+path the plan refuses displacement even when preview succeeds. Both
+controls and CLI build passed. No writer changes. Review the separate
+receipt binding gap; synthetic results are not downstream acceptance.
+
+OL-D237: integrated #49 from f2087621. Only the supervisor log
+conflicted. Pinned round trip, ordered replacement and duplicate controls
+and CLI build passed. Keep #39 draft pending joint evidence and receipt review.
+
+OL-D235: synthetic same-pin cross-check at 3f2c1267. The divergent
+shared-path preview succeeds but effect planning refuses the child's
+displacement of an unbound successor. Adding an explicit hard successor
+edge instead yields an invalid post-substitution graph. Both produce
+zero checks. Require a positive cross-contract fixture before integration;
+do not treat the proposed edge as historical authority.
+
+OL-D232: integrated #48 at 9af06cf3. Run 50571025845 passed at 3f2c1267.
+Keep #39 draft. Review how preview, acceptance and recheck bind the
+same request, evidence, child scope, binding and matching decision.
+BASELINE BLOCKED. No publication approval.
+
+OL-D227: merge a9760da1 into draft #39. Preserve the pinned recipe
+exception separately from configurable effect replay. No writer approval.
+The shared bounded reader, pinned round trip, replay limits and comparison
+passed focused checks and CLI build. Hosted qualification pending.
+
+**OL-D224 — draft #39 reconciliation, 2026-12-19 UTC.** WAVE_BASE
+b6ab305001d16642eaa0c28b2885faeec05cef4d. Preserve the draft command
+alongside assess-effects and compare-decision in internal/cli/feature_patch.go.
+No writer approval: the draft receipt does not attest the separate effect
+or decision review. Keep publication and release blocked. Check the combined
+command surface and review the evidence boundary before promoting this draft.
+The #29 reporter confirmed refusal behavior, not historical repair.
+Formatting, diff checks, CLI build and focused TestPinnedBindingRoundTrip,
+TestAssessEffectsCLI and TestCompareDecisionCLI passed. Hosted CI pending.
+Rev18 is offline replay material only; it cannot authorize a live gate.
 
 OL-D255: #51 accepted at b895d6ef after independent production review
 and hosted run 50626179699. #50 passed main run 50593449670. Verify

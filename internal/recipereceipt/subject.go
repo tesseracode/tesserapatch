@@ -150,6 +150,9 @@ func readSubject(data []byte, limit int64) (*Subject, error) {
 		}
 	}
 	if len(spans) == 0 {
+		if string(current) != "0" {
+			return nil, amb("empty generations require current_generation 0")
+		}
 		return nil, refuse(CodeSubjectAbsent, "manifest records no generation")
 	}
 	last := spans[len(spans)-1]

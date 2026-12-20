@@ -1,5 +1,202 @@
 # GH #29: same-byte binding correction
 
+## Proposal for review: recovering when the two bases disagree
+
+**Status: draft implementation for review.** Historical `correct-bindings` retains its refusal.
+The separate `feature patch pinned-binding CHILD OLD SUCCESSOR` command attests a *single
+prospective hard edge* at a full release commit, not a new historical generation for OLD.
+It is for the case where a maintained successor has its own reachable, provable landing.
+
+The draft shares one 64 MiB proof budget across the entire structural
+closure. The separate decision comparison is not part of the stored
+receipt. A structural plan ID does not identify an approved decision.
+Every hard dependency must be direct. A recorded `satisfied_patch_id`
+rules out direct satisfaction even when `satisfied_by` is empty.
+
+```sh
+# In a disposable, self-contained full-history checkout at $pin:
+tpatch feature patch pinned-binding "$child" "$old" "$successor" --pin "$pin" --statement "$why"
+# Review proof.Nodes, SharedPaths, the old bases, and the rationale; copy the plan ID.
+tpatch feature patch pinned-binding "$child" "$old" "$successor" --pin "$pin" --statement "$why" --accept "$id"
+tpatch feature patch pinned-binding "$child" "$old" "$successor" --pin "$pin" --statement "$why" --check
+```
+
+**Evidence for review:** identify the contract the child consumes; cite the successor and
+child code, and preferably an exact-pin behavioral test or signed release review in the
+statement. The statement is a human claim, not a signature or a test result. Tpatch
+independently checks the pin's committed status and manifests, original hard row, declared
+supersession, every current hard ancestor's generation, landing order, forward/reverse patch
+checks and recipe gates/postimages. It requires the child patch to reverse-apply at the pin
+and at least one path shared by the successor and child with matching blobs and modes on
+both sides of the handoff. Inspect the reported paths: byte continuity alone does not
+establish behavioral substitutability or that the entire successor is unchanged at HEAD.
+Unsupported graphs/recipes refuse. A prior generic blocked reconcile for a transitive
+applied ancestor is retained in the report only if its target strictly precedes that
+ancestor's independently proved baseline. It is not marked resolved.
+
+**Persistence:** immutable input objects, a 16 MiB committed-recipe limit (other recipe
+readers retain 8 MiB), and at most 16 proved features. Acceptance writes a Git blob,
+then verifies HEAD and creates `refs/tpatch/pinned-bindings/<pin>/<child>` in one ref
+transaction. An interrupted writer may leave an unreachable blob, not a partial
+receipt. Identical reruns do not rewrite the ref. A conflicting slot refuses. The reader
+reproves the same inputs and compares the stored bytes; it does not trust a copied
+report. The custom ref is local unless explicitly transferred. No automatic release
+policy, general parent substitution, historical V10/E4 repair, or signature is implied.
+
+### Read-only evidence contract (internal draft, no CLI)
+
+The private `reviewedPinnedPreview` implementation accepts decoded
+inputs. CLI framing and dispatch remain proposed, not shipped.
+
+The first production step would answer **which exact decision matches
+this substitution?** It must not answer whether anyone authorized it.
+Neither the structural receipt nor a successful comparison alone suffices.
+
+**Inputs.** Require child, old parent, successor, rationale and exactly one
+explicit pin, decision SHA-256 and positive byte length. Reuse the selection
+validation and `readDecisionInputs` of `compare-decision`. Reject repeated
+selections, caller proofs and any slot flags (including `--accept=` and
+`--check=false`) before repository access. Never infer selection from input.
+Read three canonical review/decision records (1–65536 bytes each, each
+followed by LF), then a canonical request (1 byte–8 MiB, optional single
+terminal LF, EOF). Keep the original bytes for the comparator. For the
+join and digest only, take a view excluding that one LF. Reject double LF,
+standalone requests, `plan`, `reproduce`, variants and missing child results.
+
+**Capture.** Resolve the repository once and use that root throughout.
+Extract the builder before the entire slot-dependent tail of `pinned.go`.
+Never call `PinnedSlot`, even with publication disabled. Independently
+enforce the existing 1–`MaxReceiptFileBytes` bound on the canonical
+structural image. Preserve legacy bytes, IDs, verdicts, limits, acceptance
+and recheck behavior. No writes to repository, refs, index, worktree or
+metadata; ADR-053 isolated scratch is permitted and must be cleaned up.
+
+Count all child nodes and all hard rows targeting the original within
+that child **before** filtering by generation. Require exactly one of
+each. Reject either indirect marker (`satisfied_by`, `satisfied_patch_id`)
+and indirect declarations. Match generation, patch and recipe digests
+against the freshly captured original entry. Join pin, child, original
+slug and generation, and successor to the decoded request. The proposed
+substitution cannot supply missing historical ownership.
+
+**Accounting and replay.** For this first version accept only the default
+8 MiB file ceiling. Reject elevated overrides; do not pass an elevated
+effect budget into capture. This restriction is local to the new preview,
+not standalone assessment or comparison. Preserve the separate pinned
+recipe exception. Allocate one `rr.NewBudget()` per operation; require
+that same non-nil instance through capture and `CompareEffectDecisionWithBudget`.
+No reset, fallback or retry. The comparator charges the three records and
+exchange charges the canonical request; do not charge them again for the
+join. Successful consumption must equal the sum of independently measured
+capture and replay charges within 64 MiB.
+
+**Outcome.** Use a separate `tpatch/reviewed-pinned-preview-result/v1`
+with overall `Status`, diagnostic `Reason`, optional `Comparison` (present
+iff run, both finding lists intact) and optional `Identity` (match only).
+Usage, framing and input I/O errors exit 1 before comparison, without a
+result. A framed but invalid request or wrong stage is a preflight refusal;
+the comparator adjudicates canonical review records and their links.
+
+| Condition | Overall status | Comparison | Exit |
+|---|---|---|---|
+| Invalid request, structural or historical join refusal | `refused` | absent | 2 |
+| Capture lacks evidence or exhausts its allowance | `unavailable` | absent | 2 |
+| Replay finds contradictions, even alongside unknowns | `contradiction` | retained | 2 |
+| Replay unavailable without contradiction | `unavailable` | retained | 2 |
+| Replay matches but endpoint verification fails | `freshness-refused` | match retained | 2 |
+| All stages succeed | `match` | match retained | 0 |
+
+Preserve typed causes during extraction; failure to complete a stage is
+not evidence of contradiction. After a match, reopen the same resolved
+root and use **the new handle** for both `CheckHistory()` and `HeadCommit()`.
+Require the selected pin again. This checks endpoints, not continuous HEAD
+stability or atomicity. No unsuccessful path returns an identity.
+
+**Identity.** `effectBytes` adds the version; the exact envelope schema
+is `tpatch/reviewed-pinned-preview/v1`. Use this field order:
+
+```go
+rr.DigestOf(effectBytes("reviewed-pinned-preview", struct {
+    Preview  pinnedProof
+    Request  rr.Digest
+    Decision rr.Digest
+}{freshProof, canonicalRequestDigest, selectedDecision}))
+```
+
+Freeze the v1 nested proof encoding, including rationale, field order,
+ordered slices and nil versus empty representation. Exclude repository
+location, slot state, clocks, diagnostics and usage counters. The selected
+decision links both reviews; replay checks candidate tree, structural,
+scope, evidence, child scope and binding claims. This identity is neither
+a legacy plan ID nor an alternative input to `--accept`.
+
+**Implementation gates.** Require independently constructed golden bytes,
+length and digest, identical across checkouts, reruns and optional LF;
+changed rationale or valid selection must change identity. Cover direct
+and transitive ownership, duplicate children and conflicting rows, both
+indirect markers, crossed selections, relinked stale evidence, unavailable
+objects, endpoint drift, exact capacity and one-byte exhaustion in each
+phase. Verify legacy round trips, structural image and file boundaries,
+scratch cleanup, unchanged repository images on refusal and success, and
+identical outcomes with absent, matching, conflicting or unreadable slots.
+Any future acceptance or recheck would require fresh proof and comparison
+plus separate authorization. No receipt migration or writer is proposed.
+
+### Historical finding and rationale
+
+`correct-bindings` includes the tree comparison in the existing mismatch blocker, including
+when reported through a child. It reports counts and up to eight changed paths within the
+patch and recipe targets, with before/after modes. No plan is authorized by this comparison.
+A downstream retest of `895bad68` found a case outside the accepted
+[ADR-053](../../../adrs/ADR-053-same-byte-binding-correction-implementation.md) contract.
+The child's patch and recipe passed their own proofs. Its hard parent did not: the
+generation's base `G` differed from the producer base `P` identified by the status and
+landing evidence, and `G` was not an ancestor of the pinned head. Both commit objects
+existed locally. Their trees differed on 18 paths, including product code. Fetching more
+history is not a remedy for a demonstrated difference between two commits.
+
+**Decision requested:** keep `correct-bindings` blocked here. Retain the read-only assessment
+of the **parent**, not an option to accept the child's refusal. Distinguish three outcomes:
+
+| Evidence at the pinned head | Disposition |
+|---|---|
+| An object or unique exact landing is missing, or history cannot be trusted | Report precisely what is missing. Restore genuine history and reassess; no plan. |
+| Both bases exist and have identical full trees but different commit IDs | Report tree equivalence, not ancestry or capture provenance. No automatic substitution. |
+| Both bases exist and trees differ | Report the changed paths and modes within the patch/recipe footprint and the count outside it. Unknown or unbounded reads mean unknown scope, not an empty intersection. No same-byte plan. |
+
+Use the existing inventory, local-history checks and proof limits. Record full commit and
+tree IDs, the pinned head and generation, the unique landing and its parent, raw patch
+and recipe digests, and exact parent-generation bindings. Compare from immutable Git
+objects, not the current worktree. Run patch and recipe independently against the actual
+landing predecessor and compare their resulting product bytes, paths and modes to the
+landing. Report what passed separately from what remains unproved. A successful replay,
+even on both bases, cannot tell us which commit originally produced the generation.
+
+**Recovery when the historical claim cannot be proved:** retain the old generation and
+its failed verdict. Propose a *new prospective baseline* for the maintained parent only.
+It must name a reachable commit and its actual prerequisite generations; reproduce its
+declared effects there from independently reviewed patch and recipe evidence. If that
+requires adapting the product, use an ordinary, reviewed new landing. If no product
+change is needed, do not manufacture one: a new non-historical baseline receipt would
+require separate ADR approval before a writer or reader can use it. It would attest only
+to the new baseline, never to `G == P` or to the original capture. If neither route has
+sufficient evidence, stop. A maintainer release exception is not a proof artifact.
+
+For any future receipt, bind the reviewed plan to all inputs above and list affected
+children for review, not automatic rebinding. Re-prove under the publication lock;
+changed inputs refuse. Preserve the old manifests, trailers, recipes and patches;
+publish once without overwrite. Each affected child needs its own assessment on the new
+baseline. Historical `verify`, including E4, must return the same verdict before and
+after publication. No existing release pin is qualified by this design.
+
+**Acceptance fixtures for the implementers:** cover a missing object versus a present
+side-branch commit; equal trees with different ancestry; different trees with changes
+outside the footprint versus a mode-only change inside it; and a clean child whose
+parent proof fails. Check that the assessment writes nothing and offers no acceptance
+plan in all five cases. Before approving a writer, also require a genuine new baseline
+with complete proofs, refusal on changed inputs or conflicting evidence, an identical
+second run with zero writes, and unchanged historical verification and dependent records.
+
 ## 1. Status, date, base, build and scope
 
 **Status:** Research complete; contract inputs proposed, not accepted.

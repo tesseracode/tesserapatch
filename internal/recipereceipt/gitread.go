@@ -51,6 +51,9 @@ func (r *Repo) ObjectFormat() string { return r.objectFormat }
 // the underlying cause.
 func (r *Repo) CheckHistory() error { return r.historyErr }
 
+// ResolvedRoot returns the physical worktree root validated by OpenRepo.
+func (r *Repo) ResolvedRoot() string { return r.root }
+
 // Budget is A7.4's single 64 MiB proof/capture allowance. One Budget
 // accounts for the captured recipe bytes (ValidateRecipe charges them),
 // every Git object byte read for the proof and every produced file
@@ -84,6 +87,11 @@ func NewBudget() *Budget { return &Budget{} }
 
 // Used reports the bytes charged so far.
 func (b *Budget) Used() int64 { return b.used }
+
+// HasDefaultFileLimit excludes absent budgets and elevated replay ceilings.
+func (b *Budget) HasDefaultFileLimit() bool {
+	return b != nil && b.fileLimit() == MaxFileBytes
+}
 
 // Charge reserves n bytes before they are read or constructed. It
 // refuses limit-exceeded at cap+1 and leaves the allowance unchanged.

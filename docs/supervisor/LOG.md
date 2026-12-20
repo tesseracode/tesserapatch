@@ -1,3 +1,123 @@
+## Review — OL-D264 — 2026-12-20 UTC
+
+**NEEDS REVISION** at 0683a9ee. Physical isolation findings resolved.
+An empty manifest with a null selector still reports absence. OL-D265
+must distinguish malformed selection from valid zero before comparison.
+
+## Review — OL-D262 — 2026-12-20 UTC
+
+**NEEDS REVISION** at e7534d9b. Retain the resolved repository root,
+classify absent subjects as unavailable, and extend isolation, history
+drift and nested identity coverage before CLI work. Assigned OL-D264.
+
+## Review — OL-D261 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** at b7a03dff for read-only orchestration. Classify
+both retained issues and typed causes. Require fresh endpoint checks and
+slot independence. No writer approval.
+
+## Review — OL-D260 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** at 4b5aab3f. Independent design review cleared
+the slot-free builder extraction. Preserve typed causes, dispatch barriers
+and scratch isolation. No writer approval.
+
+## Review — OL-D259 — 2026-12-20 UTC
+
+**NEEDS REVISION** at 20416612. Independent static review identified a
+double version suffix, phase-specific file limits sharing a mutable
+budget, and missing ownership, result, framing, freshness and legacy
+compatibility rules. Revise the proposal before implementation.
+
+## Review — OL-D247/248/251/254 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** by independent static reviewer at 57c241ae.
+No blocking findings. Assert the specific unavailable budget diagnostic
+at one byte short, not just absence of an ID. No writer approval.
+
+## Decision — OL-D256 — 2026-12-20 UTC
+
+Integrate main 579bcb2f into draft #39. Preserve both supervisor histories
+and keep the draft awaiting review. No change to receipt authority.
+
+## Decision — OL-D254 — 2026-12-20 UTC
+
+Require direct satisfaction before choosing either hard-edge path.
+Two synthetic manifests with satisfied_patch_id alone produced structural
+previews despite effect replay's stricter rule. Reject both consistently.
+No change to receipt format or authority; writer approval remains blocked.
+
+## Decision — OL-D248 — 2026-12-20 UTC
+
+Preserve both contradictory and unavailable findings from comparison,
+with contradiction taking precedence. Distinguish preflight refusal from
+a completed comparison. Keep these controls test-only while structural
+receipt authority and independently reviewed evidence remain separate.
+
+## Review — OL-D246 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** by independent static reviewer at d4cd32d4.
+Shared closure accounting and the test-only decision join passed review.
+Measure structural and replay costs separately; proof mutations exercise
+fresh equality, not the row-count guard in isolation. No writer approval.
+
+## Review — OL-D244 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** by independent static reviewer at 2d25c25f,
+test model only. Require a fresh proof boundary, shared budget, consistent
+LF handling and negative controls before integration. No writer approval.
+
+## Decision — OL-D244 — 2026-12-20 UTC
+
+Keep the decision join test-only. A synthetic model combines a fresh
+preview with the selected decision after checking the exact substitution,
+historical generation and independent comparison. This demonstrates
+selection sensitivity, not authentication, freshness or writer approval.
+
+## Decision — OL-D243 — 2026-12-20 UTC
+
+**BLOCKED**. Changing only the synthetic decider changed the decision
+digest, not the preview ID. Comparison rejected a crossed selection.
+Require the externally selected decision digest and length to distinguish
+reviewed plans; do not infer a selection from the receipt itself.
+
+## Decision — OL-D242 — 2026-12-20 UTC
+
+Integrate #50 from 4b1d6b19 into draft #39. Preserve the manifest
+diagnostics and the unresolved receipt evidence requirements.
+
+## Decision — OL-D239 — 2026-12-20 UTC
+
+Keep #39 draft. A pre-existing transitive hard dependency permits a
+joint synthetic preview and effect decision without weakening historical
+checks. Do not construct such dependencies retroactively. A matching
+decision is still not part of the structural receipt.
+
+## Decision — OL-D237 — 2026-12-20 UTC
+
+Reconcile draft #39 with f2087621. Preserve the #49 acceptance record
+and the separate #39 evidence blockers. No change to writer authority.
+
+## Decision — OL-D235 — 2026-12-20 UTC
+
+**BLOCKED**. Synthetic preview and effect plan disagree on the same
+divergent-base fixture at 3f2c1267. The shared path required by preview
+triggers an unbound-owner contradiction in historical replay. An explicit
+hard edge to the successor instead fails post-substitution graph checks.
+These two cases do not prove all substitutions impossible. Preserve both
+checks; require a joint positive witness before proposing writer changes.
+
+## Decision — OL-D232 follow-up — 2026-12-20 UTC
+
+**BLOCKED** for acceptance. Run 50571025845 passed five validation jobs
+at 3f2c1267379a5263a5813f4d36d06496c3a543d5; release skipped. The plan
+ID and slot bytes cover structural proof only. A passing separate decision
+comparison cannot establish which evidence the receipt accepted.
+
+## Decision — OL-D232 — 2026-12-20 UTC
+
+Reconcile draft #39 with 9af06cf3. No change to receipt authority.
+
 ## Decision — OL-D255 — 2026-12-20 UTC
 
 **APPROVED** for main only under OL-D107 §11. Run 50626179699 at
@@ -90,6 +210,11 @@ CI qualification remains separate.
 An unavailable patch can produce a spurious snapshot contradiction.
 Returned for evidence classification and boundary regressions.
 
+## Decision — OL-D227 — 2026-12-19 UTC
+
+Reconcile draft #39 with #46. Share the bounded Git reader, not the
+replay allowance. The pinned recipe exception does not raise other caps.
+
 ## Decision — OL-D226 — 2026-12-19 UTC
 
 **APPROVED** by supervisor for main under OL-D107 §11. Verified the
@@ -105,6 +230,13 @@ b6ab3050 with tracking only. No writer approval, gate or release.
 **NEEDS REVISION** — Independent review of 367be657 found that manifest
 subject decoding still uses the default cap after the larger committed
 read. Carry the replay allowance through decoding and test both limits.
+
+## Decision — OL-D224 — 2026-12-19 UTC
+
+Reconcile draft #39 with b6ab3050 for review only. Retain the three
+commands separately. The draft plan ID does not bind the reviewed
+effect evidence or decision comparison. Do not promote the writer or
+interpret its receipt as release qualification. Baseline remains blocked.
 
 ## Decision — OL-D223 — 2026-12-19 UTC
 
