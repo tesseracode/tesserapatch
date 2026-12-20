@@ -1,3 +1,10 @@
+## Review — OL-D233 — 2026-12-20 UTC
+
+**APPROVED** by independent static reviewer at
+35a14e1c5c579a1061bee7b0a77e0605fe3fc662. All four lookup roles use
+the actual committed view. Prior findings, refusal classification, proof
+limits and successful evidence identities are preserved. Hosted CI pending.
+
 ## Decision — OL-D230 — 2026-12-20 UTC
 
 **APPROVED** for main under OL-D107 §11. Independent approval and

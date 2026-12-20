@@ -10,7 +10,8 @@ view. Preserve original findings, proof limits and success identities.
 Changed effect_exchange, effect_landing, effect_lineage, landing tests,
 SPEC, dependencies and changelog. Four lookup roles, restored manifests,
 exhausted budget, landing refusals, exchange, lineage, source guards,
-formatting and CLI build passed. Independent review and hosted CI pending.
+formatting and CLI build passed. Independent review approved 35a14e1c.
+Await hosted CI before acceptance.
 BASELINE BLOCKED: this attributes lookup failures, not decode failures,
 and does not resolve the aggregate resource limit.
 
