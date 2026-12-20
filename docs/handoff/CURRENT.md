@@ -11,14 +11,14 @@ OL-D254: pinned.go now rejects patch-only satisfaction markers on both
 substituted and ordinary hard rows. Both committed fixture cases in
 pinned_test.go reproduced false previews before the fix. Both refusals,
 round trip, preview comparison and CLI build passed afterward. Updated
-the GH29 case study. Push after run 50624299121; review and fresh CI
-pending. BASELINE BLOCKED.
+the GH29 case study. Integrated tests and CLI build passed on 0f3b26cd.
+Review and fresh CI pending. BASELINE BLOCKED.
 
 OL-D251: pinned_effect_test.go isolates the historical generation guard
 with an unchanged fresh proof and a relinked decision for another
 generation. The model refused after exactly the structural charge, before
-comparison. Focused preview test and CLI build passed. Hosted CI pending
-for this test-only follow-up; BASELINE BLOCKED.
+comparison. Focused preview test and CLI build passed. Run 50624299121
+passed five validation jobs at 91a90f68; release skipped.
 
 OL-D248: pinned_effect_test.go preserves decision diagnostics. Missing
 review, simultaneous contradiction and missing review, and relinked stale
