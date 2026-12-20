@@ -1,3 +1,17 @@
+## Decision — OL-D244 — 2026-12-20 UTC
+
+Keep the decision join test-only. A synthetic model combines a fresh
+preview with the selected decision after checking the exact substitution,
+historical generation and independent comparison. This demonstrates
+selection sensitivity, not authentication, freshness or writer approval.
+
+## Decision — OL-D243 — 2026-12-20 UTC
+
+**BLOCKED**. Changing only the synthetic decider changed the decision
+digest, not the preview ID. Comparison rejected a crossed selection.
+Require the externally selected decision digest and length to distinguish
+reviewed plans; do not infer a selection from the receipt itself.
+
 ## Decision — OL-D242 — 2026-12-20 UTC
 
 Integrate #50 from 4b1d6b19 into draft #39. Preserve the manifest

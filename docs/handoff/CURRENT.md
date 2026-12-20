@@ -4,6 +4,17 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D244: exercise same-pin decision selection and substitution identity
+in a test-only model in pinned_effect_test.go. Distinct selected decisions
+yield distinct model IDs. Cross-selection and five identity mismatches
+refused. Focused fixture, formatting and CLI build passed. Review the
+contract only: no receipt format, writer or CLI changes. BASELINE BLOCKED.
+
+OL-D243: synthetic transitive fixture at e42b4f8d confirmed two distinct
+decisions matched their own selections and shared one structural plan ID.
+Cross-selection contradicted. Temporary probe removed; no receipt writes.
+Keep #39 blocked pending explicit decision binding and recheck.
+
 OL-D242: integrated #50 from 4b1d6b19. Only the supervisor log
 conflicted. Preview, decision, receipt round trip, manifest controls
 and CLI build passed. Keep #39 draft pending receipt evidence review.

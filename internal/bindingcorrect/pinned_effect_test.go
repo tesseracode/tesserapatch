@@ -75,8 +75,75 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 		t.Fatal(r.Unknown, r.Contradicted)
 	}
 	in := decisionInputs(t, q, r, [3]string{"one", "two", "three"})
-	result := CompareEffectDecision(f.root, q.Pin, rr.DigestOf(in.Decision), in)
-	if result.Status != DecisionMatch {
-		t.Fatal(result)
+	selected := rr.DigestOf(in.Decision)
+	first, ok := modelReviewedPlan(t, f.root, p.Proof, selected, in)
+	if !ok {
+		t.Fatal("matching decision refused")
 	}
+	other := decisionInputs(t, q, r, [3]string{"one", "two", "four"})
+	second, ok := modelReviewedPlan(t, f.root, p.Proof, rr.DigestOf(other.Decision), other)
+	if !ok || first == second {
+		t.Fatal("distinct selected decisions must produce distinct reviewed plans")
+	}
+	if _, ok := modelReviewedPlan(t, f.root, p.Proof, selected, other); ok {
+		t.Fatal("crossed decision selection accepted")
+	}
+	for _, field := range []string{"pin", "child", "old", "successor", "generation"} {
+		wrong := p.Proof
+		switch field {
+		case "pin":
+			wrong.Pin = o.commit
+		case "child":
+			wrong.Child = "bridge"
+		case "old":
+			wrong.Old = "bridge"
+		case "successor":
+			wrong.Replacement = "bridge"
+		case "generation":
+			wrong.Nodes = append([]pinnedNode(nil), wrong.Nodes...)
+			for i, n := range wrong.Nodes {
+				if n.Feature == wrong.Child {
+					rows := append([]store.GenerationDependency(nil), n.HistoricalRows...)
+					for j := range rows {
+						if rows[j].Slug == wrong.Old {
+							rows[j].ParentGeneration++
+						}
+					}
+					wrong.Nodes[i].HistoricalRows = rows
+				}
+			}
+		}
+		if _, ok := modelReviewedPlan(t, f.root, wrong, selected, in); ok {
+			t.Fatalf("accepted unrelated %s", field)
+		}
+	}
+}
+
+// Test-only contract for joining a freshly proved preview to a separately
+// selected decision. This is not a receipt format or publication authority.
+func modelReviewedPlan(t *testing.T, root string, proof pinnedProof, selected rr.Digest, in EffectDecisionInputs) (rr.Digest, bool) {
+	t.Helper()
+	q, err := decodeExchange(in.Request)
+	if err != nil || q.Pin != proof.Pin || q.Plan.Child != proof.Child ||
+		q.Plan.Original.Slug != proof.Old || q.Plan.Successor != proof.Replacement {
+		return rr.Digest{}, false
+	}
+	var matches int
+	for _, node := range proof.Nodes {
+		if node.Feature != proof.Child {
+			continue
+		}
+		for _, row := range node.HistoricalRows {
+			if row.Kind == store.DependencyKindHard && row.Slug == proof.Old && row.ParentGeneration == q.Plan.Original.Number {
+				matches++
+			}
+		}
+	}
+	if matches != 1 || CompareEffectDecision(root, proof.Pin, selected, in).Status != DecisionMatch {
+		return rr.Digest{}, false
+	}
+	return rr.DigestOf(wire(t, struct {
+		Preview  pinnedProof
+		Decision rr.Digest
+	}{proof, selected})), true
 }
