@@ -3,7 +3,6 @@ package bindingcorrect
 import (
 	"encoding/json"
 	"fmt"
-	"path/filepath"
 	"strings"
 	"unicode/utf8"
 
@@ -112,14 +111,11 @@ func buildPinnedProof(q PinnedRequest, budget *rr.Budget) (*pinnedCapture, error
 		strings.TrimSpace(q.Statement) == "" || len(q.Statement) > 4096 || !utf8.ValidString(q.Statement) {
 		return nil, fmt.Errorf("distinct child, old parent, successor and a bounded review statement required")
 	}
-	root, err := filepath.Abs(q.Path)
+	repo, err := rr.OpenRepo(q.Path)
 	if err != nil {
 		return nil, err
 	}
-	repo, err := rr.OpenRepo(root)
-	if err != nil {
-		return nil, err
-	}
+	root := repo.ResolvedRoot()
 	if !hostSupported {
 		return nil, fmt.Errorf("pinned binding is supported on macOS and Linux only")
 	}

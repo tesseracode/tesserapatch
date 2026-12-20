@@ -4,13 +4,21 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D264: pinned.go retains OpenRepo's physical root via gitread.go;
+pinned_preview.go checks it at the endpoint and treats absent subjects
+as unavailable. Focused serial pinned tests and CLI build passed.
+pinned_effect_test.go covers a retargeted alias, graft and HEAD drift,
+missing blob, empty generation history, scratch cleanup, dangling slot,
+patch-only marker and nested golden bytes. A transport clone lacked
+fixture objects; a complete independent copy without hard links produced
+the same identity. Awaiting review. No CLI or writer.
+
 OL-D262: internal/bindingcorrect/pinned_preview.go joins fresh structural
 capture to decision replay without slot access. pinned_effect_test.go now
 exercises the implementation, golden identity, typed findings, aggregate
 boundaries, matching/conflicting slot independence, repository invariance
 and endpoint drift. Focused serial preview and legacy tests and CLI build
-passed. Independent review pending. No CLI or writer change. Check
-unreadable slots, scratch cleanup and cross-checkout stability before CLI.
+passed. Review requested revisions addressed in OL-D264.
 
 OL-D261: pinned.go separates structural capture from the legacy slot tail,
 retains original generation identity and preserves underlying evidence

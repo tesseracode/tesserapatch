@@ -51,6 +51,9 @@ func (r *Repo) ObjectFormat() string { return r.objectFormat }
 // the underlying cause.
 func (r *Repo) CheckHistory() error { return r.historyErr }
 
+// ResolvedRoot returns the physical worktree root validated by OpenRepo.
+func (r *Repo) ResolvedRoot() string { return r.root }
+
 // Budget is A7.4's single 64 MiB proof/capture allowance. One Budget
 // accounts for the captured recipe bytes (ValidateRecipe charges them),
 // every Git object byte read for the proof and every produced file

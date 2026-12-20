@@ -19,7 +19,7 @@ type pinnedPreviewResult struct {
 func captureUnavailable(err error) bool {
 	missing := func(code rr.Code) bool {
 		switch code {
-		case rr.CodeLimitExceeded, rr.CodeHistoryUnavailable, rr.CodeBaseMissing, rr.CodeRecipeAbsent,
+		case rr.CodeLimitExceeded, rr.CodeHistoryUnavailable, rr.CodeBaseMissing, rr.CodeRecipeAbsent, rr.CodeSubjectAbsent,
 			CodeFeatureAbsent, CodeParentMissing, CodeManifestAbsent, CodePatchAbsent, CodeLandingAbsent:
 			return true
 		}
@@ -110,7 +110,7 @@ func (c *pinnedCapture) finishPreview(out pinnedPreviewResult, request, selected
 	if err == nil {
 		head, err = fresh.HeadCommit()
 	}
-	if err != nil || head != c.proof.Pin {
+	if err != nil || fresh.ResolvedRoot() != c.root || head != c.proof.Pin {
 		out.Status, out.Reason = "freshness-refused", "could not confirm history and HEAD at selected pin"
 		return out
 	}

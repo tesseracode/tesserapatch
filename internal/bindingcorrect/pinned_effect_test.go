@@ -5,6 +5,8 @@ package bindingcorrect
 import (
 	"bytes"
 	"fmt"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -25,6 +27,14 @@ func TestPinnedPreviewIdentity(t *testing.T) {
 	p.Statement = "revised"
 	if rr.DigestOf(previewIdentityBytes(p, request, selected)) == want {
 		t.Fatal("rationale omitted from identity")
+	}
+	p.Statement = "why"
+	p.Nodes = []pinnedNode{{Feature: "child", ManifestSHA256: "m", GenerationID: "g", PatchSHA256: "p", RecipeSHA256: "r", Generation: 2, Landing: "l", Predecessor: "b", PredecessorTree: "t", BlobSetSHA256: "s", PriorBlockedUpstream: "u",
+		HistoricalRows: []store.GenerationDependency{{Slug: "old", Kind: "hard", ParentGeneration: 1, ParentPatchSHA256: "x", ParentRecipeSHA256: "y"}}}}
+	const nodes = `"Nodes":[{"Feature":"child","ManifestSHA256":"m","GenerationID":"g","PatchSHA256":"p","RecipeSHA256":"r","Generation":2,"Landing":"l","Predecessor":"b","PredecessorTree":"t","BlobSetSHA256":"s","HistoricalRows":[{"slug":"old","kind":"hard","satisfied_by":"","parent_generation":1,"parent_patch_sha256":"x","parent_recipe_sha256":"y"}],"PriorBlockedUpstream":"u"}]`
+	want = rr.Digest{SHA256: "d50c4f7a0fbbdce50c5b14f9dce2e28fde757741be10482a15bb005cb21baf3b", Length: 893}
+	if raw := previewIdentityBytes(p, request, selected); string(raw) != strings.Replace(wire, `"Nodes":null`, nodes, 1) || rr.DigestOf(raw) != want {
+		t.Fatalf("unexpected populated encoding: %s", raw)
 	}
 }
 
@@ -109,6 +119,21 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	}
 	in := decisionInputs(t, q, r, [3]string{"one", "two", "three"})
 	selected := rr.DigestOf(in.Decision)
+	clone := filepath.Join(t.TempDir(), "checkout")
+	// Copy even unreferenced fixture evidence, without sharing object files.
+	f.git("clone", "-q", "--local", "--no-hardlinks", f.root, clone)
+	alias := filepath.Join(t.TempDir(), "alias")
+	if err := os.Symlink(f.root, alias); err != nil {
+		t.Fatal(err)
+	}
+	scratch := t.TempDir()
+	t.Setenv("TMPDIR", scratch)
+	checkScratch := func() {
+		t.Helper()
+		if entries, err := os.ReadDir(scratch); err != nil || len(entries) != 0 {
+			t.Fatalf("scratch remaining: %v %v", entries, err)
+		}
+	}
 	before := treeState(t, f.root)
 	for _, check := range []bool{false, true} {
 		writer := preview
@@ -128,9 +153,32 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 		t.Fatalf("matching decision refused: %+v", first)
 	}
 	structural, replay := rr.NewBudget(), rr.NewBudget()
-	built, err := buildPinnedProof(preview, structural)
+	checkScratch()
+	otherRoot := preview
+	otherRoot.Path = clone
+	if got := reviewedPinnedPreview(otherRoot, selected, in, rr.NewBudget()); got.Identity == nil || *got.Identity != *first.Identity {
+		t.Fatalf("different checkout: %+v %+v", got, got.Comparison)
+	}
+	oid := f.git("rev-parse", q.Pin+":"+featureRel("child", relManifest))
+	if err := os.Remove(filepath.Join(clone, looseObject(oid))); err != nil {
+		t.Fatal(err)
+	}
+	if got := reviewedPinnedPreview(otherRoot, selected, in, rr.NewBudget()); got.Status != "unavailable" || got.Identity != nil || got.Comparison != nil {
+		t.Fatalf("missing object: %+v", got)
+	}
+	otherRoot.Path = alias
+	built, err := buildPinnedProof(otherRoot, structural)
 	if err != nil {
 		t.Fatal(err)
+	}
+	if err := os.Remove(alias); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Symlink(clone, alias); err != nil {
+		t.Fatal(err)
+	}
+	if physical, err := filepath.EvalSymlinks(f.root); err != nil || built.root != physical {
+		t.Fatalf("capture root %q, want %q: %v", built.root, physical, err)
 	}
 	short := rr.NewBudget()
 	if err := short.Charge(rr.MaxTotalProofBytes - structural.Used() + 1); err != nil {
@@ -226,7 +274,8 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 			t.Fatalf("accepted %s", tc.name)
 		}
 	}
-	for _, field := range []string{"pin", "child", "old", "successor", "generation", "patch", "recipe", "indirect", "duplicate child", "conflicting row"} {
+	checkScratch()
+	for _, field := range []string{"pin", "child", "old", "successor", "generation", "patch", "recipe", "indirect", "patch-only", "duplicate child", "conflicting row"} {
 		wrong := p.Proof
 		switch field {
 		case "pin":
@@ -253,6 +302,8 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 								rows[j].ParentRecipeSHA256 = shaHex("other recipe")
 							case "indirect":
 								rows[j].SatisfiedBy = "bridge"
+							case "patch-only":
+								rows[j].SatisfiedPatchID = shaHex("patch")
 							case "duplicate child":
 								wrong.Nodes = append(wrong.Nodes, pinnedNode{Feature: wrong.Child})
 							case "conflicting row":
@@ -285,9 +336,28 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 			t.Fatalf("slot affected preview: %+v", got)
 		}
 	}
-	f.commit("move HEAD after comparison")
+	f.write(".git/"+ref, strings.Repeat("e", 40)+"\n")
+	before = treeState(t, f.root)
+	if got := reviewedPinnedPreview(preview, selected, in, rr.NewBudget()); !reflect.DeepEqual(got, first) || !reflect.DeepEqual(before, treeState(t, f.root)) {
+		t.Fatalf("dangling slot affected preview: %+v", got)
+	}
+	f.remove(".git/" + ref)
+	f.write(".git/info/grafts", q.Pin+"\n")
+	if got := built.finishPreview(pinnedPreviewResult{Comparison: first.Comparison}, rr.DigestOf(in.Request), selected); got.Status != "freshness-refused" || got.Identity != nil || got.Comparison.Status != DecisionMatch || f.head() != q.Pin {
+		t.Fatalf("history drift: %+v", got)
+	}
+	f.remove(".git/info/grafts")
+	f.gens["child"] = f.gens["child"][:0]
+	f.saveManifest("child")
+	preview.Pin = f.commit("empty generation history")
 	drift := built.finishPreview(pinnedPreviewResult{Comparison: first.Comparison}, rr.DigestOf(in.Request), selected)
 	if drift.Status != "freshness-refused" || drift.Identity != nil || drift.Comparison.Status != DecisionMatch {
 		t.Fatalf("freshness: %+v", drift)
 	}
+	q.Pin = preview.Pin
+	empty := decisionInputs(t, q, r, [3]string{"one", "two", "three"})
+	if got := reviewedPinnedPreview(preview, rr.DigestOf(empty.Decision), empty, rr.NewBudget()); got.Status != "unavailable" || got.Identity != nil || got.Comparison != nil || !strings.Contains(got.Reason, string(rr.CodeSubjectAbsent)) {
+		t.Fatalf("empty history: %+v", got)
+	}
+	checkScratch()
 }

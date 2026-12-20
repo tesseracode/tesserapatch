@@ -1,3 +1,9 @@
+## Review — OL-D262 — 2026-12-20 UTC
+
+**NEEDS REVISION** at e7534d9b. Retain the resolved repository root,
+classify absent subjects as unavailable, and extend isolation, history
+drift and nested identity coverage before CLI work. Assigned OL-D264.
+
 ## Review — OL-D261 — 2026-12-20 UTC
 
 **APPROVED WITH NOTES** at b7a03dff for read-only orchestration. Classify
