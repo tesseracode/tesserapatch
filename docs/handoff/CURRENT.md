@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D268: Ubuntu job 156334771988 failed the A6 guide projection. The
+only six guide changes were the same two diagnostic lines. Refresh
+v0.24 section and normalized guide pins, preserving the A6 comparisons.
+All dangling projection sensitivity tests and assets passed locally.
+Push with OL-D267 when the remaining jobs on bd7b2702 finish.
+
 OL-D267: enforce the diagnostic boundary at internal exchange and
 decision comparison entry points, including explicit 64 MiB diagnostics.
 gitread.go exposes DiagnosticOnly; effect_exchange.go and effect_decision.go
