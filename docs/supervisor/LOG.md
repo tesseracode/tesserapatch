@@ -1,3 +1,11 @@
+## Decision — OL-D255 — 2026-12-20 UTC
+
+**APPROVED** for main only under OL-D107 §11. Run 50626179699 at
+b895d6ef03bdab08407a8e69fd9c87720f4d12c0 passed five validation jobs;
+release skipped. Production code matches independent review at eba28b01.
+Both review notes covered by the typed commit-read boundary test.
+Tracking-only close from 4b1d6b19. No waiver or writer approval.
+
 ## Review — OL-D250 — 2026-12-20 UTC
 
 **APPROVED WITH NOTES** by independent static reviewer at eba28b01.

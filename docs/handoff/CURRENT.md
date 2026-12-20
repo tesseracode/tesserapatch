@@ -2,27 +2,13 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
 
-OL-D250 review follow-up: the new direct EffectLanding control permits
-exactly the initial walk and verifies the separate commit read preserves
-CodeLimitExceeded. Focused tests and CLI build passed. Hosted CI pending
-for the test-only follow-up.
-
-OL-D250: base 4b1d6b19. recipereceipt/effect_landing.go labels limit
-refusals by phase without changing codes or charges. Both synthetic
-history and transition cases in bindingcorrect/effect_landing_test.go
-failed before the change and passed afterward. Serial landing/history
-tests and CLI build passed. Updated SPEC, dependencies and CHANGELOG.
-Independent review approved eba28b01 with notes. Run 50615456845 passed
-all five validation jobs on that head; release skipped.
-BASELINE BLOCKED.
-
-OL-D241: #50 accepted at 734017e3 after independent review and hosted
-run 50584536638. #49 passed main run 50582917497. Verify #50 on main
-and reconcile draft #39. BASELINE BLOCKED on receipt evidence, aggregate
-budget and downstream qualification. Lookup provenance does not restore
-missing manifests. Preserve endpoint object verification.
+OL-D255: #51 accepted at b895d6ef after independent production review
+and hosted run 50626179699. #50 passed main run 50593449670. Verify
+#51 on main and reconcile draft #39. BASELINE BLOCKED on receipt
+evidence, aggregate budget and downstream qualification. Diagnostics
+do not recover missing historical evidence or raise resource limits.
 Overnight engineering window extended through Dec 20 07:47 Pacific.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
