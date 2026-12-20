@@ -4,6 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D228 revision: Ubuntu caught two unregistered evidence filenames.
+Register only landingMetadata under the existing read-only source guard.
+The phase boundary, planted writer and unregistered reader controls,
+landing cases, formatting, diff and CLI build passed. Hosted retry pending.
+
 OL-D228, 2026-12-19. WAVE_BASE a9760da1d4cfdae4f51cf4e39ee7c7ba579a2680.
 Window ends 20:41 Pacific. Recognize optional native per-feature files
 in read-only landing replay, not as evidence. Preserve mandatory inputs,
