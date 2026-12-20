@@ -1,3 +1,10 @@
+## Review — OL-D259 — 2026-12-20 UTC
+
+**NEEDS REVISION** at 20416612. Independent static review identified a
+double version suffix, phase-specific file limits sharing a mutable
+budget, and missing ownership, result, framing, freshness and legacy
+compatibility rules. Revise the proposal before implementation.
+
 ## Review — OL-D247/248/251/254 — 2026-12-20 UTC
 
 **APPROVED WITH NOTES** by independent static reviewer at 57c241ae.

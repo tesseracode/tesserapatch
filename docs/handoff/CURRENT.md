@@ -4,6 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D260: revised GH29 proposal after OL-D259 review. Specify default-only
+file limits for the new preview, independent outcome and comparison,
+fresh endpoint checks, direct ownership, canonical identity and legacy
+compatibility gates. Documentation only; re-review before implementation.
+
 OL-D259: proposed a production read-only evidence contract in the GH29
 case study for independent review. No command, receipt or writer change.
 Repeat fixed-pin budget diagnostics requested; keep BASELINE BLOCKED.

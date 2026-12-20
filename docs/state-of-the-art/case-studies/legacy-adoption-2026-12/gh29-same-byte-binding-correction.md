@@ -49,43 +49,95 @@ The first production step would answer **which exact decision matches
 this substitution?** It must not answer whether anyone authorized it.
 Neither the structural receipt nor a successful comparison alone suffices.
 
-1. Accept explicit pin, child, old parent, successor, rationale, and an
-   independently selected decision SHA-256 and byte length. Read the four
-   canonical records using `compare-decision` framing and bounds. Never
-   infer the selection from the supplied bytes. Reject slot operations
-   before opening the repository. Do not accept a caller-supplied proof.
-2. Extract the structural proof builder before the `PinnedSlot` call in
-   `pinned.go`. Use it without consulting or changing any slot. Require
-   exactly one child and one direct historical hard row for the original
-   parent. Bind its generation and patch and recipe digests to the proved
-   original. Match the request's pin, child, original slug and generation,
-   and successor. A proposed edge cannot establish historical ownership.
-3. Replay the exact binding `check` with `CompareEffectDecisionWithBudget`.
-   Use one 64 MiB allowance for capture and comparison together, including
-   inputs charged by the comparator. Keep the pinned recipe exception
-   separate from the read-only effect file limit. Never retry with a fresh
-   allowance. Retain both finding lists; contradiction precedes unavailable.
-   Distinguish a structural refusal from a comparison that actually ran.
-4. Only after a match, reopen the repository, recheck history and confirm
-   HEAD still equals the pin. Return no identity for any error, missing
-   evidence, changed pin or refusal. A match describes the pinned snapshot,
-   not continuing freshness of the checkout.
+**Inputs.** Require child, old parent, successor, rationale and exactly one
+explicit pin, decision SHA-256 and positive byte length. Reuse the selection
+validation and `readDecisionInputs` of `compare-decision`. Reject repeated
+selections, caller proofs and any slot flags (including `--accept=` and
+`--check=false`) before repository access. Never infer selection from input.
+Read three canonical review/decision records (1–65536 bytes each, each
+followed by LF), then a canonical request (1 byte–8 MiB, optional single
+terminal LF, EOF). Keep the original bytes for the comparator. For the
+join and digest only, take a view excluding that one LF. Reject double LF,
+standalone requests, `plan`, `reproduce`, variants and missing child results.
 
-Proposed identity: apply `rr.DigestOf` to `effectBytes` with a new domain
-`reviewed-pinned-preview/v1` and a fixed-order struct containing `Preview`
-(the full freshly derived `pinnedProof`), `Request` (digest and length of
-the canonical check without its optional LF), and `Decision` (the external
-digest and length). The selected decision links the two reviews; independent
-replay verifies their candidate tree, structural, scope, evidence, child
-scope and binding claims. Do not reuse a structural ID or test-model ID.
+**Capture.** Resolve the repository once and use that root throughout.
+Extract the builder before the entire slot-dependent tail of `pinned.go`.
+Never call `PinnedSlot`, even with publication disabled. Independently
+enforce the existing 1–`MaxReceiptFileBytes` bound on the canonical
+structural image. Preserve legacy bytes, IDs, verdicts, limits, acceptance
+and recheck behavior. No writes to repository, refs, index, worktree or
+metadata; ADR-053 isolated scratch is permitted and must be cleaned up.
 
-Before implementation approval, exercise slot absence, conflict and prior
-structural acceptance with identical preview outcomes and no writes. Also
-test changed HEAD during comparison, crossed selections, relinked stale
-evidence, ambiguous rows, unavailable objects and exact/one-byte-short
-aggregate limits. Any future acceptance or recheck would have to regenerate
-the whole identity with fresh inputs and independent authorization. No
-legacy receipt upgrade, writer format or release approval is proposed here.
+Count all child nodes and all hard rows targeting the original within
+that child **before** filtering by generation. Require exactly one of
+each. Reject either indirect marker (`satisfied_by`, `satisfied_patch_id`)
+and indirect declarations. Match generation, patch and recipe digests
+against the freshly captured original entry. Join pin, child, original
+slug and generation, and successor to the decoded request. The proposed
+substitution cannot supply missing historical ownership.
+
+**Accounting and replay.** For this first version accept only the default
+8 MiB file ceiling. Reject elevated overrides; do not pass an elevated
+effect budget into capture. This restriction is local to the new preview,
+not standalone assessment or comparison. Preserve the separate pinned
+recipe exception. Allocate one `rr.NewBudget()` per operation; require
+that same non-nil instance through capture and `CompareEffectDecisionWithBudget`.
+No reset, fallback or retry. The comparator charges the three records and
+exchange charges the canonical request; do not charge them again for the
+join. Successful consumption must equal the sum of independently measured
+capture and replay charges within 64 MiB.
+
+**Outcome.** Use a separate `tpatch/reviewed-pinned-preview-result/v1`
+with overall `Status`, diagnostic `Reason`, optional `Comparison` (present
+iff run, both finding lists intact) and optional `Identity` (match only).
+Usage, framing and input I/O errors exit 1 before comparison, without a
+result. A framed but invalid request or wrong stage is a preflight refusal;
+the comparator adjudicates canonical review records and their links.
+
+| Condition | Overall status | Comparison | Exit |
+|---|---|---|---|
+| Invalid request, structural or historical join refusal | `refused` | absent | 2 |
+| Capture lacks evidence or exhausts its allowance | `unavailable` | absent | 2 |
+| Replay finds contradictions, even alongside unknowns | `contradiction` | retained | 2 |
+| Replay unavailable without contradiction | `unavailable` | retained | 2 |
+| Replay matches but endpoint verification fails | `freshness-refused` | match retained | 2 |
+| All stages succeed | `match` | match retained | 0 |
+
+Preserve typed causes during extraction; failure to complete a stage is
+not evidence of contradiction. After a match, reopen the same resolved
+root and use **the new handle** for both `CheckHistory()` and `HeadCommit()`.
+Require the selected pin again. This checks endpoints, not continuous HEAD
+stability or atomicity. No unsuccessful path returns an identity.
+
+**Identity.** `effectBytes` adds the version; the exact envelope schema
+is `tpatch/reviewed-pinned-preview/v1`. Use this field order:
+
+```go
+rr.DigestOf(effectBytes("reviewed-pinned-preview", struct {
+    Preview  pinnedProof
+    Request  rr.Digest
+    Decision rr.Digest
+}{freshProof, canonicalRequestDigest, selectedDecision}))
+```
+
+Freeze the v1 nested proof encoding, including rationale, field order,
+ordered slices and nil versus empty representation. Exclude repository
+location, slot state, clocks, diagnostics and usage counters. The selected
+decision links both reviews; replay checks candidate tree, structural,
+scope, evidence, child scope and binding claims. This identity is neither
+a legacy plan ID nor an alternative input to `--accept`.
+
+**Implementation gates.** Require independently constructed golden bytes,
+length and digest, identical across checkouts, reruns and optional LF;
+changed rationale or valid selection must change identity. Cover direct
+and transitive ownership, duplicate children and conflicting rows, both
+indirect markers, crossed selections, relinked stale evidence, unavailable
+objects, endpoint drift, exact capacity and one-byte exhaustion in each
+phase. Verify legacy round trips, structural image and file boundaries,
+scratch cleanup, unchanged repository images on refusal and success, and
+identical outcomes with absent, matching, conflicting or unreadable slots.
+Any future acceptance or recheck would require fresh proof and comparison
+plus separate authorization. No receipt migration or writer is proposed.
 
 ### Historical finding and rationale
 
