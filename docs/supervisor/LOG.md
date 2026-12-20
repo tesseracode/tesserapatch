@@ -1,3 +1,10 @@
+## Decision — OL-D248 — 2026-12-20 UTC
+
+Preserve both contradictory and unavailable findings from comparison,
+with contradiction taking precedence. Distinguish preflight refusal from
+a completed comparison. Keep these controls test-only while structural
+receipt authority and independently reviewed evidence remain separate.
+
 ## Review — OL-D246 — 2026-12-20 UTC
 
 **APPROVED WITH NOTES** by independent static reviewer at d4cd32d4.

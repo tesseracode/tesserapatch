@@ -80,7 +80,20 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	in := decisionInputs(t, q, r, [3]string{"one", "two", "three"})
 	selected := rr.DigestOf(in.Decision)
 	model := func(proof pinnedProof, d rr.Digest, inputs EffectDecisionInputs, b *rr.Budget) (rr.Digest, bool) {
-		return modelReviewedPlan(t, preview, proof, d, inputs, b)
+		id, result := modelReviewedPlan(preview, proof, d, inputs, b)
+		return id, result.Status == DecisionMatch
+	}
+	for _, check := range []bool{false, true} {
+		writer := preview
+		if check {
+			writer.Check = true
+		} else {
+			writer.Accept = p.Plan
+		}
+		b := rr.NewBudget()
+		if id, result := modelReviewedPlan(writer, p.Proof, selected, in, b); id != (rr.Digest{}) || result.Status != "" || b.Used() != 0 {
+			t.Fatalf("slot operation reached preview: check=%v result=%+v used=%d", check, result, b.Used())
+		}
 	}
 	budget := rr.NewBudget()
 	first, ok := model(p.Proof, selected, in, budget)
@@ -123,6 +136,28 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	badLength.Length++
 	noReview := in
 	noReview.EffectReview = nil
+	stale := r
+	stale.Evidence.Length++
+	relinked := decisionInputs(t, q, stale, [3]string{"one", "two", "three"})
+	for _, tc := range []struct {
+		inputs  EffectDecisionInputs
+		digest  rr.Digest
+		want    EffectDecisionStatus
+		unknown bool
+	}{
+		{noReview, selected, DecisionUnavailable, true},
+		{noReview, badLength, DecisionContradiction, true},
+		{relinked, rr.DigestOf(relinked.Decision), DecisionContradiction, false},
+	} {
+		id, result := modelReviewedPlan(preview, p.Proof, tc.digest, tc.inputs, rr.NewBudget())
+		if id != (rr.Digest{}) || result.Status != tc.want || (len(result.Unknown) > 0) != tc.unknown ||
+			(len(result.Contradicted) > 0) != (tc.want == DecisionContradiction) {
+			t.Fatalf("expected %s, unknown=%v, no ID: %+v %+v", tc.want, tc.unknown, id, result)
+		}
+		if !tc.unknown && !strings.Contains(strings.Join(result.Contradicted, ","), "evidence mismatch") {
+			t.Fatalf("relinked evidence not independently checked: %+v", result)
+		}
+	}
 	doubleLF := framed
 	doubleLF.Request = append(bytes.Clone(framed.Request), '\n')
 	for _, tc := range []struct {
@@ -131,7 +166,7 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 		inputs EffectDecisionInputs
 	}{
 		{"missing selection", rr.Digest{}, in}, {"wrong length", badLength, in},
-		{"unavailable review", selected, noReview}, {"extra LF", selected, doubleLF},
+		{"extra LF", selected, doubleLF},
 	} {
 		if id, ok := model(p.Proof, tc.digest, tc.inputs, rr.NewBudget()); ok || id != (rr.Digest{}) {
 			t.Fatalf("accepted %s", tc.name)
@@ -185,19 +220,19 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 
 // Test-only contract for joining a freshly proved preview to a separately
 // selected decision. This is not a receipt format or publication authority.
-func modelReviewedPlan(t *testing.T, preview PinnedRequest, proof pinnedProof, selected rr.Digest, in EffectDecisionInputs, budget *rr.Budget) (rr.Digest, bool) {
-	t.Helper()
+// Empty status means the structural preconditions prevented comparison.
+func modelReviewedPlan(preview PinnedRequest, proof pinnedProof, selected rr.Digest, in EffectDecisionInputs, budget *rr.Budget) (rr.Digest, EffectDecisionResult) {
 	if preview.Check || preview.Accept != "" || !decisionDigest(selected) {
-		return rr.Digest{}, false
+		return rr.Digest{}, EffectDecisionResult{}
 	}
 	q, err := decodeExchange(bytes.TrimSuffix(in.Request, []byte{'\n'}))
 	if err != nil || q.Pin != proof.Pin || q.Plan.Child != proof.Child ||
 		q.Plan.Original.Slug != proof.Old || q.Plan.Successor != proof.Replacement {
-		return rr.Digest{}, false
+		return rr.Digest{}, EffectDecisionResult{}
 	}
 	fresh, err := pinnedBindingWithBudget(preview, budget)
 	if err != nil || !reflect.DeepEqual(fresh.Proof, proof) {
-		return rr.Digest{}, false
+		return rr.Digest{}, EffectDecisionResult{}
 	}
 	var matches int
 	for _, node := range proof.Nodes {
@@ -210,11 +245,15 @@ func modelReviewedPlan(t *testing.T, preview PinnedRequest, proof pinnedProof, s
 			}
 		}
 	}
-	if matches != 1 || CompareEffectDecisionWithBudget(preview.Path, proof.Pin, selected, in, budget).Status != DecisionMatch {
-		return rr.Digest{}, false
+	if matches != 1 {
+		return rr.Digest{}, EffectDecisionResult{}
+	}
+	result := CompareEffectDecisionWithBudget(preview.Path, proof.Pin, selected, in, budget)
+	if result.Status != DecisionMatch {
+		return rr.Digest{}, result
 	}
 	return rr.DigestOf(effectBytes("reviewed-preview-model", struct {
 		Preview  pinnedProof
 		Decision rr.Digest
-	}{proof, selected})), true
+	}{proof, selected})), result
 }

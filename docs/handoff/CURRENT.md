@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D248: pinned_effect_test.go preserves decision diagnostics. Missing
+review, simultaneous contradiction and missing review, and relinked stale
+evidence yield no ID. Accept and check refuse before charging capture.
+Focused preview test and CLI build passed. Test model only; queue with
+OL-D247 after the active hosted run. No writer or baseline approval.
+
 OL-D247: pinned_effect_test.go now checks that the joined charge equals
 the sum of two nonzero standalone charges and uses that sum for both
 boundary cases. Focused test and CLI build passed. Queue this test-only
