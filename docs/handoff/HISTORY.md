@@ -24431,3 +24431,14 @@ b6ab3050..1a2dbeb1. Six guide pins updated after Ubuntu detected drift.
 Independent review found a second manifest cap; supervisor verified
 the correction at the exact 9 MiB boundary. Five hosted jobs passed.
 The opt-in cleared the pilot blob limit, not structural qualification.
+
+## 2026-12-20 02:32 UTC — OL-D228/230 — #48 accepted
+
+a9760da1..2f6d3e19. Optional native feature records remain bound to
+the transition but do not count as product changes or evidence. Ubuntu
+caught unregistered filenames; only landingMetadata joined the read-only
+guard, with planted writer and unregistered reader controls. Initial
+review found false snapshot contradictions on unavailable patch reads.
+Missing and over-budget reads now block replay without claiming mismatch.
+Mode, numbering, modification, deletion and owner controls passed.
+Independent re-review approved; five hosted jobs passed, release skipped.

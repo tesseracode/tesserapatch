@@ -4,6 +4,10 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D232: integrate #48 at 9af06cf3. Keep #39 draft: structural replay
+still cannot attest reviewed effect evidence or a matching decision.
+BASELINE BLOCKED. No publication approval.
+
 OL-D227: merge a9760da1 into draft #39. Preserve the pinned recipe
 exception separately from configurable effect replay. No writer approval.
 The shared bounded reader, pinned round trip, replay limits and comparison
@@ -19,6 +23,11 @@ The #29 reporter confirmed refusal behavior, not historical repair.
 Formatting, diff checks, CLI build and focused TestPinnedBindingRoundTrip,
 TestAssessEffectsCLI and TestCompareDecisionCLI passed. Hosted CI pending.
 Rev18 is offline replay material only; it cannot authorize a live gate.
+
+OL-D230: #48 accepted at 2f6d3e19 after independent re-review and
+hosted run 50561752694. BASELINE BLOCKED. Reconcile #49 and draft #39;
+investigate aggregate budget and manifest provenance separately.
+Overnight engineering window extended through Dec 20 07:47 Pacific.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
 Run 50472141684 passed. Supervisor verified the manifest correction.

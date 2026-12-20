@@ -596,6 +596,16 @@ func TestRGAS0CoveragePhaseBoundaryHolds(t *testing.T) {
 }
 
 func TestRGAS0CoveragePhaseBoundaryIsSensitive(t *testing.T) {
+	landing := "internal/bindingcorrect/effect_landing.go"
+	body := rgaS0ReadRepoFile(t, landing)
+	for _, mutation := range []string{
+		strings.Replace(body, "switch rel {", `s.WriteArtifact(slug, "recipe-coverage.json", ""); switch rel {`, 1),
+		body + "\nfunc otherReader() string { return \"recipe-capture-event.json\" }\n",
+	} {
+		if mutation == body || rgaS0CoveragePhaseSource(landing, mutation) == nil {
+			t.Fatal("landing metadata registration admitted a writer or an unregistered reader")
+		}
+	}
 	rel := "internal/workflow/recipe_coverage.go"
 	src := rgaS0ReadRepoFile(t, rel)
 	if err := rgaS0CoveragePhaseSource(rel, src); err != nil {
@@ -763,6 +773,9 @@ func rgaS0CheckAutogenDerivation(src string) error {
 }
 
 var rgaS5ReadFunctions = map[string]map[string]bool{
+	"internal/bindingcorrect/effect_landing.go": {
+		"landingMetadata": true,
+	},
 	"internal/workflow/operation_candidate_eligibility.go": {
 		"assessOperationCandidateEligibility":               true,
 		"snapshotOperationCandidateBindings":                true,

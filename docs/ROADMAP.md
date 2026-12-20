@@ -15,6 +15,10 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D230 — #48 ACCEPTED (a9760da1..2f6d3e19):** Landing replay
+recognizes optional native companions without granting evidence authority.
+Aggregate budget and missing manifest attribution remain open.
+
 **✅ OL-D226 — #46 ACCEPTED (b6ab3050..1a2dbeb1):** Read-only replay
 allows 8–16 MiB per file, including manifest decoding. Aggregate budget
 and publication rules unchanged. Downstream qualification remains blocked.
