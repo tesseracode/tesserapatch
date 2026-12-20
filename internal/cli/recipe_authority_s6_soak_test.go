@@ -226,6 +226,50 @@ func TestDuplicateReplacementRefused(t *testing.T) {
 	}
 }
 
+func TestOrderedReplacementAliases(t *testing.T) {
+	const input = "alpha\nomega\n"
+	const first = `{"type":"replace-in-file","path":"labels.txt","search":"alpha","replace":"alpha!"}`
+	for _, kind := range []string{"lexical", "hardlink", "symlink", "intervening"} {
+		t.Run(kind, func(t *testing.T) {
+			root := modesFixture(t, "demo")
+			path := modesWriteFile(t, root, "labels.txt", input)
+			link := filepath.Join(root, "link.txt")
+			alias := "link.txt"
+			switch kind {
+			case "lexical":
+				alias = "./labels.txt"
+			case "symlink":
+				if err := os.Symlink("labels.txt", link); err != nil {
+					t.Skip(err)
+				}
+			default:
+				if err := os.Link(path, link); err != nil {
+					t.Fatal(err)
+				}
+			}
+			rgaS0CommitAll(t, root)
+			ops := first + "," + strings.Replace(first, "labels.txt", alias, 1)
+			if kind == "intervening" {
+				ops = first + `,{"type":"write-file","path":"link.txt","content":"broken\n"},{"type":"replace-in-file","path":"labels.txt","search":"omega","replace":"last"}`
+			}
+			modesWriteFile(t, root, ".tpatch/features/demo/artifacts/apply-recipe.json",
+				`{"feature":"demo","operations":[`+ops+`]}`)
+			if kind != "lexical" {
+				if _, stderr, code := runCmdExit("implement", "demo", "--manual", "--path", root); code != 0 {
+					t.Fatal(stderr)
+				}
+			}
+			for _, mode := range []string{"execute", "auto"} {
+				_, stderr, code := runCmdExit("apply", "demo", "--mode", mode, "--path", root)
+				got, err := os.ReadFile(path)
+				if code == 0 || !strings.Contains(stderr, "aliased replacement") || err != nil || string(got) != input {
+					t.Fatalf("%s: expected refusal before writes: %d %s %q %v", mode, code, stderr, got, err)
+				}
+			}
+		})
+	}
+}
+
 func TestOrderedReplacementLifecycle(t *testing.T) {
 	const raw = `{"feature":"demo","operations":[{"type":"replace-in-file","path":"labels.txt","search":"alpha","replace":"first"},{"type":"replace-in-file","path":"labels.txt","search":"omega","replace":"last"}]}`
 	for _, tc := range []struct {

@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D229 review revision: reproduced three duplicate applications and
+one partial write at e4b7e10c. Apply preflight now resolves all operation
+targets for multi-replacement recipes and rejects aliases before writes.
+Execute/auto regressions, S3 simulation and size controls, S5 prefix,
+source guard, ordered lifecycle, S6 soak, formatting and CLI build passed.
+Hosted tests and independent acceptance pending. BASELINE BLOCKED.
+
 OL-D229 follow-up: distinguish repeated identical edits from distinct
 ordered edits on one path, including nonadjacent repeats.
 Both duplicate fixtures failed on 8e2e7e93. Manual publication and direct

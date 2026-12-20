@@ -1356,6 +1356,9 @@ are not complete v1 operations: assigned effects carry
 one canonical path retain their ordered indexes in incomplete coverage.
 Coverage publication and explicit apply reject a repeated combination
 of path, search and replacement, even when other edits intervene.
+For recipes with two or more replacements, apply preflight resolves all
+operation targets and refuses different spellings of a replacement target
+(including symbolic and hard links), even without published coverage.
 For these groups `apply --mode execute` with bound incomplete coverage
 requires one match at each step before writing. This checks the searches,
 not a whole-file preimage hash. Duplicate writes, mixed operations on one

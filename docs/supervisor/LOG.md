@@ -1,3 +1,10 @@
+## Review — OL-D229 — 2026-12-20 UTC
+
+**NEEDS REVISION** — Gemini 4 Neon, static review of e4b7e10c.
+Raw paths miss duplicate edits and intervening writes through aliases.
+Supervisor returned for preflight identity checks and regression coverage.
+No CI verdict inferred.
+
 ## Decision — OL-D226 — 2026-12-19 UTC
 
 **APPROVED** by supervisor for main under OL-D107 §11. Verified the
