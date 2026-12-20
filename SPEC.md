@@ -606,6 +606,8 @@ Both `assess-effects` and `compare-decision` accept one `--max-file-mib N`
 produced files only. The request and shared budget limits do not change.
 Require explicit full local commit `Pin` and `Stage` on every request.
 The request, artifact reads and replay share a 64 MiB budget.
+Limit refusals during landing history verification identify the phase:
+post-landing history, landing commit, or landing transition.
 
 Landing replay separates optional native companion files from product
 changes (see `docs/dependencies.md`). They stay in the committed

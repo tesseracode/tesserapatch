@@ -6,6 +6,8 @@ All notable changes to tpatch are recorded here.
 
 ### Recipe assessment and ownership (#19)
 
+- Identify the landing history phase that encountered a limit during
+  effect assessment without changing proof limits or refusal codes.
 - Restore manual recipes with multiple ordered replacements on the same
   file (#47). Coverage stays incomplete; with that coverage, explicit apply
   checks each search for a unique match before writing. Apply refuses

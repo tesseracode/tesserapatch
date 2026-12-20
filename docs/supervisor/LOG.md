@@ -1,3 +1,10 @@
+## Decision — OL-D250 — 2026-12-20 UTC
+
+An unchanged synthetic feature produced two checks after seven unrelated
+8 MiB revisions but none after eight. Identify which history phase hits
+a limit without claiming it accounts for all prior charges. Preserve
+object reads, refusal codes and the shared allowance. No waiver.
+
 ## Decision — OL-D241 — 2026-12-20 UTC
 
 **APPROVED** under OL-D107 §11 for main only. Run 50584536638 at

@@ -2,7 +2,14 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+OL-D250: base 4b1d6b19. recipereceipt/effect_landing.go labels limit
+refusals by phase without changing codes or charges. Both synthetic
+history and transition cases in bindingcorrect/effect_landing_test.go
+failed before the change and passed afterward. Serial landing/history
+tests and CLI build passed. Updated SPEC, dependencies and CHANGELOG.
+Independent review and hosted CI pending. BASELINE BLOCKED.
 
 OL-D241: #50 accepted at 734017e3 after independent review and hosted
 run 50584536638. #49 passed main run 50582917497. Verify #50 on main

@@ -229,6 +229,37 @@ func TestEffectManifestProvenance(t *testing.T) {
 	}
 }
 
+func TestEffectLandingHistoryLimitContext(t *testing.T) {
+	f := newFixture(t, "sha1")
+	f.land(spec{slug: "alpha", recipe: true, content: strings.Repeat("x", 1<<20) + "\n"})
+	want := effectTuple(f.latest("alpha"))
+	repo, err := rr.OpenRepo(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, phase := range []string{"landing transition", "post-landing history"} {
+		if phase == "post-landing history" {
+			f.write("unrelated.txt", strings.Repeat("y", 1<<20))
+			f.commit("unrelated change")
+		}
+		b := rr.NewBudget()
+		c, err := repo.NewCommittedReader(f.head(), b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := b.Charge(rr.MaxTotalProofBytes - b.Used() - (512 << 10)); err != nil {
+			t.Fatal(err)
+		}
+		scan := effectScan{reader: c}
+		r := scan.replayEffectParticipant("alpha", want)
+		if r.Historical != nil || len(r.Contradicted) != 0 || len(r.Unknown) != 1 ||
+			!strings.Contains(r.Unknown[0], phase+": "+string(rr.CodeLimitExceeded)) ||
+			!strings.Contains(r.Unknown[0], "proof/capture bytes would reach") {
+			t.Errorf("%s: unknown=%v contradicted=%v", phase, r.Unknown, r.Contradicted)
+		}
+	}
+}
+
 func TestEffectLandingSnapshotBudget(t *testing.T) {
 	f := newFixture(t, "sha1")
 	f.land(spec{slug: "next", recipe: true, content: strings.Repeat("x", 1<<20) + "\n"})

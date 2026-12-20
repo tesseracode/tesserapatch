@@ -3,6 +3,7 @@ package recipereceipt
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"maps"
 )
 
@@ -66,16 +67,23 @@ func (c *CommittedReader) EffectView(oid string) (*CommittedReader, error) {
 	return &view, nil
 }
 
+func landingLimitContext(phase string, err error) error {
+	if CodeOf(err) == CodeLimitExceeded {
+		return fmt.Errorf("%s: %w", phase, err)
+	}
+	return err
+}
+
 // EffectLanding pairs the landing separately: it does not consume one
 // of the 256 transitions allowed *after* it. All views share one budget.
 func (c *CommittedReader) EffectLanding(oid, base string) (*CommittedReader, EffectTransition, []EffectTransition, error) {
 	later, err := c.EffectHistory(oid)
 	if err != nil {
-		return nil, EffectTransition{}, nil, err
+		return nil, EffectTransition{}, nil, landingLimitContext("post-landing history", err)
 	}
 	tree, parent, err := c.effectCommit(oid)
 	if err != nil {
-		return nil, EffectTransition{}, nil, err
+		return nil, EffectTransition{}, nil, landingLimitContext("landing commit", err)
 	}
 	if parent == "" || parent != base {
 		return nil, EffectTransition{}, nil, refuse(CodeBaseInvalid, "landing parent differs from base")
@@ -84,7 +92,7 @@ func (c *CommittedReader) EffectLanding(oid, base string) (*CommittedReader, Eff
 	view.commit, view.root = oid, tree
 	steps, err := view.EffectHistory(base)
 	if err != nil {
-		return nil, EffectTransition{}, nil, err
+		return nil, EffectTransition{}, nil, landingLimitContext("landing transition", err)
 	}
 	return &view, steps[0], later, nil
 }
