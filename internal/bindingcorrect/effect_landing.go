@@ -211,7 +211,7 @@ func (s *effectScan) replayEffectParticipant(slug string, want inventoryGenerati
 	} else if !store.ParseConfig(string(cfg.Data)).DAGEnabled() {
 		inv.Contradicted = append(inv.Contradicted, "landing DAG disabled")
 	}
-	patch, _ := inv.read(view, featureRel(slug, relPatch), rr.EntryBlob)
+	patch, havePatch := inv.read(view, featureRel(slug, relPatch), rr.EntryBlob)
 	recipe, _ := inv.read(view, featureRel(slug, relRecipe), rr.EntryBlob)
 	for _, a := range []struct {
 		file     rr.CommittedEntry
@@ -231,7 +231,7 @@ func (s *effectScan) replayEffectParticipant(slug string, want inventoryGenerati
 	}
 	collectFindings()
 	for _, d := range step.Changes {
-		if landingMetadata(slug, d, patch.OID) {
+		if landingMetadata(slug, d, patch.OID, havePatch) {
 			if d.After.Mode != rr.CommittedModeRegular || d.Before.Mode != "" && d.Before.Mode != rr.CommittedModeRegular {
 				r.Contradicted = append(r.Contradicted, "unexpected metadata mode: "+d.Path)
 			}
@@ -293,7 +293,7 @@ var landingSnapshot = regexp.MustCompile(`^patches/([0-9]{3}|[1-9][0-9]{3,})-(ap
 
 // These files remain in the committed transition, not in the product
 // delta. Their presence and contents never establish proof or approval.
-func landingMetadata(slug string, d rr.EffectChange, patchOID string) bool {
+func landingMetadata(slug string, d rr.EffectChange, patchOID string, havePatch bool) bool {
 	rel, owned := strings.CutPrefix(d.Path, featureRel(slug, ""))
 	if !owned {
 		return false
@@ -307,8 +307,10 @@ func landingMetadata(slug string, d rr.EffectChange, patchOID string) bool {
 		"artifacts/recipe-provenance.json", "artifacts/recipe-stale.json":
 		return true
 	}
-	return d.Before == (rr.EffectState{}) && patchOID != "" && d.After.OID == patchOID &&
-		!strings.HasPrefix(rel, "patches/000-") && landingSnapshot.MatchString(rel)
+	// A failed mandatory read already blocks replay as Unknown. Only a
+	// known patch can contradict the identity of an otherwise valid copy.
+	return d.Before == (rr.EffectState{}) && !strings.HasPrefix(rel, "patches/000-") &&
+		landingSnapshot.MatchString(rel) && (!havePatch || d.After.OID == patchOID)
 }
 
 func (r *effectParticipant) replay(c *rr.CommittedReader, l *effectLanding, g store.PatchGeneration, patch, recipe []byte) {

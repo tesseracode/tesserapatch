@@ -160,6 +160,48 @@ func TestEffectLandingCompanions(t *testing.T) {
 	}
 }
 
+func TestEffectLandingSnapshotBudget(t *testing.T) {
+	f := newFixture(t, "sha1")
+	f.land(spec{slug: "next", recipe: true, content: strings.Repeat("x", 1<<20) + "\n"})
+	f.write(featureRel("next", "patches/001-record.patch"), f.read(featureRel("next", relPatch)))
+	f.git("add", "-A")
+	f.git("commit", "--amend", "--no-edit", "-q")
+	repo, err := rr.OpenRepo(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := rr.NewBudget()
+	c, err := repo.NewCommittedReader(f.head(), b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Measure history traversal separately, then leave enough for the
+	// small metadata reads but not the canonical patch.
+	pin := f.head()
+	want := effectTuple(f.latest("next"))
+	if _, err := c.EffectTrailers(); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := c.EffectLanding(pin, want.BaseCommit); err != nil {
+		t.Fatal(err)
+	}
+	used := b.Used()
+	b = rr.NewBudget()
+	c, err = repo.NewCommittedReader(pin, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := b.Charge(rr.MaxTotalProofBytes - used - (512 << 10)); err != nil {
+		t.Fatal(err)
+	}
+	scan := effectScan{reader: c}
+	r := scan.replayEffectParticipant("next", want)
+	if r.Historical != nil || len(r.Contradicted) != 0 ||
+		!strings.Contains(strings.Join(r.Unknown, " "), relPatch+": "+string(rr.CodeLimitExceeded)) {
+		t.Fatalf("expected unavailable patch only, not contradiction: %+v", r)
+	}
+}
+
 func TestEffectLandingRefusals(t *testing.T) {
 	for _, tc := range []struct {
 		name, reason string
@@ -174,10 +216,23 @@ func TestEffectLandingRefusals(t *testing.T) {
 		{"later", "expected blob", true}, {"budget", string(rr.CodeLimitExceeded), true},
 		{"attribution", "malformed native landing", true}, {"generation", "fixed tuple", false},
 		{"mixed", "SHA-256 mismatch", false},
+		{"deleted", "unexpected metadata mode", false},
+		{"modified", "unexpected excluded path", false},
+		{"000", "unexpected excluded path", false},
+		{"0001", "unexpected excluded path", false},
+		{"snapshot-mode", "unexpected metadata mode", false},
+		{"no-patch", "expected blob", true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t, "sha1")
 			f.land(spec{slug: "old", recipe: true})
+			snapshot := featureRel("next", "patches/001-record.patch")
+			record := featureRel("next", "record.md")
+			if tc.name == "deleted" || tc.name == "modified" {
+				f.write(record, "notes")
+				f.write(snapshot, "prior")
+				f.commit("prior companions")
+			}
 			s := spec{slug: "next", recipe: true, deps: []store.Dependency{{Slug: "old", Kind: "supersedes"}}}
 			switch tc.name {
 			case "forged":
@@ -196,6 +251,15 @@ func TestEffectLandingRefusals(t *testing.T) {
 			land := f.land(s)
 			want := effectTuple(f.latest("next"))
 			switch tc.name {
+			case "deleted":
+				f.remove(record)
+			case "000", "0001":
+				f.write(featureRel("next", "patches/"+tc.name+"-record.patch"), f.read(featureRel("next", relPatch)))
+			case "modified", "snapshot-mode", "no-patch":
+				f.write(snapshot, f.read(featureRel("next", relPatch)))
+				if tc.name == "no-patch" {
+					f.remove(featureRel("next", relPatch))
+				}
 			case "extra":
 				f.write("unrelated", "extra")
 			case "metadata":
@@ -224,9 +288,13 @@ func TestEffectLandingRefusals(t *testing.T) {
 				want.Number++
 			}
 			switch tc.name {
-			case "extra", "metadata", "mode", "later", "mixed", "foreign", "snapshot", "no-manifest", "executable":
+			case "extra", "metadata", "mode", "later", "mixed", "foreign", "snapshot", "no-manifest", "executable",
+				"deleted", "modified", "000", "0001", "snapshot-mode", "no-patch":
 				if tc.name != "mode" && tc.name != "executable" {
 					f.git("add", "-A")
+				}
+				if tc.name == "snapshot-mode" {
+					f.git("update-index", "--chmod=+x", snapshot)
 				}
 				f.git("commit", "--amend", "--no-edit", "-q")
 				if tc.name == "later" {
@@ -235,6 +303,9 @@ func TestEffectLandingRefusals(t *testing.T) {
 				}
 			}
 			r := effectRead(f, f.head(), want, tc.name == "budget")
+			if tc.name == "no-patch" && len(r.Contradicted) != 0 {
+				t.Fatalf("missing patch is not a mismatch: %+v", r)
+			}
 			findings := r.Contradicted
 			if tc.unknown {
 				findings = r.Unknown

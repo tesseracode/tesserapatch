@@ -448,6 +448,8 @@ coverage or stale-recipe checks. Unknown excluded paths, other owners,
 deletions and mode changes remain refusals. A missing generation manifest
 must be investigated at the reported revision; a later copy is not proof
 of the original landing. A total-budget refusal is not proof of absence.
+If the canonical patch cannot be read, replay remains unavailable.
+That alone does not establish a snapshot mismatch.
 
 1. **plan** returns `Original` and `Candidate` commit/tree pairs, E1
    `Structural`, E2 `Scope` and ordered `Checks` (Consumer, Obligation,

@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D228 review revision: reproduced false snapshot contradictions on
+missing and over-budget patch reads at c73059f2. Replay now stays
+unavailable without asserting a mismatch. Landing, decision and guard
+tests passed, including deletion, modification, mode and numbering
+controls. Formatting and CLI build passed; hosted qualification pending.
+
 OL-D228 revision: Ubuntu caught two unregistered evidence filenames.
 Register only landingMetadata under the existing read-only source guard.
 The phase boundary, planted writer and unregistered reader controls,

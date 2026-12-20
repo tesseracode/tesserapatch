@@ -1,3 +1,9 @@
+## Review — OL-D228 — 2026-12-20 UTC
+
+**NEEDS REVISION** — Gemini 4 Neon, static review of c73059f2.
+An unavailable patch can produce a spurious snapshot contradiction.
+Returned for evidence classification and boundary regressions.
+
 ## Decision — OL-D226 — 2026-12-19 UTC
 
 **APPROVED** by supervisor for main under OL-D107 §11. Verified the
