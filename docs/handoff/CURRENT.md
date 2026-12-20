@@ -4,14 +4,18 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D259: proposed a production read-only evidence contract in the GH29
+case study for independent review. No command, receipt or writer change.
+Repeat fixed-pin budget diagnostics requested; keep BASELINE BLOCKED.
+
 OL-D257: pinned_effect_test.go now requires unavailable status, a
 proof/capture limit diagnostic, no contradictions and no ID one byte
-short. Focused transitive test and CLI build passed. Queue this test-only
-follow-up until run 50635056502 finishes. Independent review approved
+short. Focused transitive test and CLI build passed. Run 50635056502
+passed on 57c241ae; follow-up b509d5ac pushed. Independent review approved
 OL-D247/248/251/254 at 57c241ae with this note. No writer approval.
 
 OL-D256: integrated main 579bcb2f including #51. Only the supervisor log
-conflicted. Main validation run 50634027691 pending. BASELINE BLOCKED.
+conflicted. Main validation run 50634027691 passed. BASELINE BLOCKED.
 
 OL-D254: pinned.go now rejects patch-only satisfaction markers on both
 substituted and ordinary hard rows. Both committed fixture cases in

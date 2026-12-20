@@ -43,6 +43,50 @@ reproves the same inputs and compares the stored bytes; it does not trust a copi
 report. The custom ref is local unless explicitly transferred. No automatic release
 policy, general parent substitution, historical V10/E4 repair, or signature is implied.
 
+### Proposed read-only evidence contract (not implemented)
+
+The first production step would answer **which exact decision matches
+this substitution?** It must not answer whether anyone authorized it.
+Neither the structural receipt nor a successful comparison alone suffices.
+
+1. Accept explicit pin, child, old parent, successor, rationale, and an
+   independently selected decision SHA-256 and byte length. Read the four
+   canonical records using `compare-decision` framing and bounds. Never
+   infer the selection from the supplied bytes. Reject slot operations
+   before opening the repository. Do not accept a caller-supplied proof.
+2. Extract the structural proof builder before the `PinnedSlot` call in
+   `pinned.go`. Use it without consulting or changing any slot. Require
+   exactly one child and one direct historical hard row for the original
+   parent. Bind its generation and patch and recipe digests to the proved
+   original. Match the request's pin, child, original slug and generation,
+   and successor. A proposed edge cannot establish historical ownership.
+3. Replay the exact binding `check` with `CompareEffectDecisionWithBudget`.
+   Use one 64 MiB allowance for capture and comparison together, including
+   inputs charged by the comparator. Keep the pinned recipe exception
+   separate from the read-only effect file limit. Never retry with a fresh
+   allowance. Retain both finding lists; contradiction precedes unavailable.
+   Distinguish a structural refusal from a comparison that actually ran.
+4. Only after a match, reopen the repository, recheck history and confirm
+   HEAD still equals the pin. Return no identity for any error, missing
+   evidence, changed pin or refusal. A match describes the pinned snapshot,
+   not continuing freshness of the checkout.
+
+Proposed identity: apply `rr.DigestOf` to `effectBytes` with a new domain
+`reviewed-pinned-preview/v1` and a fixed-order struct containing `Preview`
+(the full freshly derived `pinnedProof`), `Request` (digest and length of
+the canonical check without its optional LF), and `Decision` (the external
+digest and length). The selected decision links the two reviews; independent
+replay verifies their candidate tree, structural, scope, evidence, child
+scope and binding claims. Do not reuse a structural ID or test-model ID.
+
+Before implementation approval, exercise slot absence, conflict and prior
+structural acceptance with identical preview outcomes and no writes. Also
+test changed HEAD during comparison, crossed selections, relinked stale
+evidence, ambiguous rows, unavailable objects and exact/one-byte-short
+aggregate limits. Any future acceptance or recheck would have to regenerate
+the whole identity with fresh inputs and independent authorization. No
+legacy receipt upgrade, writer format or release approval is proposed here.
+
 ### Historical finding and rationale
 
 `correct-bindings` includes the tree comparison in the existing mismatch blocker, including
