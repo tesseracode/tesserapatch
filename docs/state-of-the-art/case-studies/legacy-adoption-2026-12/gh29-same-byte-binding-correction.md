@@ -7,6 +7,10 @@ The separate `feature patch pinned-binding CHILD OLD SUCCESSOR` command attests 
 prospective hard edge* at a full release commit, not a new historical generation for OLD.
 It is for the case where a maintained successor has its own reachable, provable landing.
 
+The draft shares one 64 MiB proof budget across the entire structural
+closure. The separate decision comparison is not part of the stored
+receipt. A structural plan ID does not identify an approved decision.
+
 ```sh
 # In a disposable, self-contained full-history checkout at $pin:
 tpatch feature patch pinned-binding "$child" "$old" "$successor" --pin "$pin" --statement "$why"

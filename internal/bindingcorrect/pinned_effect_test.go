@@ -3,7 +3,9 @@
 package bindingcorrect
 
 import (
+	"bytes"
 	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 
@@ -37,7 +39,8 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	q := exchangeRequest(f.commit("freeze"))
 	q.Plan.Child, q.Plan.Successor = "child", "next"
 	q.Consumed = &q.Plan.Obligations[0].Candidate
-	p, err := PinnedBinding(PinnedRequest{Path: f.root, Pin: q.Pin, Child: "child", Old: "alpha", Replacement: "next", Statement: "synthetic preview"})
+	preview := PinnedRequest{Path: f.root, Pin: q.Pin, Child: "child", Old: "alpha", Replacement: "next", Statement: "synthetic preview"}
+	p, err := PinnedBinding(preview)
 	if err != nil || p.Verdict != "preview" || p.Proof.Pin != q.Pin {
 		t.Fatalf("preview: %+v %v", p, err)
 	}
@@ -76,19 +79,54 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	}
 	in := decisionInputs(t, q, r, [3]string{"one", "two", "three"})
 	selected := rr.DigestOf(in.Decision)
-	first, ok := modelReviewedPlan(t, f.root, p.Proof, selected, in)
+	model := func(proof pinnedProof, d rr.Digest, inputs EffectDecisionInputs, b *rr.Budget) (rr.Digest, bool) {
+		return modelReviewedPlan(t, preview, proof, d, inputs, b)
+	}
+	budget := rr.NewBudget()
+	first, ok := model(p.Proof, selected, in, budget)
 	if !ok {
 		t.Fatal("matching decision refused")
 	}
 	other := decisionInputs(t, q, r, [3]string{"one", "two", "four"})
-	second, ok := modelReviewedPlan(t, f.root, p.Proof, rr.DigestOf(other.Decision), other)
+	second, ok := model(p.Proof, rr.DigestOf(other.Decision), other, rr.NewBudget())
 	if !ok || first == second {
 		t.Fatal("distinct selected decisions must produce distinct reviewed plans")
 	}
-	if _, ok := modelReviewedPlan(t, f.root, p.Proof, selected, other); ok {
+	if _, ok := model(p.Proof, selected, other, rr.NewBudget()); ok {
 		t.Fatal("crossed decision selection accepted")
 	}
-	for _, field := range []string{"pin", "child", "old", "successor", "generation"} {
+	framed := in
+	framed.Request = append(bytes.Clone(in.Request), '\n')
+	for _, over := range []int64{0, 1} {
+		b := rr.NewBudget()
+		if err := b.Charge(rr.MaxTotalProofBytes - budget.Used() + over); err != nil {
+			t.Fatal(err)
+		}
+		id, ok := model(p.Proof, selected, framed, b)
+		if over == 0 && (!ok || id != first || b.Used() != rr.MaxTotalProofBytes) ||
+			over == 1 && (ok || id != (rr.Digest{})) {
+			t.Fatalf("combined budget over=%d: %v %v used=%d", over, id, ok, b.Used())
+		}
+	}
+	badLength := selected
+	badLength.Length++
+	noReview := in
+	noReview.EffectReview = nil
+	doubleLF := framed
+	doubleLF.Request = append(bytes.Clone(framed.Request), '\n')
+	for _, tc := range []struct {
+		name   string
+		digest rr.Digest
+		inputs EffectDecisionInputs
+	}{
+		{"missing selection", rr.Digest{}, in}, {"wrong length", badLength, in},
+		{"unavailable review", selected, noReview}, {"extra LF", selected, doubleLF},
+	} {
+		if id, ok := model(p.Proof, tc.digest, tc.inputs, rr.NewBudget()); ok || id != (rr.Digest{}) {
+			t.Fatalf("accepted %s", tc.name)
+		}
+	}
+	for _, field := range []string{"pin", "child", "old", "successor", "generation", "patch", "recipe", "indirect", "duplicate child", "conflicting row"} {
 		wrong := p.Proof
 		switch field {
 		case "pin":
@@ -99,21 +137,36 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 			wrong.Old = "bridge"
 		case "successor":
 			wrong.Replacement = "bridge"
-		case "generation":
+		default:
 			wrong.Nodes = append([]pinnedNode(nil), wrong.Nodes...)
 			for i, n := range wrong.Nodes {
 				if n.Feature == wrong.Child {
 					rows := append([]store.GenerationDependency(nil), n.HistoricalRows...)
 					for j := range rows {
 						if rows[j].Slug == wrong.Old {
-							rows[j].ParentGeneration++
+							switch field {
+							case "generation":
+								rows[j].ParentGeneration++
+							case "patch":
+								rows[j].ParentPatchSHA256 = shaHex("other patch")
+							case "recipe":
+								rows[j].ParentRecipeSHA256 = shaHex("other recipe")
+							case "indirect":
+								rows[j].SatisfiedBy = "bridge"
+							case "duplicate child":
+								wrong.Nodes = append(wrong.Nodes, pinnedNode{Feature: wrong.Child})
+							case "conflicting row":
+								extra := rows[j]
+								extra.ParentGeneration++
+								rows = append(rows, extra)
+							}
 						}
 					}
 					wrong.Nodes[i].HistoricalRows = rows
 				}
 			}
 		}
-		if _, ok := modelReviewedPlan(t, f.root, wrong, selected, in); ok {
+		if _, ok := model(wrong, selected, in, rr.NewBudget()); ok {
 			t.Fatalf("accepted unrelated %s", field)
 		}
 	}
@@ -121,11 +174,18 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 
 // Test-only contract for joining a freshly proved preview to a separately
 // selected decision. This is not a receipt format or publication authority.
-func modelReviewedPlan(t *testing.T, root string, proof pinnedProof, selected rr.Digest, in EffectDecisionInputs) (rr.Digest, bool) {
+func modelReviewedPlan(t *testing.T, preview PinnedRequest, proof pinnedProof, selected rr.Digest, in EffectDecisionInputs, budget *rr.Budget) (rr.Digest, bool) {
 	t.Helper()
-	q, err := decodeExchange(in.Request)
+	if preview.Check || preview.Accept != "" || !decisionDigest(selected) {
+		return rr.Digest{}, false
+	}
+	q, err := decodeExchange(bytes.TrimSuffix(in.Request, []byte{'\n'}))
 	if err != nil || q.Pin != proof.Pin || q.Plan.Child != proof.Child ||
 		q.Plan.Original.Slug != proof.Old || q.Plan.Successor != proof.Replacement {
+		return rr.Digest{}, false
+	}
+	fresh, err := pinnedBindingWithBudget(preview, budget)
+	if err != nil || !reflect.DeepEqual(fresh.Proof, proof) {
 		return rr.Digest{}, false
 	}
 	var matches int
@@ -139,10 +199,10 @@ func modelReviewedPlan(t *testing.T, root string, proof pinnedProof, selected rr
 			}
 		}
 	}
-	if matches != 1 || CompareEffectDecision(root, proof.Pin, selected, in).Status != DecisionMatch {
+	if matches != 1 || CompareEffectDecisionWithBudget(preview.Path, proof.Pin, selected, in, budget).Status != DecisionMatch {
 		return rr.Digest{}, false
 	}
-	return rr.DigestOf(wire(t, struct {
+	return rr.DigestOf(effectBytes("reviewed-preview-model", struct {
 		Preview  pinnedProof
 		Decision rr.Digest
 	}{proof, selected})), true

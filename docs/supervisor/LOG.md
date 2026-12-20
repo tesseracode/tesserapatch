@@ -1,3 +1,9 @@
+## Review — OL-D244 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** by independent static reviewer at 2d25c25f,
+test model only. Require a fresh proof boundary, shared budget, consistent
+LF handling and negative controls before integration. No writer approval.
+
 ## Decision — OL-D244 — 2026-12-20 UTC
 
 Keep the decision join test-only. A synthetic model combines a fresh

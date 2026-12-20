@@ -41,6 +41,10 @@ type PinnedResult struct {
 // PinnedBinding attests a single explicitly reviewed substitution in an
 // immutable release tree. No workspace or historical verifier reads its slot.
 func PinnedBinding(q PinnedRequest) (*PinnedResult, error) {
+	return pinnedBindingWithBudget(q, rr.NewBudget())
+}
+
+func pinnedBindingWithBudget(q PinnedRequest, budget *rr.Budget) (*PinnedResult, error) {
 	for _, s := range []string{q.Child, q.Old, q.Replacement} {
 		if _, err := rr.CanonicalSlug(s); err != nil {
 			return nil, err
@@ -72,12 +76,10 @@ func PinnedBinding(q PinnedRequest) (*PinnedResult, error) {
 		return nil, fmt.Errorf("HEAD does not match the reviewed pin")
 	}
 	proof := pinnedProof{Schema: "tpatch/pinned-hard-binding/v1", Pin: head, Child: q.Child, Old: q.Old, Replacement: q.Replacement, Statement: q.Statement}
-	c := &capture{repo: repo, root: root, head: head}
+	c := &capture{repo: repo, root: root, head: head, budget: budget}
 	a := assessment{c: c, slug: q.Child}
-	// Each proof gets one native 64 MiB allowance; the closure itself is
-	// capped. Do not retain decoded recipes or patch bodies across nodes.
+	// The entire closure shares the caller's proof allowance.
 	start := func(slug string) (*evidence, error) {
-		c.budget = rr.NewBudget()
 		c.pinned, err = repo.NewCommittedReader(head, c.budget)
 		if err != nil {
 			return nil, err

@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D246: pinned.go shares the proof budget across nodes. The test-only
+join in pinned_effect_test.go regenerates the preview, compares the entire
+proof, and passes the same budget to decision replay. Exact and one-byte
+short boundaries, framing, altered rows and selections, pinned round trip
+and CLI build passed. Updated the GH29 case study. Hosted CI and review
+pending. No receipt format or approval changes. BASELINE BLOCKED.
+
 OL-D244: exercise same-pin decision selection and substitution identity
 in a test-only model in pinned_effect_test.go. Distinct selected decisions
 yield distinct model IDs. Cross-selection and five identity mismatches
