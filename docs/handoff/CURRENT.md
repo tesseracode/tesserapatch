@@ -2,24 +2,13 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
 
-OL-D233, 2026-12-20 UTC. WAVE_BASE 9af06cf335f388b94837a2fb333acac7aeb8437e.
-Attribute effect manifest lookup refusals to the role and actual committed
-view. Preserve original findings, proof limits and success identities.
-Changed effect_exchange, effect_landing, effect_lineage, landing tests,
-SPEC, dependencies and changelog. Four lookup roles, restored manifests,
-exhausted budget, landing refusals, exchange, lineage, source guards,
-formatting and CLI build passed. Independent review approved 35a14e1c.
-OL-D238: run 50574976269 passed at 35a14e1c. Integrated #49 from
-f2087621; only the supervisor log conflicted. Await combined hosted CI.
-BASELINE BLOCKED: this attributes lookup failures, not decode failures,
-and does not resolve the aggregate resource limit.
-
-OL-D236: #49 accepted at 898ef0a3 after independent review and hosted
-run 50571027292. Ordered edits remain incomplete coverage. #48 passed
-post-merge run 50570889078. Verify #49 on main and reconcile #50 and
-draft #39. BASELINE BLOCKED on evidence, aggregate budget and qualification.
+OL-D241: #50 accepted at 734017e3 after independent review and hosted
+run 50584536638. #49 passed main run 50582917497. Verify #50 on main
+and reconcile draft #39. BASELINE BLOCKED on receipt evidence, aggregate
+budget and downstream qualification. Lookup provenance does not restore
+missing manifests. Preserve endpoint object verification.
 Overnight engineering window extended through Dec 20 07:47 Pacific.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.

@@ -1,3 +1,10 @@
+## Decision — OL-D241 — 2026-12-20 UTC
+
+**APPROVED** under OL-D107 §11 for main only. Run 50584536638 at
+734017e35322798fd8fc7f5cd2f12df9ff93cc9a passed five validation jobs;
+release skipped. The bindingcorrect tree matches independent review
+at 35a14e1c. Fast-forward from f2087621 with tracking only. No waiver.
+
 ## Decision — OL-D238 — 2026-12-20 UTC
 
 Run 50574976269 passed five validation jobs at 35a14e1c; release skipped.
