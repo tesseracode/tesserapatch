@@ -4,12 +4,18 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D250 review follow-up: the new direct EffectLanding control permits
+exactly the initial walk and verifies the separate commit read preserves
+CodeLimitExceeded. Focused tests and CLI build passed. Push the test-only
+follow-up after the active run to avoid cancelling it.
+
 OL-D250: base 4b1d6b19. recipereceipt/effect_landing.go labels limit
 refusals by phase without changing codes or charges. Both synthetic
 history and transition cases in bindingcorrect/effect_landing_test.go
 failed before the change and passed afterward. Serial landing/history
 tests and CLI build passed. Updated SPEC, dependencies and CHANGELOG.
-Independent review and hosted CI pending. BASELINE BLOCKED.
+Independent review approved eba28b01 with notes; hosted CI pending.
+BASELINE BLOCKED.
 
 OL-D241: #50 accepted at 734017e3 after independent review and hosted
 run 50584536638. #49 passed main run 50582917497. Verify #50 on main

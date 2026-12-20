@@ -229,6 +229,34 @@ func TestEffectManifestProvenance(t *testing.T) {
 	}
 }
 
+func TestEffectLandingCommitLimit(t *testing.T) {
+	f := newFixture(t, "sha1")
+	a := f.land(spec{slug: "alpha", recipe: true})
+	repo, err := rr.OpenRepo(f.root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := rr.NewBudget()
+	c, err := repo.NewCommittedReader(a.commit, b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Leave exactly enough for the initial walk, not the separate commit read.
+	before := b.Used()
+	if _, err := c.EffectHistory(a.commit); err != nil {
+		t.Fatal(err)
+	}
+	walk := b.Used() - before
+	if err := b.Charge(rr.MaxTotalProofBytes - b.Used() - walk); err != nil {
+		t.Fatal(err)
+	}
+	_, _, _, err = c.EffectLanding(a.commit, a.base)
+	if rr.CodeOf(err) != rr.CodeLimitExceeded || !strings.HasPrefix(err.Error(), "landing commit: ") ||
+		b.Used() != rr.MaxTotalProofBytes {
+		t.Fatalf("expected typed commit limit after walk: %v, used=%d", err, b.Used())
+	}
+}
+
 func TestEffectLandingHistoryLimitContext(t *testing.T) {
 	f := newFixture(t, "sha1")
 	f.land(spec{slug: "alpha", recipe: true, content: strings.Repeat("x", 1<<20) + "\n"})

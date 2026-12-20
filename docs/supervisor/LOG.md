@@ -1,3 +1,9 @@
+## Review — OL-D250 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** by independent static reviewer at eba28b01.
+No blocking objections. Add a direct typed refusal assertion at the
+separate landing commit read, after allowing the first history walk.
+
 ## Decision — OL-D250 — 2026-12-20 UTC
 
 An unchanged synthetic feature produced two checks after seven unrelated
