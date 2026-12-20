@@ -1,3 +1,9 @@
+## Review — OL-D247/248/251/254 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** by independent static reviewer at 57c241ae.
+No blocking findings. Assert the specific unavailable budget diagnostic
+at one byte short, not just absence of an ID. No writer approval.
+
 ## Decision — OL-D256 — 2026-12-20 UTC
 
 Integrate main 579bcb2f into draft #39. Preserve both supervisor histories

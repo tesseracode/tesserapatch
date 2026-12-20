@@ -136,10 +136,14 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 		if err := b.Charge(rr.MaxTotalProofBytes - want + over); err != nil {
 			t.Fatal(err)
 		}
-		id, ok := model(p.Proof, selected, framed, b)
-		if over == 0 && (!ok || id != first || b.Used() != rr.MaxTotalProofBytes) ||
-			over == 1 && (ok || id != (rr.Digest{})) {
-			t.Fatalf("combined budget over=%d: %v %v used=%d", over, id, ok, b.Used())
+		id, result := modelReviewedPlan(preview, p.Proof, selected, framed, b)
+		if over == 0 {
+			if result.Status != DecisionMatch || id != first || b.Used() != rr.MaxTotalProofBytes {
+				t.Fatalf("exact budget: %v %+v used=%d", id, result, b.Used())
+			}
+		} else if result.Status != DecisionUnavailable || id != (rr.Digest{}) || len(result.Contradicted) != 0 ||
+			!strings.Contains(strings.Join(result.Unknown, "\n"), string(rr.CodeLimitExceeded)+": proof/capture bytes would reach") {
+			t.Fatalf("one byte short: %v %+v used=%d", id, result, b.Used())
 		}
 	}
 	badLength := selected
