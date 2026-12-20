@@ -226,6 +226,40 @@ func TestDuplicateReplacementRefused(t *testing.T) {
 	}
 }
 
+func TestOrderedReplacementCaseAliases(t *testing.T) {
+	const create = `{"type":"write-file","path":"labels.txt","content":"alpha\n"},`
+	const edits = `{"type":"replace-in-file","path":"labels.txt","search":"alpha","replace":"alpha!"},{"type":"replace-in-file","path":"LABELS.txt","search":"alpha","replace":"alpha!"}`
+	for _, mode := range []string{"execute", "auto"} {
+		t.Run(mode, func(t *testing.T) {
+			root := modesFixture(t, "demo")
+			modesWriteFile(t, root, ".tpatch/features/demo/artifacts/apply-recipe.json",
+				`{"feature":"demo","operations":[`+create+edits+`]}`)
+			_, stderr, code := runCmdExit("apply", "demo", "--mode", mode, "--path", root)
+			if _, err := os.Stat(filepath.Join(root, "labels.txt")); code == 0 || !strings.Contains(stderr, "aliased replacement") || !os.IsNotExist(err) {
+				t.Fatalf("expected refusal before creation: %d %s %v", code, stderr, err)
+			}
+		})
+	}
+	t.Run("distinct-existing", func(t *testing.T) {
+		root := modesFixture(t, "demo")
+		lower := modesWriteFile(t, root, "labels.txt", "alpha\n")
+		if _, err := os.Stat(filepath.Join(root, "LABELS.txt")); err == nil {
+			t.Skip("case-insensitive filesystem")
+		}
+		upper := modesWriteFile(t, root, "LABELS.txt", "alpha\n")
+		modesWriteFile(t, root, ".tpatch/features/demo/artifacts/apply-recipe.json",
+			`{"feature":"demo","operations":[`+edits+`]}`)
+		if _, stderr, code := runCmdExit("apply", "demo", "--mode", "execute", "--path", root); code != 0 {
+			t.Fatal(stderr)
+		}
+		for _, path := range []string{lower, upper} {
+			if got, err := os.ReadFile(path); err != nil || string(got) != "alpha!\n" {
+				t.Fatalf("%s: %q %v", path, got, err)
+			}
+		}
+	})
+}
+
 func TestOrderedReplacementAliases(t *testing.T) {
 	const input = "alpha\nomega\n"
 	const first = `{"type":"replace-in-file","path":"labels.txt","search":"alpha","replace":"alpha!"}`

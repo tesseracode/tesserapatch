@@ -1359,6 +1359,9 @@ of path, search and replacement, even when other edits intervene.
 For recipes with two or more replacements, apply preflight resolves all
 operation targets and refuses different spellings of a replacement target
 (including symbolic and hard links), even without published coverage.
+If both targets are absent, case-fold-equivalent resolved paths are
+refused before creation. Existing files with distinct identities remain
+eligible even when their names differ only by case.
 For these groups `apply --mode execute` with bound incomplete coverage
 requires one match at each step before writing. This checks the searches,
 not a whole-file preimage hash. Duplicate writes, mixed operations on one

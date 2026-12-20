@@ -162,7 +162,13 @@ func checkReplacementGroups(root string, recipe ApplyRecipe, bound bool) error {
 		}
 		target := targets[op.Path]
 		for _, path := range paths {
-			if path != op.Path && sameRecipePrefixTarget(target, targets[path]) {
+			if path == op.Path {
+				continue
+			}
+			other := targets[path]
+			// Before creation there is no file identity to distinguish case variants.
+			absentPair := target.info == nil && other.info == nil
+			if sameRecipePrefixTarget(target, other) || (absentPair && strings.EqualFold(target.path, other.path)) {
 				return fmt.Errorf("aliased replacement target %q and %q; use one canonical path", op.Path, path)
 			}
 		}

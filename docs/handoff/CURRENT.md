@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D229: execute and auto both created the file before refusal or success
+at 4b09e4dc. Preflight now rejects case-fold-equivalent absent targets
+without probing by writing. Distinct existing files retain identity checks.
+Focused tests, formatting and CLI build passed. Distinct case-sensitive
+control awaits hosted Linux. Window extended through Dec 20 07:47 Pacific.
+
 OL-D229 review revision: reproduced three duplicate applications and
 one partial write at e4b7e10c. Apply preflight now resolves all operation
 targets for multi-replacement recipes and rejects aliases before writes.

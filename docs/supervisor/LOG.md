@@ -1,5 +1,11 @@
 ## Review — OL-D229 — 2026-12-20 UTC
 
+**NEEDS REVISION** at 4b09e4dc. Independent follow-up cleared existing
+aliases but found case aliases of absent files created during execution.
+Return for execute/auto controls and distinct-file compatibility.
+
+## Review — OL-D229 — 2026-12-20 UTC
+
 **NEEDS REVISION** — Gemini 4 Neon, static review of e4b7e10c.
 Raw paths miss duplicate edits and intervening writes through aliases.
 Supervisor returned for preflight identity checks and regression coverage.
