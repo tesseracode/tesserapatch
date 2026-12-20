@@ -1,3 +1,10 @@
+## Decision — OL-D239 — 2026-12-20 UTC
+
+Keep #39 draft. A pre-existing transitive hard dependency permits a
+joint synthetic preview and effect decision without weakening historical
+checks. Do not construct such dependencies retroactively. A matching
+decision is still not part of the structural receipt.
+
 ## Decision — OL-D237 — 2026-12-20 UTC
 
 Reconcile draft #39 with f2087621. Preserve the #49 acceptance record

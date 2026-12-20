@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D239: pinned_effect_test.go exercises the same-pin draft preview
+and effect decision with a recorded child -> bridge -> successor path.
+Five checks and synthetic comparison match. Without this historical
+path the plan refuses displacement even when preview succeeds. Both
+controls and CLI build passed. No writer changes. Review the separate
+receipt binding gap; synthetic results are not downstream acceptance.
+
 OL-D237: integrated #49 from f2087621. Only the supervisor log
 conflicted. Pinned round trip, ordered replacement and duplicate controls
 and CLI build passed. Keep #39 draft pending joint evidence and receipt review.
