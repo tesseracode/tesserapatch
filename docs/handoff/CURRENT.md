@@ -7,14 +7,15 @@
 OL-D251: pinned_effect_test.go isolates the historical generation guard
 with an unchanged fresh proof and a relinked decision for another
 generation. The model refused after exactly the structural charge, before
-comparison. Focused preview test and CLI build passed. Queue for push
-after run 50613725781. Test only; BASELINE BLOCKED.
+comparison. Focused preview test and CLI build passed. Hosted CI pending
+for this test-only follow-up; BASELINE BLOCKED.
 
 OL-D248: pinned_effect_test.go preserves decision diagnostics. Missing
 review, simultaneous contradiction and missing review, and relinked stale
 evidence yield no ID. Accept and check refuse before charging capture.
-Focused preview test and CLI build passed. Test model only; hosted CI
-and review pending with OL-D247. No writer or baseline approval.
+Focused preview test and CLI build passed. Run 50613725781 at 40880a57
+passed five validation jobs with release skipped. Review pending with
+OL-D247. Test model only; no writer or baseline approval.
 
 OL-D247: pinned_effect_test.go now checks that the joined charge equals
 the sum of two nonzero standalone charges and uses that sum for both
