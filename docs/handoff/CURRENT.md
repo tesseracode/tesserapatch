@@ -4,6 +4,14 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D262: internal/bindingcorrect/pinned_preview.go joins fresh structural
+capture to decision replay without slot access. pinned_effect_test.go now
+exercises the implementation, golden identity, typed findings, aggregate
+boundaries, matching/conflicting slot independence, repository invariance
+and endpoint drift. Focused serial preview and legacy tests and CLI build
+passed. Independent review pending. No CLI or writer change. Check
+unreadable slots, scratch cleanup and cross-checkout stability before CLI.
+
 OL-D261: pinned.go separates structural capture from the legacy slot tail,
 retains original generation identity and preserves underlying evidence
 issues and fatal causes. gitread.go checks for a non-nil default ceiling.

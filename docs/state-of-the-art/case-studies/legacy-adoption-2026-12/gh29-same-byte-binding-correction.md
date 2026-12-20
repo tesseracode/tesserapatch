@@ -43,7 +43,10 @@ reproves the same inputs and compares the stored bytes; it does not trust a copi
 report. The custom ref is local unless explicitly transferred. No automatic release
 policy, general parent substitution, historical V10/E4 repair, or signature is implied.
 
-### Proposed read-only evidence contract (not implemented)
+### Read-only evidence contract (internal draft, no CLI)
+
+The private `reviewedPinnedPreview` implementation accepts decoded
+inputs. CLI framing and dispatch remain proposed, not shipped.
 
 The first production step would answer **which exact decision matches
 this substitution?** It must not answer whether anyone authorized it.

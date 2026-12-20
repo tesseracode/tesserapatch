@@ -13,6 +13,36 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
+func TestPinnedPreviewIdentity(t *testing.T) {
+	p := pinnedProof{Schema: "tpatch/pinned-hard-binding/v1", Child: "child", Old: "old", Replacement: "next", Statement: "why", SharedPaths: []string{}}
+	request := rr.Digest{SHA256: strings.Repeat("a", 64), Length: 11}
+	selected := rr.Digest{SHA256: strings.Repeat("b", 64), Length: 22}
+	const wire = `{"Schema":"tpatch/reviewed-pinned-preview/v1","Record":{"Preview":{"Schema":"tpatch/pinned-hard-binding/v1","Pin":"","Child":"child","Old":"old","Replacement":"next","Statement":"why","OldManifestSHA256":"","DeclaredBase":{"OID":"","Tree":"","Parents":null},"ProducerBase":{"OID":"","Tree":"","Parents":null},"Nodes":null,"SharedPaths":[]},"Request":{"SHA256":"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa","Length":11},"Decision":{"SHA256":"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb","Length":22}}}`
+	want := rr.Digest{SHA256: "23cdd7db0d66e7cc544acb2b477bc698012efff3bcb44870bca4ab9539b3bdbf", Length: 542}
+	if raw := previewIdentityBytes(p, request, selected); string(raw) != wire || rr.DigestOf(raw) != want {
+		t.Fatalf("unexpected preview encoding: %s", raw)
+	}
+	p.Statement = "revised"
+	if rr.DigestOf(previewIdentityBytes(p, request, selected)) == want {
+		t.Fatal("rationale omitted from identity")
+	}
+}
+
+func TestPinnedPreviewCaptureFindings(t *testing.T) {
+	for _, tc := range []struct {
+		code        rr.Code
+		unavailable bool
+	}{
+		{CodeManifestAbsent, true}, {rr.CodeHistoryUnavailable, true},
+		{CodePatchBytesChanged, false}, {rr.CodeGateDisagrees, false},
+	} {
+		err := &pinnedEvidenceError{issues: []issue{{code: tc.code}}}
+		if captureUnavailable(err) != tc.unavailable {
+			t.Errorf("wrong availability for %s", tc.code)
+		}
+	}
+}
+
 func TestPinnedPreviewEffectDecision(t *testing.T) {
 	t.Run("unbound", func(t *testing.T) { checkPinnedPreview(t, false) })
 	t.Run("transitive", func(t *testing.T) { checkPinnedPreview(t, true) })
@@ -79,10 +109,7 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	}
 	in := decisionInputs(t, q, r, [3]string{"one", "two", "three"})
 	selected := rr.DigestOf(in.Decision)
-	model := func(proof pinnedProof, d rr.Digest, inputs EffectDecisionInputs, b *rr.Budget) (rr.Digest, bool) {
-		id, result := modelReviewedPlan(preview, proof, d, inputs, b)
-		return id, result.Status == DecisionMatch
-	}
+	before := treeState(t, f.root)
 	for _, check := range []bool{false, true} {
 		writer := preview
 		if check {
@@ -91,18 +118,26 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 			writer.Accept = p.Plan
 		}
 		b := rr.NewBudget()
-		if id, result := modelReviewedPlan(writer, p.Proof, selected, in, b); id != (rr.Digest{}) || result.Status != "" || b.Used() != 0 {
+		if result := reviewedPinnedPreview(writer, selected, in, b); result.Identity != nil || result.Comparison != nil || result.Status != "refused" || b.Used() != 0 {
 			t.Fatalf("slot operation reached preview: check=%v result=%+v used=%d", check, result, b.Used())
 		}
 	}
 	budget := rr.NewBudget()
-	first, ok := model(p.Proof, selected, in, budget)
-	if !ok {
-		t.Fatal("matching decision refused")
+	first := reviewedPinnedPreview(preview, selected, in, budget)
+	if first.Status != "match" || first.Identity == nil || first.Comparison == nil || first.Comparison.Status != DecisionMatch {
+		t.Fatalf("matching decision refused: %+v", first)
 	}
 	structural, replay := rr.NewBudget(), rr.NewBudget()
-	if _, err := buildPinnedProof(preview, structural); err != nil {
+	built, err := buildPinnedProof(preview, structural)
+	if err != nil {
 		t.Fatal(err)
+	}
+	short := rr.NewBudget()
+	if err := short.Charge(rr.MaxTotalProofBytes - structural.Used() + 1); err != nil {
+		t.Fatal(err)
+	}
+	if got := reviewedPinnedPreview(preview, selected, in, short); got.Status != "unavailable" || got.Identity != nil || got.Comparison != nil {
+		t.Fatalf("capture exhaustion: %+v", got)
 	}
 	// Change only the requested generation, not the supplied proof. The
 	// join must refuse after fresh capture but before decision replay.
@@ -110,9 +145,9 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 	wrongGeneration.Plan.Original.Number++
 	mismatched := decisionInputs(t, wrongGeneration, r, [3]string{"one", "two", "three"})
 	probe := rr.NewBudget()
-	id, comparison := modelReviewedPlan(preview, p.Proof, rr.DigestOf(mismatched.Decision), mismatched, probe)
-	if id != (rr.Digest{}) || comparison.Status != "" || probe.Used() != structural.Used() {
-		t.Fatalf("generation mismatch: id=%v comparison=%+v used=%d want=%d", id, comparison, probe.Used(), structural.Used())
+	mismatch := reviewedPinnedPreview(preview, rr.DigestOf(mismatched.Decision), mismatched, probe)
+	if mismatch.Identity != nil || mismatch.Comparison != nil || mismatch.Status != "refused" || probe.Used() != structural.Used() {
+		t.Fatalf("generation mismatch: %+v used=%d want=%d", mismatch, probe.Used(), structural.Used())
 	}
 	if result := CompareEffectDecisionWithBudget(preview.Path, p.Proof.Pin, selected, in, replay); result.Status != DecisionMatch {
 		t.Fatalf("standalone replay: %+v", result)
@@ -122,11 +157,11 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 		t.Fatalf("combined charge %d, structural %d, replay %d", budget.Used(), structural.Used(), replay.Used())
 	}
 	other := decisionInputs(t, q, r, [3]string{"one", "two", "four"})
-	second, ok := model(p.Proof, rr.DigestOf(other.Decision), other, rr.NewBudget())
-	if !ok || first == second {
+	second := reviewedPinnedPreview(preview, rr.DigestOf(other.Decision), other, rr.NewBudget())
+	if second.Identity == nil || *first.Identity == *second.Identity {
 		t.Fatal("distinct selected decisions must produce distinct reviewed plans")
 	}
-	if _, ok := model(p.Proof, selected, other, rr.NewBudget()); ok {
+	if got := reviewedPinnedPreview(preview, selected, other, rr.NewBudget()); got.Identity != nil || got.Status != "contradiction" {
 		t.Fatal("crossed decision selection accepted")
 	}
 	framed := in
@@ -136,14 +171,18 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 		if err := b.Charge(rr.MaxTotalProofBytes - want + over); err != nil {
 			t.Fatal(err)
 		}
-		id, result := modelReviewedPlan(preview, p.Proof, selected, framed, b)
+		got := reviewedPinnedPreview(preview, selected, framed, b)
+		result := got.Comparison
+		if result == nil || got.Status != string(result.Status) {
+			t.Fatalf("missing comparison or wrong status: %+v", got)
+		}
 		if over == 0 {
-			if result.Status != DecisionMatch || id != first || b.Used() != rr.MaxTotalProofBytes {
-				t.Fatalf("exact budget: %v %+v used=%d", id, result, b.Used())
+			if result.Status != DecisionMatch || !reflect.DeepEqual(got, first) || b.Used() != rr.MaxTotalProofBytes {
+				t.Fatalf("exact budget: %+v used=%d", got, b.Used())
 			}
-		} else if result.Status != DecisionUnavailable || id != (rr.Digest{}) || len(result.Contradicted) != 0 ||
+		} else if result.Status != DecisionUnavailable || got.Identity != nil || len(result.Contradicted) != 0 ||
 			!strings.Contains(strings.Join(result.Unknown, "\n"), string(rr.CodeLimitExceeded)+": proof/capture bytes would reach") {
-			t.Fatalf("one byte short: %v %+v used=%d", id, result, b.Used())
+			t.Fatalf("one byte short: %+v used=%d", result, b.Used())
 		}
 	}
 	badLength := selected
@@ -163,10 +202,11 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 		{noReview, badLength, DecisionContradiction, true},
 		{relinked, rr.DigestOf(relinked.Decision), DecisionContradiction, false},
 	} {
-		id, result := modelReviewedPlan(preview, p.Proof, tc.digest, tc.inputs, rr.NewBudget())
-		if id != (rr.Digest{}) || result.Status != tc.want || (len(result.Unknown) > 0) != tc.unknown ||
+		got := reviewedPinnedPreview(preview, tc.digest, tc.inputs, rr.NewBudget())
+		result := got.Comparison
+		if got.Identity != nil || got.Status != string(tc.want) || result == nil || result.Status != tc.want || (len(result.Unknown) > 0) != tc.unknown ||
 			(len(result.Contradicted) > 0) != (tc.want == DecisionContradiction) {
-			t.Fatalf("expected %s, unknown=%v, no ID: %+v %+v", tc.want, tc.unknown, id, result)
+			t.Fatalf("expected %s, unknown=%v, no ID: %+v %+v", tc.want, tc.unknown, got, result)
 		}
 		if !tc.unknown && !strings.Contains(strings.Join(result.Contradicted, ","), "evidence mismatch") {
 			t.Fatalf("relinked evidence not independently checked: %+v", result)
@@ -182,7 +222,7 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 		{"missing selection", rr.Digest{}, in}, {"wrong length", badLength, in},
 		{"extra LF", selected, doubleLF},
 	} {
-		if id, ok := model(p.Proof, tc.digest, tc.inputs, rr.NewBudget()); ok || id != (rr.Digest{}) {
+		if got := reviewedPinnedPreview(preview, tc.digest, tc.inputs, rr.NewBudget()); got.Status == "match" || got.Identity != nil {
 			t.Fatalf("accepted %s", tc.name)
 		}
 	}
@@ -226,52 +266,28 @@ func checkPinnedPreview(t *testing.T, transitive bool) {
 				}
 			}
 		}
-		if _, ok := model(wrong, selected, in, rr.NewBudget()); ok {
+		copy := *built
+		copy.proof = wrong
+		if copy.agreesWith(q) {
 			t.Fatalf("accepted unrelated %s", field)
 		}
 	}
-}
-
-// Test-only contract for joining a freshly proved preview to a separately
-// selected decision. This is not a receipt format or publication authority.
-// Empty status means the structural preconditions prevented comparison.
-func modelReviewedPlan(preview PinnedRequest, proof pinnedProof, selected rr.Digest, in EffectDecisionInputs, budget *rr.Budget) (rr.Digest, EffectDecisionResult) {
-	if preview.Check || preview.Accept != "" || !decisionDigest(selected) {
-		return rr.Digest{}, EffectDecisionResult{}
+	if !reflect.DeepEqual(before, treeState(t, f.root)) {
+		t.Fatal("preview mutated repository")
 	}
-	q, err := decodeExchange(bytes.TrimSuffix(in.Request, []byte{'\n'}))
-	if err != nil || q.Pin != proof.Pin || q.Plan.Child != proof.Child ||
-		q.Plan.Original.Slug != proof.Old || q.Plan.Successor != proof.Replacement {
-		return rr.Digest{}, EffectDecisionResult{}
-	}
-	fresh, err := buildPinnedProof(preview, budget)
-	if err != nil || !reflect.DeepEqual(fresh.proof, proof) {
-		return rr.Digest{}, EffectDecisionResult{}
-	}
-	var children, rows int
-	for _, node := range proof.Nodes {
-		if node.Feature != proof.Child {
-			continue
-		}
-		children++
-		for _, row := range node.HistoricalRows {
-			if row.Kind == store.DependencyKindHard && row.Slug == proof.Old {
-				rows++
-				if row != fresh.original {
-					return rr.Digest{}, EffectDecisionResult{}
-				}
-			}
+	ref := "refs/tpatch/pinned-bindings/" + q.Pin + "/child"
+	matching := strings.TrimSpace(string(f.gitIn(built.image, "hash-object", "-w", "--stdin")))
+	for _, blob := range []string{matching, f.git("rev-parse", q.Pin+":"+path)} {
+		f.git("update-ref", ref, blob)
+		before := treeState(t, f.root)
+		got := reviewedPinnedPreview(preview, selected, in, rr.NewBudget())
+		if !reflect.DeepEqual(got, first) || !reflect.DeepEqual(before, treeState(t, f.root)) {
+			t.Fatalf("slot affected preview: %+v", got)
 		}
 	}
-	if children != 1 || rows != 1 || fresh.original.ParentGeneration != q.Plan.Original.Number {
-		return rr.Digest{}, EffectDecisionResult{}
+	f.commit("move HEAD after comparison")
+	drift := built.finishPreview(pinnedPreviewResult{Comparison: first.Comparison}, rr.DigestOf(in.Request), selected)
+	if drift.Status != "freshness-refused" || drift.Identity != nil || drift.Comparison.Status != DecisionMatch {
+		t.Fatalf("freshness: %+v", drift)
 	}
-	result := CompareEffectDecisionWithBudget(preview.Path, proof.Pin, selected, in, budget)
-	if result.Status != DecisionMatch {
-		return rr.Digest{}, result
-	}
-	return rr.DigestOf(effectBytes("reviewed-preview-model", struct {
-		Preview  pinnedProof
-		Decision rr.Digest
-	}{proof, selected})), result
 }

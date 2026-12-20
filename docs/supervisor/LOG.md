@@ -1,3 +1,9 @@
+## Review — OL-D261 — 2026-12-20 UTC
+
+**APPROVED WITH NOTES** at b7a03dff for read-only orchestration. Classify
+both retained issues and typed causes. Require fresh endpoint checks and
+slot independence. No writer approval.
+
 ## Review — OL-D260 — 2026-12-20 UTC
 
 **APPROVED WITH NOTES** at 4b5aab3f. Independent design review cleared
