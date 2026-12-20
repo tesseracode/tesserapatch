@@ -4,6 +4,10 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D242: integrated #50 from 4b1d6b19. Only the supervisor log
+conflicted. Preview, decision, receipt round trip, manifest controls
+and CLI build passed. Keep #39 draft pending receipt evidence review.
+
 OL-D239: pinned_effect_test.go exercises the same-pin draft preview
 and effect decision with a recorded child -> bridge -> successor path.
 Five checks and synthetic comparison match. Without this historical
@@ -43,10 +47,11 @@ Formatting, diff checks, CLI build and focused TestPinnedBindingRoundTrip,
 TestAssessEffectsCLI and TestCompareDecisionCLI passed. Hosted CI pending.
 Rev18 is offline replay material only; it cannot authorize a live gate.
 
-OL-D236: #49 accepted at 898ef0a3 after independent review and hosted
-run 50571027292. Ordered edits remain incomplete coverage. #48 passed
-post-merge run 50570889078. Verify #49 on main and reconcile #50 and
-draft #39. BASELINE BLOCKED on evidence, aggregate budget and qualification.
+OL-D241: #50 accepted at 734017e3 after independent review and hosted
+run 50584536638. #49 passed main run 50582917497. Verify #50 on main
+and reconcile draft #39. BASELINE BLOCKED on receipt evidence, aggregate
+budget and downstream qualification. Lookup provenance does not restore
+missing manifests. Preserve endpoint object verification.
 Overnight engineering window extended through Dec 20 07:47 Pacific.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.

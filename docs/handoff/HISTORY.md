@@ -24454,3 +24454,12 @@ Execute and auto regressions, bounded simulation, prefix controls, source
 guard, lifecycle and soak passed. Independent integration review approved;
 five hosted validation jobs passed, release skipped. No generator changes
 or expansion of complete coverage. Compact generation remains deferred.
+
+## 2026-12-20 06:52 UTC — OL-D233/238/241 — #50 accepted
+
+f2087621..734017e3. Manifest lookup refusals identify candidate, landing,
+prerequisite or later writer and the actual committed view. Restoring a
+manifest later does not prove its presence at landing. Budget exhaustion
+remains unavailable. Focused provenance, replay, lineage, guard and build
+checks passed. Independent review approved 35a14e1c; implementation
+unchanged after integration. Five hosted jobs passed, release skipped.

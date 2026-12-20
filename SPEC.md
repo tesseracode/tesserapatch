@@ -611,6 +611,8 @@ Landing replay separates optional native companion files from product
 changes (see `docs/dependencies.md`). They stay in the committed
 transition and confer no authority. They cannot replace a generation
 manifest, canonical patch, recipe or status, or clear a stale warning.
+Standalone generation manifest lookup failures include the lookup role
+and full commit ID of the tree read. They remain unavailable evidence.
 
 `plan` derives structural identity, targets, ordered checks, scope and
 optional control deltas. `reproduce` checks external observations

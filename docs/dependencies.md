@@ -447,7 +447,10 @@ them as product edits, rely on their contents as proof or override separate
 coverage or stale-recipe checks. Unknown excluded paths, other owners,
 deletions and mode changes remain refusals. A missing generation manifest
 must be investigated at the reported revision; a later copy is not proof
-of the original landing. A total-budget refusal is not proof of absence.
+of the original landing. Standalone manifest lookup failures identify
+the candidate, landing, prerequisite or later writer and the commit read.
+Prerequisites are checked in the dependent's landing tree, not at the
+candidate pin. A total-budget refusal is not proof of absence.
 If the canonical patch cannot be read, replay remains unavailable.
 That alone does not establish a snapshot mismatch.
 

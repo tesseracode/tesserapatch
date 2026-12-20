@@ -15,6 +15,10 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D241 — #50 ACCEPTED (f2087621..734017e3):** Manifest lookup
+failures identify the role and actual revision. Aggregate proof limits
+and evidence requirements remain unchanged.
+
 **✅ OL-D236 — #49 ACCEPTED (9af06cf3..898ef0a3):** Restore ordered
 same-file replacements with incomplete coverage and duplicate safeguards.
 The optional compact generator in #47 remains deferred.

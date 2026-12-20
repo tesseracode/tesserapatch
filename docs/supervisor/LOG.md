@@ -1,3 +1,8 @@
+## Decision — OL-D242 — 2026-12-20 UTC
+
+Integrate #50 from 4b1d6b19 into draft #39. Preserve the manifest
+diagnostics and the unresolved receipt evidence requirements.
+
 ## Decision — OL-D239 — 2026-12-20 UTC
 
 Keep #39 draft. A pre-existing transitive hard dependency permits a
@@ -29,6 +34,25 @@ comparison cannot establish which evidence the receipt accepted.
 ## Decision — OL-D232 — 2026-12-20 UTC
 
 Reconcile draft #39 with 9af06cf3. No change to receipt authority.
+
+## Decision — OL-D241 — 2026-12-20 UTC
+
+**APPROVED** under OL-D107 §11 for main only. Run 50584536638 at
+734017e35322798fd8fc7f5cd2f12df9ff93cc9a passed five validation jobs;
+release skipped. The bindingcorrect tree matches independent review
+at 35a14e1c. Fast-forward from f2087621 with tracking only. No waiver.
+
+## Decision — OL-D238 — 2026-12-20 UTC
+
+Run 50574976269 passed five validation jobs at 35a14e1c; release skipped.
+Integrate f2087621 and qualify the combined head before acceptance.
+
+## Review — OL-D233 — 2026-12-20 UTC
+
+**APPROVED** by independent static reviewer at
+35a14e1c5c579a1061bee7b0a77e0605fe3fc662. All four lookup roles use
+the actual committed view. Prior findings, refusal classification, proof
+limits and successful evidence identities are preserved.
 
 ## Decision — OL-D236 — 2026-12-20 UTC
 
