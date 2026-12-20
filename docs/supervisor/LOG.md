@@ -1,3 +1,8 @@
+## Decision — OL-D231 — 2026-12-20 UTC
+
+Reconcile #49 with 9af06cf3. Preserve both changelog entries and the
+review history. Require new qualification before landing.
+
 ## Review — OL-D229 — 2026-12-20 UTC
 
 **NEEDS REVISION** at 4b09e4dc. Independent follow-up cleared existing
@@ -10,6 +15,25 @@ Return for execute/auto controls and distinct-file compatibility.
 Raw paths miss duplicate edits and intervening writes through aliases.
 Supervisor returned for preflight identity checks and regression coverage.
 No CI verdict inferred.
+
+## Decision — OL-D230 — 2026-12-20 UTC
+
+**APPROVED** for main under OL-D107 §11. Independent approval and
+run 50561752694 cover 2f6d3e19d46c2e03173667cd106616126ad0d8e3.
+Five hosted jobs passed; release skipped. Fast-forward from a9760da1
+with tracking only. No release, writer approval or budget change.
+
+## Review — OL-D228 — 2026-12-20 UTC
+
+**APPROVED** by independent follow-up reviewer at 2f6d3e19. Mandatory
+read failures still block replay and cannot supply a historical result.
+CI qualification remains separate.
+
+## Review — OL-D228 — 2026-12-20 UTC
+
+**NEEDS REVISION** — Gemini 4 Neon, static review of c73059f2.
+An unavailable patch can produce a spurious snapshot contradiction.
+Returned for evidence classification and boundary regressions.
 
 ## Decision — OL-D226 — 2026-12-19 UTC
 

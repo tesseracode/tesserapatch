@@ -607,6 +607,11 @@ produced files only. The request and shared budget limits do not change.
 Require explicit full local commit `Pin` and `Stage` on every request.
 The request, artifact reads and replay share a 64 MiB budget.
 
+Landing replay separates optional native companion files from product
+changes (see `docs/dependencies.md`). They stay in the committed
+transition and confer no authority. They cannot replace a generation
+manifest, canonical patch, recipe or status, or clear a stale warning.
+
 `plan` derives structural identity, targets, ordered checks, scope and
 optional control deltas. `reproduce` checks external observations
 (`tpatch/effect-observation/v1`), including separate required and forbidden

@@ -4,6 +4,9 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D231: integrate #48 at 9af06cf3. Requalify the merged head and
+review the absent case-variant control before acceptance.
+
 OL-D229: execute and auto both created the file before refusal or success
 at 4b09e4dc. Preflight now rejects case-fold-equivalent absent targets
 without probing by writing. Distinct existing files retain identity checks.
@@ -35,6 +38,11 @@ and recipe_authority_s6_soak_test.go against SPEC and CHANGELOG.
 Grouped replacements stay incomplete. Missing/ambiguous second search
 refused before product writes. Focused CLI/workflow checks, build and
 formatting passed; independent review and hosted CI pending.
+
+OL-D230: #48 accepted at 2f6d3e19 after independent re-review and
+hosted run 50561752694. BASELINE BLOCKED. Reconcile #49 and draft #39;
+investigate aggregate budget and manifest provenance separately.
+Overnight engineering window extended through Dec 20 07:47 Pacific.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.
 Run 50472141684 passed. Supervisor verified the manifest correction.
