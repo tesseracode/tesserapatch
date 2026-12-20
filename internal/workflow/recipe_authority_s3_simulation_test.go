@@ -11,6 +11,39 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/patchobs"
 )
 
+func TestRGAS3OrderedReplacements(t *testing.T) {
+	obs := rgaS3Observe(t, rgaS3ModifyPatch, rgaS3Image{pre: "old\n", post: "new\n"})
+	ops := []RecipeOperation{
+		{Type: "replace-in-file", Path: "a.txt", Search: "old", Replace: "middle"},
+		{Type: "replace-in-file", Path: "a.txt", Search: "middle", Replace: "new"},
+	}
+	recipe := ApplyRecipe{Feature: "s3", Operations: ops}
+	sim, err := SimulateRecipeCoverage(obs, recipe)
+	if err != nil || !sim.ExactPostimage || sim.AllAlreadyPresent {
+		t.Fatalf("ordered simulation: %+v %v", sim, err)
+	}
+	c := rgaS3Build(t, rgaS3Inputs(t, obs, ops...))
+	if c.CoverageStatus != CoverageIncomplete || !slices.Equal(c.Effects[0].OperationIndexes, []int{1, 2}) ||
+		!slices.Contains(c.Effects[0].ReasonCodes, "operation-not-reclassifiable") {
+		t.Fatalf("ordered coverage: %+v", c)
+	}
+	add := rgaS3Observe(t, rgaS3AddPatch, rgaS3Image{post: "new\n"})
+	if sim, err := SimulateRecipeCoverage(add, recipe); err != nil || sim.ExactPostimage {
+		t.Fatalf("missing preimage: %+v %v", sim, err)
+	}
+	if _, err := replayReplacements("old"+strings.Repeat(".", recipePrefixMaxBytes-3), recipe, []int{1, 2}); err != errRecipePrefixLimit {
+		t.Fatalf("oversized intermediate: %v", err)
+	}
+	ops[0].Search = ""
+	if _, err := replayReplacements("old", recipe, []int{1, 2}); err == nil {
+		t.Fatal("empty search accepted")
+	}
+	ops[0] = rgaS3Write("a.txt", "old\n", "middle\n", false)
+	if _, err := SimulateRecipeCoverage(obs, recipe); err == nil {
+		t.Fatal("mixed write and replacement accepted")
+	}
+}
+
 func TestRGAS3SimulationAssignmentsAndCompleteSet(t *testing.T) {
 	patch := rgaS3ModifyPatch + strings.ReplaceAll(rgaS3AddPatch, "a.txt", "z.txt")
 	obs := rgaS3Observe(t, patch, rgaS3Image{pre: "old\n", post: "new\n"}, rgaS3Image{post: "new\n"})

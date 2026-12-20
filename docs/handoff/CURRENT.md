@@ -4,6 +4,10 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D237: integrated #49 from f2087621. Only the supervisor log
+conflicted. Pinned round trip, ordered replacement and duplicate controls
+and CLI build passed. Keep #39 draft pending joint evidence and receipt review.
+
 OL-D235: synthetic same-pin cross-check at 3f2c1267. The divergent
 shared-path preview succeeds but effect planning refuses the child's
 displacement of an unbound successor. Adding an explicit hard successor
@@ -32,9 +36,10 @@ Formatting, diff checks, CLI build and focused TestPinnedBindingRoundTrip,
 TestAssessEffectsCLI and TestCompareDecisionCLI passed. Hosted CI pending.
 Rev18 is offline replay material only; it cannot authorize a live gate.
 
-OL-D230: #48 accepted at 2f6d3e19 after independent re-review and
-hosted run 50561752694. BASELINE BLOCKED. Reconcile #49 and draft #39;
-investigate aggregate budget and manifest provenance separately.
+OL-D236: #49 accepted at 898ef0a3 after independent review and hosted
+run 50571027292. Ordered edits remain incomplete coverage. #48 passed
+post-merge run 50570889078. Verify #49 on main and reconcile #50 and
+draft #39. BASELINE BLOCKED on evidence, aggregate budget and qualification.
 Overnight engineering window extended through Dec 20 07:47 Pacific.
 
 **OL-D226 — 2026-12-19 UTC.** #46 accepted, b6ab3050..1a2dbeb1.

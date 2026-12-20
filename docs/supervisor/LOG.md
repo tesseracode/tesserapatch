@@ -1,3 +1,8 @@
+## Decision — OL-D237 — 2026-12-20 UTC
+
+Reconcile draft #39 with f2087621. Preserve the #49 acceptance record
+and the separate #39 evidence blockers. No change to writer authority.
+
 ## Decision — OL-D235 — 2026-12-20 UTC
 
 **BLOCKED**. Synthetic preview and effect plan disagree on the same
@@ -17,6 +22,39 @@ comparison cannot establish which evidence the receipt accepted.
 ## Decision — OL-D232 — 2026-12-20 UTC
 
 Reconcile draft #39 with 9af06cf3. No change to receipt authority.
+
+## Decision — OL-D236 — 2026-12-20 UTC
+
+**APPROVED** under OL-D107 §11 for main only. Independent integration
+review and run 50571027292 cover 898ef0a32ad9c7f5d694ad8d5ad0b4e2a472e805.
+Five validation jobs passed; release skipped. Fast-forward from 9af06cf3
+with tracking only. Keep #47 open for the deferred generator work.
+
+## Review — OL-D231 — 2026-12-20 UTC
+
+**APPROVED** by independent integration reviewer at
+898ef0a32ad9c7f5d694ad8d5ad0b4e2a472e805 against 9af06cf3.
+Auto and execute refuse absent case aliases before creation. Existing
+distinct files retain identity checks. Ordered edits remain incomplete.
+Static review only; hosted qualification required before acceptance.
+
+## Decision — OL-D231 — 2026-12-20 UTC
+
+Reconcile #49 with 9af06cf3. Preserve both changelog entries and the
+review history. Require new qualification before landing.
+
+## Review — OL-D229 — 2026-12-20 UTC
+
+**NEEDS REVISION** at 4b09e4dc. Independent follow-up cleared existing
+aliases but found case aliases of absent files created during execution.
+Return for execute/auto controls and distinct-file compatibility.
+
+## Review — OL-D229 — 2026-12-20 UTC
+
+**NEEDS REVISION** — Gemini 4 Neon, static review of e4b7e10c.
+Raw paths miss duplicate edits and intervening writes through aliases.
+Supervisor returned for preflight identity checks and regression coverage.
+No CI verdict inferred.
 
 ## Decision — OL-D230 — 2026-12-20 UTC
 

@@ -6,6 +6,12 @@ All notable changes to tpatch are recorded here.
 
 ### Recipe assessment and ownership (#19)
 
+- Restore manual recipes with multiple ordered replacements on the same
+  file (#47). Coverage stays incomplete; with that coverage, explicit apply
+  checks each search for a unique match before writing. Apply refuses
+  repeated identical edits and checks for aliases, including case variants
+  of paths the recipe would create.
+
 - Read-only landing assessment now recognizes optional native feature
   records without requiring them or treating them as product changes.
 
