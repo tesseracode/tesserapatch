@@ -1,3 +1,12 @@
+## Decision — OL-D284 — 2026-12-21 UTC
+
+Accept #55 under OL-D107 §11 at 87963fc0c5322997c17be8ee2deba2ef8878cd3e
+plus tracking only. Run 50772112588 passed five jobs; release skipped.
+All three advisory differences from 156572134016 occurred previously in
+156528124133 and 156383599146. Three reviews and rechecks informed the
+D5 correction. Qualify latest failure codes and freshness in isolation
+only. No admission, historical correction, writer or release authority.
+
 ## Decision — OL-D283 — 2026-12-21 UTC
 
 Restore the exact frozen status_schema_test.go from bf982739 for

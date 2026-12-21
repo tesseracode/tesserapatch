@@ -24492,3 +24492,13 @@ cfcbdf0e..2ae18048 (#53). D273 requested revision, D274 corrected
 empty selector dispatch, D276 integrated main. Focused CLI, ownership,
 budget and guide checks passed, as did five hosted jobs. The diagnostic
 preserves the unresolved claim but never grants authority or a plan.
+
+## 2026-12-21 11:37 UTC — OL-D278–284
+
+bf982739..87963fc0 (#55). Latest native failures retain closed codes;
+freshness binds captured dependencies. Independent and Neon reviews
+requested revisions then approved with notes. Opus approved with notes
+then caught capture-time D5 rejection. D280 separated live comparison;
+D281 restored the forward test preimage. D282–283 preserved historical
+schema and fixture pins. Five hosted validation jobs passed. Repeated
+large status scans remain a performance follow-up.

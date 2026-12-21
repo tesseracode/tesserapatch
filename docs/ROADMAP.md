@@ -15,6 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D284 — #55 ACCEPTED (bf982739..87963fc0):** Retain latest
+verification failure codes and check dependency evidence for freshness.
+
 **✅ OL-D277 — #53 ACCEPTED (cfcbdf0e..2ae18048):** Diagnostic-only missing supersession
 manifest probes against main after #52. No new ownership rules.
 

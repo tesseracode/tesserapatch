@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
+
+OL-D284: #55 accepted bf982739..87963fc0. Five validation jobs passed
+in 50772112588. Earlier pending notes below are superseded. Next:
+prevent silent loss of parent evidence during generation capture.
+No full guarded run; a fresh reviewed runner is still required.
 
 OL-D283: Ubuntu job 156658520817 failed PIB-391 because the new
 TestP12VerifyEvidenceTypes was in a frozen test source. Relocate it
