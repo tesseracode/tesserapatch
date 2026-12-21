@@ -2,7 +2,32 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+OL-D295 implementation from 332c90af: carry bounded input bytes through
+the final index audit, independently check the committed tree, and keep
+publication/recovery separate from reporting an evidence mismatch.
+The reader now retains raw child history and validates selected rows;
+the CLI checks unfiltered blob IDs and defers post-commit audit errors
+through index publication. No journal change, history repair, source
+replay or evidence-triggered HEAD rewrite. The audit covers the checked
+child files, not an atomic parent graph. A crash before reporting a hook
+mismatch does not add evidence authority to journal recovery.
+
+Changed internal/cli/{land,land_evidence,land_evidence_test}.go,
+internal/workflow/{patch_generations,land_evidence,recipe_barrier_test}.go,
+SPEC, CHANGELOG, ADR-024 D5 and six asset surfaces plus assets_test.go.
+Controls cover filters, exact committed blobs, absent recipe with native
+history, hook alteration, failed ordinary land after same-patch recipe
+creation, disabled-DAG edge edits/parent advancement, malformed tuples
+and prior journal recovery followed by stale refusal.
+
+Static only: gofmt and diff checks; no tests/build/vet/CI or push.
+Three rechecks required. After review: CLI
+`^Test(P11Land|Land|ACLD|ACL3_|Rev1Land|P03GenerationSnapshot)`,
+workflow `^Test(RecipeBarrierLibrary|P0[348]GenerationSnapshot)` and
+assets `^TestSkill`. Review status serialization parity, Git entry
+handling, post-commit diagnostics and conditional retry guidance.
 
 OL-D294 independent review: staged artifact conversion and malformed
 raw parent tuples block qualification at 05dc3764. Opus also found

@@ -145,6 +145,8 @@ var requiredAnchors = []struct {
 	{"patch-amend/refresh", "tpatch feature patch refresh <slug>"},
 	{"patch-amend/fixup", "tpatch feature patch fixup <slug>"},
 	{"patch-amend/stale-label", "parent-generation-stale"},
+	{"land/conditional-retry", "`tpatch land <slug> --no-record` restages current files and is stricter than plain land, even with the DAG disabled"},
+	{"land/history", "same-byte capture does not repair history"},
 	// Wave β (v0.12.0, PRD-write-file-recipe-safety §3.1 + ADR-029 D1):
 	// every shipped skill surface must mention the new `preimage_hash`
 	// field on `write-file` operations so harness agents learn the

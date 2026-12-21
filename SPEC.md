@@ -372,7 +372,7 @@ grants satisfaction or replacement authority. Same-byte skips and existing
 caller error handling are unchanged. Refusal does not roll back earlier
 patch writes or make separate live reads atomic.
 
-#### Reusing recorded evidence for `land --no-record` (OL-D294)
+#### Reusing recorded evidence for `land --no-record` (OL-D295)
 
 After any prior journal recovery and ADR-013 D19 base validation, before
 new staging, notes or commit, read the canonical patch and optional recipe
@@ -391,10 +391,29 @@ manifest leaves no historical comparison; a zero/empty parent tuple
 asserts no identity. Neither licenses malformed present history or
 loss of a pinned parent. Soft ordering is not a prerequisite.
 
+Validate the selected rows before interpreting zeroes. Require `slug`,
+`kind`, `satisfied_by`, `parent_generation` and `parent_patch_sha256`.
+`satisfied_patch_id` and `parent_recipe_sha256` may be omitted. Reject
+null fields and partial identities. Only generation zero with both
+digests empty denotes an unknown parent.
+
+After the last `git add`, compare the alternate index to the exact
+checked child patch, recipe, manifest and intended post-note status.
+Require literal paths, stage-zero regular files with unfiltered blob IDs
+and no entry for absent inputs. Git conversions that change these bytes
+refuse before commit. Audit the resulting commit independently: a hook
+can change it after staging. On mismatch report that HEAD advanced,
+finish normal index publication or report pending recovery, and do not
+report a landing or rewind HEAD for evidence drift.
+
 The check neither creates a generation nor updates coverage, infers
 satisfaction, or verifies worktree effects. Separate reads are not an
-atomic snapshot. An intact staged retry remains eligible; inspect
-divergent inputs rather than editing history to force a retry.
+atomic snapshot. `--no-record` is stricter than plain land even with
+the DAG disabled. It restages current files, not just a retained index.
+After failure inspect staged and current changes. Same-patch recipe
+creation, edge edits and parent advances can invalidate a retry. Use
+plain `tpatch land <slug>` when appropriate; a same-byte capture does
+not repair historical bindings.
 
 #### Latest native verification evidence (OL-D278)
 

@@ -129,7 +129,7 @@ func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 			return PreflightGenerationDependencies(s, "demo", nil)
 		}},
 		{"ReadLandEvidence", func(s *store.Store) error {
-			_, _, err := ReadLandEvidence(s, "demo", store.FeatureStatus{}, nil)
+			_, err := ReadLandEvidence(s, "demo", store.FeatureStatus{}, nil)
 			return err
 		}},
 		{"LoadRecipe", func(s *store.Store) error { return recipeBarrierErr(LoadRecipe(s, "demo")) }},

@@ -539,11 +539,17 @@ func generationFile(s *store.Store, slug, relative string) ([]byte, error) {
 }
 
 func generationParent(s *store.Store, slug string) (store.PatchGeneration, error) {
-	var zero store.PatchGeneration
 	raw, err := generationFile(s, slug, "artifacts/patch-generations.json")
 	if err != nil {
-		return zero, fmt.Errorf("patch-generations.json: %w", err)
+		return store.PatchGeneration{}, fmt.Errorf("patch-generations.json: %w", err)
 	}
+	return selectRecordedGeneration(slug, raw, nil)
+}
+
+// Preserve the selected entry's raw fields for consumers that must
+// distinguish absent or null values from the native decoder's zeroes.
+func selectRecordedGeneration(slug string, raw []byte, selected *map[string]json.RawMessage) (store.PatchGeneration, error) {
+	var zero store.PatchGeneration
 	if raw == nil {
 		return zero, nil
 	}
@@ -576,6 +582,9 @@ func generationParent(s *store.Store, slug string) (store.PatchGeneration, error
 	}
 	if bytes.Equal(fields["recipe_sha256"], []byte("null")) || g.RecipeSHA256 != "" && (len(g.RecipeSHA256) != 64 || !isLowercaseHex(g.RecipeSHA256)) {
 		return zero, fmt.Errorf("%w: generation %d: invalid recipe_sha256", store.ErrMalformedManifest, g.Generation)
+	}
+	if selected != nil {
+		*selected = fields
 	}
 	return g, nil
 }

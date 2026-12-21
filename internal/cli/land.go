@@ -64,7 +64,7 @@ See docs/prds/PRD-tpatch-land.md for the full contract.`,
 	}
 	cmd.Flags().String("message", "", "Commit subject (overrides spec.md/request.md derivation)")
 	cmd.Flags().Bool("allow-extra-paths", false, "Permit staging paths outside the feature's recorded patch scope (one-line warning per file)")
-	cmd.Flags().Bool("no-record", false, "Skip record; check the existing patch, recipe and direct dependencies against available generation evidence")
+	cmd.Flags().Bool("no-record", false, "Restage current files without record; require matching patch, recipe and direct dependency evidence even with the DAG disabled")
 	cmd.Flags().String("from", "", "Forwarded to the embedded record step (committed-range capture base)")
 	cmd.Flags().Bool("auto", false, "Forwarded to the embedded record step (--auto baseline inference); mutually exclusive with --from")
 	cmd.Flags().String("files", "", "Forwarded to the embedded record step (comma-separated pathspecs)")
@@ -159,6 +159,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 	// because pre-validating a value `record` is expected to replace has
 	// no content.
 	var patch, recipeSHA string
+	var evidence workflow.LandEvidence
 	if noRecord {
 		note := noteNone
 		if journalPending {
@@ -187,10 +188,11 @@ func runLand(cmd *cobra.Command, slug string) error {
 				return err
 			}
 		}
-		patch, recipeSHA, err = workflow.ReadLandEvidence(s, slug, status, originalStatus)
+		evidence, err = workflow.ReadLandEvidence(s, slug, status, originalStatus)
 		if err != nil {
-			return fmt.Errorf("land --no-record refuses feature %q: %w; inspect the recorded inputs before retrying", slug, err)
+			return fmt.Errorf("land --no-record refuses feature %q: %w; inspect staged and current changes before using `tpatch land %s` if appropriate; same-byte capture does not repair history", slug, err, slug)
 		}
+		patch, recipeSHA = string(evidence.Patch), evidence.RecipeTrailer
 	}
 
 	// GH #7 rev-3 (F1) — PRE-RECORD GATE. Discovery runs here, before
@@ -422,12 +424,12 @@ func runLand(cmd *cobra.Command, slug string) error {
 	// The audit passed. Only now is the landed-at note written, and
 	// only status.json is staged. The preimage is captured first so
 	// any later abort leaves no false `landed at` note behind.
-	statusPre, err = captureFileState(statusAbs)
+	preimage, err := captureFileState(statusAbs)
 	if err != nil {
 		return abort(fmt.Errorf("land: cannot snapshot %s: %w", statusRel, err))
 	}
 	if noRecord {
-		if !bytes.Equal(statusPre.data, originalStatus) {
+		if !bytes.Equal(preimage.data, originalStatus) {
 			return abort(fmt.Errorf("land --no-record refuses: %w: status.json changed during staging", workflow.ErrLandEvidenceChanged))
 		}
 	} else {
@@ -437,6 +439,17 @@ func runLand(cmd *cobra.Command, slug string) error {
 		}
 	}
 	status.Notes = strings.TrimSpace(fmt.Sprintf("landed at %s", now))
+	var blobs []landBlob
+	if noRecord {
+		if status.UpdatedAt == "" {
+			status.UpdatedAt = now
+		}
+		blobs, err = expectedLandBlobs(s.Root, statusRel, status, evidence)
+		if err != nil {
+			return abort(fmt.Errorf("land --no-record: %w", err))
+		}
+	}
+	statusPre = preimage
 	if err := s.SaveFeatureStatus(status); err != nil {
 		return abort(fmt.Errorf("land: cannot update status.json notes: %w", err))
 	}
@@ -456,6 +469,11 @@ func runLand(cmd *cobra.Command, slug string) error {
 	}
 	if len(finalContaminated) > 0 {
 		return abort(formatContaminationRefusal(slug, finalContaminated, "the final staging step"))
+	}
+	if noRecord {
+		if err := auditLandBlobs(s.Root, txEnv, "", blobs); err != nil {
+			return abort(fmt.Errorf("land --no-record refuses alternate index: %w; inspect Git attributes and staged changes", err))
+		}
 	}
 
 	// Take Git's own index lock before committing or publishing, and
@@ -538,10 +556,9 @@ func runLand(cmd *cobra.Command, slug string) error {
 		}
 
 		publishErr := tx.PublishLocked()
-		msg := fmt.Sprintf(
-			"land: git commit failed (%v). The index is staged but uncommitted; "+
-				"after fixing the reported error, retry with `tpatch land %s --no-record` "+
-				"to commit the existing index without re-recording", commitErr, slug)
+		msg := fmt.Sprintf("land: git commit failed (%v). Inspect staged and current changes and fix the reported error. "+
+			"Use `tpatch land %s --no-record` only if recorded evidence still matches; it restages current files. "+
+			"Otherwise use `tpatch land %s` if appropriate. Same-byte capture does not repair history.", commitErr, slug, slug)
 		if publishErr != nil {
 			// The retained index is the only copy of the staged-retry
 			// state, so the journal is DELIBERATELY kept.
@@ -634,6 +651,16 @@ func runLand(cmd *cobra.Command, slug string) error {
 		}
 		return refusal
 	}
+	// Evidence drift is not a rollback instruction. Finish the existing
+	// publication protocol and retain both diagnostics on cleanup failure.
+	var newHead string
+	var evidenceErr error
+	if noRecord {
+		newHead, evidenceErr = auditLandCommit(s.Root, preHead, slug, blobs)
+		if evidenceErr != nil {
+			evidenceErr = fmt.Errorf("land --no-record: git commit succeeded and HEAD advanced, but the committed evidence audit failed: %w; inspect the commit, hooks and index before proceeding", evidenceErr)
+		}
+	}
 	if rerr := refreshLandJournalAfterCommit(s.Root, slug, tx, landPhaseCommitted); rerr != nil {
 		closeErr := tx.Close()
 		out := fmt.Sprintf("land: commit succeeded, recovery pending — recording the post-commit index state failed: %v.\n"+
@@ -641,7 +668,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 		if closeErr != nil {
 			return fmt.Errorf("%s\nadditionally: %v", out, closeErr)
 		}
-		return fmt.Errorf("%s", out)
+		return errors.Join(evidenceErr, errors.New(out))
 	}
 
 	// Commit succeeded: publish the post-commit temp index (which Git
@@ -658,28 +685,33 @@ func runLand(cmd *cobra.Command, slug string) error {
 		closeErr := tx.Close()
 		msg := fmt.Sprintf(
 			"land: commit succeeded, recovery pending — HEAD advanced but publishing the resulting index failed: %v.\n"+
-				"HEAD is correct and your index is stale; the evidence is retained in %s.\n"+
+				"Inspect HEAD and the stale index; the evidence is retained in %s.\n"+
 				"Re-run `tpatch land %s` to complete the publication, or run `git reset` to resynchronise the index yourself",
 			err, landJournalDirRel, slug)
 		if closeErr != nil {
-			return fmt.Errorf("%s\nadditionally: cleaning up the temporary index failed: %v", msg, closeErr)
+			return errors.Join(evidenceErr, fmt.Errorf("%s\nadditionally: cleaning up the temporary index failed: %v", msg, closeErr))
 		}
-		return fmt.Errorf("%s", msg)
+		return errors.Join(evidenceErr, errors.New(msg))
 	}
 	if jerr := clearLandJournal(s.Root, slug); jerr != nil {
 		closeErr := tx.Close()
 		msg := fmt.Sprintf("land: the commit and index publication succeeded but clearing the land journal failed: %v.\nRemove %s/%s.json by hand", jerr, landJournalDirRel, slug)
 		if closeErr != nil {
-			return fmt.Errorf("%s\nadditionally: cleaning up the temporary index failed: %v", msg, closeErr)
+			return errors.Join(evidenceErr, fmt.Errorf("%s\nadditionally: cleaning up the temporary index failed: %v", msg, closeErr))
 		}
-		return fmt.Errorf("%s", msg)
+		return errors.Join(evidenceErr, errors.New(msg))
 	}
 	if err := tx.Close(); err != nil {
-		return fmt.Errorf("land: the commit succeeded but cleaning up the temporary index failed: %w", err)
+		return errors.Join(evidenceErr, fmt.Errorf("land: the commit succeeded but cleaning up the temporary index failed: %w", err))
+	}
+	if evidenceErr != nil {
+		return evidenceErr
 	}
 
 	// Post-conditions (§3.6).
-	newHead, _ := gitutil.HeadCommit(s.Root)
+	if !noRecord {
+		newHead, _ = gitutil.HeadCommit(s.Root)
+	}
 
 	out := cmd.OutOrStdout()
 	fmt.Fprintf(out, "Landed %s as %s\n", slug, abbrevSHA(newHead))
@@ -904,7 +936,8 @@ func metadataChangedSet(before, after map[string]string) map[string]bool {
 // nested-worktree filter must match — a worktree directory ending in a
 // space would have been mangled back into a non-matching prefix.
 func dirtyPaths(repoRoot string, nested []string) ([]string, error) {
-	out, err := runGit(repoRoot, "status", "--porcelain", "-z", "--untracked-files=all")
+	// Planning must not refresh the live index before a later refusal.
+	out, err := runGit(repoRoot, "--no-optional-locks", "status", "--porcelain", "-z", "--untracked-files=all")
 	if err != nil {
 		return nil, err
 	}
@@ -1055,7 +1088,7 @@ func formatContaminationRefusal(slug string, contaminated []string, phase string
 	b.WriteString("Resolve with one of:\n")
 	b.WriteString("  - stop the process creating worktrees under this repository, then rerun\n")
 	b.WriteString("  - `git worktree remove <path>` if the nested worktree is no longer needed\n")
-	fmt.Fprintf(&b, "  - rerun: tpatch land %s --no-record\n", slug)
+	fmt.Fprintf(&b, "  - inspect staged and current changes, then rerun: tpatch land %s --no-record only if evidence still matches; otherwise consider tpatch land %s\n", slug, slug)
 	return fmt.Errorf("%s", b.String())
 }
 
