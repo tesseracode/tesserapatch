@@ -112,9 +112,16 @@ func TestAssessEffectsCLI(t *testing.T) {
 		})
 	}
 	selector := "--allow-unverified-supersedes=" + pin + ":demo:old"
-	for _, flags := range [][]string{{"--json", selector}, {"--json", "--max-total-mib=64", selector, selector}, {"--json", "--max-total-mib=64", "--allow-unverified-supersedes=*"}} {
+	for _, flags := range [][]string{
+		{"--json", selector},
+		{"--json", "--allow-unverified-supersedes="},
+		{"--json", "--max-total-mib=64", "--allow-unverified-supersedes="},
+		{"--json", "--max-total-mib=64", selector, "--allow-unverified-supersedes="},
+		{"--json", "--max-total-mib=64", selector, selector},
+		{"--json", "--max-total-mib=64", "--allow-unverified-supersedes=*"},
+	} {
 		if out, _, code := run(strings.NewReader(raw), nil, flags...); code != 1 || out != "" {
-			t.Fatal(flags, code, out)
+			t.Errorf("flags %v: exit %d, stdout bytes %d", flags, code, len(out))
 		}
 	}
 	outGap, _, gapCode := run(strings.NewReader(raw), nil, "--json", "--max-total-mib=64", selector)

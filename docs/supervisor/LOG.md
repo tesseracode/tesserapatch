@@ -1,3 +1,9 @@
+## Review — OL-D273 — 2026-12-21 UTC
+
+**NEEDS REVISION** at 0992dc84. An explicitly empty selector can decode
+as no selectors. OL-D274 must reject it with or without a total limit,
+before dispatching either exchange. No other stage-one blockers reported.
+
 ## Review — OL-D266 — 2026-12-20 UTC
 
 **APPROVED WITH NOTES** at bd7b2702 for diagnostic use only. The upper

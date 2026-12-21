@@ -87,8 +87,14 @@ func runAssessEffects(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
-	if len(selectors) > 0 && !cmd.Flags().Changed("max-total-mib") {
-		return errors.New("--allow-unverified-supersedes requires --max-total-mib")
+	if cmd.Flags().Changed("allow-unverified-supersedes") {
+		// pflag decodes a single empty argument as an empty array.
+		if len(selectors) == 0 {
+			return errors.New("--allow-unverified-supersedes requires a nonempty landing:owner:predecessor selector")
+		}
+		if !cmd.Flags().Changed("max-total-mib") {
+			return errors.New("--allow-unverified-supersedes requires --max-total-mib")
+		}
 	}
 	if cmd.Flags().Changed("max-total-mib") {
 		values, err := cmd.Flags().GetStringArray("max-total-mib")

@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D274: reject explicitly empty diagnostic selectors before exchange.
+Reproduced exit 0 with and without the total flag. The CLI now checks
+flag presence separately from decoded values. Both cases exit 1 with
+empty stdout. Focused serial CLI and supersession tests and build passed.
+Hosted CI targets main only; the stacked draft needs qualification when
+retargeted. Stage two awaits downstream evidence. BASELINE BLOCKED.
+
 OL-D273: diagnose exact absent supersession manifests in standalone plans.
 No inferred relation, executable output, approval, slot or durable record.
 Stage two depends on downstream findings and independent review.
