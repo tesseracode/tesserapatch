@@ -4,6 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D300: Ubuntu job 156882429096 failed PIB-214. Register only the
+new no-record status writer and pin its exact callees. Local S5,
+P11, barrier and A6 controls and CLI build passed. Hosted qualification
+on the corrected head supersedes retrying the old macOS jobs.
+
 OL-D298: #57 Ubuntu rejected the P11 guide insertion at 2c2e919b.
 Add an exact guide projection and missing, duplicate, moved and
 changed paragraph controls. No production changes. Offline guide

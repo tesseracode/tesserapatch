@@ -1,3 +1,17 @@
+## Decision — OL-D300 — 2026-12-21 UTC
+
+Ubuntu on ffeecb73 identified the missing SaveLandingStatus registration
+in PIB-214. Retain the original baseline and pin the new writer's calls
+to the recipe barrier, feature status path and atomic JSON writer.
+Qualify the new revision instead of rerunning superseded jobs.
+
+## Decision — OL-D299 — 2026-12-21 UTC
+
+Hold #57 at ffeecb73. Both macOS jobs in 50832253881 were cancelled
+before runner acquisition, with zero steps. GitHub rejected the selective
+rerun while Ubuntu and Windows were active. Retry after run completion;
+do not cancel active jobs or waive macOS qualification.
+
 ## Decision — OL-D298 — 2026-12-21 UTC
 
 Ubuntu job 156878896900 failed A6-T48. The six guides each add the
