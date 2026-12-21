@@ -14,7 +14,12 @@ gitutil passed; workflow compile blocked by recipe_authority_s5_doctor_test.go
 rewriting the old shell script. WP-2: approved expansion replaces that
 instrumentation with direct GIT_OPTIONAL_LOCKS recording and checks
 ACL13 containment by component in verify_landed_groupabc_test.go.
-Three static rechecks pending before requalification.
+All three static rechecks approved d5395abd with notes. Offline serial
+macOS qualification passed 82 top-level tests (42 names from the Windows
+failure inventory), including all three bad-environment controls. Windows
+amd64 test binaries cross-compiled; CLI build and formatting passed.
+Next: supervisor to inspect native Windows results, including package
+time and capture row diagnostics. Full parity remains open under #17.
 Reconcile tracking with the supervisor before merge.
 
 OL-D293: #56 accepted 8cd35652..e9386d51. Five validation jobs passed

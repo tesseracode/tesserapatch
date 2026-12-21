@@ -1,3 +1,28 @@
+## Qualification — WP-2 — 2026-12-21 UTC
+
+d5395abdbc8cb0dfac145515ec37eb8967525eb0: 82 focused tests passed
+on macOS (gitutil 4.942s, workflow 48.121s), offline at nice +10,
+GOMAXPROCS=1, -p=1, -count=1. Windows amd64 test cross-compilation,
+local CLI build, gofmt and diff checks passed. No full local gate.
+Native Windows timing and the eight-package inventory remain open.
+
+## Review — WP-2 Gemini — 2026-12-21 UTC
+
+Gemini 4 Neon: APPROVED WITH NOTES on d5395abd. No static blockers;
+all ten call prefixes and three negative controls remain. Watch Windows
+binary-copy latency and confirm native results.
+
+## Review — WP-2 Opus — 2026-12-21 UTC
+
+Claude Opus 5.5: APPROVED WITH NOTES on d5395abd. No static blockers;
+optional-lock instrumentation replaces script surgery. Watch path aliases.
+
+## Review — WP-2 inherited — 2026-12-21 UTC
+
+GPT-6.3 Astra: APPROVED WITH NOTES on d5395abd. No static blockers;
+stale caller removed, strict lexical containment. Suggested matching
+individual environment diagnostics in sensitivity controls.
+
 ## Qualification — WP-1 — 2026-12-21 UTC
 
 Focused Git capture tests passed. Workflow compilation exposed a caller
