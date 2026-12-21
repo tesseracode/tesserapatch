@@ -4,6 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D290: Ubuntu job 156757168634 rejected four unclassified workflow
+boundaries at b6168cbb. Register the two generation loaders, dependency
+preflight and embedded gate as non-Git readers. Consolidated review
+pending before retesting; no change to production or barrier rules.
+
 OL-D287: bound embedded land's initial status read and reuse it at the
 dependency gate. Preserve dry-run and no-record behavior. Add oversized
 child controls for typed refusal and unchanged HEAD and feature bytes.

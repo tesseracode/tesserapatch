@@ -1,3 +1,9 @@
+## Decision — OL-D290 — 2026-12-21 UTC
+
+Ubuntu run 50795767935 failed the recipe barrier library inventory.
+Classify four read-only entry points without changing detection or
+exemptions. Require consolidated static review before rerunning.
+
 ## Decision — OL-D289 — 2026-12-21 UTC
 
 Submit for hosted qualification after D287–289. Directory creation
