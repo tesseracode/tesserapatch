@@ -4,6 +4,16 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D276: #53 retargeted to main. WAVE_BASE cfcbdf0e4b980e726a8cbc2ceb7fb0ca1d1a0c11.
+Hosted qualification pending. D274 rejects empty selectors. The probe
+always refuses and grants no authority. #39's current preview is internal;
+its legacy CLI does not invoke the reviewed preview. Keep #39 in draft.
+
+OL-D275: #52 accepted, 579bcb2f..429f1051. D267 isolated diagnostics
+from evidence. Focused budget, history, CLI and projection checks and
+build passed. Run 50680139383 passed five jobs. Earlier pending notes
+below are historical. Qualify #53 separately; #39 remains blocked.
+
 OL-D274: reject explicitly empty diagnostic selectors before exchange.
 Reproduced exit 0 with and without the total flag. The CLI now checks
 flag presence separately from decoded values. Both cases exit 1 with

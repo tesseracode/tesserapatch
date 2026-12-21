@@ -1,3 +1,18 @@
+## Decision — OL-D276 — 2026-12-21 UTC
+
+Retarget #53 to main cfcbdf0e after #52. D274 addresses empty selectors
+before dispatch. Qualify the diagnostic only; missing historical claims
+cannot authorize displacement, replacement or adoption.
+
+## Decision — OL-D275 — 2026-12-21 UTC
+
+Accept #52 under OL-D107 §11 at 429f1051144d4cd38668a7cda19c65d37b252a6c
+plus tracking only. Run 50680139383 passed five jobs, release skipped.
+No new Windows advisory names versus 156239090084. Confirmed D267
+rejects diagnostic budgets for exchange and comparison even at 64 MiB.
+Extra allowance applies only to verified, discarded history bodies.
+No approval, writer, release or normal proof budget change.
+
 ## Review — OL-D273 — 2026-12-21 UTC
 
 **NEEDS REVISION** at 0992dc84. An explicitly empty selector can decode

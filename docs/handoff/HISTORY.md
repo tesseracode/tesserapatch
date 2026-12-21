@@ -24472,3 +24472,16 @@ eba28b01 with notes. Added the exact commit-read boundary and typed
 refusal control; production code unchanged. Focused tests and CLI build
 passed. Run 50626179699 passed five validation jobs, release skipped.
 Phase attribution does not identify the largest charge or relax the cap.
+
+## 2026-12-21 04:04 UTC — OL-D275
+
+579bcb2f..429f1051 (#52). D266 approved with notes; D267 isolated
+diagnostic budgets and D268 updated guide pins. The 64/65 MiB fixture
+and canonical evidence isolation passed. Five hosted jobs passed.
+The diagnostic allowance does not produce actionable evidence.
+
+## 2026-12-21 04:06 UTC — OL-D273–274
+
+0992dc84 added the missing-manifest probe. Review identified an empty
+selector falling through to normal dispatch. 915a99fb corrected it;
+qualify against the merged #52 closeout rather than the draft branch.
