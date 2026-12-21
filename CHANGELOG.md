@@ -2,6 +2,14 @@
 
 All notable changes to tpatch are recorded here.
 
+**Pending review (OL-D295, not released).** `land --no-record` now
+refuses stale patch, recipe and direct prerequisite or supersession
+evidence before starting a new landing. Intact staged retries and
+legacy captures without generation history remain supported. Retries
+restage current files and are stricter than ordinary land. Git conversions
+that change checked evidence block commit. A committed mismatch is
+reported without rewinding HEAD. This does not verify worktree effects.
+
 **Pending review (OL-D286, not released).** Record, embedded land,
 refresh and fixup now check the original dependency list and recorded
 parent identities before writing a new capture. Missing history remains

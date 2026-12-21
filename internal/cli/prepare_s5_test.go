@@ -865,6 +865,16 @@ func TestPrepareS5NonInvalidationSourceRows(t *testing.T) {
 		}
 		want = append(want, "*Store.AdvanceStateManuallyWithCheckpoint", "*Store.WriteArtifactAtomic")
 		want = append(want, candidateHelpers...)
+		// P11 writes only the landing note's status, never the global index.
+		const landingWriter = "*Store.SaveLandingStatus"
+		want = append(want, landingWriter)
+		landingCalls, err := prepareS5StoreFunctionCalls(current, landingWriter)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(landingCalls, []string{"recipereceipt.CheckPendingRecipeLanes", "s.featureStatusPath", "writeJSONAtomic"}) {
+			t.Errorf("%s must only check the recipe barrier and atomically write status: %v", landingWriter, landingCalls)
+		}
 		// Slice 2a adds only these status-owner readers, not new writers.
 		ownerReaders := map[string][]string{
 			"*Store.CheckRecipeStatusOwner": {"os.IsNotExist", "s.loadRecipeStatusOwner"},

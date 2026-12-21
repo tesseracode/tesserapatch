@@ -417,6 +417,15 @@ func (s *Store) SaveFeatureStatus(status FeatureStatus) error {
 	return nil
 }
 
+// SaveLandingStatus writes the checked no-record status without refreshing
+// FEATURES.md, which may contain unrelated edits outside the transaction.
+func (s *Store) SaveLandingStatus(status FeatureStatus) error {
+	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {
+		return err
+	}
+	return writeJSONAtomic(s.Root, s.featureStatusPath(status.Slug), status)
+}
+
 // MarkFeatureState updates a feature's state and metadata.
 func (s *Store) MarkFeatureState(slug string, state FeatureState, command, notes string) error {
 	if err := recipereceipt.CheckPendingRecipeLanes(s.Root); err != nil {

@@ -18,9 +18,105 @@ All three static rechecks approved d5395abd with notes. Offline serial
 macOS qualification passed 82 top-level tests (42 names from the Windows
 failure inventory), including all three bad-environment controls. Windows
 amd64 test binaries cross-compiled; CLI build and formatting passed.
-Next: supervisor to inspect native Windows results, including package
-time and capture row diagnostics. Full parity remains open under #17.
-Reconcile tracking with the supervisor before merge.
+OL-D302: reconciled tracking with #57 at 6322ac15. The earlier Windows
+advisory suite timed out in workflow after 40 minutes. Inspect the new
+run for native fixture results and completeness. Full parity remains
+open under #17.
+
+OL-D301: #57 accepted c35a87d8..0db188d5. Earlier pending notes below
+are superseded. Windows landing and recovery still fail at directory
+sync while seeding the alternate index, as on the base. Address this
+separately without suppressing errors. No full release qualification.
+
+OL-D300: Ubuntu job 156882429096 failed PIB-214. Register only the
+new no-record status writer and pin its exact callees. Local S5,
+P11, barrier and A6 controls and CLI build passed. Hosted qualification
+on the corrected head supersedes retrying the old macOS jobs.
+
+OL-D298: #57 Ubuntu rejected the P11 guide insertion at 2c2e919b.
+Add an exact guide projection and missing, duplicate, moved and
+changed paragraph controls. No production changes. Offline guide
+projections, sensitivity, P11 and asset tests and CLI build passed.
+Hosted requalification pending.
+
+OL-D296: isolated no-record note writes from FEATURES.md refresh,
+registered the store barrier and extended conversion refusal controls.
+Preserve compound post-commit diagnostics; document tree-only audit.
+Opus flagged outdated retry instructions. Updated docs/land.md and
+annotated the original PRD. Neon approved with notes. All three static
+rechecks returned. The first focused run exposed an empty default
+capture after hook rejection left all source edits staged. Explain
+reviewed, path-specific unstaging before recapture. OL-D297: the retry
+reproduced the original patch after unstaging only the intended source
+paths. Offline serial landing, recovery, generation, barrier, store and
+asset controls passed, as did formatting and CLI build. Hosted checks
+pending. No full release gate.
+
+OL-D295 implementation from 332c90af: carry bounded input bytes through
+the final index audit, independently check the committed tree, and keep
+publication/recovery separate from reporting an evidence mismatch.
+The reader now retains raw child history and validates selected rows;
+the CLI checks unfiltered blob IDs and defers post-commit audit errors
+through index publication. No journal change, history repair, source
+replay or evidence-triggered HEAD rewrite. The audit covers the checked
+child files, not an atomic parent graph. A crash before reporting a hook
+mismatch does not add evidence authority to journal recovery.
+
+Changed internal/cli/{land,land_evidence,land_evidence_test}.go,
+internal/workflow/{patch_generations,land_evidence,recipe_barrier_test}.go,
+SPEC, CHANGELOG, ADR-024 D5 and six asset surfaces plus assets_test.go.
+Controls cover filters, exact committed blobs, absent recipe with native
+history, hook alteration, failed ordinary land after same-patch recipe
+creation, disabled-DAG edge edits/parent advancement, malformed tuples
+and prior journal recovery followed by stale refusal.
+
+Static only: gofmt and diff checks; no tests/build/vet/CI or push.
+Three rechecks required. After review: CLI
+`^Test(P11Land|Land|ACLD|ACL3_|Rev1Land|P03GenerationSnapshot)`,
+workflow `^Test(RecipeBarrierLibrary|P0[348]GenerationSnapshot)` and
+assets `^TestSkill`. Review status serialization parity, Git entry
+handling, post-commit diagnostics and conditional retry guidance.
+
+OL-D294 independent review: staged artifact conversion and malformed
+raw parent tuples block qualification at 05dc3764. Opus also found
+same-patch producer changes can invalidate the recommended retry.
+Document conditional retry and distinguish recapture from historical
+repair. Neon approved with notes on raw nulls and fixture coverage.
+
+OL-D295: bind checked evidence to the final alternate index, audit
+successful commits for hook changes and preserve recovery. Reject
+malformed selected dependency tuples. Explain conditional retries
+after same-patch producer changes and test actual producer sequences.
+No journal schema change. Three static rechecks before qualification.
+
+OL-D294: WAVE_BASE c35a87d824f39f1e3486055169d12401ddd43ea8.
+P11: check recorded evidence before `land --no-record` publishes.
+Preserve valid staged retries, journal recovery and base diagnostics.
+Distinguish legacy absence from malformed or contradictory evidence;
+never infer a dependency or rewrite history. Add synthetic positive
+and negative CLI controls. Three static reviews before runtime tests.
+
+Implemented in internal/cli/land.go and internal/workflow/land_evidence.go
+with recipe_barrier{,_guard}_test.go registrations. Reuse #56 bounded
+reads and strict selection; preserve D19 as sole base authority and
+reload status after pending recovery. Check raw canonical bytes, direct
+hard/supersedes declarations and their recorded parent tuples before
+new staging. No worktree replay, graph transaction, receipt authority,
+soft freshness gate or history repair. The per-file 8 MiB limit now
+includes the no-record patch and recipe. Separate reads are not atomic.
+
+CLI land_no_record_test.go covers hook failure and retry, raw index,
+HEAD and feature bytes, malformed and absent history, drift, provenance,
+legacy IDs and soft ordering. land_landing_evidence_test.go retains
+AC-LD4's none trailer on legacy inputs. verify_landed_cli_test.go now
+expects AC-L3 to refuse edited patch bytes without republishing coverage,
+then succeed after real capture. Updated SPEC, CHANGELOG, ADR-024 D5
+and six shipped guidance formats.
+
+Static only: gofmt and git diff --check. No runtime, build, vet, CI or
+push. Next: three independent static reviews, then supervisor qualification.
+Selectors: CLI `^Test(P11Land|Land|ACLD|ACL3_|Rev1Land|P03GenerationSnapshot)`,
+workflow `^TestRecipeBarrierLibrary`, assets `^TestSkill`.
 
 OL-D293: #56 accepted 8cd35652..e9386d51. Five validation jobs passed
 in 50800946846. Earlier pending notes below are superseded. Next: check

@@ -1,5 +1,10 @@
 # PRD — `tpatch land`: Per-Feature Git Projection — `feat-tpatch-land`
 
+> **Retry guidance update:** [The operator guide](../land.md) and
+> [ADR-024 D5](../adrs/ADR-024-patch-generation-manifest-boundary.md)
+> supersede the original `--no-record` retry instructions below. The
+> command checks recorded evidence and restages current paths.
+
 **Status**: Draft v2.1 (2026-05-09 v2 after G55 cross-review F1–F5; 2026-05-10 v2.1 cross-cite tidy-up after OX47's lock-guard PRD landed) · **§3.8 / §4.3 / §6.2 amendment ACCEPTED 2026-08-12 for v0.15.1 Wave B (GH #8), rev-7 (final).**
 
 > **Exact scope of the Wave B amendment.** It is *not* behaviour-neutral. It

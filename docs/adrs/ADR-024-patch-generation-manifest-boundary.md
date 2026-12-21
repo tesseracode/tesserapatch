@@ -186,6 +186,30 @@ snapshot. Missing parents record empty hashes and zero
 `parent_generation`; strict readers must tolerate those documented
 zero values.
 
+**Landing consumer (OL-D294).** `land --no-record` reuses an existing
+capture, unlike a producer appending a generation. Before a new landing,
+compare the selected child's patch and recipe to canonical bytes and
+its hard and supersedes rows to the current direct declarations. Compare
+pinned parent tuples to recorded parent history only. Do not substitute
+live parent bytes, recompute IDs, traverse the graph, promote soft edges
+or grant satisfaction from provenance. Missing child history and zero
+parent identities remain unknown. A missing pinned parent, malformed
+present history or conflicting inputs refuse rather than rewrite history.
+ADR-013 D19 still owns the base trailer; replay and coverage are separate.
+
+**Retry boundary (OL-D295).** Reuse is deliberately stricter than
+ordinary capture, including with the DAG disabled. Check required raw
+row fields before accepting zero parent identities; neither nulls nor
+partial tuples stand for missing evidence. Keep the checked child bytes
+and absence markers through staging. Compare unfiltered Git object IDs
+for those artifacts and intended status in the final alternate index and
+again in the commit. A hook can change the latter: report the advanced
+HEAD and complete normal publication/recovery without an evidence-driven
+rollback or new journal fields. A retry restages current files. Inspect
+both staged and current changes before choosing plain land: recipe
+creation, edge edits and parent advances can leave an unchanged patch
+generation, and same-byte recording is not historical repair.
+
 **Producer clarification (OL-D286).** A genuinely absent manifest is
 unknown history, not permission to backfill from a patch or receipt.
 A present empty history has no selectable parent. For a new append, use

@@ -1,3 +1,9 @@
+## Decision — OL-D302 — 2026-12-21 UTC
+
+Integrate #57's accepted main at 6322ac15 into #58. Preserve both
+review histories. The earlier Windows suite timed out in workflow;
+do not interpret fewer reported failures as confirmed parity.
+
 ## Qualification — WP-2 — 2026-12-21 UTC
 
 d5395abdbc8cb0dfac145515ec37eb8967525eb0: 82 focused tests passed
@@ -56,6 +62,101 @@ intentpub 1, provider 2, rescap 22, store 16, workflow 43. Windows
 bypasses shell shims named git. Eight capture tests reported a changed
 tree; stale enumeration timestamps are a hypothesis pending native data.
 Keep all metadata and hash checks. No CI, timeout or production changes.
+
+## Decision — OL-D301 — 2026-12-21 UTC
+
+Accept #57 under OL-D107 §11 at 0db188d5a761c8d1c68c18954d70a35ebb79ca5c
+plus tracking only. Run 50836634487 passed five jobs; release skipped.
+Base run 50825653123 passed. In advisory job 156897711966, all 11 new
+P11 failure leaves (12 names including the group) hit the unchanged
+alternate-index directory sync denial already present in both no-record
+controls in 156859407229. The three attribute differences appeared in
+156774949664. No new failure cause identified. Native Windows landing
+remains unqualified under #17; no durability exception or release.
+
+## Decision — OL-D300 — 2026-12-21 UTC
+
+Ubuntu on ffeecb73 identified the missing SaveLandingStatus registration
+in PIB-214. Retain the original baseline and pin the new writer's calls
+to the recipe barrier, feature status path and atomic JSON writer.
+Qualify the new revision instead of rerunning superseded jobs.
+
+## Decision — OL-D299 — 2026-12-21 UTC
+
+Hold #57 at ffeecb73. Both macOS jobs in 50832253881 were cancelled
+before runner acquisition, with zero steps. GitHub rejected the selective
+rerun while Ubuntu and Windows were active. Retry after run completion;
+do not cancel active jobs or waive macOS qualification.
+
+## Decision — OL-D298 — 2026-12-21 UTC
+
+Ubuntu job 156878896900 failed A6-T48. The six guides each add the
+same retry paragraph immediately before step 5. Pin its location and
+bytes and the six resulting guide hashes. Reconstruct the earlier guide
+before applying the unchanged historical digest checks. Local projection,
+mutation, landing and skill controls passed, as did the CLI build.
+
+## Decision — OL-D297 — 2026-12-21 UTC
+
+Submit P11 for hosted qualification. The first focused run found that
+a failed hook can leave no unstaged source changes for plain land.
+Clarified the recovery sequence without automatically altering staging.
+The regression now verifies exact recapture after path-specific unstaging.
+Expanded missing and null row controls. Focused rerun and build passed.
+
+## Review — OL-D295 — Gemini Neon — 2026-12-21 UTC
+
+**APPROVED WITH NOTES** (static, 1e76cd46). Index and tree binding,
+barrier registrations, asset parity and recovery controls look sound.
+Compound error addressed in D296. Check CRLF handling and raw rows.
+
+## Review — OL-D295 — Opus 5.5 — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 1e76cd46). Correct the unconditional
+no-record retry in the operator guide. The compound recovery diagnostic
+was addressed in 3a2a0071. Native producer and retry controls look sound.
+
+## Review — OL-D295 — independent — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 1e76cd46). Index binding and raw tuples
+resolved. Preserve dirty FEATURES.md on conversion refusal and retain
+the evidence diagnostic when journal refresh and index close both fail.
+
+## Decision — OL-D295 — 2026-12-21 UTC
+
+Revise before qualification. Bind exact checked evidence to the final
+alternate index and audit the resulting commit without rewriting HEAD.
+Reject malformed raw tuples. Keep no-record intentionally stricter than
+plain land; document conditional retries rather than introducing new
+journal authority. Recheck all three perspectives before runtime work.
+
+## Review — OL-D294 — Gemini Neon — 2026-12-21 UTC
+
+**APPROVED WITH NOTES** (static, 05dc3764). Preserve bounded readers,
+barrier coverage and recovery ordering. Address null tuple fields,
+recipe appearance and guidance parity alongside the blocking findings.
+
+## Review — OL-D294 — Opus 5.5 — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 05dc3764). Same-patch recipe creation,
+dependency edits and parent advances can leave the last generation
+unchanged. A failed ordinary landing cannot promise a no-record retry
+in these cases. Explain the stricter comparison and give a plain-land
+recovery path after inspection. Cover actual producer sequences and
+the native absent-recipe trailer with history retained.
+
+## Review — OL-D294 — independent — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 05dc3764). Bind checked patch, recipe
+and manifest presence and bytes to the alternate index, including Git
+conversion cases. Distinguish post-commit changes from precommit refusal.
+Validate required raw parent fields before accepting legacy zero tuples.
+Preserve journal recovery, base diagnostics and intact staged retries.
+
+## Decision — OL-D294 — 2026-12-21 UTC
+
+Start P11 on c35a87d8. Address stale no-record landing inputs without
+changing ordinary capture, historical authority or recovery semantics.
 
 ## Decision — OL-D293 — 2026-12-21 UTC
 

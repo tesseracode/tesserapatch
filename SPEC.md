@@ -346,8 +346,8 @@ manifests. When `land` embeds `record`, it validates the child owner and
 the complete dependency list before checking whether the DAG is enabled
 or looking up any hard parent. Even if the patch bytes are unchanged,
 it rejects ambiguous declarations, invalid or repeated parent slugs,
-self-edges and unknown kinds. This check does not apply to `land --dry-run`
-or `land --no-record`.
+self-edges and unknown kinds. Dry-run remains a preview. A real
+`land --no-record` validates the same declarations before publication.
 
 The generation status and history loaders and dependency preflight
 refuse pending or unrecognized recipe transaction lanes before reading
@@ -371,6 +371,54 @@ the producer's reporting stream when supplied, not from staging. No row
 grants satisfaction or replacement authority. Same-byte skips and existing
 caller error handling are unchanged. Refusal does not roll back earlier
 patch writes or make separate live reads atomic.
+
+#### Reusing recorded evidence for `land --no-record` (OL-D295)
+
+After any prior journal recovery and ADR-013 D19 base validation, before
+new staging, notes or commit, read the canonical patch and optional recipe
+with the same exact-name, no-follow, 8 MiB per-file generation reader.
+The patch must be recorded and nonblank. If child history exists, strictly
+select its current generation and compare the raw patch and recipe hashes.
+A new recipe without a recorded digest, a disappeared recorded recipe or
+different bytes refuse. Use the checked patch for planning and the checked
+bytes for trailers, retaining the `none` spelling for absent or blank recipes.
+
+Compare direct hard and supersedes declarations by slug, kind and
+`satisfied_by` in both directions, independent of order. Check each
+recorded nonzero parent tuple against the selected parent generation,
+patch and recipe hashes, not live parent artifacts. An absent child
+manifest leaves no historical comparison; a zero/empty parent tuple
+asserts no identity. Neither licenses malformed present history or
+loss of a pinned parent. Soft ordering is not a prerequisite.
+
+An omitted `dependencies` list means no rows; explicit `null` refuses.
+Validate the selected rows before interpreting zeroes. Require `slug`,
+`kind`, `satisfied_by`, `parent_generation` and `parent_patch_sha256`.
+`satisfied_patch_id` and `parent_recipe_sha256` may be omitted. Reject
+null fields and partial identities. Only generation zero with both
+digests empty denotes an unknown parent.
+
+The no-record landing note updates only `status.json`, leaving unrelated
+edits in `FEATURES.md` intact. After the last `git add`, compare the
+alternate index to the checked child patch, recipe, manifest and
+intended post-note status, byte for byte.
+Require literal paths, stage-zero regular files with unfiltered blob IDs
+and no entry for absent inputs. Git conversions that change these bytes
+refuse before commit. Audit the resulting commit independently: a hook
+can change it after staging. On mismatch report that HEAD advanced,
+finish normal index publication or report pending recovery, and do not
+report a landing or rewind HEAD for evidence drift. This audit checks
+tree entries, not commit-message trailer edits by hooks.
+
+The check neither creates a generation nor updates coverage, infers
+satisfaction, or verifies worktree effects. Separate reads are not an
+atomic snapshot. `--no-record` is stricter than plain land even with
+the DAG disabled. It restages current files, not just a retained index.
+After failure inspect staged and current changes. Same-patch recipe
+creation, edge edits and parent advances can invalidate a retry. Use
+plain `tpatch land <slug>` when appropriate. Default capture needs the
+intended source changes unstaged or untracked. A same-byte capture
+does not repair historical bindings.
 
 #### Latest native verification evidence (OL-D278)
 

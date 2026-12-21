@@ -99,7 +99,7 @@ func TestACLD3_DigestsMatchArtifactBytes(t *testing.T) {
 	}
 }
 
-// AC-LD4 — `Tpatch-Recipe-SHA: none` in BOTH producer cases.
+// AC-LD4 — both "none" cases remain possible with legacy artifacts.
 func TestACLD4_RecipeSHANoneInBothProducerCases(t *testing.T) {
 	for _, tc := range []struct {
 		name  string
@@ -122,6 +122,9 @@ func TestACLD4_RecipeSHANoneInBothProducerCases(t *testing.T) {
 			tmpDir, slug, _ := setupLandFixture(t)
 			if _, _, code := runCmdWithError("record", "--path", tmpDir, slug); code != 0 {
 				t.Fatalf("record failed")
+			}
+			if err := os.Remove(filepath.Join(tmpDir, ".tpatch", "features", slug, "artifacts", "patch-generations.json")); err != nil {
+				t.Fatal(err)
 			}
 			tc.setup(t, tmpDir, slug)
 			if _, stderr, code := runCmdWithError("land", "--path", tmpDir, slug, "--no-record"); code != 0 {

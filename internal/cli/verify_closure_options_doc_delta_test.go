@@ -128,7 +128,7 @@ func TestA6T48DanglingDocProjectionAndSensitivity(t *testing.T) {
 	if err := validateS7APDanglingOwnedSurfaces(surfaces); err != nil {
 		t.Fatalf("A6 current bodies failed the AP validator: %v", err)
 	}
-	// Undo only the later release insertion before checking the A6-to-ON
+	// Undo only the later release insertions before checking the A6-to-ON
 	// delta. The negative control still edits the current guide in place.
 	for path := range a6ReviewedSkillDigests {
 		t.Run("A6-T48/sentence-only/"+path, func(t *testing.T) {
@@ -139,7 +139,11 @@ func TestA6T48DanglingDocProjectionAndSensitivity(t *testing.T) {
 			if n := strings.Count(body, a6ClosureOptionsSkillSentence); n != 1 {
 				t.Fatalf("%s carries the D65 sentence %d times, want 1", path, n)
 			}
-			a6Body, err := v024RemoveGuideSection(body)
+			releaseBody, err := p11RemoveRetryGuide(path, body)
+			if err != nil {
+				t.Fatal(err)
+			}
+			a6Body, err := v024RemoveGuideSection(releaseBody)
 			if err != nil {
 				t.Fatal(err)
 			}
