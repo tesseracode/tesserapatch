@@ -3,11 +3,7 @@ package workflow
 import (
 	"cmp"
 	"encoding/json"
-	"errors"
-	"os"
-	"path/filepath"
 	"slices"
-	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
@@ -33,13 +29,44 @@ func verifyFailureCodes(r *VerifyReport) (ids []string, at string) {
 	return ids, at
 }
 
-// The writer supplies only D17 inventory entries. The reader loads just the
-// reachable hard closure. Never bind another feature's Verify or timestamps.
-func dependencyDigest(child store.FeatureStatus, parents map[string]store.FeatureState, load func(string) *inventoryEntry) string {
+func bindVerifiedPass(record *store.VerifyRecord, status store.FeatureStatus, inv *featureInventory) {
+	record.DependencyDigest = dependencyDigest(status, record.ParentSnapshot, inv.Statuses(), inv.Entry)
+	record.BindingUnavailable = record.DependencyDigest == ""
+}
+
+// Freeze the v1 tuple independently of store.Dependency's future JSON shape.
+type evidenceEdge [3]string
+
+func evidenceEdges(deps []store.Dependency) []evidenceEdge {
+	edges := make([]evidenceEdge, len(deps))
+	for i, d := range deps {
+		edges[i] = evidenceEdge{d.Slug, d.Kind, d.SatisfiedBy}
+	}
+	slices.SortFunc(edges, func(a, b evidenceEdge) int {
+		return cmp.Or(cmp.Compare(a[0], b[0]), cmp.Compare(a[1], b[1]), cmp.Compare(a[2], b[2]))
+	})
+	return edges
+}
+
+// Only the captured inventory may supply the writer. The live label reader
+// supplies the same status ordering but loads artifacts only on demand.
+func dependencyDigest(child store.FeatureStatus, parents map[string]store.FeatureState, all []store.FeatureStatus, load func(string) *inventoryEntry) string {
 	type member struct {
-		Edges                      []store.Dependency `json:"edges,omitempty"`
+		Edges                      []evidenceEdge `json:"edges,omitempty"`
 		State                      store.FeatureState
+		BaseCommit, Superseder     string
+		Superseded                 bool
 		Recipe, Patch, Generations string
+	}
+	// Preserve native candidate order and healthy/stale arbitration without
+	// rescanning every unrelated status for each ancestor.
+	incoming := make(map[string][]store.FeatureStatus)
+	for _, f := range all {
+		for _, d := range f.DependsOn {
+			if d.Kind == store.DependencyKindSupersedes {
+				incoming[d.Slug] = append(incoming[d.Slug], f)
+			}
+		}
 	}
 	members := make(map[string]member)
 	direct := make(map[string]bool)
@@ -51,15 +78,21 @@ func dependencyDigest(child store.FeatureStatus, parents map[string]store.Featur
 			continue
 		}
 		e := load(slug)
-		if e == nil || e.Err != nil || e.Status == nil || e.Status.Slug != slug ||
+		if e == nil || e.Err != nil || e.Status == nil || e.Slug != slug || e.recipeOwnerError() != nil ||
 			e.Recipe.Err != nil || e.Patch.Err != nil || e.GenerationsErr != nil {
 			return ""
 		}
-		m := member{Edges: slices.Clone(e.Status.DependsOn), State: e.Status.State}
+		m := member{Edges: evidenceEdges(e.Status.DependsOn), State: e.Status.State, BaseCommit: e.Status.Apply.BaseCommit}
+		m.Superseder, m.Superseded = isFeatureSupersededIn(incoming[slug], slug)
 		if slug == child.Slug {
-			m.State = ""
+			if m.State != child.State || m.BaseCommit != child.Apply.BaseCommit || !slices.Equal(m.Edges, evidenceEdges(child.DependsOn)) {
+				return ""
+			}
 		} else if direct[slug] {
 			// Direct parents retain D5 state-or-better, not exact equality.
+			if !satisfiesStateOrBetter(m.State, parents[slug]) {
+				return ""
+			}
 			m.State = parents[slug]
 		}
 		if e.Generations != nil {
@@ -67,10 +100,7 @@ func dependencyDigest(child store.FeatureStatus, parents map[string]store.Featur
 		}
 		m.Recipe = string(e.Recipe.Presence) + ":" + sha256Hex(e.Recipe.Bytes)
 		m.Patch = string(e.Patch.Presence) + ":" + sha256Hex(e.Patch.Bytes)
-		slices.SortFunc(m.Edges, func(a, b store.Dependency) int {
-			return cmp.Or(cmp.Compare(a.Slug, b.Slug), cmp.Compare(a.Kind, b.Kind), cmp.Compare(a.SatisfiedBy, b.SatisfiedBy))
-		})
-		for _, dep := range m.Edges {
+		for _, dep := range e.Status.DependsOn {
 			if dep.Kind == store.DependencyKindHard {
 				if slug == child.Slug {
 					if parents[dep.Slug] == "" {
@@ -91,35 +121,4 @@ func dependencyDigest(child store.FeatureStatus, parents map[string]store.Featur
 		return ""
 	}
 	return "v1:" + sha256Hex(data)
-}
-
-func currentDependencyDigest(s *store.Store, child store.FeatureStatus) string {
-	return dependencyDigest(child, child.Verify.ParentSnapshot, func(slug string) *inventoryEntry {
-		if !filepath.IsLocal(slug) || slug == "." || strings.ContainsAny(slug, `/\`) {
-			return nil
-		}
-		st := child
-		if slug != child.Slug {
-			var err error
-			st, err = s.LoadFeatureStatus(slug)
-			if err != nil {
-				return nil
-			}
-			if state, ok := child.Verify.ParentSnapshot[slug]; ok && !satisfiesStateOrBetter(st.State, state) {
-				return nil
-			}
-		}
-		e := &inventoryEntry{Status: &st}
-		e.Recipe = snapshotArtifact(s.Root, slug, "apply-recipe.json", true)
-		e.Patch = snapshotArtifact(s.Root, slug, "post-apply.patch", false)
-		if slug == child.Slug && (sha256Hex(e.Recipe.Bytes) != child.Verify.RecipeHashAtVerify ||
-			sha256Hex(e.Patch.Bytes) != child.Verify.PatchHashAtVerify) {
-			return nil
-		}
-		e.Generations, e.GenerationsErr = os.ReadFile(s.PatchGenerationsPath(slug))
-		if errors.Is(e.GenerationsErr, os.ErrNotExist) {
-			e.GenerationsErr = nil
-		}
-		return e
-	})
 }

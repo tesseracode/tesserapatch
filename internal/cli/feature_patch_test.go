@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -15,7 +13,7 @@ import (
 )
 
 func TestFeaturePatchRefreshAndFixupWriteAmendGenerations(t *testing.T) {
-	tmpDir, baseSha, _, _ := setupRecordRangeFixture(t)
+	tmpDir, baseSha, _, tip := setupRecordRangeFixture(t)
 	runCmd("init", "--path", tmpDir)
 	runCmd("add", "--path", tmpDir, "Patch amend")
 	slug := "patch-amend"
@@ -27,18 +25,25 @@ func TestFeaturePatchRefreshAndFixupWriteAmendGenerations(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Verify the forward patch against its actual preimage, then return
+	// to the recorded tip for the refresh/fixup sequence.
+	(&gh8Fixture{t: t, Dir: tmpDir, Slug: slug}).writeIntent()
+	switchTo := func(commit string) {
+		t.Helper()
+		cmd := exec.Command("git", "switch", "--detach", commit)
+		cmd.Dir = tmpDir
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("switch: %v: %s", err, out)
+		}
+	}
+	switchTo(baseSha)
+	if r, err := workflow.RunVerify(s, slug, workflow.VerifyOptions{}); err != nil || r == nil || r.ExitCode != 0 {
+		t.Fatalf("native verify: %v %+v", err, r)
+	}
+	switchTo(tip)
 	st, err := s.LoadFeatureStatus(slug)
-	if err != nil {
-		t.Fatal(err)
-	}
-	st.Verify = &store.VerifyRecord{
-		VerifiedAt:         "2026-05-22T00:00:00Z",
-		Passed:             true,
-		RecipeHashAtVerify: featureArtifactHash(t, tmpDir, slug, "apply-recipe.json"),
-		PatchHashAtVerify:  featureArtifactHash(t, tmpDir, slug, "post-apply.patch"),
-	}
-	if err := s.SaveFeatureStatus(st); err != nil {
-		t.Fatal(err)
+	if err != nil || workflow.DeriveFreshnessLabel(s, st) != store.LabelVerifiedFresh {
+		t.Fatalf("expected fresh before refresh: %v %+v", err, st.Verify)
 	}
 
 	if err := os.WriteFile(filepath.Join(tmpDir, "src", "a.txt"), []byte("a refresh\n"), 0o644); err != nil {
@@ -77,16 +82,6 @@ func TestFeaturePatchRefreshAndFixupWriteAmendGenerations(t *testing.T) {
 	if fixup.Kind != store.PatchGenerationKindAmendFixup || fixup.Reason != "cover empty response" || fixup.FixupOfGeneration != previouslyCurrent {
 		t.Fatalf("fixup generation mismatch: %+v", fixup)
 	}
-}
-
-func featureArtifactHash(t *testing.T, root, slug, name string) string {
-	t.Helper()
-	b, err := os.ReadFile(filepath.Join(root, ".tpatch", "features", slug, "artifacts", name))
-	if err != nil {
-		return ""
-	}
-	sum := sha256.Sum256(b)
-	return hex.EncodeToString(sum[:])
 }
 
 func TestFeaturePatchFixupRequiresReasonBeforeCapture(t *testing.T) {

@@ -344,13 +344,21 @@ non-skipped failures in native check order) and, when set, the closed
 clears both. This is not a history; no-write runs and aborts before
 persistence do not replace the record.
 
-A pass adds `dependency_digest` (`v1:` plus SHA-256 hex). It covers the
-target and hard-parent closure: sorted dependency declarations including
-kind and `satisfied_by`, recipe and patch presence and bytes, and raw
+A bound pass adds `dependency_digest` (`v1:` plus SHA-256 hex). For the
+target and hard-parent closure it covers sorted `[slug, kind, satisfied_by]`
+tuples, `apply.base_commit`, the effective incoming superseder selected
+by native verification, recipe and patch presence and bytes, and raw
 `patch-generations.json` presence and bytes. Only hard edges are followed.
 Direct parent states still use state-or-better against `parent_snapshot`;
-other ancestors require the same state. Missing or unreadable members,
-drift or an unbound pass (including legacy leaves) yield `verified-stale`.
+the target and other ancestors require the same state. Membership requires
+an exact feature directory entry (not a symlink) and native status and
+recipe owner checks. Re-verifying a parent alone does not cause drift.
+
+A native pass that cannot bind its capture retains `passed: true` with
+`binding_unavailable: true` instead of a digest in `status.json`. The
+single-feature detailed human report notes this separately. Missing or
+unreadable members, contradictory owners, drift or an unbound pass
+(including legacy leaves without the marker) yield `verified-stale`.
 Run native `verify` to refresh. Old failures remain `verify-failed`, with
 no inferred reasons. Reading never backfills evidence.
 

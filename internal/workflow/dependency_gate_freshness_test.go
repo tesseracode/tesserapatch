@@ -18,22 +18,18 @@ import (
 func TestDependencyGate_IgnoresParentVerifyStaleness(t *testing.T) {
 	s := gateTestEnv(t, true)
 
-	// Parent is `applied`. Attach a Verify record that is structurally
-	// stale (Passed=true but with hashes that won't match any current
-	// artifact, since we never wrote one). The freshness derivation
-	// would label this `verified-stale`; the gate must not care.
 	addFeature(t, s, "parent", store.StateApplied, nil)
 	pst, _ := s.LoadFeatureStatus("parent")
 	pst.Verify = &store.VerifyRecord{
-		VerifiedAt:         "2025-01-01T00:00:00Z",
-		Passed:             true,
-		RecipeHashAtVerify: "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
-		PatchHashAtVerify:  "deadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeefdeadbeef",
+		VerifiedAt: "2025-01-01T00:00:00Z",
+		Passed:     true,
 	}
+	bindTruthTable(t, s, pst)
 	if err := s.SaveFeatureStatus(pst); err != nil {
 		t.Fatalf("SaveFeatureStatus parent: %v", err)
 	}
 
+	writePatchBytes(t, s, "parent", "drift\n")
 	// Sanity: the freshness overlay does mark the parent stale (so we
 	// know the test scenario is actually exercising the divergence
 	// between freshness and the apply gate).

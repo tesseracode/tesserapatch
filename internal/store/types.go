@@ -274,9 +274,10 @@ type FeatureStatus struct {
 }
 
 // VerifyRecord is the persisted freshness overlay produced by
-// `tpatch verify <slug>` (ADR-013 D1). Slice A populates the minimal field
-// set; the full per-check array (`VerifyCheckResult`) is emitted only on
-// `--json` stdout, never written to status.json (Reviewer Note 1).
+// `tpatch verify <slug>` (ADR-013 D1). Failures retain only closed check
+// IDs and stage, never the check array or its prose. A pass without a
+// dependency digest is stale: BindingUnavailable distinguishes a new
+// incomplete capture from a legacy record. Neither changes Passed.
 //
 // Hash fields are SHA-256 hex of the canonical bytes of `apply-recipe.json`
 // and `artifacts/post-apply.patch` respectively at verify time. An empty
@@ -294,6 +295,7 @@ type VerifyRecord struct {
 	PatchHashAtVerify  string                  `json:"patch_hash_at_verify,omitempty"`
 	ParentSnapshot     map[string]FeatureState `json:"parent_snapshot,omitempty"`
 	DependencyDigest   string                  `json:"dependency_digest,omitempty"`
+	BindingUnavailable bool                    `json:"binding_unavailable,omitempty"`
 	FailedCheckIDs     []string                `json:"failed_check_ids,omitempty"`
 	FailedAt           string                  `json:"failed_at,omitempty"`
 }

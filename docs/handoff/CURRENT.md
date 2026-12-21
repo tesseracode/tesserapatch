@@ -2,7 +2,22 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+OL-D279 revision on 4b20cf31: workflow/labels_freshness.go now admits
+exact native entries and reads only closure artifacts. verify_evidence.go
+and verify.go bind captured state, base, edge triples and effective
+supersession. labels.go treats binding_unavailable as stale; store and
+intent mirror the marker. SPEC and ADR-013 describe the distinction.
+P12/P16 fixtures cover owner conflicts, symlink entries, missing members,
+base, state, satisfied_by, supersession, reverify, no-write, replacement,
+check IDs and unavailable-pass projection. Updated freshness truth table,
+gate, CLI patch, intent and store controls. Review the CLI preimage switch
+and D5 behavior. BenchmarkP16FreshnessChain measures all-label walks at
+8/32/128 nodes; no timings yet. Status scans can still be quadratic.
+HEAD, sidecars and atomic live reads deferred. Static inspection, gofmt
+and diff checks only. Three independent rechecks required before any
+tests, benchmark, build or CI. No push or adoption.
 
 OL-D279: revise 5b4ece32 per all three reviews. Separate live reads,
 align membership and owner checks, bind verdict-relevant state and base,

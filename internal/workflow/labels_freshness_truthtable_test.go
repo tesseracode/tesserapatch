@@ -3,6 +3,8 @@ package workflow
 import (
 	"crypto/sha256"
 	"encoding/hex"
+	"os"
+	"path/filepath"
 	"testing"
 
 	"github.com/tesseracode/tesserapatch/internal/store"
@@ -66,9 +68,9 @@ func bindTruthTable(t *testing.T, s *store.Store, st store.FeatureStatus) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	st.Verify.DependencyDigest = dependencyDigest(st, st.Verify.ParentSnapshot, inv.Entry)
-	if st.Verify.DependencyDigest == "" {
-		t.Fatal("fixture lacks dependency binding")
+	st.Verify.DependencyDigest = dependencyDigest(st, st.Verify.ParentSnapshot, inv.Statuses(), inv.Entry)
+	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedFresh {
+		t.Fatalf("fixture must start fresh, got %s", got)
 	}
 }
 
@@ -78,7 +80,7 @@ func TestDeriveFreshnessLabel_VerifiedFresh_AllInvariantsHold(t *testing.T) {
 	addPlanFeature(t, s, "c", []store.Dependency{{Slug: "p", Kind: store.DependencyKindHard}})
 	setParentState(t, s, "p", store.StateApplied, store.ReconcileReapplied, "2025-03-01T00:00:00Z")
 
-	rh := writeRecipeBytes(t, s, "c", `{"ops":[]}`)
+	rh := writeRecipeBytes(t, s, "c", `{"feature":"c","operations":[]}`)
 	ph := writePatchBytes(t, s, "c", "diff --git\n")
 
 	st, _ := s.LoadFeatureStatus("c")
@@ -102,17 +104,18 @@ func TestDeriveFreshnessLabel_VerifiedFresh_AllInvariantsHold(t *testing.T) {
 func TestDeriveFreshnessLabel_VerifiedStale_RecipeHashDrift(t *testing.T) {
 	s := planTestEnv(t, true)
 	addPlanFeature(t, s, "c", nil)
-	_ = writeRecipeBytes(t, s, "c", `{"ops":[]}`)
+	rh := writeRecipeBytes(t, s, "c", `{"feature":"c","operations":[]}`)
 	ph := writePatchBytes(t, s, "c", "p\n")
 
 	st, _ := s.LoadFeatureStatus("c")
 	st.Verify = &store.VerifyRecord{
 		VerifiedAt:         "t",
 		Passed:             true,
-		RecipeHashAtVerify: "deadbeef", // mismatched
+		RecipeHashAtVerify: rh,
 		PatchHashAtVerify:  ph,
 	}
 	bindTruthTable(t, s, st)
+	writeRecipeBytes(t, s, "c", `{"feature":"c","operations":[]} `)
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedStale {
@@ -123,17 +126,18 @@ func TestDeriveFreshnessLabel_VerifiedStale_RecipeHashDrift(t *testing.T) {
 func TestDeriveFreshnessLabel_VerifiedStale_PatchHashDrift(t *testing.T) {
 	s := planTestEnv(t, true)
 	addPlanFeature(t, s, "c", nil)
-	rh := writeRecipeBytes(t, s, "c", `{"ops":[]}`)
-	_ = writePatchBytes(t, s, "c", "p\n")
+	rh := writeRecipeBytes(t, s, "c", `{"feature":"c","operations":[]}`)
+	ph := writePatchBytes(t, s, "c", "p\n")
 
 	st, _ := s.LoadFeatureStatus("c")
 	st.Verify = &store.VerifyRecord{
 		VerifiedAt:         "t",
 		Passed:             true,
 		RecipeHashAtVerify: rh,
-		PatchHashAtVerify:  "deadbeef",
+		PatchHashAtVerify:  ph,
 	}
 	bindTruthTable(t, s, st)
+	writePatchBytes(t, s, "c", "changed\n")
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedStale {
@@ -145,8 +149,8 @@ func TestDeriveFreshnessLabel_VerifiedStale_ParentRegression(t *testing.T) {
 	s := planTestEnv(t, true)
 	addPlanFeature(t, s, "p", nil)
 	addPlanFeature(t, s, "c", []store.Dependency{{Slug: "p", Kind: store.DependencyKindHard}})
-	// Parent currently in `requested` (default).
-	rh := writeRecipeBytes(t, s, "c", `{"ops":[]}`)
+	setFeatureState(t, s, "p", store.StateApplied)
+	rh := writeRecipeBytes(t, s, "c", `{"feature":"c","operations":[]}`)
 	ph := writePatchBytes(t, s, "c", "p\n")
 
 	st, _ := s.LoadFeatureStatus("c")
@@ -158,6 +162,7 @@ func TestDeriveFreshnessLabel_VerifiedStale_ParentRegression(t *testing.T) {
 		ParentSnapshot:     map[string]store.FeatureState{"p": store.StateApplied},
 	}
 	bindTruthTable(t, s, st)
+	setFeatureState(t, s, "p", store.StateRequested)
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedStale {
@@ -167,8 +172,10 @@ func TestDeriveFreshnessLabel_VerifiedStale_ParentRegression(t *testing.T) {
 
 func TestDeriveFreshnessLabel_VerifiedStale_ParentMissing(t *testing.T) {
 	s := planTestEnv(t, true)
-	addPlanFeature(t, s, "c", nil)
-	rh := writeRecipeBytes(t, s, "c", `{}`)
+	addPlanFeature(t, s, "ghost", nil)
+	setFeatureState(t, s, "ghost", store.StateApplied)
+	addPlanFeature(t, s, "c", []store.Dependency{{Slug: "ghost", Kind: store.DependencyKindHard}})
+	rh := writeRecipeBytes(t, s, "c", `{"feature":"c"}`)
 	ph := writePatchBytes(t, s, "c", "")
 
 	st, _ := s.LoadFeatureStatus("c")
@@ -178,6 +185,10 @@ func TestDeriveFreshnessLabel_VerifiedStale_ParentMissing(t *testing.T) {
 		RecipeHashAtVerify: rh,
 		PatchHashAtVerify:  ph,
 		ParentSnapshot:     map[string]store.FeatureState{"ghost": store.StateApplied},
+	}
+	bindTruthTable(t, s, st)
+	if err := os.Remove(filepath.Join(s.Root, ".tpatch", "features", "ghost", "status.json")); err != nil {
+		t.Fatal(err)
 	}
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
@@ -192,9 +203,9 @@ func TestDeriveFreshnessLabel_StateOrBetter_AppliedAcceptsUpstreamMerged(t *test
 	s := planTestEnv(t, true)
 	addPlanFeature(t, s, "p", nil)
 	addPlanFeature(t, s, "c", []store.Dependency{{Slug: "p", Kind: store.DependencyKindHard}})
-	setParentState(t, s, "p", store.StateUpstreamMerged, store.ReconcileUpstreamed, "2025-03-01T00:00:00Z")
+	setFeatureState(t, s, "p", store.StateApplied)
 
-	rh := writeRecipeBytes(t, s, "c", `{}`)
+	rh := writeRecipeBytes(t, s, "c", `{"feature":"c"}`)
 	ph := writePatchBytes(t, s, "c", "")
 	st, _ := s.LoadFeatureStatus("c")
 	st.Verify = &store.VerifyRecord{
@@ -205,6 +216,7 @@ func TestDeriveFreshnessLabel_StateOrBetter_AppliedAcceptsUpstreamMerged(t *test
 		ParentSnapshot:     map[string]store.FeatureState{"p": store.StateApplied},
 	}
 	bindTruthTable(t, s, st)
+	setParentState(t, s, "p", store.StateUpstreamMerged, store.ReconcileUpstreamed, "2025-03-01T00:00:00Z")
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedFresh {
@@ -218,9 +230,9 @@ func TestDeriveFreshnessLabel_StateOrBetter_UpstreamMergedRequiresExact(t *testi
 	s := planTestEnv(t, true)
 	addPlanFeature(t, s, "p", nil)
 	addPlanFeature(t, s, "c", []store.Dependency{{Slug: "p", Kind: store.DependencyKindHard}})
-	setParentState(t, s, "p", store.StateApplied, store.ReconcileReapplied, "2025-03-01T00:00:00Z")
+	setFeatureState(t, s, "p", store.StateUpstreamMerged)
 
-	rh := writeRecipeBytes(t, s, "c", `{}`)
+	rh := writeRecipeBytes(t, s, "c", `{"feature":"c"}`)
 	ph := writePatchBytes(t, s, "c", "")
 	st, _ := s.LoadFeatureStatus("c")
 	st.Verify = &store.VerifyRecord{
@@ -231,6 +243,7 @@ func TestDeriveFreshnessLabel_StateOrBetter_UpstreamMergedRequiresExact(t *testi
 		ParentSnapshot:     map[string]store.FeatureState{"p": store.StateUpstreamMerged},
 	}
 	bindTruthTable(t, s, st)
+	setParentState(t, s, "p", store.StateApplied, store.ReconcileReapplied, "2025-03-01T00:00:00Z")
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedStale {

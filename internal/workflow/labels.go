@@ -635,7 +635,7 @@ func deriveFreshnessLabel(s *store.Store, child store.FeatureStatus) store.Recon
 		return store.LabelVerifyFailed
 	}
 
-	if child.Verify.DependencyDigest == "" || child.Verify.DependencyDigest != currentDependencyDigest(s, child) {
+	if child.Verify.BindingUnavailable || child.Verify.DependencyDigest == "" || child.Verify.DependencyDigest != currentDependencyDigest(s, child) {
 		return store.LabelVerifiedStale
 	}
 

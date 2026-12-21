@@ -458,7 +458,7 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 		ParentSnapshot:     report.ParentSnapshot,
 	}
 	if report.Persisted.Passed {
-		report.Persisted.DependencyDigest = dependencyDigest(status, report.ParentSnapshot, ctx.inv.Entry)
+		bindVerifiedPass(&report.Persisted, status, ctx.inv)
 	} else {
 		report.Persisted.FailedCheckIDs, report.Persisted.FailedAt = verifyFailureCodes(report)
 	}
@@ -514,6 +514,9 @@ func (r *VerifyReport) WriteJSONReport(w io.Writer) error {
 // WriteHumanReport emits a brief per-check summary suitable for stderr.
 func (r *VerifyReport) WriteHumanReport(w io.Writer) {
 	fmt.Fprintf(w, "verify %s — %s\n", r.Slug, r.Verdict)
+	if r.Persisted.BindingUnavailable {
+		fmt.Fprintln(w, "  freshness binding unavailable; this pass cannot establish verified-fresh")
+	}
 	if r.ClosureOptions != nil {
 		fmt.Fprintln(w, r.ClosureOptions.HumanLine())
 	}

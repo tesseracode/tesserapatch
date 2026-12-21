@@ -240,6 +240,7 @@ func TestRoundtrip_VerifyRecordPreserved(t *testing.T) {
 		RecipeHashAtVerify: "deadbeef",
 		PatchHashAtVerify:  "cafef00d",
 		ParentSnapshot:     map[string]FeatureState{"parent-a": StateApplied},
+		DependencyDigest:   "v1:abc",
 	}
 	if err := s.WriteVerifyRecord("demo", rec); err != nil {
 		t.Fatalf("WriteVerifyRecord: %v", err)
@@ -261,5 +262,17 @@ func TestRoundtrip_VerifyRecordPreserved(t *testing.T) {
 		// AddFeature sets state=requested; WriteVerifyRecord must NOT
 		// mutate it (ADR-013 D1).
 		t.Errorf("state mutated by WriteVerifyRecord: got %s", loaded.State)
+	}
+	for _, next := range []VerifyRecord{
+		{VerifiedAt: "later", FailedCheckIDs: []string{"recipe_replay_clean"}, FailedAt: "parent-replay"},
+		{VerifiedAt: "latest", Passed: true, BindingUnavailable: true},
+	} {
+		if err := s.WriteVerifyRecord("demo", next); err != nil {
+			t.Fatal(err)
+		}
+		st, err := s.LoadFeatureStatus("demo")
+		if err != nil || !reflect.DeepEqual(st.Verify, &next) {
+			t.Fatalf("replacement: %v %+v", err, st.Verify)
+		}
 	}
 }

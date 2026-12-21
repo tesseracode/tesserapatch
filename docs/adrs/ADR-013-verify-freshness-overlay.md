@@ -6,7 +6,7 @@
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
 
-## OL-D278 clarification to D1, D4 and D5 (proposed, pending review)
+## OL-D278/279 clarification to D1, D4 and D5 (proposed, pending review)
 
 The latest record may add optional `failed_check_ids` and `failed_at`
 from the final native verdict, not the check array, remediation or history.
@@ -19,10 +19,23 @@ generation manifest rather than trusting its declared digest or inferring
 a generation from unchanged patch bytes. This trades some extra stale
 labels and closure reads for detecting same-state changes.
 
+Freeze edges as sorted triples of slug, kind and satisfied-by, independent
+of future store fields. Bind each member's apply base and native effective
+incoming superseder (including stale candidates): otherwise removing a
+V10 downgrade could leave an old pass fresh. Compare target and indirect
+ancestor state exactly, retaining direct-parent D5 state-or-better.
+Use native exact directory enumeration and raw owner admission on live
+reads. Scan statuses for incoming edges, but fetch only closure artifacts.
+Repeated labels can still cost quadratic work on a chain. Defer caching
+until measurement; no cross-read cache may substitute for live evidence.
+
 State-only evidence cannot prove even that an edge was not removed.
 Keep legacy records readable but derive stale for every unbound pass;
 never invent a binding on read. This extends earlier fixed-field decisions
-only for the persistence overlay, not the report or verification policy.
+only for the persistence overlay and a detailed human notice, not the
+JSON report or verification policy. `binding_unavailable` distinguishes
+a new unbound pass from legacy absence without adding a check, advisory,
+gate or write authority. HEAD and coverage sidecars remain outside v1.
 
 ## Context
 
