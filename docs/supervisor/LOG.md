@@ -1,3 +1,9 @@
+## Decision — OL-D283 — 2026-12-21 UTC
+
+Restore the exact frozen status_schema_test.go from bf982739 for
+PIB-391. Keep the new test verbatim in a separate file. No runtime,
+golden or pin changes. Routing and provenance guards passed locally.
+
 ## Decision — OL-D282 — 2026-12-21 UTC
 
 PIB-477 blocked #55 at 1de07d99. Require the exact four optional

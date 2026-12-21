@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D283: Ubuntu job 156658520817 failed PIB-391 because the new
+TestP12VerifyEvidenceTypes was in a frozen test source. Relocate it
+unchanged to internal/intent/verify_evidence_test.go; keep the pin.
+Verified frozen bytes against main and test body against a0190a95.
+Offline serial P12, schema parity, routing goldens and provenance passed.
+Hosted requalification pending.
+
 OL-D282: Ubuntu job 156652546537 failed PIB-477. Validate the four
 optional VerifyRecord additions before both historical projections
 in prepare_s7_ap_guards_test.go. Preserve both digest pins and add
