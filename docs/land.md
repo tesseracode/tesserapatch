@@ -16,7 +16,7 @@ tpatch land <slug> [--message <subject>] [--allow-extra-paths]
 |---|---|---|
 | `--message <subject>` | derived (see below) | Subject line of the Git commit. |
 | `--allow-extra-paths` | off | Permit staging of files outside the feature's recorded patch scope (with one-line warning per file). |
-| `--no-record` | off | Skip the embedded `record` step; trust the existing `post-apply.patch` as-is. Refuses if `status.Apply.HasPatch == false`. |
+| `--no-record` | off | Skip `record`, not staging. Requires a recorded patch and checks the current files against available generation evidence. |
 | `--from <ref>` | none | Forwarded to the embedded `record`; same semantics as `tpatch record --from`. |
 | `--auto` | off | Forwarded to the embedded `record`; runs `record --auto` baseline inference. Mutually exclusive with `--from`. |
 | `--files <paths>` | none | Forwarded to the embedded `record`; same semantics as `tpatch record --files`. |
@@ -24,7 +24,14 @@ tpatch land <slug> [--message <subject>] [--allow-extra-paths]
 
 `--commit-range <a>..<b>` is intentionally **not** exposed. If you need that form, run `tpatch record --commit-range` then `tpatch land --no-record`. Composability beats flag surface.
 
-Authoritative source: PRD-tpatch-land §3.1.
+`--no-record` is stricter than plain `land`. A recipe can appear, a
+dependency can change, or a parent can advance without a change to the
+child patch. In those cases the last generation may no longer describe
+the inputs, even after another `record`. The check applies even with the
+DAG disabled. It does not verify that source files reproduce the patch.
+
+See [ADR-024 D5](adrs/ADR-024-patch-generation-manifest-boundary.md)
+for generation checks and PRD-tpatch-land §3.1 for the original flags.
 
 ## Coverage and landing are independent
 
@@ -93,7 +100,7 @@ After the embedded `record` step writes `artifacts/post-apply.patch`:
    - With `--allow-extra-paths`: stage it and emit a one-line warning per file (`note: staging extra path foo/bar.go (not in feature patch); the feature commit will include this`).
    - Without `--allow-extra-paths`: refuse with the list of extra paths and a hint to either revert them, run `git stash`, or re-run with `--allow-extra-paths`.
 5. Stage in an **isolated index**. `land` resolves the effective index (honouring `GIT_INDEX_FILE` byte-for-byte), refuses a symlinked or non-regular index outright, and seeds a private temporary index with identical bytes. Every `git add`, every audit and the commit run against that private index via `GIT_INDEX_FILE`, so your own index is never modified while `land` works. After staging (and again after `status.json` is staged) the temp index is audited: anything inside a registered nested worktree refuses.
-6. Publish under Git's index lock. `land` takes `<index>.lock` with `O_EXCL` — the same lock `git add` takes — and re-compares your index against the snapshot from the start of the run. If it changed (a concurrent `git add`, `git reset`, …) `land` refuses without overwriting your work. Otherwise it commits from the temp index while holding the lock, publishes the result, and releases. If the commit fails (for example a rejecting `pre-commit` hook), the audited pre-commit index is published instead so the intended paths are staged for a `tpatch land <slug> --no-record` retry.
+6. Publish under Git's index lock. `land` takes `<index>.lock` with `O_EXCL` — the same lock `git add` takes — and re-compares your index against the snapshot from the start of the run. If it changed (a concurrent `git add`, `git reset`, …) `land` refuses without overwriting your work. Otherwise it commits from the temp index while holding the lock, publishes the result, and releases. If a hook rejects the commit, inspect the staged changes before retrying. A retry plans and stages current files again.
 
 Publication is durable: bytes go to a temp in the index's own directory, are fsynced, renamed into place, and the directory is fsynced, so you always see a complete index. The lock is only a mutex sentinel — it is never renamed onto the index as data — and `land` removes the lock it created on every failure path while never touching a lock it did not create.
 
@@ -242,7 +249,8 @@ Authoritative sources: PRD-tpatch-land §3.3 step 3, §3.6, §6 ac.6; [ADR-021](
 
 - **`record` failed** — nothing was staged or committed. Re-run after fixing.
 - **Staging failed** — nothing was committed. The embedded `record`'s output (`post-apply.patch`, recipe regeneration, numbered audit snapshot) is already on disk. Re-running `land` is safe; the next `record` either no-ops (byte-identical content) or re-captures the same content.
-- **`git commit` failed (e.g. pre-commit hook rejects)** — the index is staged but uncommitted. `land` prints the hook output verbatim and a recovery hint: `tpatch land <slug> --no-record` retries the commit step against the existing index without re-running record.
+- **`git commit` failed (e.g. pre-commit hook rejects)** — fix the reported error and inspect `git diff --cached` and `git diff`. Use `tpatch land <slug> --no-record` only if the recorded evidence still matches. If the inputs intentionally changed, review them and run `tpatch land <slug>` to capture the current work. This does not repair historical evidence.
+- **Commit succeeded but the evidence audit failed** — HEAD has advanced. Inspect the commit, hooks and index before proceeding. Follow any pending publication recovery instructions; do not blindly repeat the landing.
 
 These behaviours fall out of using `git` primitives directly. `land` does not implement its own transaction layer.
 

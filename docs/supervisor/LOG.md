@@ -1,3 +1,9 @@
+## Review — OL-D295 — Opus 5.5 — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 1e76cd46). Correct the unconditional
+no-record retry in the operator guide. The compound recovery diagnostic
+was addressed in 3a2a0071. Native producer and retry controls look sound.
+
 ## Review — OL-D295 — independent — 2026-12-21 UTC
 
 **NEEDS REVISION** (static, 1e76cd46). Index binding and raw tuples

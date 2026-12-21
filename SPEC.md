@@ -399,8 +399,8 @@ digests empty denotes an unknown parent.
 
 The no-record landing note updates only `status.json`, leaving unrelated
 edits in `FEATURES.md` intact. After the last `git add`, compare the
-alternate index to the exact
-checked child patch, recipe, manifest and intended post-note status.
+alternate index to the checked child patch, recipe, manifest and
+intended post-note status, byte for byte.
 Require literal paths, stage-zero regular files with unfiltered blob IDs
 and no entry for absent inputs. Git conversions that change these bytes
 refuse before commit. Audit the resulting commit independently: a hook
