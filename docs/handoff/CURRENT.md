@@ -2,10 +2,10 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
 
-OL-D276: #53 retargeted to main. WAVE_BASE cfcbdf0e4b980e726a8cbc2ceb7fb0ca1d1a0c11.
-Hosted qualification pending. D274 rejects empty selectors. The probe
+OL-D277: #53 accepted cfcbdf0e..2ae18048. Run 50725767123 passed five
+jobs. D274 rejects empty selectors. The probe
 always refuses and grants no authority. #39's current preview is internal;
 its legacy CLI does not invoke the reviewed preview. Keep #39 in draft.
 

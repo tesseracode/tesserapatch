@@ -15,7 +15,7 @@
 
 **2026-11-29 operator priorities (after ON)**
 
-**🔨 OL-D276 — #53:** Qualify diagnostic-only missing supersession
+**✅ OL-D277 — #53 ACCEPTED (cfcbdf0e..2ae18048):** Diagnostic-only missing supersession
 manifest probes against main after #52. No new ownership rules.
 
 **✅ OL-D275 — #52 ACCEPTED (579bcb2f..429f1051):** Bounded standalone

@@ -1,3 +1,11 @@
+## Decision — OL-D277 — 2026-12-21 UTC
+
+Accept #53 under OL-D107 §11 at 2ae18048467258bd7ecd7ce5604c8e38b631b315
+plus tracking only. Run 50725767123 passed five jobs; release skipped.
+All three Windows advisory differences from 156527406969 were present
+in 156239090084 and 156383599146. D274 closed the D273 finding with
+both empty-selector regressions. No adoption or verification change.
+
 ## Decision — OL-D276 — 2026-12-21 UTC
 
 Retarget #53 to main cfcbdf0e after #52. D274 addresses empty selectors
