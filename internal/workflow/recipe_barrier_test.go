@@ -192,6 +192,9 @@ func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 			}
 			return s.SaveFeatureStatus(st)
 		}},
+		{"store.Store.SaveLandingStatus", func(s *store.Store) error {
+			return s.SaveLandingStatus(store.FeatureStatus{Slug: "demo"})
+		}},
 		{"store.Store.MarkFeatureState", func(s *store.Store) error { return s.MarkFeatureState("demo", store.StateDefined, "define", "") }},
 		{"store.Store.WriteVerifyRecord", func(s *store.Store) error { return s.WriteVerifyRecord("demo", store.VerifyRecord{}) }},
 		{"store.Store.WriteVerifyRecordFrom", func(s *store.Store) error {

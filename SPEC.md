@@ -397,14 +397,17 @@ Validate the selected rows before interpreting zeroes. Require `slug`,
 null fields and partial identities. Only generation zero with both
 digests empty denotes an unknown parent.
 
-After the last `git add`, compare the alternate index to the exact
+The no-record landing note updates only `status.json`, leaving unrelated
+edits in `FEATURES.md` intact. After the last `git add`, compare the
+alternate index to the exact
 checked child patch, recipe, manifest and intended post-note status.
 Require literal paths, stage-zero regular files with unfiltered blob IDs
 and no entry for absent inputs. Git conversions that change these bytes
 refuse before commit. Audit the resulting commit independently: a hook
 can change it after staging. On mismatch report that HEAD advanced,
 finish normal index publication or report pending recovery, and do not
-report a landing or rewind HEAD for evidence drift.
+report a landing or rewind HEAD for evidence drift. This audit checks
+tree entries, not commit-message trailer edits by hooks.
 
 The check neither creates a generation nor updates coverage, infers
 satisfaction, or verifies worktree effects. Separate reads are not an

@@ -829,6 +829,7 @@ var rbgShipped = rbgTables{
 		"store.Store.SaveConfig":                         {arg: "s.Root"},
 		"store.Store.SaveContextSummary":                 {arg: "s.Root"},
 		"store.Store.SaveFeatureStatus":                  {arg: "s.Root"},
+		"store.Store.SaveLandingStatus":                  {arg: "s.Root"},
 		"store.Store.SaveSession":                        {arg: "s.Root"},
 		"store.Store.SweepTrackedTempArtifacts":          {arg: "s.Root"},
 		"store.Store.WriteArtifact":                      {arg: "s.Root"},

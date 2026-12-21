@@ -24,6 +24,7 @@ func TestP11LandGitConversion(t *testing.T) {
 	p11Run(t, "record", "--path", root, slug)
 	gitRun(t, root, "config", "filter.p11.clean", `sed 's/$/converted/'`)
 	gitRun(t, root, "config", "filter.p11.required", "true")
+	generationCLIWrite(t, filepath.Join(root, ".tpatch", "FEATURES.md"), []byte("operator edits\n"))
 	for _, name := range []string{"post-apply.patch", "patch-generations.json", "status.json", "apply-recipe.json"} {
 		generationCLIWrite(t, filepath.Join(root, ".git", "info", "attributes"), []byte(name+" filter=p11\n"))
 		err := assertP11Refusal(t, root, slug, "refuses alternate index")

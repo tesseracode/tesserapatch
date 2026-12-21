@@ -450,7 +450,12 @@ func runLand(cmd *cobra.Command, slug string) error {
 		}
 	}
 	statusPre = preimage
-	if err := s.SaveFeatureStatus(status); err != nil {
+	if noRecord {
+		err = s.SaveLandingStatus(status)
+	} else {
+		err = s.SaveFeatureStatus(status)
+	}
+	if err != nil {
 		return abort(fmt.Errorf("land: cannot update status.json notes: %w", err))
 	}
 	if err := stagePathSetEnv(s.Root, txEnv, []string{statusRel}); err != nil {
@@ -666,7 +671,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 		out := fmt.Sprintf("land: commit succeeded, recovery pending — recording the post-commit index state failed: %v.\n"+
 			"HEAD advanced; re-run `tpatch land %s` to complete the publication", rerr, slug)
 		if closeErr != nil {
-			return fmt.Errorf("%s\nadditionally: %v", out, closeErr)
+			return errors.Join(evidenceErr, fmt.Errorf("%s\nadditionally: %w", out, closeErr))
 		}
 		return errors.Join(evidenceErr, errors.New(out))
 	}

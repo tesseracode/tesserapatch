@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+OL-D296: isolated no-record note writes from FEATURES.md refresh,
+registered the store barrier and extended conversion refusal controls.
+Preserve compound post-commit diagnostics; document tree-only audit.
+Opus and Neon rechecks pending; no runtime qualification yet.
 
 OL-D295 implementation from 332c90af: carry bounded input bytes through
 the final index audit, independently check the committed tree, and keep

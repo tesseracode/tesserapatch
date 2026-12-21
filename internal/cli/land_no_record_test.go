@@ -23,6 +23,11 @@ func assertP11Refusal(t *testing.T, root, slug, want string) error {
 		return data
 	}
 	tree := filepath.Join(root, ".tpatch", "features")
+	registry := filepath.Join(root, ".tpatch", "FEATURES.md")
+	before, readErr := os.ReadFile(registry)
+	if readErr != nil {
+		t.Fatal(readErr)
+	}
 	head, staged, features := gitHead(t, root), index(), readTree(t, tree)
 	cmd := buildRootCmd()
 	cmd.SetOut(&bytes.Buffer{})
@@ -34,6 +39,9 @@ func assertP11Refusal(t *testing.T, root, slug, want string) error {
 	}
 	if head != gitHead(t, root) || !bytes.Equal(staged, index()) || !bytes.Equal(features, readTree(t, tree)) {
 		t.Fatal("refusal changed HEAD, index or feature bytes")
+	}
+	if after, err := os.ReadFile(registry); err != nil || !bytes.Equal(before, after) {
+		t.Fatalf("refusal changed FEATURES.md (read error: %v)", err)
 	}
 	return err
 }

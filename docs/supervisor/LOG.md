@@ -1,3 +1,9 @@
+## Review — OL-D295 — independent — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 1e76cd46). Index binding and raw tuples
+resolved. Preserve dirty FEATURES.md on conversion refusal and retain
+the evidence diagnostic when journal refresh and index close both fail.
+
 ## Decision — OL-D295 — 2026-12-21 UTC
 
 Revise before qualification. Bind exact checked evidence to the final
