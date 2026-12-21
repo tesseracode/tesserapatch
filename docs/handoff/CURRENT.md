@@ -2,7 +2,19 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+OL-D279: revise 5b4ece32 per all three reviews. Separate live reads,
+align membership and owner checks, bind verdict-relevant state and base,
+cover incoming supersession and explicitly expose unavailable binding.
+Keep native verdicts unchanged. Three static rechecks before tests.
+
+OL-D278 first review: fix owner and directory admission on live reads,
+including duplicate or case-folded slug keys and symlink directories.
+Require genuine bound missing-parent controls, strict status decoding
+and persistence regressions. Opus recommends binding the CLI refresh
+and gate fixtures, freezing the v1 edge tuple, covering check IDs and
+benchmarking closure cost. Neon requested revision at 5b4ece32.
 
 OL-D278: verification prevention, WAVE_BASE bf9827397dce0617435503a52e2ad82922dc6ef8.
 Retain bounded failure categories and prevent stale evidence from

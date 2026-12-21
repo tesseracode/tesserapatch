@@ -1,3 +1,33 @@
+## Review — OL-D278 — Gemini Neon — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 5b4ece32). Separate live label reads from
+the captured verifier without weakening the Rev2 guard. Do not silently
+present an unbound pass as fresh. Address owner errors, target state,
+base and incoming supersession changes alongside the earlier findings.
+
+## Decision — OL-D279 — 2026-12-21 UTC
+
+Return for revision and three independent rechecks before testing.
+Preserve native verdict policy: distinguish unavailable freshness evidence
+from a failed native check. Include a closure benchmark before choosing
+cache scope. Defer broader HEAD and sidecar attestations.
+
+## Review — OL-D278 — Opus 5.5 — 2026-12-21 UTC
+
+**APPROVED WITH NOTES** (static, 5b4ece32). Bind the patch refresh,
+gate and missing-parent fixtures before inducing drift. Freeze the v1
+edge tuple, guard blocking ID coverage and measure repeated closure reads.
+Keep the independent owner's admission findings open. Document that an
+unbound pass is stale; HEAD and coverage sidecars remain out of scope.
+
+## Review — OL-D278 — 2026-12-21 UTC
+
+**NEEDS REVISION** (independent static review, 5b4ece32). Live freshness
+must match native raw owner validation and directory membership. Preserve
+the captured writer. Replace the unbound missing-parent fixture with a
+fresh-to-stale control. Cover strict decoding and record replacement,
+and update store comments. Hold tests pending the other two reviews.
+
 ## Decision — OL-D277 — 2026-12-21 UTC
 
 Accept #53 under OL-D107 §11 at 2ae18048467258bd7ecd7ce5604c8e38b631b315
