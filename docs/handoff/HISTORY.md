@@ -24512,3 +24512,13 @@ led to full declaration validation and recipe barrier checks; Opus
 approved with notes. Focused regressions and five hosted jobs passed.
 Preserve legacy absence, historical IDs and soft ordering. No atomic
 graph capture, rollback of earlier writes or no-record protection.
+
+## 2026-12-21 16:45 UTC — OL-D294–301
+
+c35a87d8..0db188d5 (#57). P11 checks no-record evidence, staging and
+committed blobs. Independent and Opus reviews requested revisions;
+Neon approved with notes in both rounds. Addressed malformed zero
+tuples, conversions, conditional retries, registry preservation and
+compound recovery diagnostics. Focused runs and five hosted jobs passed.
+The Windows advisory suite cannot complete the new landing cases:
+existing directory sync failures prevent alternate-index setup.

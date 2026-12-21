@@ -1,3 +1,14 @@
+## Decision — OL-D301 — 2026-12-21 UTC
+
+Accept #57 under OL-D107 §11 at 0db188d5a761c8d1c68c18954d70a35ebb79ca5c
+plus tracking only. Run 50836634487 passed five jobs; release skipped.
+Base run 50825653123 passed. In advisory job 156897711966, all 11 new
+P11 failure leaves (12 names including the group) hit the unchanged
+alternate-index directory sync denial already present in both no-record
+controls in 156859407229. The three attribute differences appeared in
+156774949664. No new failure cause identified. Native Windows landing
+remains unqualified under #17; no durability exception or release.
+
 ## Decision — OL-D300 — 2026-12-21 UTC
 
 Ubuntu on ffeecb73 identified the missing SaveLandingStatus registration

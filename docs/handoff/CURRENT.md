@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
+
+OL-D301: #57 accepted c35a87d8..0db188d5. Earlier pending notes below
+are superseded. Windows landing and recovery still fail at directory
+sync while seeding the alternate index, as on the base. Address this
+separately without suppressing errors. No full release qualification.
 
 OL-D300: Ubuntu job 156882429096 failed PIB-214. Register only the
 new no-record status writer and pin its exact callees. Local S5,

@@ -15,6 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D301 — #57 ACCEPTED (c35a87d8..0db188d5):** Check no-record
+landing evidence and staged artifacts. Windows durability remains open.
+
 **✅ OL-D293 — #56 ACCEPTED (8cd35652..e9386d51):** Validate generation
 dependency snapshots before capture and again at publication.
 
