@@ -328,25 +328,34 @@ func (e *GenerationParentError) Error() string {
 
 func (e *GenerationParentError) Unwrap() error { return e.Err }
 
-func generationDependencies(s *store.Store, slug string, raw []byte, st store.FeatureStatus, warnings io.Writer) ([]store.GenerationDependency, error) {
+func checkGenerationDeclaration(slug string, raw []byte, st store.FeatureStatus) error {
 	if err := recipereceipt.CheckJSONOwner(slug, "slug", raw); err != nil {
-		return nil, fmt.Errorf("status.json: %w", err)
+		return fmt.Errorf("status.json: %w", err)
 	}
 	if err := checkGenerationEdges(raw); err != nil {
-		return nil, fmt.Errorf("status.json: depends_on: %w", err)
+		return fmt.Errorf("status.json: depends_on: %w", err)
 	}
-	out := make([]store.GenerationDependency, 0, len(st.DependsOn))
 	seen := make(map[string]bool)
 	for i, dep := range st.DependsOn {
 		if _, err := recipereceipt.CanonicalSlug(dep.Slug); err != nil || dep.Slug == slug || seen[dep.Slug] {
-			return nil, fmt.Errorf("status.json: depends_on[%d]: invalid, self or duplicate parent slug", i)
+			return fmt.Errorf("status.json: depends_on[%d]: invalid, self or duplicate parent slug", i)
 		}
 		seen[dep.Slug] = true
 		switch dep.Kind {
 		case store.DependencyKindHard, store.DependencyKindSoft, store.DependencyKindSupersedes:
 		default:
-			return nil, fmt.Errorf("status.json: depends_on[%d]: invalid kind", i)
+			return fmt.Errorf("status.json: depends_on[%d]: invalid kind", i)
 		}
+	}
+	return nil
+}
+
+func generationDependencies(s *store.Store, slug string, raw []byte, st store.FeatureStatus, warnings io.Writer) ([]store.GenerationDependency, error) {
+	if err := checkGenerationDeclaration(slug, raw, st); err != nil {
+		return nil, err
+	}
+	out := make([]store.GenerationDependency, 0, len(st.DependsOn))
+	for _, dep := range st.DependsOn {
 		gd := store.GenerationDependency{Slug: dep.Slug, Kind: dep.Kind, SatisfiedBy: dep.SatisfiedBy}
 		parent, err := generationParent(s, dep.Slug)
 		if err != nil {

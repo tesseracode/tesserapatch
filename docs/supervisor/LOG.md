@@ -1,3 +1,10 @@
+## Review — OL-D290 — independent — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 9a89c7e3). Reader classifications justified.
+Validate the entire declaration before embedded land looks up parents:
+reject invalid slugs, self-edges, duplicate parents and unknown kinds.
+Keep parent-manifest checks separate from this declaration check.
+
 ## Decision — OL-D290 — 2026-12-21 UTC
 
 Ubuntu run 50795767935 failed the recipe barrier library inventory.

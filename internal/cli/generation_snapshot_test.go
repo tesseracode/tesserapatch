@@ -89,6 +89,33 @@ func TestP03GenerationSnapshotLandStatusLimit(t *testing.T) {
 	}
 }
 
+func TestP03GenerationSnapshotLandDeclaration(t *testing.T) {
+	root, slug, head := setupLandFixture(t)
+	tree := filepath.Join(root, ".tpatch", "features")
+	path := filepath.Join(tree, slug, "status.json")
+	original, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ edges, want string }{
+		{`[{"slug":"parent","kind":"hard"},{"slug":"parent","kind":"soft"}]`, "depends_on[1]: invalid, self or duplicate parent slug"},
+		{`[{"slug":"bad slug","kind":"hard"}]`, "depends_on[0]: invalid, self or duplicate parent slug"},
+		{`[{"slug":"` + slug + `","kind":"hard"}]`, "depends_on[0]: invalid, self or duplicate parent slug"},
+		{`[{"slug":"parent","kind":"hard"},{"slug":"other","kind":"unknown"}]`, "depends_on[1]: invalid kind"},
+	} {
+		generationCLIWrite(t, path, original)
+		generationCLIStatus(t, root, slug, `"depends_on":`+tc.edges)
+		before := readTree(t, tree)
+		_, stderr, code := runCmdWithError("land", "--path", root, slug)
+		if code == 0 || !strings.Contains(stderr, tc.want) {
+			t.Fatalf("%s: expected %q before parent lookup: %s", tc.edges, tc.want, stderr)
+		}
+		if !bytes.Equal(before, readTree(t, tree)) || gitHead(t, root) != head {
+			t.Fatal("declaration refusal changed feature files or HEAD")
+		}
+	}
+}
+
 func TestP03GenerationSnapshotCommands(t *testing.T) {
 	for _, verb := range []string{"record", "land", "refresh", "fixup"} {
 		t.Run(verb, func(t *testing.T) {

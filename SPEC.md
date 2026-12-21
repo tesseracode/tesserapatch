@@ -342,8 +342,9 @@ record) and `feature patch refresh`/`fixup` check the original child
 status and direct parent manifests before writing feature artifacts or
 normalizing status. The shared appender checks again before saving or
 staging a generation. Ordinary same-byte skips do not preflight parent
-manifests. Embedded land checks for ambiguous dependency declarations
-before using them for its hard-parent gate.
+manifests. Before looking up any hard parent, embedded land validates
+the child owner and the complete dependency list. It rejects ambiguous
+declarations, invalid or repeated parent slugs, self-edges and unknown kinds.
 
 Generation evidence reads resolve a repository-root alias, use exact
 directory-entry spelling below it, reject descendant links and limit

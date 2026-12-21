@@ -4,6 +4,11 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D291: share declaration checks before any embedded land parent
+lookup. Added controls for conflicting parent kinds, invalid slugs,
+self-edges and an unknown kind after a missing hard parent. Remaining
+OL-D290 reviews pending; no runtime qualification of these revisions yet.
+
 OL-D290: Ubuntu job 156757168634 rejected four unclassified workflow
 boundaries at b6168cbb. Register the two generation loaders, dependency
 preflight and embedded gate as non-Git readers. Consolidated review

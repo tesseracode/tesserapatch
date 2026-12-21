@@ -59,8 +59,8 @@ func CheckDependencyGateSnapshot(s *store.Store, slug string, snap *store.Featur
 
 // CheckGenerationDependencyGate reuses the bounded child read from embedded land.
 func CheckGenerationDependencyGate(s *store.Store, slug string, child store.FeatureStatus, original []byte) error {
-	if err := checkGenerationEdges(original); err != nil {
-		return fmt.Errorf("status.json: depends_on: %w", err)
+	if err := checkGenerationDeclaration(slug, original, child); err != nil {
+		return err
 	}
 	return checkDependencyGate(s, slug, func(name string) (store.FeatureStatus, error) {
 		if name == slug {
