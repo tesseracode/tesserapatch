@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D298: #57 Ubuntu rejected the P11 guide insertion at 2c2e919b.
+Add an exact guide projection and missing, duplicate, moved and
+changed paragraph controls. No production changes. Offline guide
+projections, sensitivity, P11 and asset tests and CLI build passed.
+Hosted requalification pending.
+
 OL-D296: isolated no-record note writes from FEATURES.md refresh,
 registered the store barrier and extended conversion refusal controls.
 Preserve compound post-commit diagnostics; document tree-only audit.

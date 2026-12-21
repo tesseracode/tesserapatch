@@ -1,3 +1,11 @@
+## Decision — OL-D298 — 2026-12-21 UTC
+
+Ubuntu job 156878896900 failed A6-T48. The six guides each add the
+same retry paragraph immediately before step 5. Pin its location and
+bytes and the six resulting guide hashes. Reconstruct the earlier guide
+before applying the unchanged historical digest checks. Local projection,
+mutation, landing and skill controls passed, as did the CLI build.
+
 ## Decision — OL-D297 — 2026-12-21 UTC
 
 Submit P11 for hosted qualification. The first focused run found that
