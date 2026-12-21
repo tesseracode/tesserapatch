@@ -2,13 +2,35 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
 
 OL-D286: all three static reviews requested revision at 965e47d4.
 Validate recorded tuples before producer writes; preserve legacy IDs
 and allow later live drift. Bound exact-name, no-follow reads before
 decode. Add CLI, typed refusal, path and edge controls. Recheck with
 all three reviewers before tests or CI.
+
+Trace: land invokes recordCmd; record and feature patch both overwrite
+canonical bytes before the shared publication appender. Check raw edges
+after append classification but before that first write, then re-read at
+append. Share the held-root traversal without changing candidate writes.
+Implemented the bounded generation readers, classification-aware command
+preflight and append-time recheck. Removed live artifact comparisons and
+ID recomputation. Commands supply their own warning stream.
+
+OL-D286 revision from 0f655f62: internal/cli/{cobra,feature_patch}.go,
+internal/workflow/{patch_generations,operation_candidate_transaction,refresh}.go,
+generation_snapshot_test.go in both packages, SPEC, ADR-024 D5 and
+CHANGELOG. P03/P04/P08 cover original edges, CLI refusal before feature
+writes, typed limits, exact spelling, valid-target links, null digests,
+legacy identity, drift, soft provenance and staged refusal. Static only:
+gofmt and diff checks; no tests, build, CI or push. Three independent
+rechecks required before qualification. Focused selector for both packages:
+`^TestP(03|04|08)GenerationSnapshot`. Review held-directory traversal,
+8 MiB per-file bounds and command reporting. Reads are not an atomic
+graph snapshot. No rollback of intervening writes, no new resource,
+landing, correction, approval or downstream policy. Earlier OL-D285
+notes below are historical.
 
 OL-D285 first review: require original child edge validation before
 record or amendment rewrites status. Add CLI duplicate-key fixtures

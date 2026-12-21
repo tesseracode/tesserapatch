@@ -69,7 +69,7 @@ func featurePatchFixupCmd() *cobra.Command {
 }
 
 func runFeaturePatchAmend(cmd *cobra.Command, s *store.Store, slug, intent, reason, target string) (retErr error) {
-	status, err := s.LoadFeatureStatus(slug)
+	status, originalStatus, err := workflow.LoadGenerationStatus(s, slug)
 	if err != nil {
 		return err
 	}
@@ -77,7 +77,7 @@ func runFeaturePatchAmend(cmd *cobra.Command, s *store.Store, slug, intent, reas
 	if err := refuseIfUnappliedBaselinePending(s, status, verb); err != nil {
 		return err
 	}
-	manifest, err := store.LoadPatchGenerations(s, slug)
+	manifest, err := workflow.LoadGenerationHistory(s, slug)
 	if err != nil {
 		return err
 	}
@@ -143,6 +143,9 @@ func runFeaturePatchAmend(cmd *cobra.Command, s *store.Store, slug, intent, reas
 		return nil
 	}
 
+	if err := workflow.PreflightGenerationDependencies(s, slug, originalStatus); err != nil {
+		return err
+	}
 	if err := s.WriteArtifactAtomic(slug, "post-apply.patch", patch); err != nil {
 		return fmt.Errorf("write post-apply.patch: %w", err)
 	}
@@ -186,6 +189,7 @@ func runFeaturePatchAmend(cmd *cobra.Command, s *store.Store, slug, intent, reas
 		auditPatch = "patches/" + patchName
 	}
 	publication.Generation = &workflow.PatchGenerationInput{
+		Warnings:          cmd.ErrOrStderr(),
 		Intent:            intent,
 		Reason:            reason,
 		FixupOfGeneration: target,

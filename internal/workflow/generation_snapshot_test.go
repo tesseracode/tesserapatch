@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
 
@@ -113,13 +114,21 @@ func TestP04GenerationSnapshot(t *testing.T) {
 		"duplicate": "ambiguous", "trailing": "ambiguous", "alias": "ambiguous",
 		"counter": "current_generation", "id": "generation_id",
 		"patch": "patch_sha256", "recipe": "recipe_sha256",
-		"missing patch": "missing post-apply.patch", "missing recipe": "missing apply-recipe.json",
+		"null patch": "patch_sha256", "null recipe": "recipe_sha256",
+		"limit": "limit-exceeded", "link": "regular file", "alias path": "ambiguous spelling",
 	} {
 		t.Run(name, func(t *testing.T) {
 			s, in := snapshotFixture(t, store.Dependency{Slug: "first", Kind: "hard"}, store.Dependency{Slug: "parent", Kind: "hard"})
 			snapshotParentFixture(t, s, "first", "")
 			raw := snapshotParentFixture(t, s, "parent", recipe)
 			path := s.PatchGenerationsPath("parent")
+			_, original, err := LoadGenerationStatus(s, "child")
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := PreflightGenerationDependencies(s, "child", original); err != nil {
+				t.Fatal(err)
+			}
 			switch name {
 			case "valid":
 				rows := snapshotRows(t, s, in)
@@ -127,7 +136,15 @@ func TestP04GenerationSnapshot(t *testing.T) {
 					t.Fatalf("dependencies: %+v", rows)
 				}
 				return
-			case "directory", "dangling":
+			case "limit":
+				if err := os.Truncate(path, recipereceipt.MaxFileBytes+1); err != nil {
+					t.Fatal(err)
+				}
+			case "alias path":
+				if err := os.Rename(path, filepath.Join(filepath.Dir(path), "Patch-Generations.json")); err != nil {
+					t.Fatal(err)
+				}
+			case "directory", "dangling", "link":
 				if err := os.Remove(path); err != nil {
 					t.Fatal(err)
 				}
@@ -135,8 +152,13 @@ func TestP04GenerationSnapshot(t *testing.T) {
 					if err := os.Mkdir(path, 0755); err != nil {
 						t.Fatal(err)
 					}
-				} else if err := os.Symlink("absent", path); err != nil {
-					t.Skip(err)
+				} else {
+					if name == "link" {
+						mustWriteFile(t, filepath.Join(filepath.Dir(path), "target"), raw)
+					}
+					if err := os.Symlink("target", path); err != nil {
+						t.Skip(err)
+					}
 				}
 			case "empty":
 				mustWriteFile(t, path, `{"version":1,"feature":"parent","current_generation":0,"generations":[]}`)
@@ -154,19 +176,16 @@ func TestP04GenerationSnapshot(t *testing.T) {
 				mustWriteFile(t, path, strings.Replace(raw, `"current_generation":2`, `"current_generation":1`, 1))
 			case "id":
 				mustWriteFile(t, path, strings.ReplaceAll(raw, `"generation_id":"pg_`, `"generation_id":"pg_0`))
-			case "patch", "recipe", "missing patch", "missing recipe":
-				file := "post-apply.patch"
+			case "patch", "recipe", "null patch", "null recipe":
+				digest := store.SHA256HexString("current")
 				if strings.HasSuffix(name, "recipe") {
-					file = "apply-recipe.json"
+					digest = store.SHA256HexString(recipe)
 				}
-				target := filepath.Join(filepath.Dir(path), file)
-				if strings.HasPrefix(name, "missing") {
-					if err := os.Remove(target); err != nil {
-						t.Fatal(err)
-					}
-				} else {
-					mustWriteFile(t, target, "different")
+				value := `"` + strings.Repeat("A", 64) + `"`
+				if strings.HasPrefix(name, "null") {
+					value = "null"
 				}
+				mustWriteFile(t, path, strings.ReplaceAll(raw, `"`+digest+`"`, value))
 			}
 			prior := []byte(snapshotParentFixture(t, s, "child", ""))
 			in.AllowMalformedManifest = true
@@ -179,6 +198,29 @@ func TestP04GenerationSnapshot(t *testing.T) {
 				if changed || err == nil || !strings.Contains(err.Error(), `hard parent "parent"`) || !strings.Contains(err.Error(), cause) {
 					t.Fatalf("staged=%v: %v, %v", staged, changed, err)
 				}
+				var parentErr *GenerationParentError
+				if !errors.As(err, &parentErr) || parentErr.Slug != "parent" || parentErr.Kind != "hard" {
+					t.Fatalf("missing parent context: %v", err)
+				}
+				switch name {
+				case "limit":
+					if recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded || errors.Is(err, store.ErrMalformedManifest) {
+						t.Fatalf("lost limit cause: %v", err)
+					}
+
+				case "directory", "dangling", "link", "alias path":
+					if !errors.Is(err, os.ErrInvalid) || errors.Is(err, store.ErrMalformedManifest) {
+						t.Fatalf("lost path cause: %v", err)
+					}
+				case "duplicate", "trailing", "alias":
+					if recipereceipt.CodeOf(err) != recipereceipt.CodeSubjectAmbiguous {
+						t.Fatalf("lost subject refusal: %v", err)
+					}
+				default:
+					if !errors.Is(err, store.ErrMalformedManifest) {
+						t.Fatalf("lost malformed cause: %v", err)
+					}
+				}
 				if staged && in.candidateStage.manifest != nil {
 					t.Fatal("partial candidate manifest")
 				}
@@ -190,12 +232,31 @@ func TestP04GenerationSnapshot(t *testing.T) {
 	}
 }
 
+func TestP04GenerationSnapshotChildLimit(t *testing.T) {
+	s, in := snapshotFixture(t)
+	path := s.PatchGenerationsPath("child")
+	mustWriteFile(t, path, "{")
+	if err := os.Truncate(path, recipereceipt.MaxFileBytes+1); err != nil {
+		t.Fatal(err)
+	}
+	in.AllowMalformedManifest = true
+	changed, err := AppendPatchGenerationForFeature(s, "child", in)
+	var parentErr *GenerationParentError
+	if changed || recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded || errors.Is(err, store.ErrMalformedManifest) || errors.As(err, &parentErr) {
+		t.Fatalf("child limit must not be skipped or blamed on parent: %v, %v", changed, err)
+	}
+}
+
 func TestP08GenerationSnapshot(t *testing.T) {
 	for _, kind := range []string{"soft", "supersedes"} {
 		t.Run(kind, func(t *testing.T) {
-			s, in := snapshotFixture(t, store.Dependency{Slug: "parent", Kind: kind})
+			provenance := ""
+			if kind == "soft" {
+				provenance = strings.Repeat("a", 40)
+			}
+			s, in := snapshotFixture(t, store.Dependency{Slug: "parent", Kind: kind, SatisfiedBy: provenance})
 			snapshotParentFixture(t, s, "parent", "")
-			want := store.GenerationDependency{Slug: "parent", Kind: kind, ParentGeneration: 2, ParentPatchSHA256: store.SHA256HexString("current")}
+			want := store.GenerationDependency{Slug: "parent", Kind: kind, SatisfiedBy: provenance, ParentGeneration: 2, ParentPatchSHA256: store.SHA256HexString("current")}
 			if rows := snapshotRows(t, s, in); !slices.Equal(rows, []store.GenerationDependency{want}) {
 				t.Fatalf("edge changed: %+v", rows)
 			}
@@ -204,30 +265,30 @@ func TestP08GenerationSnapshot(t *testing.T) {
 				t.Fatalf("same-byte skip: %v, %v", changed, err)
 			}
 			in.Patch = "\n"
-			warnings, err := os.CreateTemp(t.TempDir(), "warnings")
+			prior, err := os.ReadFile(s.PatchGenerationsPath("child"))
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer warnings.Close()
-			stderr := os.Stderr
-			defer func() { os.Stderr = stderr }()
-			os.Stderr = warnings
+			var warnings bytes.Buffer
+			in.Warnings = &warnings
 			changed, err := AppendPatchGenerationForFeature(s, "child", in)
-			os.Stderr = stderr
 			if kind == "supersedes" {
 				if changed || err == nil || !strings.Contains(err.Error(), `supersedes parent "parent"`) {
 					t.Fatalf("replacement: %v, %v", changed, err)
+				}
+				if after, err := os.ReadFile(s.PatchGenerationsPath("child")); err != nil || !bytes.Equal(after, prior) {
+					t.Fatalf("replacement changed history: %v", err)
 				}
 				return
 			}
 			if !changed || err != nil {
 				t.Fatalf("ordering hint blocked capture: %v, %v", changed, err)
 			}
-			if b, err := os.ReadFile(warnings.Name()); err != nil || !bytes.Contains(b, []byte(`soft parent "parent"`)) || !bytes.Contains(b, []byte("malformed manifest")) {
-				t.Fatalf("missing soft diagnostic: %q, %v", b, err)
+			if b := warnings.String(); !strings.Contains(b, `soft parent "parent"`) || !strings.Contains(b, "malformed manifest") {
+				t.Fatalf("missing soft diagnostic: %q", b)
 			}
 			m, err := store.LoadPatchGenerations(s, "child")
-			if err != nil || len(m.Generations) != 2 || !slices.Equal(m.Generations[1].Dependencies, []store.GenerationDependency{{Slug: "parent", Kind: "soft"}}) {
+			if err != nil || len(m.Generations) != 2 || !slices.Equal(m.Generations[1].Dependencies, []store.GenerationDependency{{Slug: "parent", Kind: "soft", SatisfiedBy: provenance}}) {
 				t.Fatalf("ordering-only history: %+v, %v", m, err)
 			}
 		})

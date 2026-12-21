@@ -28,6 +28,7 @@ type PatchGenerationInput struct {
 	Upper                  store.GenerationUpper
 	Capture                store.GenerationCapture
 	AllowMalformedManifest bool
+	Warnings               io.Writer
 	candidateStage         *operationCandidateGenerationStage
 }
 
@@ -54,10 +55,13 @@ func AppendPatchGenerationForFeature(s *store.Store, slug string, in PatchGenera
 	var manifest store.PatchGenerationsManifest
 	var err error
 	if in.candidateStage == nil {
-		manifest, err = store.LoadPatchGenerations(s, slug)
+		manifest, err = LoadGenerationHistory(s, slug)
 	} else {
 		manifest = store.PatchGenerationsManifest{Version: store.PatchGenerationsManifestVersion, Feature: slug, Generations: []store.PatchGeneration{}}
 		if in.candidateStage.priorPresent {
+			if len(in.candidateStage.priorManifest) > recipereceipt.MaxFileBytes {
+				return false, generationLimit("staged child patch-generations.json")
+			}
 			decoder := json.NewDecoder(bytes.NewReader(in.candidateStage.priorManifest))
 			decoder.DisallowUnknownFields()
 			err = decoder.Decode(&manifest)
@@ -144,7 +148,7 @@ func AppendPatchGenerationForFeature(s *store.Store, slug string, in PatchGenera
 		return false, fmt.Errorf("patch-generations.json: touched_paths: %w", terr)
 	}
 	sort.Strings(touched)
-	deps, err := snapshotGenerationDependencies(s, slug)
+	deps, err := snapshotGenerationDependencies(s, slug, in.Warnings)
 	if err != nil {
 		return false, fmt.Errorf("patch-generations.json: dependencies for %q: %w", slug, err)
 	}
@@ -249,18 +253,76 @@ func recipeSHA256(s *store.Store, slug string) (string, error) {
 	return store.SHA256HexBytes(b), nil
 }
 
-func snapshotGenerationDependencies(s *store.Store, slug string) ([]store.GenerationDependency, error) {
-	raw, err := generationFile(s, slug, "status.json")
+// LoadGenerationHistory keeps native classification and D7 handling for
+// the child. Only a parent needs strict current-entry selection.
+func LoadGenerationHistory(s *store.Store, slug string) (store.PatchGenerationsManifest, error) {
+	raw, err := generationFile(s, slug, "artifacts/patch-generations.json")
 	if err != nil {
-		return nil, fmt.Errorf("status.json: %w", err)
+		return store.PatchGenerationsManifest{}, fmt.Errorf("child %q patch-generations.json: %w", slug, err)
 	}
 	if raw == nil {
-		return nil, errors.New("status.json: missing child status")
+		return store.PatchGenerationsManifest{Version: store.PatchGenerationsManifestVersion, Feature: slug, Generations: []store.PatchGeneration{}}, nil
 	}
+	m, err := store.DecodePatchGenerations(slug, raw)
+	if err != nil {
+		return m, fmt.Errorf("child %q: %w", slug, err)
+	}
+	return m, nil
+}
+
+// LoadGenerationStatus retains the original bytes until classification:
+// edge integrity gates an append, not an ordinary same-byte checkpoint.
+func LoadGenerationStatus(s *store.Store, slug string) (store.FeatureStatus, []byte, error) {
 	var st store.FeatureStatus
-	if err := json.Unmarshal(raw, &st); err != nil {
-		return nil, errors.New("status.json: malformed child status")
+	raw, err := generationFile(s, slug, "status.json")
+	if err == nil && raw == nil {
+		err = os.ErrNotExist
 	}
+	if err == nil {
+		err = json.Unmarshal(raw, &st)
+	}
+	if err != nil {
+		return st, nil, fmt.Errorf("child %q status.json: %w", slug, err)
+	}
+	return st, raw, nil
+}
+
+// PreflightGenerationDependencies checks original, unnormalized status.
+// Soft warnings belong to publication only, not both passes.
+func PreflightGenerationDependencies(s *store.Store, slug string, original []byte) error {
+	var st store.FeatureStatus
+	if err := json.Unmarshal(original, &st); err != nil {
+		return fmt.Errorf("child %q status.json: %w", slug, err)
+	}
+	_, err := generationDependencies(s, slug, original, st, nil)
+	if err != nil {
+		return fmt.Errorf("patch-generations.json: dependencies for %q: %w", slug, err)
+	}
+	return nil
+}
+
+func snapshotGenerationDependencies(s *store.Store, slug string, warnings io.Writer) ([]store.GenerationDependency, error) {
+	st, raw, err := LoadGenerationStatus(s, slug)
+	if err != nil {
+		return nil, err
+	}
+	return generationDependencies(s, slug, raw, st, warnings)
+}
+
+// GenerationParentError distinguishes a failed dependency read from a
+// malformed child history while retaining the underlying refusal.
+type GenerationParentError struct {
+	Slug, Kind string
+	Err        error
+}
+
+func (e *GenerationParentError) Error() string {
+	return fmt.Sprintf("%s parent %q: %v", e.Kind, e.Slug, e.Err)
+}
+
+func (e *GenerationParentError) Unwrap() error { return e.Err }
+
+func generationDependencies(s *store.Store, slug string, raw []byte, st store.FeatureStatus, warnings io.Writer) ([]store.GenerationDependency, error) {
 	if err := recipereceipt.CheckJSONOwner(slug, "slug", raw); err != nil {
 		return nil, fmt.Errorf("status.json: %w", err)
 	}
@@ -283,9 +345,11 @@ func snapshotGenerationDependencies(s *store.Store, slug string) ([]store.Genera
 		parent, err := generationParent(s, dep.Slug)
 		if err != nil {
 			if dep.Kind != store.DependencyKindSoft {
-				return nil, fmt.Errorf("%s parent %q: %w", dep.Kind, dep.Slug, err)
+				return nil, &GenerationParentError{Slug: dep.Slug, Kind: dep.Kind, Err: err}
 			}
-			fmt.Fprintf(os.Stderr, "warning: patch-generations.json: %q: soft parent %q: %v; recording ordering only\n", slug, dep.Slug, err)
+			if warnings != nil {
+				fmt.Fprintf(warnings, "warning: patch-generations.json: %q: soft parent %q: %v; recording ordering only\n", slug, dep.Slug, err)
+			}
 		} else {
 			gd.ParentGeneration = parent.Generation
 			gd.ParentPatchSHA256 = parent.PatchSHA256
@@ -340,91 +404,148 @@ func checkGenerationEdges(raw []byte) error {
 	return nil
 }
 
-// Only a missing directory entry means absence. A dangling link, special
-// file or failed read after Lstat must not manufacture legacy history.
-func generationFile(s *store.Store, slug string, parts ...string) ([]byte, error) {
-	path := s.Root
-	names := append([]string{".tpatch", "features", slug}, parts...)
-	for i, name := range names {
-		path = filepath.Join(path, name)
-		info, err := os.Lstat(path)
-		if errors.Is(err, os.ErrNotExist) {
-			return nil, nil
+var errGenerationAbsent = errors.New("generation entry absent")
+
+// Only absence in both the directory listing and the native lookup is
+// legacy absence. In particular ENOENT after an observed entry is an error.
+func generationLookup(dir *os.Root, name string) (os.FileInfo, error) {
+	f, err := dir.Open(".")
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	found := false
+	for {
+		names, err := f.Readdirnames(128)
+		for _, entry := range names {
+			if entry == name {
+				found = true
+			} else if strings.EqualFold(entry, name) {
+				return nil, fmt.Errorf("%w: ambiguous spelling of %q", os.ErrInvalid, name)
+			}
+		}
+		if err == io.EOF {
+			break
 		}
 		if err != nil {
-			return nil, errors.New("cannot inspect evidence path")
-		}
-		if i < len(names)-1 {
-			if !info.IsDir() {
-				return nil, errors.New("expected real directory in evidence path")
-			}
-		} else if !info.Mode().IsRegular() {
-			return nil, errors.New("expected regular file")
+			return nil, err
 		}
 	}
-	data, err := os.ReadFile(path)
+	info, err := dir.Lstat(name)
+	if !found && errors.Is(err, os.ErrNotExist) {
+		return nil, errGenerationAbsent
+	}
 	if err != nil {
-		return nil, errors.New("cannot read evidence")
+		return nil, err
 	}
-	return data, nil
+	if !found || info.Mode()&(os.ModeSymlink|os.ModeIrregular) != 0 {
+		return nil, fmt.Errorf("%w: expected exact regular file or directory %q", os.ErrInvalid, name)
+	}
+	return info, nil
+}
+
+func generationLimit(name string) error {
+	return &recipereceipt.Refusal{Code: recipereceipt.CodeLimitExceeded, Exit: recipereceipt.ExitPolicy, Detail: fmt.Sprintf("%s exceeds %d bytes", name, recipereceipt.MaxFileBytes)}
+}
+
+func generationFile(s *store.Store, slug, relative string) ([]byte, error) {
+	if _, err := recipereceipt.CanonicalSlug(slug); err != nil {
+		return nil, err
+	}
+	disk, err := openOperationCandidateDisk(s.Root)
+	if err != nil {
+		return nil, err
+	}
+	defer disk.root.Close()
+	parent, leaf, check, err := disk.parentWithLookup(".tpatch/features/"+slug+"/"+relative, false, generationLookup)
+	if errors.Is(err, errGenerationAbsent) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	defer parent.Close()
+	info, err := generationLookup(parent, leaf)
+	if errors.Is(err, errGenerationAbsent) {
+		return nil, check()
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("%w: expected regular file", os.ErrInvalid)
+	}
+	const limit = recipereceipt.MaxFileBytes
+	if info.Size() > limit {
+		return nil, generationLimit(leaf)
+	}
+	f, err := parent.OpenFile(leaf, operationCandidateReadFlags(), 0)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	actual, err := f.Stat()
+	if err != nil {
+		return nil, err
+	}
+	if !actual.Mode().IsRegular() || !os.SameFile(info, actual) {
+		return nil, errors.New("generation file replaced before read")
+	}
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if len(data) > limit {
+		return nil, generationLimit(leaf)
+	}
+	after, err := parent.Lstat(leaf)
+	if err != nil {
+		return nil, err
+	}
+	if !os.SameFile(info, after) || info.Size() != int64(len(data)) || after.Size() != info.Size() || !after.ModTime().Equal(info.ModTime()) {
+		return nil, errors.New("generation file changed during read")
+	}
+	return data, check()
 }
 
 func generationParent(s *store.Store, slug string) (store.PatchGeneration, error) {
 	var zero store.PatchGeneration
-	raw, err := generationFile(s, slug, "artifacts", "patch-generations.json")
+	raw, err := generationFile(s, slug, "artifacts/patch-generations.json")
 	if err != nil {
 		return zero, fmt.Errorf("patch-generations.json: %w", err)
 	}
 	if raw == nil {
 		return zero, nil
 	}
-	var m store.PatchGenerationsManifest
-	d := json.NewDecoder(bytes.NewReader(raw))
-	d.DisallowUnknownFields()
-	if err := d.Decode(&m); err != nil {
-		return zero, fmt.Errorf("%w: invalid parent JSON or schema", store.ErrMalformedManifest)
-	}
-	if m.Feature != slug {
-		return zero, fmt.Errorf("%w: parent feature mismatch", store.ErrMalformedManifest)
-	}
-	if m.CurrentGeneration != len(m.Generations) {
-		return zero, fmt.Errorf("%w: current_generation %d does not match latest generation %d", store.ErrMalformedManifest, m.CurrentGeneration, len(m.Generations))
-	}
-	if err := store.ValidatePatchGenerations(slug, m); err != nil {
-		return zero, fmt.Errorf("%w: invalid parent generation history", store.ErrMalformedManifest)
-	}
-	g, ok := store.LatestPatchGeneration(m)
-	if !ok {
-		return zero, errors.New("patch-generations.json: present but no current generation")
+	m, err := store.DecodePatchGenerations(slug, raw)
+	if err != nil {
+		return zero, err
 	}
 	subject, err := recipereceipt.ReadSubject(raw)
 	if err != nil {
-		return zero, errors.New("patch-generations.json: ambiguous or unsupported parent evidence")
+		if recipereceipt.CodeOf(err) == recipereceipt.CodeLimitExceeded {
+			return zero, fmt.Errorf("patch-generations.json: %w", err)
+		}
+		if recipereceipt.CodeOf(err) == recipereceipt.CodeSubjectAbsent {
+			return zero, fmt.Errorf("%w: present but no current generation: %w", store.ErrMalformedManifest, err)
+		}
+		return zero, fmt.Errorf("%w: %w", store.ErrMalformedManifest, err)
 	}
+	g := m.Generations[subject.Index]
 	var fields map[string]json.RawMessage
-	if err := json.Unmarshal(subject.Entry, &fields); err != nil || bytes.Equal(fields["recipe_sha256"], []byte("null")) {
-		return zero, errors.New("patch-generations.json: invalid recipe_sha256")
+	if err := json.Unmarshal(subject.Entry, &fields); err != nil {
+		return zero, fmt.Errorf("%w: %w", store.ErrMalformedManifest, err)
 	}
-	for _, identity := range []struct{ name, field, digest string }{
-		{"post-apply.patch", "patch_sha256", g.PatchSHA256},
-		{"apply-recipe.json", "recipe_sha256", g.RecipeSHA256},
-	} {
-		if identity.field == "recipe_sha256" && identity.digest == "" {
-			continue
-		}
-		data, err := generationFile(s, slug, "artifacts", identity.name)
-		if err != nil {
-			return zero, fmt.Errorf("%s: %w", identity.name, err)
-		}
-		if data == nil {
-			return zero, fmt.Errorf("generation %d: missing %s for %s", g.Generation, identity.name, identity.field)
-		}
-		if store.SHA256HexBytes(data) != identity.digest {
-			return zero, fmt.Errorf("generation %d: %s mismatch for %s", g.Generation, identity.field, identity.name)
-		}
+	// A7: historical IDs may not recompute. Validate spelling only; live
+	// parent bytes are not inputs to the historical tuple.
+	if len(g.GenerationID) != 15 || !strings.HasPrefix(g.GenerationID, "pg_") || !isLowercaseHex(g.GenerationID[3:]) {
+		return zero, fmt.Errorf("%w: generation %d: invalid generation_id", store.ErrMalformedManifest, g.Generation)
 	}
-	if g.GenerationID != store.ComputeGenerationID(slug, g.Generation, g.PatchSHA256, g.RecipeSHA256, g.BaseCommit, g.Upper, g.Capture) {
-		return zero, fmt.Errorf("generation %d: generation_id mismatch", g.Generation)
+	if len(g.PatchSHA256) != 64 || !isLowercaseHex(g.PatchSHA256) {
+		return zero, fmt.Errorf("%w: generation %d: invalid patch_sha256", store.ErrMalformedManifest, g.Generation)
+	}
+	if bytes.Equal(fields["recipe_sha256"], []byte("null")) || g.RecipeSHA256 != "" && (len(g.RecipeSHA256) != 64 || !isLowercaseHex(g.RecipeSHA256)) {
+		return zero, fmt.Errorf("%w: generation %d: invalid recipe_sha256", store.ErrMalformedManifest, g.Generation)
 	}
 	return g, nil
 }

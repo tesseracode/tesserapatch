@@ -166,6 +166,7 @@ func RefreshAfterAccept(s *store.Store, slug, upstreamCommit, originalPatch stri
 				ClaimIDs:  []string{},
 			},
 			AllowMalformedManifest: true,
+			Warnings:               os.Stderr,
 		}); err != nil {
 			fmt.Fprintf(os.Stderr, "warning: patch-generations.json append after reconcile failed: %v\n", err)
 		}

@@ -1,0 +1,175 @@
+package cli
+
+import (
+	"bytes"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
+	"github.com/tesseracode/tesserapatch/internal/store"
+)
+
+func generationCLIWrite(t *testing.T, path string, data []byte) {
+	t.Helper()
+	if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, data, 0644); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func generationCLIStatus(t *testing.T, root, slug, fields string) {
+	t.Helper()
+	path := filepath.Join(root, ".tpatch", "features", slug, "status.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw = bytes.TrimSpace(raw)
+	generationCLIWrite(t, path, append([]byte("{"+fields+","), raw[1:]...))
+}
+
+func TestP03GenerationSnapshotCommands(t *testing.T) {
+	for _, verb := range []string{"record", "land", "refresh", "fixup"} {
+		t.Run(verb, func(t *testing.T) {
+			root, slug, head := setupLandFixture(t)
+			args := []string{verb, "--path", root, slug}
+			if verb == "refresh" || verb == "fixup" {
+				if _, stderr, code := runCmdWithError("record", "--path", root, slug); code != 0 {
+					t.Fatal(stderr)
+				}
+				generationCLIWrite(t, filepath.Join(root, "src", "tracked.txt"), []byte("amended\n"))
+				args = []string{"feature", "patch", verb, "--path", root, slug, "--reason", "snapshot control"}
+			}
+			tree := filepath.Join(root, ".tpatch", "features")
+			path := filepath.Join(tree, slug, "status.json")
+			original, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, key := range []string{"depends_on", "Depends_On", `depends\u005fon`} {
+				generationCLIWrite(t, path, original)
+				generationCLIStatus(t, root, slug, `"depends_on":[{"slug":"parent","kind":"hard"}],"`+key+`":[]`)
+				before := readTree(t, tree)
+				_, stderr, code := runCmdWithError(args...)
+				if code == 0 || !strings.Contains(stderr, "ambiguous dependency list") {
+					t.Fatalf("%s: expected raw edge refusal: %s", key, stderr)
+				}
+				if !bytes.Equal(before, readTree(t, tree)) || gitHead(t, root) != head {
+					t.Fatal("refusal changed feature files or HEAD")
+				}
+			}
+			generationCLIWrite(t, path, original)
+			generationCLIStatus(t, root, slug, `"depends_on":[{"slug":"parent","kind":"supersedes"}]`)
+			generationCLIWrite(t, filepath.Join(tree, "parent", "artifacts", "patch-generations.json"), []byte("{"))
+			before := readTree(t, tree)
+			_, stderr, code := runCmdWithError(args...)
+			if code == 0 || !strings.Contains(stderr, `supersedes parent "parent"`) || !strings.Contains(stderr, "malformed manifest") {
+				t.Fatalf("parent preflight: %s", stderr)
+			}
+			if !bytes.Equal(before, readTree(t, tree)) || gitHead(t, root) != head {
+				t.Fatal("parent refusal changed feature files or HEAD")
+			}
+		})
+	}
+}
+
+func TestP04GenerationSnapshotCommands(t *testing.T) {
+	for _, scenario := range []string{"legacy ID and drift", "null digest", "limit", "symlink", "soft"} {
+		t.Run(scenario, func(t *testing.T) {
+			root, slug, _ := setupLandFixture(t)
+			kind := "hard"
+			if scenario == "soft" {
+				kind = "soft"
+			}
+			provenance := strings.Repeat("a", 40)
+			generationCLIStatus(t, root, slug, `"depends_on":[{"slug":"parent","kind":"`+kind+`","satisfied_by":"`+provenance+`"}]`)
+			tree := filepath.Join(root, ".tpatch", "features")
+			dir := filepath.Join(tree, "parent", "artifacts")
+			generationCLIWrite(t, filepath.Join(tree, "parent", "status.json"), []byte(`{"slug":"parent","state":"active"}`))
+			path := filepath.Join(dir, "patch-generations.json")
+			m := store.PatchGenerationsManifest{Feature: "parent"}
+			g := store.PatchGeneration{Kind: "record", GenerationID: "pg_0123456789ab",
+				Upper: store.GenerationUpper{Kind: "working-tree"}, PatchSHA256: store.SHA256HexString("old patch"),
+				RecipeSHA256: store.SHA256HexString("old recipe")}
+			if changed, err := store.AppendPatchGeneration(&m, g); err != nil || !changed {
+				t.Fatalf("seed: %v, %v", changed, err)
+			}
+			raw, err := json.Marshal(m)
+			if err != nil {
+				t.Fatal(err)
+			}
+			generationCLIWrite(t, path, raw)
+			switch scenario {
+			case "legacy ID and drift":
+				generationCLIWrite(t, filepath.Join(dir, "apply-recipe.json"), []byte(`{"feature":"parent","operations":[]}`))
+				generationCLIWrite(t, filepath.Join(dir, "post-apply.patch"), []byte("later bytes"))
+			case "null digest", "soft":
+				generationCLIWrite(t, path, bytes.Replace(raw, []byte(`"`+g.RecipeSHA256+`"`), []byte("null"), 1))
+			case "limit":
+				if err := os.Truncate(path, recipereceipt.MaxFileBytes+1); err != nil {
+					t.Fatal(err)
+				}
+			case "symlink":
+				if err := os.Rename(path, path+".target"); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Symlink(filepath.Base(path)+".target", path); err != nil {
+					t.Skip(err)
+				}
+			}
+			before := readTree(t, tree)
+			var output, warnings bytes.Buffer
+			cmd := buildRootCmd()
+			cmd.SetOut(&output)
+			cmd.SetErr(&warnings)
+			cmd.SetArgs([]string{"record", "--path", root, slug})
+			err = cmd.Execute()
+			if scenario != "legacy ID and drift" && scenario != "soft" {
+				if err == nil || !strings.Contains(err.Error(), `hard parent "parent"`) || !bytes.Equal(before, readTree(t, tree)) {
+					t.Fatalf("expected refusal without writes: %v", err)
+				}
+				switch scenario {
+				case "limit":
+					if recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded || errors.Is(err, store.ErrMalformedManifest) {
+						t.Fatalf("limit: %v", err)
+					}
+				case "symlink":
+					if !errors.Is(err, os.ErrInvalid) {
+						t.Fatalf("path: %v", err)
+					}
+				case "null digest":
+					if !errors.Is(err, store.ErrMalformedManifest) || !strings.Contains(err.Error(), "recipe_sha256") {
+						t.Fatalf("digest: %v", err)
+					}
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			want := store.GenerationDependency{Slug: "parent", Kind: kind, SatisfiedBy: provenance}
+			if kind == "soft" {
+				if strings.Count(warnings.String(), `soft parent "parent"`) != 1 {
+					t.Fatalf("expected one command warning: %s", warnings.String())
+				}
+			} else {
+				want.ParentGeneration, want.ParentPatchSHA256, want.ParentRecipeSHA256 = 1, g.PatchSHA256, g.RecipeSHA256
+			}
+			history := loadPatchGenerationsForTest(t, root, slug)
+			if len(history.Generations) != 1 || len(history.Generations[0].Dependencies) != 1 || history.Generations[0].Dependencies[0] != want {
+				t.Fatalf("wrong recorded tuple: %+v", history)
+			}
+			generationCLIWrite(t, path, []byte("{"))
+			generationCLIStatus(t, root, slug, `"depends_on":[]`)
+			if _, stderr, code := runCmdWithError("feature", "patch", "refresh", "--path", root, slug); code != 0 || !strings.Contains(stderr, "refresh skipped") {
+				t.Fatalf("same-byte refresh: %s", stderr)
+			}
+		})
+	}
+}

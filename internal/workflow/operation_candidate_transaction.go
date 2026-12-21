@@ -636,6 +636,10 @@ func (d *operationCandidateDisk) check() error {
 // All leaf opens use a held, component-checked parent. os.Root alone would
 // confine symlinks but would still follow an in-root symlink to another target.
 func (d *operationCandidateDisk) parent(name string, create bool) (*os.Root, string, func() error, error) {
+	return d.parentWithLookup(name, create, (*os.Root).Lstat)
+}
+
+func (d *operationCandidateDisk) parentWithLookup(name string, create bool, lookup func(*os.Root, string) (os.FileInfo, error)) (*os.Root, string, func() error, error) {
 	if err := operationCandidateRelativePath(name); err != nil {
 		return nil, "", nil, err
 	}
@@ -652,7 +656,7 @@ func (d *operationCandidateDisk) parent(name string, create bool) (*os.Root, str
 	parts := strings.Split(name, "/")
 	for _, part := range parts[:len(parts)-1] {
 		relative = path.Join(relative, part)
-		info, err := held.Lstat(part)
+		info, err := lookup(held, part)
 		if errors.Is(err, fs.ErrNotExist) && create {
 			err = held.Mkdir(part, 0o755)
 			if err == nil {

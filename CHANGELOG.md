@@ -2,10 +2,12 @@
 
 All notable changes to tpatch are recorded here.
 
-**Pending review (OL-D285, not released).** Generation capture now
-distinguishes missing parent history from broken or contradictory
-evidence. Invalid hard or supersedes evidence prevents the append;
-soft dependencies warn and retain ordering only.
+**Pending review (OL-D286, not released).** Record, embedded land,
+refresh and fixup now check the original dependency list and recorded
+parent identities before writing a new capture. Missing history remains
+unknown. Invalid hard or supersedes evidence blocks the append; soft
+edges retain ordering and provenance. Later parent edits and legacy IDs
+that no longer recompute do not block capture.
 
 **Pending review (OL-D278, not released).** Native verification retains
 the latest failed check IDs and failure stage without diagnostic text.

@@ -186,18 +186,27 @@ snapshot. Missing parents record empty hashes and zero
 `parent_generation`; strict readers must tolerate those documented
 zero values.
 
-**Producer clarification (OL-D285).** A genuinely absent manifest is
+**Producer clarification (OL-D286).** A genuinely absent manifest is
 unknown history, not permission to backfill from a patch or receipt.
 A present empty history has no selectable parent. For a new append, use
-native validation and strict current-entry selection on the same bytes,
-recompute the selected ID and compare the patch and any asserted recipe
-SHA-256 against raw canonical bytes. An absent recipe assertion is not a
-claim about today's recipe. This checks identity, not recipe semantics,
-landing, the transitive graph or earlier generations' artifact bytes.
+native validation and strict current-entry selection on the same bytes.
+Validate D2 ID spelling, not recomputation (A7), and the selected patch
+and nonempty recipe digests as 64 lowercase hex digits. Omitted or empty
+recipe is unknown; null is not a digest. Do not compare these historical
+assertions to live parent files. This is not a freshness or landing proof.
+
+Record (also embedded in land), refresh and fixup preflight the original
+child status and parents on the append branch before the first feature
+write. Recheck at append, including candidate staging. Read each evidence
+file through held directories with exact names, no link traversal below
+the repository root and an 8 MiB per-file cap. Preserve limit and I/O
+causes separately from malformed history. These reads do not lock the
+graph or roll back changes made before a late refusal.
 
 Refuse missing or ambiguous child edge input and refuse unusable parent
 evidence before staging or saving any generation. The exception is an
-explicit `soft` hint (ADR-011): warn and preserve its kind and provenance
+explicit `soft` hint (ADR-011): warn via the calling producer's reporting
+stream when provided, never directly from staging, and preserve its kind and provenance
 with zero identity rather than turning ordering into a gate. Never infer
 `hard` satisfaction or effective supersession from a snapshot. D7's
 reconcile warning policy and ordinary same-byte skips remain unchanged.

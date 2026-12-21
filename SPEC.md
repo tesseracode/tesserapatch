@@ -337,16 +337,25 @@ See `docs/prds/PRD-feature-resource-claims-and-capture-adapters.md` and
 
 #### Generation dependency capture (ADR-024 D5)
 
-Before appending or staging a generation, read the child's own status
-and unambiguous direct edges. A missing parent manifest leaves generation
-zero and both hashes empty, even if legacy patch bytes exist. A present
-manifest must select a unique current generation whose ID recomputes and
-whose patch and any recorded recipe digest match the canonical bytes.
-An unrecorded recipe digest stays empty; capture does not infer one.
+When a new generation is due, `record` (including `land`'s embedded
+record) and `feature patch refresh`/`fixup` check the original child
+status and direct parent manifests before writing feature artifacts or
+normalizing status. The shared appender checks again before saving or
+staging a generation. Ordinary same-byte skips do not preflight edges.
+
+Generation evidence reads use exact directory-entry spelling, reject
+links below the repository root and limit each status or manifest file
+to 8 MiB before decoding. A genuinely absent parent manifest leaves
+generation zero and both hashes empty. A present v1 manifest must select
+one current generation with a well-formed ID and patch SHA-256. The recipe
+digest may be omitted or empty, not null. Copy recorded values; neither
+later artifact drift nor a historical ID that no longer recomputes is
+an error here (ADR-024 A7).
 
 Unreadable, malformed or contradictory evidence prevents the append for
-`hard` and `supersedes` edges. A `soft` edge remains ordering only: warn
-and retain the edge with unknown identity instead of blocking. No row
+`hard` and `supersedes` edges. A `soft` edge remains ordering only:
+retain its kind and `satisfied_by` with unknown identity and warn through
+the producer's reporting stream when supplied, not from staging. No row
 grants satisfaction or replacement authority. Same-byte skips and existing
 caller error handling are unchanged. Refusal does not roll back earlier
 patch writes or make separate live reads atomic.

@@ -1560,9 +1560,12 @@ the committed snapshots at the endpoints contribute to the diff.`,
 			if err != nil {
 				return err
 			}
-			status, err := s.LoadFeatureStatus(slug)
+			status, originalStatus, err := workflow.LoadGenerationStatus(s, slug)
 			if err != nil {
-				return fmt.Errorf("feature %q not found: %w", slug, err)
+				if errors.Is(err, os.ErrNotExist) {
+					return fmt.Errorf("feature %q not found: %w", slug, err)
+				}
+				return err
 			}
 			if err := refuseIfUnappliedBaselinePending(s, status, "record"); err != nil {
 				return err
@@ -1901,8 +1904,14 @@ the committed snapshots at the endpoints contribute to the diff.`,
 			// any artifact write so a cross-feature refusal leaves the
 			// store untouched (PRD §8 acceptance: "refuses before
 			// writing any artifact for the current feature").
-			if _, err := store.LoadPatchGenerations(s, slug); err != nil {
+			history, err := workflow.LoadGenerationHistory(s, slug)
+			if err != nil {
 				return fmt.Errorf("record refuses: %w", err)
+			}
+			if store.ClassifyPlainRecordKind(history.Generations, store.SHA256HexString(patch)).Append {
+				if err := workflow.PreflightGenerationDependencies(s, slug, originalStatus); err != nil {
+					return fmt.Errorf("record refuses: %w", err)
+				}
 			}
 
 			collision, cerr := scanCanonicalPatchCollisions(s, slug, patch)
@@ -2178,6 +2187,7 @@ the committed snapshots at the endpoints contribute to the diff.`,
 				auditPatch = "patches/" + patchName
 			}
 			publication.Generation = &workflow.PatchGenerationInput{
+				Warnings:   cmd.ErrOrStderr(),
 				Kind:       "record",
 				Patch:      patch,
 				AuditPatch: auditPatch,
