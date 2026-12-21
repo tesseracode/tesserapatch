@@ -2,7 +2,21 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+OL-D286: all three static reviews requested revision at 965e47d4.
+Validate recorded tuples before producer writes; preserve legacy IDs
+and allow later live drift. Bound exact-name, no-follow reads before
+decode. Add CLI, typed refusal, path and edge controls. Recheck with
+all three reviewers before tests or CI.
+
+OL-D285 first review: require original child edge validation before
+record or amendment rewrites status. Add CLI duplicate-key fixtures
+and typed error controls distinguishing limits from malformed evidence.
+Keep same-byte behavior. Opus also flagged legacy ID compatibility,
+ordinary parent drift and late refusals. Separate historical snapshot
+integrity from live freshness; check original inputs before writes.
+Neon also requires exact-path and bounded read controls.
 
 OL-D285: WAVE_BASE 8cd3565294bc9ba501332c346c381d303634acd7.
 Prevent malformed or unreadable parent evidence from silently becoming

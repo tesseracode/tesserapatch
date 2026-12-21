@@ -1,3 +1,35 @@
+## Review — OL-D285 — Gemini Neon — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 965e47d4). Require exact path spelling
+and bounded reads before decoding. Add valid-target symlink controls,
+malformed edge and optional digest cases, soft provenance preservation,
+supersession immutability and CLI integration coverage.
+
+## Decision — OL-D286 — 2026-12-21 UTC
+
+Revise producer checks before tests. Validate the selected recorded
+tuple, not equality to later live artifacts or recomputation of legacy
+IDs. Reject malformed present evidence before mutating ordinary callers;
+preserve typed causes and genuine legacy absence. Do not expand authority.
+
+## Review — OL-D285 — Opus 5.5 — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 965e47d4). Preserve ADR-024 legacy IDs
+and distinguish recorded evidence from later live artifact drift.
+Neither alone justifies blocking a child. Preflight original status
+before producer writes. Bound manifest reads before decoding, preserve
+typed causes and avoid unheld live artifact reads in candidate staging.
+Keep soft diagnostics on the command reporting path.
+
+## Review — OL-D285 — Independent — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 965e47d4). Record and amendment can rewrite
+duplicate depends_on declarations before the appender inspects them.
+Check original child evidence before normalization and add CLI controls.
+Preserve typed filesystem and subject refusals, including resource limits.
+The shared appender prevents partial generation staging, not rollback
+of earlier producer writes. Opus and Neon reviews outstanding.
+
 ## Decision — OL-D284 — 2026-12-21 UTC
 
 Accept #55 under OL-D107 §11 at 87963fc0c5322997c17be8ee2deba2ef8878cd3e
