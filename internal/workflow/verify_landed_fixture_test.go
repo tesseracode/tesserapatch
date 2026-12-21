@@ -329,39 +329,15 @@ func artifactPath(root, slug, name string) string {
 
 // gitWrapper installs a shim named `git` first on PATH that forwards to
 // the real git while appending one record per invocation to a log file.
-// Each record is argv fields separated by the 0x1f unit separator, followed
-// by ENV fields. The shell emits it as \037 because POSIX printf does not
-// require support for \xHH escapes (Ubuntu /bin/sh does not support them).
+// Each JSON line holds the original argv and selected environment fields.
 type gitWrapper struct {
 	t       *testing.T
-	dir     string
 	logPath string
-	oldPath string
 }
 
 func installGitWrapper(t *testing.T) *gitWrapper {
 	t.Helper()
-	realGit, err := exec.LookPath("git")
-	if err != nil {
-		t.Fatalf("locate real git: %v", err)
-	}
-	dir := t.TempDir()
-	logPath := filepath.Join(dir, "calls.log")
-	script := fmt.Sprintf(`#!/bin/sh
-{
-  printf '%%s' "ARGS"
-  for a in "$@"; do printf '\037%%s' "$a"; done
-  printf '\037ENV\037GIT_NO_LAZY_FETCH=%%s\037LC_ALL=%%s\037CWD=%%s\037GIT_INDEX_FILE=%%s\n' "${GIT_NO_LAZY_FETCH-}" "${LC_ALL-}" "$PWD" "${GIT_INDEX_FILE-}"
-} >> %q
-exec %q "$@"
-`, logPath, realGit)
-	shim := filepath.Join(dir, "git")
-	if err := os.WriteFile(shim, []byte(script), 0o755); err != nil {
-		t.Fatalf("write git shim: %v", err)
-	}
-	w := &gitWrapper{t: t, dir: dir, logPath: logPath, oldPath: os.Getenv("PATH")}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+w.oldPath)
-	return w
+	return installVerifyGit(t, verifyGitPlan{Record: true})
 }
 
 // installFakeVersionGit installs a shim that answers `--version` with the
@@ -369,58 +345,24 @@ exec %q "$@"
 // be proven to issue no object or log command (AC-L134).
 func installFakeVersionGit(t *testing.T, version string) *gitWrapper {
 	t.Helper()
-	dir := t.TempDir()
-	logPath := filepath.Join(dir, "calls.log")
-	script := fmt.Sprintf(`#!/bin/sh
-{
-  printf '%%s' "ARGS"
-  for a in "$@"; do printf '\037%%s' "$a"; done
-  printf '\n'
-} >> %q
-if [ "$1" = "--version" ]; then
-  echo %q
-  exit 0
-fi
-echo "fatal: shim refuses subcommand $1" >&2
-exit 128
-`, logPath, version)
-	shim := filepath.Join(dir, "git")
-	if err := os.WriteFile(shim, []byte(script), 0o755); err != nil {
-		t.Fatalf("write git shim: %v", err)
-	}
-	w := &gitWrapper{t: t, dir: dir, logPath: logPath, oldPath: os.Getenv("PATH")}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+w.oldPath)
-	return w
+	return installVerifyGit(t, verifyGitPlan{Record: true, Version: version})
 }
 
 // Calls returns one entry per git invocation since Reset.
 func (w *gitWrapper) Calls() []gitCall {
 	w.t.Helper()
 	data, err := os.ReadFile(w.logPath)
-	if err != nil {
+	if os.IsNotExist(err) {
 		return nil
 	}
+	if err != nil {
+		w.t.Fatal(err)
+	}
 	var out []gitCall
-	for _, line := range strings.Split(strings.TrimRight(string(data), "\n"), "\n") {
-		if line == "" {
-			continue
-		}
-		fields := strings.Split(line, "\x1f")
-		call := gitCall{Env: map[string]string{}}
-		inEnv := false
-		for _, f := range fields[1:] {
-			if f == "ENV" {
-				inEnv = true
-				continue
-			}
-			if inEnv {
-				kv := strings.SplitN(f, "=", 2)
-				if len(kv) == 2 {
-					call.Env[kv[0]] = kv[1]
-				}
-				continue
-			}
-			call.Args = append(call.Args, f)
+	for _, line := range strings.Split(strings.TrimSuffix(string(data), "\n"), "\n") {
+		var call gitCall
+		if err := json.Unmarshal([]byte(line), &call); err != nil {
+			w.t.Fatalf("read git call: %v", err)
 		}
 		out = append(out, call)
 	}
@@ -428,7 +370,9 @@ func (w *gitWrapper) Calls() []gitCall {
 }
 
 func (w *gitWrapper) Reset() {
-	_ = os.Remove(w.logPath)
+	if err := os.Remove(w.logPath); err != nil && !os.IsNotExist(err) {
+		w.t.Fatal(err)
+	}
 }
 
 type gitCall struct {

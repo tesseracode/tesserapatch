@@ -1,3 +1,13 @@
+## Investigation — WP-1 — 2026-12-21 UTC
+
+#17, branch only. Job 156744917368 timed out at the package limit
+two seconds into the overlap guard. Job 156774949664 completed workflow
+in 2121.876s; top-level failures: candidate 2, cli 179, gitutil 36,
+intentpub 1, provider 2, rescap 22, store 16, workflow 43. Windows
+bypasses shell shims named git. Eight capture tests reported a changed
+tree; stale enumeration timestamps are a hypothesis pending native data.
+Keep all metadata and hash checks. No CI, timeout or production changes.
+
 ## Decision — OL-D293 — 2026-12-21 UTC
 
 Accept #56 under OL-D107 §11 at e9386d51e498d47c85a9ef5aedc4488ddd137872

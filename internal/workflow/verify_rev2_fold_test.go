@@ -57,33 +57,11 @@ func TestRev2_V2ParsesCapturedRecipeBytes(t *testing.T) {
 	}
 }
 
-// a5AdmissionPassthrough is a shell prefix that runs ADR-013 Amendment 5
-// D47's pre-capture root admission queries (config names, replace refs,
-// grafts path) without counting them, so the counted mutation still lands
-// on the third released Git call, after the inventory capture.
-func a5AdmissionPassthrough(realGit string) string {
-	return "case \"$*\" in *--show-scope*|*refs/replace/*|*info/grafts*) exec " + realGit + " \"$@\";; esac\n"
-}
-
 // installMutatingGitWrapperWithBody rewrites `path` with `body` on the
 // Nth git invocation (after the inventory capture, which spawns no git).
 func installMutatingGitWrapperWithBody(t *testing.T, path, body string) {
 	t.Helper()
-	realGit := mustLookGit(t)
-	dir := t.TempDir()
-	stamp := filepath.Join(dir, "count")
-	payload := filepath.Join(dir, "payload")
-	if err := os.WriteFile(payload, []byte(body), 0o644); err != nil {
-		t.Fatalf("write payload: %v", err)
-	}
-	script := "#!/bin/sh\n" + a5AdmissionPassthrough(realGit) + "n=0\nif [ -f " + stamp + " ]; then n=$(cat " + stamp + "); fi\n" +
-		"n=$((n+1))\nprintf '%s' \"$n\" > " + stamp + "\n" +
-		"if [ \"$n\" = \"3\" ]; then cp " + payload + " " + path + "; fi\n" +
-		"exec " + realGit + " \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
-		t.Fatalf("write shim: %v", err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installVerifyGit(t, verifyGitPlan{Mutation: "rewrite", Path: path, Body: body})
 }
 
 // TestRev2_VerifyPathHasNoLiveArtifactReads is the purity/source guard:
@@ -240,15 +218,7 @@ func assertNoR7(t *testing.T, r *VerifyReport) {
 // while forwarding every other subcommand to the real git.
 func installFailingSubcommandGit(t *testing.T, sub, msg string) {
 	t.Helper()
-	realGit := mustLookGit(t)
-	dir := t.TempDir()
-	script := "#!/bin/sh\nfor a in \"$@\"; do\n  case \"$a\" in\n    -*) continue ;;\n    " + sub + ")\n" +
-		"      echo " + rev1ShellQuote(msg) + " >&2\n      exit 128 ;;\n" +
-		"    *) break ;;\n  esac\ndone\nexec " + realGit + " \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
-		t.Fatalf("write shim: %v", err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installVerifyGit(t, verifyGitPlan{Fail: sub, Message: msg, Exit: 128})
 }
 
 // ── Finding 3 — historical V8 apply failure ──────────────────────────────
@@ -351,18 +321,7 @@ func TestRev2_HistoricalV8MissingObjectIsHistoryIncomplete(t *testing.T) {
 // ladder and the qualifier untouched.
 func installShadowApplyFailureGit(t *testing.T, msg string) {
 	t.Helper()
-	realGit := mustLookGit(t)
-	dir := t.TempDir()
-	script := "#!/bin/sh\nisapply=0\ncached=0\nfor a in \"$@\"; do\n" +
-		"  [ \"$a\" = \"apply\" ] && isapply=1\n" +
-		"  [ \"$a\" = \"--cached\" ] && cached=1\ndone\n" +
-		"if [ \"$isapply\" = \"1\" ] && [ \"$cached\" = \"0\" ]; then\n" +
-		"  echo " + rev1ShellQuote(msg) + " >&2\n  exit 128\nfi\n" +
-		"exec " + realGit + " \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
-		t.Fatalf("write shim: %v", err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installVerifyGit(t, verifyGitPlan{Fail: "apply", Cached: new(false), Message: msg, Exit: 128})
 }
 
 func assertNoShadowLeak(t *testing.T, root, slug string) {
@@ -489,18 +448,7 @@ func TestRev2_UnlandedParentAnsweredAbsenceStillReplays(t *testing.T) {
 // while the shadow-side check is untouched.
 func installFailingCachedApplyGit(t *testing.T, msg string) {
 	t.Helper()
-	realGit := mustLookGit(t)
-	dir := t.TempDir()
-	script := "#!/bin/sh\nisapply=0\ncached=0\nfor a in \"$@\"; do\n" +
-		"  [ \"$a\" = \"apply\" ] && isapply=1\n" +
-		"  [ \"$a\" = \"--cached\" ] && cached=1\ndone\n" +
-		"if [ \"$isapply\" = \"1\" ] && [ \"$cached\" = \"1\" ]; then\n" +
-		"  echo " + rev1ShellQuote(msg) + " >&2\n  exit 128\nfi\n" +
-		"exec " + realGit + " \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
-		t.Fatalf("write shim: %v", err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installVerifyGit(t, verifyGitPlan{Fail: "apply", Cached: new(true), Message: msg, Exit: 128})
 }
 
 // ── Finding 5 — instability readability transitions ──────────────────────
@@ -629,17 +577,7 @@ func TestRev2_WorkspaceMutationDuringRunIsUnstable(t *testing.T) {
 // recorded it as absent.
 func installReadabilityFlippingGitWrapper(t *testing.T, path string) {
 	t.Helper()
-	realGit := mustLookGit(t)
-	dir := t.TempDir()
-	stamp := filepath.Join(dir, "count")
-	script := "#!/bin/sh\n" + a5AdmissionPassthrough(realGit) + "n=0\nif [ -f " + stamp + " ]; then n=$(cat " + stamp + "); fi\n" +
-		"n=$((n+1))\nprintf '%s' \"$n\" > " + stamp + "\n" +
-		"if [ \"$n\" = \"3\" ]; then mkdir -p " + path + "; fi\n" +
-		"exec " + realGit + " \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
-		t.Fatalf("write shim: %v", err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installVerifyGit(t, verifyGitPlan{Mutation: "mkdir", Path: path})
 }
 
 // makeUnreadable replaces path with a directory: it exists, and reading

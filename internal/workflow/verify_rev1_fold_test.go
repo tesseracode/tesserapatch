@@ -380,17 +380,8 @@ func TestRev1_GenericProbeFailureIsUnavailable(t *testing.T) {
 // forwarding everything else to the real git.
 func installFailingApplyGit(t *testing.T, msg string) {
 	t.Helper()
-	realGit := mustLookGit(t)
-	dir := t.TempDir()
-	script := "#!/bin/sh\nfor a in \"$@\"; do\n  if [ \"$a\" = \"apply\" ]; then\n    echo " +
-		rev1ShellQuote(msg) + " >&2\n    exit 128\n  fi\ndone\nexec " + realGit + " \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
-		t.Fatalf("write shim: %v", err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installVerifyGit(t, verifyGitPlan{Fail: "apply", Message: msg, Exit: 128})
 }
-
-func rev1ShellQuote(s string) string { return "'" + strings.ReplaceAll(s, "'", `'\''`) + "'" }
 
 // ── Finding 4 — artifact/generation read errors are not absence ──────────
 

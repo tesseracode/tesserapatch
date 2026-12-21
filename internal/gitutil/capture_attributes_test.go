@@ -77,11 +77,13 @@ func captureWrite(t *testing.T, root, path, body string) {
 func captureTreeState(t *testing.T, root string) string {
 	t.Helper()
 	var rows []string
-	err := filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
+	err := filepath.WalkDir(root, func(path string, _ fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			return walkErr
 		}
-		info, err := entry.Info()
+		// Windows enumeration can report stale directory mtimes. Query the
+		// path directly while retaining the full nanosecond comparison.
+		info, err := os.Lstat(path)
 		if err != nil {
 			return err
 		}
@@ -90,7 +92,7 @@ func captureTreeState(t *testing.T, root string) string {
 			return err
 		}
 		hash := sha256.New()
-		if !entry.IsDir() {
+		if !info.IsDir() {
 			f, err := os.Open(path)
 			if err != nil {
 				return err
@@ -120,7 +122,13 @@ func captureAssertReadonly(t *testing.T, root, marker, before string) {
 		t.Fatalf("a conversion command executed or its sentinel is unreadable: %v", err)
 	}
 	if after := captureTreeState(t, root); after != before {
-		t.Fatal("readonly applicability/capture changed files, index, objects or metadata")
+		oldRows, newRows := strings.Split(before, "\n"), strings.Split(after, "\n")
+		for i := range min(len(oldRows), len(newRows)) {
+			if oldRows[i] != newRows[i] {
+				t.Fatalf("readonly capture changed tree row %d: %s -> %s", i, oldRows[i], newRows[i])
+			}
+		}
+		t.Fatalf("readonly capture changed tree size: %d -> %d", len(oldRows), len(newRows))
 	}
 }
 
