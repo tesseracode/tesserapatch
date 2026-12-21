@@ -22,6 +22,7 @@ type effectParticipant struct {
 }
 
 type effectLanding struct {
+	unverified   map[string]bool
 	Generation   inventoryGeneration
 	Targets      map[string]*inventoryGeneration
 	Declarations []store.Dependency
@@ -126,6 +127,7 @@ func (r *effectParticipant) selectNative(commits []rr.TrailerCommit, want invent
 }
 
 type effectScan struct {
+	gaps     *supersessionProbe
 	reader   *rr.CommittedReader
 	trailers []rr.TrailerCommit
 }
@@ -211,7 +213,7 @@ func (s *effectScan) replayEffectParticipant(slug string, want inventoryGenerati
 		if st.Apply.BaseCommit != "" && st.Apply.BaseCommit != step.Parent {
 			inv.Contradicted = append(inv.Contradicted, "status base differs from parent")
 		}
-		checkEffectRows(&inv, view, slug, st.DependsOn, g.Recorded)
+		checkEffectRows(&inv, view, slug, st.DependsOn, g.Recorded, s.gaps, &l)
 		delete(inv.Generations, slug)
 		l.Targets = inv.Generations
 	}
@@ -264,7 +266,7 @@ func (s *effectScan) replayEffectParticipant(slug string, want inventoryGenerati
 
 // Bind each declaration to its exact target at this landing. Proving
 // that target's own landing is a separate participant assessment.
-func checkEffectRows(inv *pinnedInventory, c *rr.CommittedReader, owner string, deps []store.Dependency, rows []store.GenerationDependency) {
+func checkEffectRows(inv *pinnedInventory, c *rr.CommittedReader, owner string, deps []store.Dependency, rows []store.GenerationDependency, gaps *supersessionProbe, landing *effectLanding) {
 	bySlug := map[string]store.GenerationDependency{}
 	for _, row := range rows {
 		if _, ok := bySlug[row.Slug]; ok {
@@ -282,6 +284,23 @@ func checkEffectRows(inv *pinnedInventory, c *rr.CommittedReader, owner string, 
 		if d.SatisfiedBy != "" || row.SatisfiedBy != "" || row.SatisfiedPatchID != "" {
 			inv.Unknown = append(inv.Unknown, "unsupported substitution: "+d.Slug)
 			continue
+		}
+		if gaps != nil && row.Kind == store.DependencyKindSupersedes && gaps.selected(c.Commit(), owner, d.Slug) {
+			// Only a complete tree lookup can prove absence. A missing object,
+			// wrong type or failed read must never authorize traversal.
+			e, err := c.Lookup(featureRel(d.Slug, relManifest), c.FileLimit(), false)
+			if err != nil {
+				inv.Unknown = append(inv.Unknown, fmt.Sprintf("prerequisite at %s: %s: %v", c.Commit(), d.Slug, err))
+				continue
+			}
+			if e.Kind == rr.EntryAbsent {
+				gaps.observe(c.Commit(), owner, row)
+				if landing.unverified == nil {
+					landing.unverified = make(map[string]bool)
+				}
+				landing.unverified[d.Slug] = true
+				continue
+			}
 		}
 		if e, ok := inv.effectManifest(c, d.Slug, "prerequisite"); ok {
 			inv.recordGeneration(c, d.Slug, e.Data)

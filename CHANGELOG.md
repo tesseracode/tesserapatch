@@ -8,6 +8,8 @@ All notable changes to tpatch are recorded here.
 
 - Standalone `assess-effects` plans can diagnose history budget refusals
   with `--max-total-mib`. Diagnostic output cannot replace a normal plan.
+- `--allow-unverified-supersedes` probes exact absent predecessor manifests
+  in those diagnostics only. It always refuses and grants no ownership.
 
 - Identify the landing history phase that encountered a limit during
   effect assessment without changing proof limits or refusal codes.

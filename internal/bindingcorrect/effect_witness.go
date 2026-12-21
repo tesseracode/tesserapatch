@@ -76,6 +76,9 @@ func (scan *effectScan) prove(nodes map[effectKey]*effectLanding, roots ...effec
 			return l
 		}
 		for _, row := range g.Recorded {
+			if l.unverified[row.Slug] {
+				continue
+			}
 			target := l.Targets[row.Slug]
 			if target == nil || target.Recorded == nil || target.Entry == (rr.Digest{}) || row != target.direct(row.Slug, row.Kind) {
 				r.Unknown = append(r.Unknown, "unbound historical target: "+row.Slug)
@@ -121,7 +124,7 @@ func (r effectWitnesses) relation(owner, target effectKey, kind string) bool {
 		}
 		seen[k] = true
 		for _, row := range r.Historical[k].Generation.Recorded {
-			if row.Kind != kind {
+			if row.Kind != kind || r.Historical[k].unverified[row.Slug] {
 				continue
 			}
 			next := effectKey{row.Slug, row.ParentGeneration}

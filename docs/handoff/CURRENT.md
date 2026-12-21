@@ -4,6 +4,19 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D273: diagnose exact absent supersession manifests in standalone plans.
+No inferred relation, executable output, approval, slot or durable record.
+Stage two depends on downstream findings and independent review.
+effect_supersession.go scopes the diagnostic by landing and edge.
+effect_landing.go, effect_lineage.go and effect_witness.go preserve
+declarations but withhold unverified relations. effect_exchange.go stops
+before scope creation. CLI, SPEC, dependencies, CHANGELOG and six guide
+projections updated. Serial absence, ownership, exchange, CLI, S7
+projection, asset and build checks passed. BASELINE BLOCKED.
+
+OL-D272: #52 at 429f1051 passed five jobs in run 50680139383; release
+skipped. This draft stacks on that head, not on the preview branch.
+
 OL-D268: Ubuntu job 156334771988 failed the A6 guide projection. The
 only six guide changes were the same two diagnostic lines. Refresh
 v0.24 section and normalized guide pins, preserving the A6 comparisons.

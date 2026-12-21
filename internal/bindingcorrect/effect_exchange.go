@@ -49,9 +49,11 @@ type EffectPlanDiagnostic struct {
 	ChargedBytes, HistoryBlobBytes             int64
 	CheckCount                                 int
 	Contradicted, Unknown                      []string
+	UnverifiedSupersedes                       []SupersessionGap `json:",omitempty"`
+	UnmatchedSelectors                         []string          `json:",omitempty"`
 }
 
-func DiagnoseEffectPlan(root string, raw []byte, file, total int64) (EffectPlanDiagnostic, error) {
+func DiagnoseEffectPlan(root string, raw []byte, file, total int64, selectors ...string) (EffectPlanDiagnostic, error) {
 	var d EffectPlanDiagnostic
 	q, err := decodeExchange(raw)
 	if err != nil || q.Stage != "plan" || q.Consumed != nil || q.Variants != nil {
@@ -60,6 +62,9 @@ func DiagnoseEffectPlan(root string, raw []byte, file, total int64) (EffectPlanD
 	b, err := rr.NewDiagnosticPlanBudget(file, total)
 	if err != nil {
 		return d, err
+	}
+	if len(selectors) > 0 {
+		return diagnoseSupersession(root, q, len(raw), b, file, total, selectors)
 	}
 	out, err := runExchange(root, q, len(raw), b)
 	if err != nil {
@@ -99,7 +104,7 @@ func (r *bindingReport) exchange(c *rr.CommittedReader, q EffectRequest) (out Ef
 	if q.Consumed != nil {
 		s, ok = r.planBinding(c, q.Plan, *q.Consumed, &plan)
 	} else {
-		plan, ok = r.planStandalone(c, q.Plan)
+		plan, ok = r.planStandalone(c, q.Plan, nil)
 	}
 	if !ok {
 		return
@@ -136,7 +141,7 @@ func (r *bindingReport) exchange(c *rr.CommittedReader, q EffectRequest) (out Ef
 
 // Include registered replacements even when they touched disjoint
 // paths. E1 must still prove each generation and each historical hop.
-func (r *behaviorReport) planStandalone(c *rr.CommittedReader, p behaviorPlan) (preparedEffect, bool) {
+func (r *behaviorReport) planStandalone(c *rr.CommittedReader, p behaviorPlan, gaps *supersessionProbe) (preparedEffect, bool) {
 	var zero preparedEffect
 	inv := pinnedInventory{Pin: c.Commit(), Old: p.Original.Slug}
 	inv = inv.readInventory(c, false)
@@ -188,7 +193,7 @@ func (r *behaviorReport) planStandalone(c *rr.CommittedReader, p behaviorPlan) (
 		r.reject("wrong original generation")
 		return zero, false
 	}
-	l := proveEffectLineage(c, roots...)
+	l := (&effectScan{reader: c, gaps: gaps}).lineage(roots...)
 	if l.Historical == nil {
 		r.Unknown, r.Contradicted = l.Unknown, l.Contradicted
 		return zero, false
@@ -199,6 +204,10 @@ func (r *behaviorReport) planStandalone(c *rr.CommittedReader, p behaviorPlan) (
 	checks := p.requirements(l, inv)
 	if checks == nil {
 		r.reject("incomplete producer, retirement or consumer coverage")
+		return zero, false
+	}
+	if gaps != nil {
+		gaps.count = len(checks)
 		return zero, false
 	}
 	r.Structural = structuralIdentity(l, c.EffectTree())

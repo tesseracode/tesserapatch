@@ -443,6 +443,26 @@ and `Unknown`. Exit 2 means refusal; 0 is diagnostic success only.
 Even at 64 this does not issue checks. Omit the flag for ordinary planning;
 it is not available for binding, reproduction, checking or decision comparison.
 
+To investigate a missing predecessor, use the **dependent's landing**
+from the prerequisite finding, not the candidate pin or the predecessor's
+own commit. For example, with `landing` set to that full commit ID:
+
+```sh
+tpatch feature patch assess-effects --json --max-total-mib 256 \
+  --allow-unverified-supersedes "$landing:successor:legacy" < plan.json
+```
+
+Repeat the selector for each specific gap (up to 64). The probe proceeds
+past a confirmed absent manifest only for that direct `supersedes` row.
+It cannot skip a hard or soft dependency, unreadable object, present but
+invalid manifest, contradictory evidence or an ownership requirement.
+`UnverifiedSupersedes` lists the landing, owner and recorded claim; a
+zero parent generation does not establish that no older evidence exists.
+`UnmatchedSelectors` includes requests not reached before another refusal.
+Both lists are omitted when empty. The `tpatch/supersession-diagnostic/v1`
+report always includes an unknown finding and exits 2. `CheckCount` is
+hypothetical, not a runnable plan. No history is imported or approved.
+
 When a limit interrupts landing history verification, `post-landing history`
 identifies the walk from the pin back to the landing, `landing commit`
 the separate commit read, and `landing transition` the comparison against

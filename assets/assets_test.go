@@ -114,6 +114,7 @@ var requiredAnchors = []struct {
 	{"correction/preview", "`tpatch feature patch correct-bindings <slug> --json`"},
 	{"effects/command", "`tpatch feature patch assess-effects --json`"},
 	{"effects/diagnostic", "`--max-total-mib` (64-10240)"},
+	{"effects/supersession-probe", "`--allow-unverified-supersedes LANDING:OWNER:PREDECESSOR`"},
 	{"effects/stages", "`plan`, `reproduce`, then `check`"},
 	{"effects/refusal", "Stop on `Contradicted` or `Unknown`"},
 	{"effects/authority", "Consistency is not approval"},

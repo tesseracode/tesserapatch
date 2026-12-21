@@ -29,6 +29,7 @@ state assessment or approval. Exit 0 for stage success, 2 for refusal,
 	}
 	cmd.Flags().Bool("json", false, "Require canonical JSON input and emit JSON (required)")
 	addEffectFileLimit(cmd)
+	cmd.Flags().StringArray("allow-unverified-supersedes", nil, "With --max-total-mib only: probe missing landing:owner:predecessor (repeatable, always refused)")
 	cmd.Flags().StringArray("max-total-mib", nil, "Diagnostic standalone plan only (64-10240 MiB); only discarded history blobs may use extra bytes")
 	return cmd
 }
@@ -82,6 +83,13 @@ func runAssessEffects(cmd *cobra.Command, args []string) error {
 	if err != nil {
 		return err
 	}
+	selectors, err := cmd.Flags().GetStringArray("allow-unverified-supersedes")
+	if err != nil {
+		return err
+	}
+	if len(selectors) > 0 && !cmd.Flags().Changed("max-total-mib") {
+		return errors.New("--allow-unverified-supersedes requires --max-total-mib")
+	}
 	if cmd.Flags().Changed("max-total-mib") {
 		values, err := cmd.Flags().GetStringArray("max-total-mib")
 		if err != nil || len(values) != 1 {
@@ -91,9 +99,9 @@ func runAssessEffects(cmd *cobra.Command, args []string) error {
 		if err != nil || mib < 64 || mib > 10240 {
 			return errors.New("supply --max-total-mib as an integer from 64 to 10240")
 		}
-		d, err := bindingcorrect.DiagnoseEffectPlan(root, raw, budget.FileLimitBytes(), int64(mib)<<20)
+		d, err := bindingcorrect.DiagnoseEffectPlan(root, raw, budget.FileLimitBytes(), int64(mib)<<20, selectors...)
 		if err != nil {
-			return errors.New("assess-effects: diagnostic requires canonical standalone plan without variants and an accessible repository and pin")
+			return errors.New("assess-effects: diagnostic requires canonical standalone plan without variants, an accessible repository and pin, and at most 64 unique landing:owner:predecessor selectors")
 		}
 		out, err := json.Marshal(d)
 		if err != nil {

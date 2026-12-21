@@ -612,6 +612,17 @@ instead of a normal report, even at 64. All charges count toward N;
 everything except verified and discarded history blob bodies must also
 fit in 64 MiB. Emit the pin, limits and charges in bytes, check count and
 findings, never executable checks or evidence identities.
+
+Only with that diagnostic, `--allow-unverified-supersedes LANDING:OWNER:PREDECESSOR`
+selects `tpatch/supersession-diagnostic/v1`. Each selector (1-64 unique,
+at most 512 bytes each) uses a full lowercase landing commit OID in the
+pin's object format and distinct canonical slugs. Only a direct matching
+supersedes row whose manifest path is proven absent at that landing may
+be left unresolved. Retain the declaration for replay but never count the
+row as a historical relation, displacement or replacement witness. Report
+the recorded claims and unmatched selectors. Always refuse (exit 2 for
+a completed probe), even when the hypothetical check count is positive.
+Usage and I/O failures remain exit 1. No persistent exception is created.
 Limit refusals during landing history verification identify the phase:
 post-landing history, landing commit, or landing transition.
 

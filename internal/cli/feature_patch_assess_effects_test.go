@@ -111,6 +111,17 @@ func TestAssessEffectsCLI(t *testing.T) {
 			return out.String(), stderr.String(), code
 		})
 	}
+	selector := "--allow-unverified-supersedes=" + pin + ":demo:old"
+	for _, flags := range [][]string{{"--json", selector}, {"--json", "--max-total-mib=64", selector, selector}, {"--json", "--max-total-mib=64", "--allow-unverified-supersedes=*"}} {
+		if out, _, code := run(strings.NewReader(raw), nil, flags...); code != 1 || out != "" {
+			t.Fatal(flags, code, out)
+		}
+	}
+	outGap, _, gapCode := run(strings.NewReader(raw), nil, "--json", "--max-total-mib=64", selector)
+	var gap bindingcorrect.EffectPlanDiagnostic
+	if gapCode != 2 || json.Unmarshal([]byte(outGap), &gap) != nil || gap.Schema != "tpatch/supersession-diagnostic/v1" || len(gap.UnmatchedSelectors) != 1 || len(gap.Unknown) == 0 || strings.Contains(outGap, `"Checks"`) {
+		t.Fatal(gapCode, outGap)
+	}
 	for _, tc := range []struct {
 		input string
 		code  int

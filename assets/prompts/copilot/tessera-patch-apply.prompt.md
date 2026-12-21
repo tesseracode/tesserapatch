@@ -139,6 +139,8 @@ Phase → artifact → state contract (the `--manual` flag validates this):
   on all stages and compare-decision. The total remains 64 MiB.
   Standalone plan only, without variants: `--max-total-mib` (64-10240)
   allows extra discarded history reads for diagnostics, not usable checks.
+  Only with that flag, `--allow-unverified-supersedes LANDING:OWNER:PREDECESSOR`
+  probes an absent manifest at the owner's landing; always refuses, no waiver.
   Keep the full commit Pin fixed across `plan`, `reproduce`, then `check`.
   Supply external observations and distinct required and forbidden controls,
   including separate child evidence for substitution. Never execute evidence.

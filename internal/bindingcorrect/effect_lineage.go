@@ -24,7 +24,11 @@ type effectLineage struct {
 // Only expose a ledger and graph together, after closing over every
 // touching commit and independently checking the pinned namespace.
 func proveEffectLineage(c *rr.CommittedReader, roots ...effectRoot) effectLineage {
-	scan := effectScan{reader: c}
+	return (&effectScan{reader: c}).lineage(roots...)
+}
+
+func (scan *effectScan) lineage(roots ...effectRoot) effectLineage {
+	c := scan.reader
 	w := scan.prove(make(map[effectKey]*effectLanding), roots...)
 	for w.Historical != nil {
 		paths, touch := w.walkEffects()
