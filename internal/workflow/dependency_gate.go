@@ -51,12 +51,23 @@ func CheckDependencyGate(s *store.Store, slug string) error {
 // historical disk-loading behaviour byte-for-byte, so every unrelated
 // caller is unchanged.
 func CheckDependencyGateSnapshot(s *store.Store, slug string, snap *store.FeatureSnapshot) error {
-	loadStatus := func(slug string) (store.FeatureStatus, error) {
-		if snap != nil {
-			return snap.Load(slug)
-		}
-		return s.LoadFeatureStatus(slug)
+	if snap != nil {
+		return checkDependencyGate(s, slug, snap.Load)
 	}
+	return checkDependencyGate(s, slug, s.LoadFeatureStatus)
+}
+
+// CheckGenerationDependencyGate reuses the bounded child read from embedded land.
+func CheckGenerationDependencyGate(s *store.Store, slug string, child store.FeatureStatus) error {
+	return checkDependencyGate(s, slug, func(name string) (store.FeatureStatus, error) {
+		if name == slug {
+			return child, nil
+		}
+		return s.LoadFeatureStatus(name)
+	})
+}
+
+func checkDependencyGate(s *store.Store, slug string, loadStatus func(string) (store.FeatureStatus, error)) error {
 	cfg, err := s.LoadConfig()
 	if err != nil {
 		return err

@@ -14,6 +14,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -82,7 +83,17 @@ func runLand(cmd *cobra.Command, slug string) error {
 	// Refusal #1 (§3.2): the feature must exist. We surface the
 	// status-load failure verbatim so the diagnostic matches what
 	// `record` / `apply` produce on the same precondition.
-	status, err := s.LoadFeatureStatus(slug)
+	dryRun, _ := cmd.Flags().GetBool("dry-run")
+	noRecord, _ := cmd.Flags().GetBool("no-record")
+	var status store.FeatureStatus
+	if dryRun || noRecord {
+		status, err = s.LoadFeatureStatus(slug)
+	} else {
+		status, _, err = workflow.LoadGenerationStatus(s, slug)
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
 	if err != nil {
 		return fmt.Errorf("feature %q not found: %w", slug, err)
 	}
@@ -90,12 +101,10 @@ func runLand(cmd *cobra.Command, slug string) error {
 		return stateRefusalError("cannot land feature %q: its patch is unapplied; run `tpatch apply %s` first", slug, slug)
 	}
 
-	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	if dryRun {
 		return runLandDryRun(cmd, s, slug)
 	}
 
-	noRecord, _ := cmd.Flags().GetBool("no-record")
 	allowExtra, _ := cmd.Flags().GetBool("allow-extra-paths")
 	message, _ := cmd.Flags().GetString("message")
 	fromRef, _ := cmd.Flags().GetString("from")
@@ -113,7 +122,12 @@ func runLand(cmd *cobra.Command, slug string) error {
 
 	// Refusal #7 (§3.2): hard-parent dependency gate. Run before
 	// the embedded record so a refusal leaves the tree untouched.
-	if err := workflow.CheckDependencyGate(s, slug); err != nil {
+	if noRecord {
+		err = workflow.CheckDependencyGate(s, slug)
+	} else {
+		err = workflow.CheckGenerationDependencyGate(s, slug, status)
+	}
+	if err != nil {
 		fmt.Fprintf(cmd.ErrOrStderr(), "%v\n", err)
 		return err
 	}

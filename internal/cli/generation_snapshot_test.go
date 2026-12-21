@@ -34,6 +34,32 @@ func generationCLIStatus(t *testing.T, root, slug, fields string) {
 	generationCLIWrite(t, path, append([]byte("{"+fields+","), raw[1:]...))
 }
 
+func TestP03GenerationSnapshotLandStatusLimit(t *testing.T) {
+	root, slug, head := setupLandFixture(t)
+	tree := filepath.Join(root, ".tpatch", "features")
+	path := filepath.Join(tree, slug, "status.json")
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	padded := append(raw, bytes.Repeat([]byte(" "), int(recipereceipt.MaxFileBytes)-len(raw)+1)...)
+	for _, suffix := range []byte{' ', '{'} {
+		padded[len(padded)-1] = suffix
+		generationCLIWrite(t, path, padded)
+		before := readTree(t, tree)
+		cmd := buildRootCmd()
+		cmd.SetOut(&bytes.Buffer{})
+		cmd.SetErr(&bytes.Buffer{})
+		cmd.SetArgs([]string{"land", "--path", root, slug})
+		if err := cmd.Execute(); err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded {
+			t.Fatalf("suffix %q: expected limit before decode, got %v", suffix, err)
+		}
+		if !bytes.Equal(before, readTree(t, tree)) || gitHead(t, root) != head {
+			t.Fatal("oversized status refusal changed feature files or HEAD")
+		}
+	}
+}
+
 func TestP03GenerationSnapshotCommands(t *testing.T) {
 	for _, verb := range []string{"record", "land", "refresh", "fixup"} {
 		t.Run(verb, func(t *testing.T) {

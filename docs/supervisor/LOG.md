@@ -1,3 +1,10 @@
+## Review — OL-D286 — Independent — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 3e2f058a). Original edge preflight and
+typed refusals improved, but embedded land decodes unbounded child
+status before record. Bound its initial read and reuse that child at
+the dependency gate. Test oversized malformed input before mutation.
+
 ## Review — OL-D285 — Gemini Neon — 2026-12-21 UTC
 
 **NEEDS REVISION** (static, 965e47d4). Require exact path spelling
