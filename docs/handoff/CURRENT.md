@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
+
+OL-D275: #52 accepted, 579bcb2f..429f1051. D267 isolated diagnostics
+from evidence. Focused budget, history, CLI and projection checks and
+build passed. Run 50680139383 passed five jobs. Earlier pending notes
+below are historical. Qualify #53 separately; #39 remains blocked.
 
 OL-D268: Ubuntu job 156334771988 failed the A6 guide projection. The
 only six guide changes were the same two diagnostic lines. Refresh

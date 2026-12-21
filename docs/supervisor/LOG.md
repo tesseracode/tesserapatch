@@ -1,3 +1,12 @@
+## Decision — OL-D275 — 2026-12-21 UTC
+
+Accept #52 under OL-D107 §11 at 429f1051144d4cd38668a7cda19c65d37b252a6c
+plus tracking only. Run 50680139383 passed five jobs, release skipped.
+No new Windows advisory names versus 156239090084. Confirmed D267
+rejects diagnostic budgets for exchange and comparison even at 64 MiB.
+Extra allowance applies only to verified, discarded history bodies.
+No approval, writer, release or normal proof budget change.
+
 ## Review — OL-D266 — 2026-12-20 UTC
 
 **APPROVED WITH NOTES** at bd7b2702 for diagnostic use only. The upper

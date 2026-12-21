@@ -15,6 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D275 — #52 ACCEPTED (579bcb2f..429f1051):** Bounded standalone
+history diagnostics. The normal evidence budget is unchanged.
+
 **✅ OL-D255 — #51 ACCEPTED (4b1d6b19..b895d6ef):** Identify the
 landing history phase of a limit refusal. No change to proof limits.
 
