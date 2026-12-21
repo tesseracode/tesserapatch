@@ -1,3 +1,23 @@
+## Decision — OL-D281 — 2026-12-21 UTC
+
+AC-L119 compared a forward failure against a landed pass. Restore the
+forward preimage in the fixture and require two successful bindings,
+retaining exact key equality. Focused rerun and build passed. Submit
+for hosted qualification. Benchmark shows quadratic chain cost; scope
+future caching to one listing, never across verification runs.
+
+## Review — OL-D279 — Gemini Neon recheck — 2026-12-21 UTC
+
+**APPROVED WITH NOTES** (static, eb6a7d2a). Capture purity, unbound
+pass handling, ownership, state, base, incoming supersession and
+replacement controls resolved. Exercise the detached CLI fixture.
+
+## Decision — OL-D280 — 2026-12-21 UTC
+
+Three reviews complete. The narrow D5 fix in 0ab82bcb implements the
+Opus recommendation without changing the live state table. Qualify
+the four transitions and the cumulative prevention changes locally.
+
 ## Review — OL-D279 — Opus 5.5 recheck — 2026-12-21 UTC
 
 **NEEDS REVISION** (static, eb6a7d2a). D5 is a live comparison, not a

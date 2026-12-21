@@ -566,9 +566,14 @@ func TestACL119_PersistedRecordFieldSetIsUnchanged(t *testing.T) {
 	}
 	forward := newLandedFixture(t, "forward-persist")
 	forward.Implement("l1\nl2\nF\nl4\nl5\nl6\nl7\nl8\nl9\nl10\nl11\nl12\nl13\nl14\nl15\n")
+	// Implement commits the postimage. Forward replay needs the preimage.
+	mustGit(t, forward.Root, "switch", "--detach", forward.BaseCommit)
 	fr, err := RunVerify(forward.Store, forward.Slug, VerifyOptions{})
 	if err != nil {
 		t.Fatalf("forward RunVerify: %v", err)
+	}
+	if !lr.Persisted.Passed || !fr.Persisted.Passed || lr.Persisted.DependencyDigest == "" || fr.Persisted.DependencyDigest == "" {
+		t.Fatalf("expected two bound passes: landed=%+v forward=%+v", lr.Persisted, fr.Persisted)
 	}
 	keys := func(rec store.VerifyRecord) []string {
 		data, mErr := json.Marshal(rec)

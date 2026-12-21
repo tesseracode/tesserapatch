@@ -4,9 +4,17 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D281: focused CLI, intent and store passed. AC-L119 compared a landed
+pass to a forward failure. Replay forward from the preimage and require
+both bound passes before comparing keys. CLI build passed. Single local
+chain sweep (8/32/128): 5.9/65/934 ms, 219 MB allocated at 128.
+Focused serial rerun passed across assets, CLI, intent, store and
+workflow, including AC-L118 through AC-L120 and P12/P16. Hosted checks
+pending. Follow up with per-invocation reuse for large status listings.
+
 OL-D280: moved D5 comparison to live label reads. Added four pre-apply
-snapshot transitions and clarified SPEC and ADR-013. Pending Neon review
-of eb6a7d2a and consolidation before tests.
+snapshot transitions and clarified SPEC and ADR-013. Three reviews
+complete on eb6a7d2a; focused qualification of 0ab82bcb underway.
 
 OL-D279 revision on 4b20cf31: workflow/labels_freshness.go now admits
 exact native entries and reads only closure artifacts. verify_evidence.go
