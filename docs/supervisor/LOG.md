@@ -1,3 +1,17 @@
+## Review — OL-D279 — Opus 5.5 recheck — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, eb6a7d2a). D5 is a live comparison, not a
+prerequisite for capturing a direct parent's pre-apply state. Separate
+capture from comparison and retain the existing live state table.
+Check notice documentation and add a pre-apply transition regression.
+
+## Review — OL-D279 — Independent recheck — 2026-12-21 UTC
+
+**APPROVED WITH NOTES** (static, eb6a7d2a). Native owner and directory
+admission, captured-only persistence, bound controls and schema checks
+resolve the earlier findings. Consider a superseder removal control and
+measure chain cost before selecting a cache. Two rechecks outstanding.
+
 ## Review — OL-D278 — Gemini Neon — 2026-12-21 UTC
 
 **NEEDS REVISION** (static, 5b4ece32). Separate live label reads from

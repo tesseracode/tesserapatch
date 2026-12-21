@@ -27,6 +27,9 @@ func currentDependencyDigest(s *store.Store, child store.FeatureStatus) string {
 		if !ok || fe.OwnerErr != nil {
 			return nil
 		}
+		if prior, direct := child.Verify.ParentSnapshot[slug]; direct && !satisfiesStateOrBetter(fe.Status.State, prior) {
+			return nil
+		}
 		e := &inventoryEntry{Slug: slug, Status: fe.Status}
 		e.Recipe = snapshotArtifact(s.Root, slug, "apply-recipe.json", true)
 		e.Patch = snapshotArtifact(s.Root, slug, "post-apply.patch", false)

@@ -89,10 +89,8 @@ func dependencyDigest(child store.FeatureStatus, parents map[string]store.Featur
 				return ""
 			}
 		} else if direct[slug] {
-			// Direct parents retain D5 state-or-better, not exact equality.
-			if !satisfiesStateOrBetter(m.State, parents[slug]) {
-				return ""
-			}
+			// D5 compares live state only. Bind the original snapshot even
+			// when a pre-apply parent has not yet advanced.
 			m.State = parents[slug]
 		}
 		if e.Generations != nil {

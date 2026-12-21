@@ -4,6 +4,10 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D280: moved D5 comparison to live label reads. Added four pre-apply
+snapshot transitions and clarified SPEC and ADR-013. Pending Neon review
+of eb6a7d2a and consolidation before tests.
+
 OL-D279 revision on 4b20cf31: workflow/labels_freshness.go now admits
 exact native entries and reads only closure artifacts. verify_evidence.go
 and verify.go bind captured state, base, edge triples and effective

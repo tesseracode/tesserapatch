@@ -74,6 +74,34 @@ func bindTruthTable(t *testing.T, s *store.Store, st store.FeatureStatus) {
 	}
 }
 
+func TestDeriveFreshnessLabel_PreApplyParentAdvances(t *testing.T) {
+	for _, state := range []store.FeatureState{store.StateRequested, store.StateAnalyzed, store.StateDefined, store.StateImplementing} {
+		t.Run(string(state), func(t *testing.T) {
+			s := planTestEnv(t, true)
+			addPlanFeature(t, s, "p", nil)
+			addPlanFeature(t, s, "c", []store.Dependency{{Slug: "p", Kind: store.DependencyKindHard}})
+			setParentState(t, s, "p", state, store.ReconcileReapplied, "2025-03-01T00:00:00Z")
+			inv, err := buildInventory(s)
+			if err != nil {
+				t.Fatal(err)
+			}
+			child := *inv.Entry("c").Status
+			child.Verify = &store.VerifyRecord{Passed: true, ParentSnapshot: map[string]store.FeatureState{"p": state}}
+			bindVerifiedPass(child.Verify, child, inv)
+			if child.Verify.BindingUnavailable || child.Verify.DependencyDigest == "" {
+				t.Fatal("pre-apply state must not prevent capture")
+			}
+			if got := DeriveFreshnessLabel(s, child); got != store.LabelVerifiedStale {
+				t.Fatalf("before advance: got %s", got)
+			}
+			setParentState(t, s, "p", store.StateApplied, store.ReconcileReapplied, "2025-03-02T00:00:00Z")
+			if got := DeriveFreshnessLabel(s, child); got != store.LabelVerifiedFresh {
+				t.Fatalf("after advance: got %s", got)
+			}
+		})
+	}
+}
+
 func TestDeriveFreshnessLabel_VerifiedFresh_AllInvariantsHold(t *testing.T) {
 	s := planTestEnv(t, true)
 	addPlanFeature(t, s, "p", nil)

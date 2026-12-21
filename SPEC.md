@@ -353,10 +353,13 @@ Direct parent states still use state-or-better against `parent_snapshot`;
 the target and other ancestors require the same state. Membership requires
 an exact feature directory entry (not a symlink) and native status and
 recipe owner checks. Re-verifying a parent alone does not cause drift.
+Capture records a pre-apply parent even though the live label stays stale
+until that parent reaches applied, active or upstream-merged state.
 
 A native pass that cannot bind its capture retains `passed: true` with
 `binding_unavailable: true` instead of a digest in `status.json`. The
-single-feature detailed human report notes this separately. Missing or
+detailed human report notes this separately, including when rendered
+on stderr alongside JSON. Missing or
 unreadable members, contradictory owners, drift or an unbound pass
 (including legacy leaves without the marker) yield `verified-stale`.
 Run native `verify` to refresh. Old failures remain `verify-failed`, with

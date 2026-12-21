@@ -24,6 +24,8 @@ of future store fields. Bind each member's apply base and native effective
 incoming superseder (including stale candidates): otherwise removing a
 V10 downgrade could leave an old pass fresh. Compare target and indirect
 ancestor state exactly, retaining direct-parent D5 state-or-better.
+Apply D5 only on live reads. Capture binds even a pre-apply parent;
+unchanged pre-apply remains stale until it advances under D5.
 Use native exact directory enumeration and raw owner admission on live
 reads. Scan statuses for incoming edges, but fetch only closure artifacts.
 Repeated labels can still cost quadratic work on a chain. Defer caching
