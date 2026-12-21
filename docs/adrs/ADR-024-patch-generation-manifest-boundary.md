@@ -211,7 +211,10 @@ explicit `soft` hint (ADR-011): warn via the calling producer's reporting
 stream when provided, never directly from staging, and preserve its kind and provenance
 with zero identity rather than turning ordering into a gate. Never infer
 `hard` satisfaction or effective supersession from a snapshot. D7's
-reconcile warning policy and ordinary same-byte skips remain unchanged.
+reconcile warning policy remains unchanged. Same-byte skips do not
+preflight parent manifests. Before its dependency gate, `land` with
+embedded record validates the original child owner and declarations
+even when the DAG is disabled or the patch bytes are unchanged.
 
 ### D6 — `git patch-id --stable` as the sole persisted patch-id algorithm
 

@@ -1,3 +1,11 @@
+## Review — OL-D290 — Opus 5.5 — 2026-12-21 UTC
+
+**APPROVED WITH NOTES** (static, 9a89c7e3). Root alias handling,
+encoded limits, historical compatibility and reader classifications
+are sound. Clarify that embedded land validates declarations even
+with the DAG disabled. Defer atomic root pinning and additional alias
+and preserved-history limit combinations.
+
 ## Review — OL-D290 — independent — 2026-12-21 UTC
 
 **NEEDS REVISION** (static, 9a89c7e3). Reader classifications justified.

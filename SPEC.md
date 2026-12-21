@@ -342,18 +342,22 @@ record) and `feature patch refresh`/`fixup` check the original child
 status and direct parent manifests before writing feature artifacts or
 normalizing status. The shared appender checks again before saving or
 staging a generation. Ordinary same-byte skips do not preflight parent
-manifests. Before looking up any hard parent, embedded land validates
-the child owner and the complete dependency list. It rejects ambiguous
-declarations, invalid or repeated parent slugs, self-edges and unknown kinds.
+manifests. When `land` embeds `record`, it validates the child owner and
+the complete dependency list before checking whether the DAG is enabled
+or looking up any hard parent. Even if the patch bytes are unchanged,
+it rejects ambiguous declarations, invalid or repeated parent slugs,
+self-edges and unknown kinds. This check does not apply to `land --dry-run`
+or `land --no-record`.
 
 Generation evidence reads resolve a repository-root alias, use exact
 directory-entry spelling below it, reject descendant links and limit
 each status or manifest file to 8 MiB before decoding. Ordinary generation
 saves and candidate staging reject encoded manifests over that limit,
 including the final newline. This does not relax `record`'s independent
-publication-path refusal for symlinked roots. A genuinely absent parent manifest leaves
-generation zero and both hashes empty. A present v1 manifest must select
-one current generation with a well-formed ID and patch SHA-256. The recipe
+publication-path refusal for symlinked roots. A genuinely absent parent
+manifest leaves generation zero and both hashes empty. A present v1
+manifest must select one current generation with a well-formed ID and
+patch SHA-256. The recipe
 digest may be omitted or empty, not null. Copy recorded values; neither
 later artifact drift nor a historical ID that no longer recomputes is
 an error here (ADR-024 A7).
