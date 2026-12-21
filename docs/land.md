@@ -250,6 +250,14 @@ Authoritative sources: PRD-tpatch-land §3.3 step 3, §3.6, §6 ac.6; [ADR-021](
 - **`record` failed** — nothing was staged or committed. Re-run after fixing.
 - **Staging failed** — nothing was committed. The embedded `record`'s output (`post-apply.patch`, recipe regeneration, numbered audit snapshot) is already on disk. Re-running `land` is safe; the next `record` either no-ops (byte-identical content) or re-captures the same content.
 - **`git commit` failed (e.g. pre-commit hook rejects)** — fix the reported error and inspect `git diff --cached` and `git diff`. Use `tpatch land <slug> --no-record` only if the recorded evidence still matches. If the inputs intentionally changed, review them and run `tpatch land <slug>` to capture the current work. This does not repair historical evidence.
+
+  Default capture sees unstaged and untracked changes. If the failed
+  attempt staged all source changes, first confirm that the working
+  files contain the complete intended edits. Preserve any index-only
+  edits separately. Then unstage only the reviewed source paths with
+  `git restore --staged -- <paths>` and check `git diff` and `git status`
+  before plain `land`. Do not unstage unrelated files.
+
 - **Commit succeeded but the evidence audit failed** — HEAD has advanced. Inspect the commit, hooks and index before proceeding. Follow any pending publication recovery instructions; do not blindly repeat the landing.
 
 These behaviours fall out of using `git` primitives directly. `land` does not implement its own transaction layer.

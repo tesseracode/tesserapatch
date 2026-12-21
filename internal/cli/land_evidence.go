@@ -42,7 +42,7 @@ func expectedLandBlobs(root, statusPath string, status store.FeatureStatus, evid
 			if err != nil {
 				return nil, fmt.Errorf("hash %s: %w", file.path, err)
 			}
-			blob.oid = strings.TrimSuffix(string(out), "\n")
+			blob.oid = strings.TrimSuffix(strings.TrimSuffix(string(out), "\n"), "\r")
 			if !gitutil.IsLowercaseHexOfLen(blob.oid, 40) && !gitutil.IsLowercaseHexOfLen(blob.oid, 64) {
 				return nil, fmt.Errorf("invalid git hash-object output for %s", file.path)
 			}

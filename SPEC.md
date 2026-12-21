@@ -391,6 +391,7 @@ manifest leaves no historical comparison; a zero/empty parent tuple
 asserts no identity. Neither licenses malformed present history or
 loss of a pinned parent. Soft ordering is not a prerequisite.
 
+An omitted `dependencies` list means no rows; explicit `null` refuses.
 Validate the selected rows before interpreting zeroes. Require `slug`,
 `kind`, `satisfied_by`, `parent_generation` and `parent_patch_sha256`.
 `satisfied_patch_id` and `parent_recipe_sha256` may be omitted. Reject
@@ -415,8 +416,9 @@ atomic snapshot. `--no-record` is stricter than plain land even with
 the DAG disabled. It restages current files, not just a retained index.
 After failure inspect staged and current changes. Same-patch recipe
 creation, edge edits and parent advances can invalidate a retry. Use
-plain `tpatch land <slug>` when appropriate; a same-byte capture does
-not repair historical bindings.
+plain `tpatch land <slug>` when appropriate. Default capture needs the
+intended source changes unstaged or untracked. A same-byte capture
+does not repair historical bindings.
 
 #### Latest native verification evidence (OL-D278)
 

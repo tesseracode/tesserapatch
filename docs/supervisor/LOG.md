@@ -1,3 +1,17 @@
+## Decision — OL-D297 — 2026-12-21 UTC
+
+Submit P11 for hosted qualification. The first focused run found that
+a failed hook can leave no unstaged source changes for plain land.
+Clarified the recovery sequence without automatically altering staging.
+The regression now verifies exact recapture after path-specific unstaging.
+Expanded missing and null row controls. Focused rerun and build passed.
+
+## Review — OL-D295 — Gemini Neon — 2026-12-21 UTC
+
+**APPROVED WITH NOTES** (static, 1e76cd46). Index and tree binding,
+barrier registrations, asset parity and recovery controls look sound.
+Compound error addressed in D296. Check CRLF handling and raw rows.
+
 ## Review — OL-D295 — Opus 5.5 — 2026-12-21 UTC
 
 **NEEDS REVISION** (static, 1e76cd46). Correct the unconditional

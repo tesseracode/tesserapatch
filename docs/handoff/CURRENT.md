@@ -2,13 +2,20 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
 
 OL-D296: isolated no-record note writes from FEATURES.md refresh,
 registered the store barrier and extended conversion refusal controls.
 Preserve compound post-commit diagnostics; document tree-only audit.
 Opus flagged outdated retry instructions. Updated docs/land.md and
-annotated the original PRD. Neon pending; no runtime qualification yet.
+annotated the original PRD. Neon approved with notes. All three static
+rechecks returned. The first focused run exposed an empty default
+capture after hook rejection left all source edits staged. Explain
+reviewed, path-specific unstaging before recapture. OL-D297: the retry
+reproduced the original patch after unstaging only the intended source
+paths. Offline serial landing, recovery, generation, barrier, store and
+asset controls passed, as did formatting and CLI build. Hosted checks
+pending. No full release gate.
 
 OL-D295 implementation from 332c90af: carry bounded input bytes through
 the final index audit, independently check the committed tree, and keep

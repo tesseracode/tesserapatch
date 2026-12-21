@@ -108,7 +108,15 @@ func TestP11LandRawRows(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	rows, err := json.Marshal(m.Generations[0].Dependencies)
+	if err != nil {
+		t.Fatal(err)
+	}
 	for _, tc := range [][2]string{
+		{`"dependencies":` + string(rows), `"dependencies":null`},
+		{`"slug":"prior",`, ``},
+		{`"kind":"supersedes",`, ``},
+		{`"satisfied_by":"",`, ``},
 		{`"parent_generation":0,`, ``},
 		{`,"parent_patch_sha256":""`, ``},
 		{`"parent_generation":0`, `"parent_generation":null`},
@@ -144,7 +152,7 @@ func TestP11LandSamePatchRecipeRetry(t *testing.T) {
 	}
 	_, stderr, code := runCmdWithError("land", "--path", root, slug)
 	if code == 0 || !strings.Contains(stderr, "P11_STOP") || !strings.Contains(stderr, "only if recorded evidence still matches") ||
-		!strings.Contains(stderr, "tpatch land "+slug+"`") || strings.Contains(stderr, "commit the existing index") {
+		!strings.Contains(stderr, "tpatch land "+slug+"`") || !strings.Contains(stderr, "unstaged") || strings.Contains(stderr, "commit the existing index") {
 		t.Fatalf("conditional retry advice: %s", stderr)
 	}
 	if err := os.Remove(hook); err != nil {
@@ -155,7 +163,14 @@ func TestP11LandSamePatchRecipeRetry(t *testing.T) {
 		t.Fatal("expected same-patch recipe creation without a generation append")
 	}
 	assertP11Refusal(t, root, slug, "apply-recipe.json")
+	if got := gitOut(t, root, "diff", "--name-only", "--", "src"); got != "" {
+		t.Fatalf("expected fully staged source changes, got unstaged paths: %s", got)
+	}
+	gitRun(t, root, "restore", "--staged", "--", "src/tracked.txt", "src/feature.txt")
 	p11Run(t, "land", "--path", root, slug)
+	if got := readArtifact(t, root, slug, "post-apply.patch"); got != patch {
+		t.Fatal("recapture changed the source patch")
+	}
 }
 
 func TestP11LandRecoveryBeforeStaleEvidence(t *testing.T) {

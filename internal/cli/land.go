@@ -190,7 +190,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 		}
 		evidence, err = workflow.ReadLandEvidence(s, slug, status, originalStatus)
 		if err != nil {
-			return fmt.Errorf("land --no-record refuses feature %q: %w; inspect staged and current changes before using `tpatch land %s` if appropriate; same-byte capture does not repair history", slug, err, slug)
+			return fmt.Errorf("land --no-record refuses feature %q: %w; inspect staged and current changes before using `tpatch land %s` if appropriate; default capture needs the intended source changes unstaged or untracked; same-byte capture does not repair history", slug, err, slug)
 		}
 		patch, recipeSHA = string(evidence.Patch), evidence.RecipeTrailer
 	}
@@ -563,7 +563,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 		publishErr := tx.PublishLocked()
 		msg := fmt.Sprintf("land: git commit failed (%v). Inspect staged and current changes and fix the reported error. "+
 			"Use `tpatch land %s --no-record` only if recorded evidence still matches; it restages current files. "+
-			"Otherwise use `tpatch land %s` if appropriate. Same-byte capture does not repair history.", commitErr, slug, slug)
+			"Otherwise use `tpatch land %s` if appropriate. Default capture needs the intended source changes unstaged or untracked. Same-byte capture does not repair history.", commitErr, slug, slug)
 		if publishErr != nil {
 			// The retained index is the only copy of the staged-retry
 			// state, so the journal is DELIBERATELY kept.
@@ -1093,7 +1093,7 @@ func formatContaminationRefusal(slug string, contaminated []string, phase string
 	b.WriteString("Resolve with one of:\n")
 	b.WriteString("  - stop the process creating worktrees under this repository, then rerun\n")
 	b.WriteString("  - `git worktree remove <path>` if the nested worktree is no longer needed\n")
-	fmt.Fprintf(&b, "  - inspect staged and current changes, then rerun: tpatch land %s --no-record only if evidence still matches; otherwise consider tpatch land %s\n", slug, slug)
+	fmt.Fprintf(&b, "  - inspect staged and current changes, then rerun: tpatch land %s --no-record only if evidence still matches; otherwise consider tpatch land %s with the intended source changes unstaged or untracked\n", slug, slug)
 	return fmt.Errorf("%s", b.String())
 }
 
