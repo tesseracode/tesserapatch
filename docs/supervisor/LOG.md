@@ -1,3 +1,10 @@
+## Decision — OL-D282 — 2026-12-21 UTC
+
+PIB-477 blocked #55 at 1de07d99. Require the exact four optional
+VerifyRecord fields on both schema paths before reconstructing the
+prior inventory. Neither historical digest changes. Six mutation
+controls and focused provenance and transition guards passed locally.
+
 ## Decision — OL-D281 — 2026-12-21 UTC
 
 AC-L119 compared a forward failure against a landed pass. Restore the

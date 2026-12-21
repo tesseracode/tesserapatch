@@ -4,6 +4,13 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D282: Ubuntu job 156652546537 failed PIB-477. Validate the four
+optional VerifyRecord additions before both historical projections
+in prepare_s7_ap_guards_test.go. Preserve both digest pins and add
+negative controls for current and prior fields. No runtime changes.
+Offline serial PIB-477, S2, S5 and verification schema controls passed.
+Hosted requalification pending.
+
 OL-D281: focused CLI, intent and store passed. AC-L119 compared a landed
 pass to a forward failure. Replay forward from the preimage and require
 both bound passes before comparing keys. CLI build passed. Single local

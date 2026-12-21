@@ -651,7 +651,7 @@ func validateS7APProducedBySources(sources map[string]string) error {
 			if err != nil {
 				return err
 			}
-			if err := s7APRemoveOperationCandidateSummary(schema); err != nil {
+			if err := s7APProjectStoreSchema(schema); err != nil {
 				return err
 			}
 		}
@@ -854,6 +854,51 @@ func s7APJSONSchemaDeclarations(file *ast.File) []string {
 	return result
 }
 
+// Validate the exact optional verification extension before comparing either
+// historical schema. Only the disposable AST is projected.
+func s7APProjectStoreSchema(file *ast.File) error {
+	var record *ast.StructType
+	for _, decl := range file.Decls {
+		group, ok := decl.(*ast.GenDecl)
+		if !ok || group.Tok != token.TYPE {
+			continue
+		}
+		for _, spec := range group.Specs {
+			named := spec.(*ast.TypeSpec)
+			if named.Name.Name != "VerifyRecord" {
+				continue
+			}
+			st, ok := named.Type.(*ast.StructType)
+			if !ok || record != nil || named.Assign.IsValid() || named.TypeParams != nil {
+				return errors.New("VerifyRecord declaration changed")
+			}
+			record = st
+		}
+	}
+	const prior = 5
+	additions := []struct{ name, kind, key string }{
+		{"DependencyDigest", "string", "dependency_digest"},
+		{"BindingUnavailable", "bool", "binding_unavailable"},
+		{"FailedCheckIDs", "[]string", "failed_check_ids"},
+		{"FailedAt", "string", "failed_at"},
+	}
+	if record == nil || len(record.Fields.List) != prior+len(additions) {
+		return errors.New("VerifyRecord field inventory changed")
+	}
+	for i, want := range additions {
+		field := record.Fields.List[prior+i]
+		if len(field.Names) != 1 || field.Names[0].Name != want.name || types.ExprString(field.Type) != want.kind || field.Tag == nil {
+			return fmt.Errorf("VerifyRecord.%s shape changed", want.name)
+		}
+		tag, err := strconv.Unquote(field.Tag.Value)
+		if err != nil || tag != `json:"`+want.key+`,omitempty"` {
+			return fmt.Errorf("VerifyRecord.%s wire key changed", want.name)
+		}
+	}
+	record.Fields.List = record.Fields.List[:prior]
+	return s7APRemoveOperationCandidateSummary(file)
+}
+
 // Remove only the verified S5 additions from a private AST, retaining prior pins.
 func s7APRemoveOperationCandidateSummary(file *ast.File) error {
 	structures := map[string]*ast.StructType{}
@@ -965,13 +1010,35 @@ func validateS7APOperationCandidateConfig(source string) error {
 	if err != nil {
 		return err
 	}
-	if err := s7APRemoveOperationCandidateSummary(legacy); err != nil {
+	if err := s7APProjectStoreSchema(legacy); err != nil {
 		return err
 	}
 	if s7APJSONSchemaDigest(legacy) != "00d6e584ee67c28aaa5364725f5b1e7e8f1c14d406da5570448eaa5c49cbf025" {
 		return errors.New("S2 config extension changed the prior controlled schema")
 	}
 	return nil
+}
+
+func TestS7VerifyRecordSchemaTransition(t *testing.T) {
+	source := s6RepoFile(t, "internal/store/types.go")
+	if err := validateS7APOperationCandidateConfig(source); err != nil {
+		t.Fatal(err)
+	}
+	for _, mutation := range [][2]string{
+		{`json:"dependency_digest,omitempty"`, `json:"produced_by,omitempty"`},
+		{`json:"binding_unavailable,omitempty"`, `json:"binding_unavailable"`},
+		{"FailedCheckIDs     []string", "FailedCheckIDs     string"},
+		{"FailedAt           string", "FailedAt, Other string"},
+		{"type VerifyRecord struct {", "type VerifyRecord struct {\n Extra string"},
+		{`json:"parent_snapshot,omitempty"`, `json:"other_snapshot,omitempty"`},
+	} {
+		if strings.Count(source, mutation[0]) != 1 {
+			t.Fatalf("verification mutation anchor not unique: %s", mutation[0])
+		}
+		if err := validateS7APOperationCandidateConfig(strings.Replace(source, mutation[0], mutation[1], 1)); err == nil {
+			t.Fatalf("controlled schema accepted %s", mutation[1])
+		}
+	}
 }
 
 func TestROCS2ControlledConfigSchemaTransition(t *testing.T) {
