@@ -1,3 +1,8 @@
+## Decision — OL-D294 — 2026-12-21 UTC
+
+Start P11 on c35a87d8. Address stale no-record landing inputs without
+changing ordinary capture, historical authority or recovery semantics.
+
 ## Decision — OL-D293 — 2026-12-21 UTC
 
 Accept #56 under OL-D107 §11 at e9386d51e498d47c85a9ef5aedc4488ddd137872

@@ -2,7 +2,14 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+OL-D294: WAVE_BASE c35a87d824f39f1e3486055169d12401ddd43ea8.
+P11: check recorded evidence before `land --no-record` publishes.
+Preserve valid staged retries, journal recovery and base diagnostics.
+Distinguish legacy absence from malformed or contradictory evidence;
+never infer a dependency or rewrite history. Add synthetic positive
+and negative CLI controls. Three static reviews before runtime tests.
 
 OL-D293: #56 accepted 8cd35652..e9386d51. Five validation jobs passed
 in 50800946846. Earlier pending notes below are superseded. Next: check
