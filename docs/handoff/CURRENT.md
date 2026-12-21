@@ -2,7 +2,27 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+OL-D285: WAVE_BASE 8cd3565294bc9ba501332c346c381d303634acd7.
+Prevent malformed or unreadable parent evidence from silently becoming
+a generation-zero snapshot. Distinguish genuine legacy absence from
+contradiction and preserve ordering-only semantics. P03/P04/P08
+regressions. Three independent static reviews before testing or CI.
+
+Trace: ADR-024 D5/D7, ADR-026 D5 and ADR-028 distinguish historical
+identity, stale-parent policy and replacement. Guard the shared appender
+after no-op classification, before normal save or candidate staging.
+Implemented in internal/workflow/patch_generations.go. Existing callers
+already propagate refusal or warn (refresh); no writer changes.
+Added internal/workflow/generation_snapshot_test.go and updated SPEC,
+CHANGELOG and ADR-024 D5. Review the absent-manifest and optional recipe
+boundaries, strict subject reader limits, soft warning and unchanged
+ordinary/staged history on refusal. Direct live reads are not atomic;
+earlier writer side effects are not rolled back. No transitive validation,
+receipt authority or downstream policy changes. Static inspection, gofmt
+and diff checks only. After three independent reviews, focused selector:
+`./internal/workflow -run '^TestP(03|04|08)GenerationSnapshot$'`.
 
 OL-D284: #55 accepted bf982739..87963fc0. Five validation jobs passed
 in 50772112588. Earlier pending notes below are superseded. Next:

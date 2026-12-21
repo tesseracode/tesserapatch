@@ -186,6 +186,22 @@ snapshot. Missing parents record empty hashes and zero
 `parent_generation`; strict readers must tolerate those documented
 zero values.
 
+**Producer clarification (OL-D285).** A genuinely absent manifest is
+unknown history, not permission to backfill from a patch or receipt.
+A present empty history has no selectable parent. For a new append, use
+native validation and strict current-entry selection on the same bytes,
+recompute the selected ID and compare the patch and any asserted recipe
+SHA-256 against raw canonical bytes. An absent recipe assertion is not a
+claim about today's recipe. This checks identity, not recipe semantics,
+landing, the transitive graph or earlier generations' artifact bytes.
+
+Refuse missing or ambiguous child edge input and refuse unusable parent
+evidence before staging or saving any generation. The exception is an
+explicit `soft` hint (ADR-011): warn and preserve its kind and provenance
+with zero identity rather than turning ordering into a gate. Never infer
+`hard` satisfaction or effective supersession from a snapshot. D7's
+reconcile warning policy and ordinary same-byte skips remain unchanged.
+
 ### D6 — `git patch-id --stable` as the sole persisted patch-id algorithm
 
 The only value ever written to `git_patch_id` in v1 is the output of

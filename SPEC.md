@@ -335,6 +335,22 @@ on **Linux and macOS only**; every other target refuses
 See `docs/prds/PRD-feature-resource-claims-and-capture-adapters.md` and
 `docs/adrs/ADR-033-resource-capture-boundary.md`.
 
+#### Generation dependency capture (ADR-024 D5)
+
+Before appending or staging a generation, read the child's own status
+and unambiguous direct edges. A missing parent manifest leaves generation
+zero and both hashes empty, even if legacy patch bytes exist. A present
+manifest must select a unique current generation whose ID recomputes and
+whose patch and any recorded recipe digest match the canonical bytes.
+An unrecorded recipe digest stays empty; capture does not infer one.
+
+Unreadable, malformed or contradictory evidence prevents the append for
+`hard` and `supersedes` edges. A `soft` edge remains ordering only: warn
+and retain the edge with unknown identity instead of blocking. No row
+grants satisfaction or replacement authority. Same-byte skips and existing
+caller error handling are unchanged. Refusal does not roll back earlier
+patch writes or make separate live reads atomic.
+
 #### Latest native verification evidence (OL-D278)
 
 Each persisted native run replaces `status.json`'s `verify` record. A
