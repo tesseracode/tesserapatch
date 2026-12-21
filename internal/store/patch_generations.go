@@ -238,6 +238,12 @@ func SavePatchGenerations(s *Store, m PatchGenerationsManifest) error {
 		return err
 	}
 	data = append(data, '\n')
+	if len(data) > recipereceipt.MaxFileBytes {
+		return &recipereceipt.Refusal{
+			Code: recipereceipt.CodeLimitExceeded, Exit: recipereceipt.ExitPolicy,
+			Detail: fmt.Sprintf("patch-generations.json exceeds %d bytes", recipereceipt.MaxFileBytes),
+		}
+	}
 	tmp := target + ".tmp"
 	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {

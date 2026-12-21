@@ -232,6 +232,27 @@ func TestP04GenerationSnapshot(t *testing.T) {
 	}
 }
 
+func TestP04GenerationSnapshotPublicationLimit(t *testing.T) {
+	s, in := snapshotFixture(t)
+	in.Reason = strings.Repeat("x", recipereceipt.MaxFileBytes)
+	for _, staged := range []bool{false, true} {
+		if staged {
+			in.Kind = "reconcile"
+			in.candidateStage = &operationCandidateGenerationStage{}
+		}
+		changed, err := AppendPatchGenerationForFeature(s, "child", in)
+		if changed || err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded {
+			t.Fatalf("staged=%v: changed=%v, expected publication limit, got %v", staged, changed, err)
+		}
+		if staged && in.candidateStage.manifest != nil {
+			t.Fatal("oversized candidate staged")
+		}
+		if _, err := os.Stat(s.PatchGenerationsPath("child")); !errors.Is(err, os.ErrNotExist) {
+			t.Fatalf("unexpected child history: %v", err)
+		}
+	}
+}
+
 func TestP04GenerationSnapshotChildLimit(t *testing.T) {
 	s, in := snapshotFixture(t)
 	path := s.PatchGenerationsPath("child")

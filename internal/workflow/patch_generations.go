@@ -190,6 +190,9 @@ func AppendPatchGenerationForFeature(s *store.Store, slug string, in PatchGenera
 		if err != nil {
 			return false, err
 		}
+		if len(data) > recipereceipt.MaxFileBytes {
+			return false, generationLimit("staged child patch-generations.json")
+		}
 		in.candidateStage.manifest = data
 		return true, nil
 	}
@@ -452,7 +455,13 @@ func generationFile(s *store.Store, slug, relative string) ([]byte, error) {
 	if _, err := recipereceipt.CanonicalSlug(slug); err != nil {
 		return nil, err
 	}
-	disk, err := openOperationCandidateDisk(s.Root)
+	// The caller may select the checkout through an alias. Only resolve
+	// the root; evidence below it still requires exact, no-follow lookup.
+	root, err := filepath.EvalSymlinks(s.Root)
+	if err != nil {
+		return nil, err
+	}
+	disk, err := openOperationCandidateDisk(root)
 	if err != nil {
 		return nil, err
 	}

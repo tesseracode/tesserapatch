@@ -7,7 +7,10 @@
 OL-D287: bound embedded land's initial status read and reuse it at the
 dependency gate. Preserve dry-run and no-record behavior. Add oversized
 child controls for typed refusal and unchanged HEAD and feature bytes.
-Opus and Neon rechecks of 3e2f058a pending; no tests yet.
+OL-D288: resolve repository-root aliases only, preserve strict descendant
+reads and cap encoded manifests before ordinary or staged publication.
+Added root-alias and over-limit publication controls. Neon recheck of
+3e2f058a pending; no tests yet.
 
 OL-D286: all three static reviews requested revision at 965e47d4.
 Validate recorded tuples before producer writes; preserve legacy IDs

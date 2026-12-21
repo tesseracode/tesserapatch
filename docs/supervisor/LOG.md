@@ -1,3 +1,11 @@
+## Review — OL-D286 — Opus 5.5 — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 3e2f058a). Resolve aliases of the repository
+root while retaining strict descendant reads. Cover same-byte record,
+append and amendments through a root alias. Avoid publishing a manifest
+larger than the generation reader accepts. Legacy ID and drift issues
+are resolved.
+
 ## Review — OL-D286 — Independent — 2026-12-21 UTC
 
 **NEEDS REVISION** (static, 3e2f058a). Original edge preflight and

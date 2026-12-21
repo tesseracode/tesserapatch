@@ -199,7 +199,9 @@ Record (also embedded in land), refresh and fixup preflight the original
 child status and parents on the append branch before the first feature
 write. Recheck at append, including candidate staging. Read each evidence
 file through held directories with exact names, no link traversal below
-the repository root and an 8 MiB per-file cap. Preserve limit and I/O
+the resolved repository root and an 8 MiB per-file cap. Root aliases
+remain supported for generation reads. Apply the same limit to the
+final encoded manifest before saving or staging. Preserve limit and I/O
 causes separately from malformed history. These reads do not lock the
 graph or roll back changes made before a late refusal.
 

@@ -34,6 +34,33 @@ func generationCLIStatus(t *testing.T, root, slug, fields string) {
 	generationCLIWrite(t, path, append([]byte("{"+fields+","), raw[1:]...))
 }
 
+func TestP03GenerationSnapshotRootAlias(t *testing.T) {
+	root, slug, _ := setupLandFixture(t)
+	alias := filepath.Join(t.TempDir(), "checkout")
+	if err := os.Symlink(root, alias); err != nil {
+		t.Skip(err)
+	}
+	for _, args := range [][]string{
+		{"record", "--path", alias, slug},
+		{"record", "--path", alias, slug},
+		{"feature", "patch", "refresh", "--path", alias, slug},
+	} {
+		if _, stderr, code := runCmdWithError(args...); code != 0 {
+			t.Fatalf("%v: %s", args, stderr)
+		}
+		if got := len(loadPatchGenerationsForTest(t, root, slug).Generations); got != 1 {
+			t.Fatalf("%v: got %d generations, want one", args, got)
+		}
+	}
+	generationCLIWrite(t, filepath.Join(root, "src", "tracked.txt"), []byte("alias amendment\n"))
+	if _, stderr, code := runCmdWithError("feature", "patch", "fixup", "--path", alias, slug, "--reason", "alias"); code != 0 {
+		t.Fatal(stderr)
+	}
+	if got := len(loadPatchGenerationsForTest(t, root, slug).Generations); got != 2 {
+		t.Fatalf("fixup: got %d generations, want two", got)
+	}
+}
+
 func TestP03GenerationSnapshotLandStatusLimit(t *testing.T) {
 	root, slug, head := setupLandFixture(t)
 	tree := filepath.Join(root, ".tpatch", "features")

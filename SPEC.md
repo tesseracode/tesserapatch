@@ -343,9 +343,11 @@ status and direct parent manifests before writing feature artifacts or
 normalizing status. The shared appender checks again before saving or
 staging a generation. Ordinary same-byte skips do not preflight edges.
 
-Generation evidence reads use exact directory-entry spelling, reject
-links below the repository root and limit each status or manifest file
-to 8 MiB before decoding. A genuinely absent parent manifest leaves
+Generation evidence reads resolve a repository-root alias, use exact
+directory-entry spelling below it, reject descendant links and limit
+each status or manifest file to 8 MiB before decoding. Ordinary generation
+saves and candidate staging reject encoded manifests over that limit,
+including the final newline. A genuinely absent parent manifest leaves
 generation zero and both hashes empty. A present v1 manifest must select
 one current generation with a well-formed ID and patch SHA-256. The recipe
 digest may be omitted or empty, not null. Copy recorded values; neither
