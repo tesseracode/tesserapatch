@@ -349,7 +349,9 @@ it rejects ambiguous declarations, invalid or repeated parent slugs,
 self-edges and unknown kinds. This check does not apply to `land --dry-run`
 or `land --no-record`.
 
-Generation evidence reads resolve a repository-root alias, use exact
+The generation status and history loaders and dependency preflight
+refuse pending or unrecognized recipe transaction lanes before reading
+evidence. Generation evidence reads resolve a repository-root alias, use exact
 directory-entry spelling below it, reject descendant links and limit
 each status or manifest file to 8 MiB before decoding. Ordinary generation
 saves and candidate staging reject encoded manifests over that limit,

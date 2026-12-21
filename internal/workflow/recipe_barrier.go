@@ -13,7 +13,9 @@ import (
 // workflow entry that takes a store or repository root and can write
 // checks it first; the store's own writers and feature listings check
 // recipereceipt.CheckPendingRecipeLanes directly, so nested calls refuse
-// again harmlessly. Pure readers and getters are not gated.
+// again harmlessly. Generation evidence loaders and preflight also
+// check the barrier: the guard cannot prove held-root OpenFile flags
+// are read-only. Ordinary getters remain ungated.
 // TestRecipeBarrierLibraryBoundaryGuard pins that classification.
 //
 // It only reads lane membership: it is not exclusion and never cleans

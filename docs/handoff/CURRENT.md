@@ -4,10 +4,19 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D292: confirmed the three OpenFile findings. Added recipe barrier
+checks and runtime consumer coverage for the generation loaders and
+preflight. No change to the guard algorithm or file flags. D291 land
+declaration controls passed. Offline serial recipe barrier inventory,
+sensitivity and runtime cases, P03/P04/P08, S8, land, amendment,
+dependency and reconcile controls passed. CLI build and formatting
+passed. Awaiting hosted qualification on #56.
+
 OL-D291: share declaration checks before any embedded land parent
 lookup. Added controls for conflicting parent kinds, invalid slugs,
 self-edges and an unknown kind after a missing hard parent. Opus approved
-9a89c7e3 with notes. Neon pending; no runtime qualification of D290–291 yet.
+9a89c7e3 with notes. Neon predicts a conservative OpenFile write finding
+in the barrier guard. All three D290 reviews returned; verify locally.
 
 OL-D290: Ubuntu job 156757168634 rejected four unclassified workflow
 boundaries at b6168cbb. Register the two generation loaders, dependency

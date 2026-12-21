@@ -120,6 +120,14 @@ func TestRecipeBarrierLibraryConsumers(t *testing.T) {
 			_, err := RunDoctor(s, DoctorOptions{DryRun: true})
 			return err
 		}},
+		{"LoadGenerationHistory", func(s *store.Store) error { return recipeBarrierErr(LoadGenerationHistory(s, "demo")) }},
+		{"LoadGenerationStatus", func(s *store.Store) error {
+			_, _, err := LoadGenerationStatus(s, "demo")
+			return err
+		}},
+		{"PreflightGenerationDependencies", func(s *store.Store) error {
+			return PreflightGenerationDependencies(s, "demo", nil)
+		}},
 		{"LoadRecipe", func(s *store.Store) error { return recipeBarrierErr(LoadRecipe(s, "demo")) }},
 		{"CheckAppliedOnly", func(s *store.Store) error { return recipeBarrierErr(CheckAppliedOnly(s, "demo", "HEAD", false)) }},
 		{"RunAnalysis", func(s *store.Store) error {

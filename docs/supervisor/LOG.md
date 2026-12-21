@@ -1,3 +1,20 @@
+## Decision — OL-D292 — 2026-12-21 UTC
+
+Reproduced all three unknown OpenFile paths locally. Gate the two
+generation loaders and preflight as recipe consumers, with runtime
+cases for pending and unrecognized lanes. Preserve the conservative
+guard and held-root flags. The dependency gate alone remains a reader.
+The D291 land declaration regression passed locally. The consolidated
+focused rerun, including barrier sensitivity and runtime checks, passed.
+Submit for hosted qualification; no acceptance or release yet.
+
+## Review — OL-D290 — Gemini Neon — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 9a89c7e3). The library barrier may classify
+the held-root OpenFile as an unknown write in three generation readers.
+Verify with the guard; retain no-follow and nonblocking read flags.
+S8 ownership, traversal, publication caps and reversed keys look sound.
+
 ## Review — OL-D290 — Opus 5.5 — 2026-12-21 UTC
 
 **APPROVED WITH NOTES** (static, 9a89c7e3). Root alias handling,

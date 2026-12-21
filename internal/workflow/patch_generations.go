@@ -259,6 +259,9 @@ func recipeSHA256(s *store.Store, slug string) (string, error) {
 // LoadGenerationHistory keeps native classification and D7 handling for
 // the child. Only a parent needs strict current-entry selection.
 func LoadGenerationHistory(s *store.Store, slug string) (store.PatchGenerationsManifest, error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return store.PatchGenerationsManifest{}, err
+	}
 	raw, err := generationFile(s, slug, "artifacts/patch-generations.json")
 	if err != nil {
 		return store.PatchGenerationsManifest{}, fmt.Errorf("child %q patch-generations.json: %w", slug, err)
@@ -276,6 +279,9 @@ func LoadGenerationHistory(s *store.Store, slug string) (store.PatchGenerationsM
 // LoadGenerationStatus retains the original bytes until classification:
 // edge integrity gates an append, not an ordinary same-byte checkpoint.
 func LoadGenerationStatus(s *store.Store, slug string) (store.FeatureStatus, []byte, error) {
+	if err := checkRecipeBarrier(s); err != nil {
+		return store.FeatureStatus{}, nil, err
+	}
 	var st store.FeatureStatus
 	raw, err := generationFile(s, slug, "status.json")
 	if err == nil && raw == nil {
@@ -293,6 +299,9 @@ func LoadGenerationStatus(s *store.Store, slug string) (store.FeatureStatus, []b
 // PreflightGenerationDependencies checks original, unnormalized status.
 // Soft warnings belong to publication only, not both passes.
 func PreflightGenerationDependencies(s *store.Store, slug string, original []byte) error {
+	if err := checkRecipeBarrier(s); err != nil {
+		return err
+	}
 	if len(original) > recipereceipt.MaxFileBytes {
 		return generationLimit("status.json")
 	}
