@@ -1,3 +1,34 @@
+## Decision — OL-D295 — 2026-12-21 UTC
+
+Revise before qualification. Bind exact checked evidence to the final
+alternate index and audit the resulting commit without rewriting HEAD.
+Reject malformed raw tuples. Keep no-record intentionally stricter than
+plain land; document conditional retries rather than introducing new
+journal authority. Recheck all three perspectives before runtime work.
+
+## Review — OL-D294 — Gemini Neon — 2026-12-21 UTC
+
+**APPROVED WITH NOTES** (static, 05dc3764). Preserve bounded readers,
+barrier coverage and recovery ordering. Address null tuple fields,
+recipe appearance and guidance parity alongside the blocking findings.
+
+## Review — OL-D294 — Opus 5.5 — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 05dc3764). Same-patch recipe creation,
+dependency edits and parent advances can leave the last generation
+unchanged. A failed ordinary landing cannot promise a no-record retry
+in these cases. Explain the stricter comparison and give a plain-land
+recovery path after inspection. Cover actual producer sequences and
+the native absent-recipe trailer with history retained.
+
+## Review — OL-D294 — independent — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 05dc3764). Bind checked patch, recipe
+and manifest presence and bytes to the alternate index, including Git
+conversion cases. Distinguish post-commit changes from precommit refusal.
+Validate required raw parent fields before accepting legacy zero tuples.
+Preserve journal recovery, base diagnostics and intact staged retries.
+
 ## Decision — OL-D294 — 2026-12-21 UTC
 
 Start P11 on c35a87d8. Address stale no-record landing inputs without

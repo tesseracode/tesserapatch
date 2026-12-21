@@ -2,7 +2,19 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+OL-D294 independent review: staged artifact conversion and malformed
+raw parent tuples block qualification at 05dc3764. Opus also found
+same-patch producer changes can invalidate the recommended retry.
+Document conditional retry and distinguish recapture from historical
+repair. Neon approved with notes on raw nulls and fixture coverage.
+
+OL-D295: bind checked evidence to the final alternate index, audit
+successful commits for hook changes and preserve recovery. Reject
+malformed selected dependency tuples. Explain conditional retries
+after same-patch producer changes and test actual producer sequences.
+No journal schema change. Three static rechecks before qualification.
 
 OL-D294: WAVE_BASE c35a87d824f39f1e3486055169d12401ddd43ea8.
 P11: check recorded evidence before `land --no-record` publishes.
