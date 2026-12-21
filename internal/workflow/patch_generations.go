@@ -293,6 +293,9 @@ func LoadGenerationStatus(s *store.Store, slug string) (store.FeatureStatus, []b
 // PreflightGenerationDependencies checks original, unnormalized status.
 // Soft warnings belong to publication only, not both passes.
 func PreflightGenerationDependencies(s *store.Store, slug string, original []byte) error {
+	if len(original) > recipereceipt.MaxFileBytes {
+		return generationLimit("status.json")
+	}
 	var st store.FeatureStatus
 	if err := json.Unmarshal(original, &st); err != nil {
 		return fmt.Errorf("child %q status.json: %w", slug, err)
@@ -466,7 +469,7 @@ func generationFile(s *store.Store, slug, relative string) ([]byte, error) {
 		return nil, err
 	}
 	defer disk.root.Close()
-	parent, leaf, check, err := disk.parentWithLookup(".tpatch/features/"+slug+"/"+relative, false, generationLookup)
+	parent, leaf, check, err := disk.parentWithLookup(".tpatch/features/"+slug+"/"+relative, generationLookup)
 	if errors.Is(err, errGenerationAbsent) {
 		return nil, nil
 	}

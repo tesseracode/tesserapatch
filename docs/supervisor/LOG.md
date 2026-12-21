@@ -1,3 +1,18 @@
+## Decision — OL-D289 — 2026-12-21 UTC
+
+Submit for hosted qualification after D287–289. Directory creation
+remains in the registered S8 method. Embedded land rejects reversed
+duplicate declarations before the gate. The alias fixture now respects
+the existing independent record publication refusal. Focused serial
+regressions, formatting and build passed. No full gate or release.
+
+## Review — OL-D286 — Gemini Neon — 2026-12-21 UTC
+
+**NEEDS REVISION** (static, 3e2f058a). Keep directory creation in
+the S8 registered parent method. Validate ambiguous edges before the
+embedded land gate even when the second declaration names a hard parent.
+OL-D287 addressed initial status size; OL-D289 covers ordering and S8.
+
 ## Review — OL-D286 — Opus 5.5 — 2026-12-21 UTC
 
 **NEEDS REVISION** (static, 3e2f058a). Resolve aliases of the repository

@@ -86,10 +86,11 @@ func runLand(cmd *cobra.Command, slug string) error {
 	dryRun, _ := cmd.Flags().GetBool("dry-run")
 	noRecord, _ := cmd.Flags().GetBool("no-record")
 	var status store.FeatureStatus
+	var originalStatus []byte
 	if dryRun || noRecord {
 		status, err = s.LoadFeatureStatus(slug)
 	} else {
-		status, _, err = workflow.LoadGenerationStatus(s, slug)
+		status, originalStatus, err = workflow.LoadGenerationStatus(s, slug)
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return err
 		}
@@ -125,7 +126,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 	if noRecord {
 		err = workflow.CheckDependencyGate(s, slug)
 	} else {
-		err = workflow.CheckGenerationDependencyGate(s, slug, status)
+		err = workflow.CheckGenerationDependencyGate(s, slug, status, originalStatus)
 	}
 	if err != nil {
 		fmt.Fprintf(cmd.ErrOrStderr(), "%v\n", err)

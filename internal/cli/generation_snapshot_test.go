@@ -40,17 +40,19 @@ func TestP03GenerationSnapshotRootAlias(t *testing.T) {
 	if err := os.Symlink(root, alias); err != nil {
 		t.Skip(err)
 	}
-	for _, args := range [][]string{
-		{"record", "--path", alias, slug},
-		{"record", "--path", alias, slug},
-		{"feature", "patch", "refresh", "--path", alias, slug},
-	} {
-		if _, stderr, code := runCmdWithError(args...); code != 0 {
-			t.Fatalf("%v: %s", args, stderr)
-		}
-		if got := len(loadPatchGenerationsForTest(t, root, slug).Generations); got != 1 {
-			t.Fatalf("%v: got %d generations, want one", args, got)
-		}
+	// Generation reads accept the alias, but record's independent
+	// publication check has always refused a symlinked checkout.
+	if _, stderr, code := runCmdWithError("record", "--path", alias, slug); code == 0 || !strings.Contains(stderr, "publication path is a symlink") {
+		t.Fatalf("expected publication refusal: %s", stderr)
+	}
+	if _, stderr, code := runCmdWithError("record", "--path", root, slug); code != 0 {
+		t.Fatal(stderr)
+	}
+	if _, stderr, code := runCmdWithError("feature", "patch", "refresh", "--path", alias, slug); code != 0 || !strings.Contains(stderr, "refresh skipped") {
+		t.Fatalf("expected same-byte skip: %s", stderr)
+	}
+	if got := len(loadPatchGenerationsForTest(t, root, slug).Generations); got != 1 {
+		t.Fatalf("refresh: got %d generations, want one", got)
 	}
 	generationCLIWrite(t, filepath.Join(root, "src", "tracked.txt"), []byte("alias amendment\n"))
 	if _, stderr, code := runCmdWithError("feature", "patch", "fixup", "--path", alias, slug, "--reason", "alias"); code != 0 {
@@ -105,13 +107,18 @@ func TestP03GenerationSnapshotCommands(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			for _, key := range []string{"depends_on", "Depends_On", `depends\u005fon`} {
+			for _, fields := range []string{
+				`"depends_on":[{"slug":"parent","kind":"hard"}],"depends_on":[]`,
+				`"depends_on":[{"slug":"parent","kind":"hard"}],"Depends_On":[]`,
+				`"depends_on":[{"slug":"parent","kind":"hard"}],"depends\u005fon":[]`,
+				`"depends_on":[],"depends_on":[{"slug":"parent","kind":"hard"}]`,
+			} {
 				generationCLIWrite(t, path, original)
-				generationCLIStatus(t, root, slug, `"depends_on":[{"slug":"parent","kind":"hard"}],"`+key+`":[]`)
+				generationCLIStatus(t, root, slug, fields)
 				before := readTree(t, tree)
 				_, stderr, code := runCmdWithError(args...)
 				if code == 0 || !strings.Contains(stderr, "ambiguous dependency list") {
-					t.Fatalf("%s: expected raw edge refusal: %s", key, stderr)
+					t.Fatalf("%s: expected raw edge refusal: %s", fields, stderr)
 				}
 				if !bytes.Equal(before, readTree(t, tree)) || gitHead(t, root) != head {
 					t.Fatal("refusal changed feature files or HEAD")

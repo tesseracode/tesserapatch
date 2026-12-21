@@ -636,10 +636,22 @@ func (d *operationCandidateDisk) check() error {
 // All leaf opens use a held, component-checked parent. os.Root alone would
 // confine symlinks but would still follow an in-root symlink to another target.
 func (d *operationCandidateDisk) parent(name string, create bool) (*os.Root, string, func() error, error) {
-	return d.parentWithLookup(name, create, (*os.Root).Lstat)
+	return d.parentWithLookup(name, func(held *os.Root, part string) (os.FileInfo, error) {
+		info, err := held.Lstat(part)
+		if !create || !errors.Is(err, fs.ErrNotExist) {
+			return info, err
+		}
+		if err := held.Mkdir(part, 0o755); err != nil {
+			return nil, err
+		}
+		if err := operationCandidateSyncDirectory(held); err != nil {
+			return nil, err
+		}
+		return held.Lstat(part)
+	})
 }
 
-func (d *operationCandidateDisk) parentWithLookup(name string, create bool, lookup func(*os.Root, string) (os.FileInfo, error)) (*os.Root, string, func() error, error) {
+func (d *operationCandidateDisk) parentWithLookup(name string, lookup func(*os.Root, string) (os.FileInfo, error)) (*os.Root, string, func() error, error) {
 	if err := operationCandidateRelativePath(name); err != nil {
 		return nil, "", nil, err
 	}
@@ -657,15 +669,6 @@ func (d *operationCandidateDisk) parentWithLookup(name string, create bool, look
 	for _, part := range parts[:len(parts)-1] {
 		relative = path.Join(relative, part)
 		info, err := lookup(held, part)
-		if errors.Is(err, fs.ErrNotExist) && create {
-			err = held.Mkdir(part, 0o755)
-			if err == nil {
-				err = operationCandidateSyncDirectory(held)
-			}
-			if err == nil {
-				info, err = held.Lstat(part)
-			}
-		}
 		if err != nil {
 			_ = held.Close()
 			return nil, "", nil, err

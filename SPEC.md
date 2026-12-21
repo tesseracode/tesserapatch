@@ -341,13 +341,16 @@ When a new generation is due, `record` (including `land`'s embedded
 record) and `feature patch refresh`/`fixup` check the original child
 status and direct parent manifests before writing feature artifacts or
 normalizing status. The shared appender checks again before saving or
-staging a generation. Ordinary same-byte skips do not preflight edges.
+staging a generation. Ordinary same-byte skips do not preflight parent
+manifests. Embedded land checks for ambiguous dependency declarations
+before using them for its hard-parent gate.
 
 Generation evidence reads resolve a repository-root alias, use exact
 directory-entry spelling below it, reject descendant links and limit
 each status or manifest file to 8 MiB before decoding. Ordinary generation
 saves and candidate staging reject encoded manifests over that limit,
-including the final newline. A genuinely absent parent manifest leaves
+including the final newline. This does not relax `record`'s independent
+publication-path refusal for symlinked roots. A genuinely absent parent manifest leaves
 generation zero and both hashes empty. A present v1 manifest must select
 one current generation with a well-formed ID and patch SHA-256. The recipe
 digest may be omitted or empty, not null. Copy recorded values; neither

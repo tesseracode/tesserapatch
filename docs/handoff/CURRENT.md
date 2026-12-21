@@ -9,8 +9,16 @@ dependency gate. Preserve dry-run and no-record behavior. Add oversized
 child controls for typed refusal and unchanged HEAD and feature bytes.
 OL-D288: resolve repository-root aliases only, preserve strict descendant
 reads and cap encoded manifests before ordinary or staged publication.
-Added root-alias and over-limit publication controls. Neon recheck of
-3e2f058a pending; no tests yet.
+Added root-alias and over-limit publication controls.
+OL-D289: keep directory creation confined to the registered S8 method.
+Validate original edge declarations before embedded land checks parent
+state. Add reversed duplicate-key coverage. Three rechecks complete on
+3e2f058a. First focused run passed S8 and workflow controls. CLI alias
+fixture incorrectly assumed record publication accepted symlink roots.
+Retain the existing record refusal and test generation reads separately.
+Offline serial rerun passed P03/P04/P08, S8 source guards and acceptance,
+dependency gates, land dry-run/no-record, amendment and reconcile controls
+across CLI, store and workflow. CLI build passed. Hosted checks pending.
 
 OL-D286: all three static reviews requested revision at 965e47d4.
 Validate recorded tuples before producer writes; preserve legacy IDs
