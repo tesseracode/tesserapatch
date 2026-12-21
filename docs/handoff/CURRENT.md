@@ -2,7 +2,21 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+OL-D278: verification prevention, WAVE_BASE bf9827397dce0617435503a52e2ad82922dc6ef8.
+Retain bounded failure categories and prevent stale evidence from
+appearing fresh. Include regression fixtures. Independent review plus
+Opus 5.5 and Gemini Neon before tests or CI. No release or adoption.
+
+First P0 implementation: store/types.go and intent/status_schema.go mirror
+optional codes and digest. workflow/verify.go, verify_evidence.go and
+labels.go project final failures or bind passes to captured hard-closure
+evidence. verify_evidence_test.go adds TestP12 and TestP16; bound fixtures
+in labels_freshness_truthtable_test.go retain D5 controls. SPEC, ADR-013
+and CHANGELOG updated. Static inspection and gofmt only; tests, builds,
+CI and push held. Review old passes becoming stale, manifest byte
+sensitivity and repeated closure reads. Not a HEAD or sidecar attestation.
 
 OL-D277: #53 accepted cfcbdf0e..2ae18048. Run 50725767123 passed five
 jobs. D274 rejects empty selectors. The probe

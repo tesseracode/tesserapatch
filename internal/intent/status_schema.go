@@ -68,6 +68,9 @@ type statusVerifyRecord struct {
 	RecipeHashAtVerify string            `json:"recipe_hash_at_verify,omitempty"`
 	PatchHashAtVerify  string            `json:"patch_hash_at_verify,omitempty"`
 	ParentSnapshot     map[string]string `json:"parent_snapshot,omitempty"`
+	DependencyDigest   string            `json:"dependency_digest,omitempty"`
+	FailedCheckIDs     []string          `json:"failed_check_ids,omitempty"`
+	FailedAt           string            `json:"failed_at,omitempty"`
 }
 
 type statusDependency struct {

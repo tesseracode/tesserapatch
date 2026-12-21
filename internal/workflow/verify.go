@@ -14,9 +14,8 @@ package workflow
 //     Individual checks may still report `passed: true, skipped: true`
 //     when their documented preconditions are absent (e.g., V8 when no
 //     `post-apply.patch` exists on disk).
-//   - The persisted `Verify` record carries only `verified_at`, `passed`,
-//     `recipe_hash_at_verify`, `patch_hash_at_verify`, `parent_snapshot`
-//     (Reviewer Note 1, M15-W3 APPROVED WITH NOTES at 3c122aa). The full
+//   - The persisted `Verify` record carries freshness evidence or bounded
+//     failure codes, never check prose. The full
 //     check array is built in-memory and emitted on `--json` stdout so
 //     the report shape stays byte-stable for harness consumers.
 //   - When V0 (status_loaded) aborts, `stubChecksAfterAbort` populates
@@ -457,6 +456,11 @@ func runVerifyWithContext(s *store.Store, slug string, opts VerifyOptions, ctx *
 		RecipeHashAtVerify: report.RecipeHashAtVerify,
 		PatchHashAtVerify:  report.PatchHashAtVerify,
 		ParentSnapshot:     report.ParentSnapshot,
+	}
+	if report.Persisted.Passed {
+		report.Persisted.DependencyDigest = dependencyDigest(status, report.ParentSnapshot, ctx.inv.Entry)
+	} else {
+		report.Persisted.FailedCheckIDs, report.Persisted.FailedAt = verifyFailureCodes(report)
 	}
 
 	if !opts.NoWrite {

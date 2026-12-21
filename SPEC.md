@@ -335,6 +335,30 @@ on **Linux and macOS only**; every other target refuses
 See `docs/prds/PRD-feature-resource-claims-and-capture-adapters.md` and
 `docs/adrs/ADR-033-resource-capture-boundary.md`.
 
+#### Latest native verification evidence (OL-D278)
+
+Each persisted native run replaces `status.json`'s `verify` record. A
+failure retains `failed_check_ids` (at most twelve unique blocking,
+non-skipped failures in native check order) and, when set, the closed
+`failed_at` code. Neither field stores diagnostic text or paths. A pass
+clears both. This is not a history; no-write runs and aborts before
+persistence do not replace the record.
+
+A pass adds `dependency_digest` (`v1:` plus SHA-256 hex). It covers the
+target and hard-parent closure: sorted dependency declarations including
+kind and `satisfied_by`, recipe and patch presence and bytes, and raw
+`patch-generations.json` presence and bytes. Only hard edges are followed.
+Direct parent states still use state-or-better against `parent_snapshot`;
+other ancestors require the same state. Missing or unreadable members,
+drift or an unbound pass (including legacy leaves) yield `verified-stale`.
+Run native `verify` to refresh. Old failures remain `verify-failed`, with
+no inferred reasons. Reading never backfills evidence.
+
+Manifest formatting alone can invalidate freshness. This comparison does
+not attest HEAD, working files, other sidecars or an atomic filesystem
+snapshot. It neither reruns checks nor changes verdicts, report schema,
+exit codes or lifecycle gates.
+
 #### Landed-feature verification (v0.15.1, GH #8)
 
 `tpatch verify` reads the four-trailer block `tpatch land` emits and

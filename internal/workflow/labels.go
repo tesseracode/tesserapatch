@@ -23,10 +23,6 @@
 package workflow
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 
@@ -625,27 +621,12 @@ func DeriveSupersessionLabels(s *store.Store, child store.FeatureStatus) []store
 	return out
 }
 
-// readArtifactBytesForFreshness is the file reader used by
-// deriveFreshnessLabel to recompute recipe / patch hashes. Hookable-var
-// pattern: tests that need to stub the file system (e.g. simulate a
-// concurrent rewrite mid-derivation) can override this. Production
-// callers go through it transparently.
-var readArtifactBytesForFreshness = func(s *store.Store, slug, name string) []byte {
-	p := filepath.Join(s.Root, ".tpatch", "features", slug, "artifacts", name)
-	data, err := os.ReadFile(p)
-	if err != nil {
-		return nil
-	}
-	return data
-}
-
 // deriveFreshnessLabel implements the §3.4.2 truth table. Exactly one
 // of `LabelNeverVerified` / `LabelVerifyFailed` / `LabelVerifiedFresh` /
 // `LabelVerifiedStale` is returned for every FeatureStatus.
 //
 // Read-only on `child.Verify`, on parent FeatureStatus, and on the
-// recipe / patch file bytes for hash recomputation. NO reads of
-// `reconcile-session.json` or any other artifact (D6). NO writes.
+// recipe, patch and generation bytes. No session reads or writes.
 func deriveFreshnessLabel(s *store.Store, child store.FeatureStatus) store.ReconcileLabel {
 	if child.Verify == nil {
 		return store.LabelNeverVerified
@@ -654,41 +635,11 @@ func deriveFreshnessLabel(s *store.Store, child store.FeatureStatus) store.Recon
 		return store.LabelVerifyFailed
 	}
 
-	// Verify.Passed == true — check freshness invariants.
-	if !hashMatchesCurrent(s, child.Slug, "apply-recipe.json", child.Verify.RecipeHashAtVerify) {
+	if child.Verify.DependencyDigest == "" || child.Verify.DependencyDigest != currentDependencyDigest(s, child) {
 		return store.LabelVerifiedStale
-	}
-	if !hashMatchesCurrent(s, child.Slug, "post-apply.patch", child.Verify.PatchHashAtVerify) {
-		return store.LabelVerifiedStale
-	}
-
-	for parentSlug, snapshotState := range child.Verify.ParentSnapshot {
-		ps, err := s.LoadFeatureStatus(parentSlug)
-		if err != nil {
-			// Parent missing now but recorded at verify time — drift.
-			return store.LabelVerifiedStale
-		}
-		if !satisfiesStateOrBetter(ps.State, snapshotState) {
-			return store.LabelVerifiedStale
-		}
 	}
 
 	return store.LabelVerifiedFresh
-}
-
-// hashMatchesCurrent recomputes sha256 of the artifact at
-// `.tpatch/features/<slug>/artifacts/<name>` and compares to `recorded`.
-// Both-absent (recorded == "" AND file missing/empty) is a match: this
-// mirrors the verify writer's behaviour, which records "" for absent
-// artifacts (see workflow/verify.go sha256Hex(nil) → "").
-func hashMatchesCurrent(s *store.Store, slug, name, recorded string) bool {
-	current := readArtifactBytesForFreshness(s, slug, name)
-	currentHash := ""
-	if len(current) > 0 {
-		h := sha256.Sum256(current)
-		currentHash = hex.EncodeToString(h[:])
-	}
-	return currentHash == recorded
 }
 
 // satisfiesStateOrBetter implements the state-or-better invariant from

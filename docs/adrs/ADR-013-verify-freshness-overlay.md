@@ -6,6 +6,24 @@
 **Supersedes**: ADR-012 (in full — every D1–D7 either replaced, retained, or dropped; see the supersession map below). The first-revision design (commit `8c3d72e`) extended `FeatureState` with a `tested` value; that approach is abandoned. The re-review of `8c3d72e` (findings F1, F2, F3, F4) is the trigger.
 **Related**: ADR-010 (M12 resolver), ADR-011 (feature DAG), ADR-019 (`tpatch land` trailer-block schema — Amendment 1's evidence substrate), ADR-016 (`record` auto-base resolution — owner of `apply.base_commit`), ADR-028 (supersession edge model), ADR-032 (feature-unapply state boundary), `docs/prds/PRD-verify-freshness.md` (successor PRD), `docs/prds/PRD-tpatch-land.md` (Amendment 1 co-amended), `docs/prds/PRD-verify-and-tested-state.md` (superseded predecessor PRD), `docs/dependencies.md`, CHANGELOG v0.6.1, CHANGELOG v0.11.3 (GH #2 fix this amendment must not regress)
 
+## OL-D278 clarification to D1, D4 and D5 (proposed, pending review)
+
+The latest record may add optional `failed_check_ids` and `failed_at`
+from the final native verdict, not the check array, remediation or history.
+On success bind `dependency_digest` to the D17 capture, not a second
+disk read. The v1 digest uses JSON keyed by member slug, sorted edge
+tuples and artifact fingerprints (see SPEC, Latest native verification
+evidence). Do not hash whole statuses: timestamps and verification writes
+would invalidate unrelated evidence during `verify --all`. Hash the full
+generation manifest rather than trusting its declared digest or inferring
+a generation from unchanged patch bytes. This trades some extra stale
+labels and closure reads for detecting same-state changes.
+
+State-only evidence cannot prove even that an edge was not removed.
+Keep legacy records readable but derive stale for every unbound pass;
+never invent a binding on read. This extends earlier fixed-field decisions
+only for the persistence overlay, not the report or verification policy.
+
 ## Context
 
 v0.6.1 closed M15 Wave 1 + Wave 2 with no new lifecycle states and no new read-only verbs. Wave 3 picks up two backlog items:

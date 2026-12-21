@@ -60,6 +60,18 @@ func TestDeriveFreshnessLabel_VerifyFailed_PassedFalse(t *testing.T) {
 	}
 }
 
+func bindTruthTable(t *testing.T, s *store.Store, st store.FeatureStatus) {
+	t.Helper()
+	inv, err := buildInventory(s)
+	if err != nil {
+		t.Fatal(err)
+	}
+	st.Verify.DependencyDigest = dependencyDigest(st, st.Verify.ParentSnapshot, inv.Entry)
+	if st.Verify.DependencyDigest == "" {
+		t.Fatal("fixture lacks dependency binding")
+	}
+}
+
 func TestDeriveFreshnessLabel_VerifiedFresh_AllInvariantsHold(t *testing.T) {
 	s := planTestEnv(t, true)
 	addPlanFeature(t, s, "p", nil)
@@ -77,6 +89,7 @@ func TestDeriveFreshnessLabel_VerifiedFresh_AllInvariantsHold(t *testing.T) {
 		PatchHashAtVerify:  ph,
 		ParentSnapshot:     map[string]store.FeatureState{"p": store.StateApplied},
 	}
+	bindTruthTable(t, s, st)
 	if err := s.SaveFeatureStatus(st); err != nil {
 		t.Fatal(err)
 	}
@@ -99,6 +112,7 @@ func TestDeriveFreshnessLabel_VerifiedStale_RecipeHashDrift(t *testing.T) {
 		RecipeHashAtVerify: "deadbeef", // mismatched
 		PatchHashAtVerify:  ph,
 	}
+	bindTruthTable(t, s, st)
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedStale {
@@ -119,6 +133,7 @@ func TestDeriveFreshnessLabel_VerifiedStale_PatchHashDrift(t *testing.T) {
 		RecipeHashAtVerify: rh,
 		PatchHashAtVerify:  "deadbeef",
 	}
+	bindTruthTable(t, s, st)
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedStale {
@@ -142,6 +157,7 @@ func TestDeriveFreshnessLabel_VerifiedStale_ParentRegression(t *testing.T) {
 		PatchHashAtVerify:  ph,
 		ParentSnapshot:     map[string]store.FeatureState{"p": store.StateApplied},
 	}
+	bindTruthTable(t, s, st)
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedStale {
@@ -188,6 +204,7 @@ func TestDeriveFreshnessLabel_StateOrBetter_AppliedAcceptsUpstreamMerged(t *test
 		PatchHashAtVerify:  ph,
 		ParentSnapshot:     map[string]store.FeatureState{"p": store.StateApplied},
 	}
+	bindTruthTable(t, s, st)
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedFresh {
@@ -213,6 +230,7 @@ func TestDeriveFreshnessLabel_StateOrBetter_UpstreamMergedRequiresExact(t *testi
 		PatchHashAtVerify:  ph,
 		ParentSnapshot:     map[string]store.FeatureState{"p": store.StateUpstreamMerged},
 	}
+	bindTruthTable(t, s, st)
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedStale {
@@ -233,6 +251,7 @@ func TestDeriveFreshnessLabel_EmptyHashes_MatchAsAbsent(t *testing.T) {
 		RecipeHashAtVerify: "",
 		PatchHashAtVerify:  "",
 	}
+	bindTruthTable(t, s, st)
 	_ = s.SaveFeatureStatus(st)
 	st, _ = s.LoadFeatureStatus("c")
 	if got := DeriveFreshnessLabel(s, st); got != store.LabelVerifiedFresh {

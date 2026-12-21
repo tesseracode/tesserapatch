@@ -2,6 +2,11 @@
 
 All notable changes to tpatch are recorded here.
 
+**Pending review (OL-D278, not released).** Native verification retains
+the latest failed check IDs and failure stage without diagnostic text.
+Freshness now detects dependency, generation and artifact drift. Older
+passes need a new verification before they can display as fresh.
+
 ## v0.24.0 — 2026-12-15 — recipe identity checks and same-byte binding corrections
 
 ### Recipe assessment and ownership (#19)
