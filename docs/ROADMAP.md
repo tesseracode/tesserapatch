@@ -15,6 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D293 — #56 ACCEPTED (8cd35652..e9386d51):** Validate generation
+dependency snapshots before capture and again at publication.
+
 **✅ OL-D284 — #55 ACCEPTED (bf982739..87963fc0):** Retain latest
 verification failure codes and check dependency evidence for freshness.
 

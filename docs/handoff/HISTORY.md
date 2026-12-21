@@ -24502,3 +24502,13 @@ then caught capture-time D5 rejection. D280 separated live comparison;
 D281 restored the forward test preimage. D282–283 preserved historical
 schema and fixture pins. Five hosted validation jobs passed. Repeated
 large status scans remain a performance follow-up.
+
+## 2026-12-21 14:45 UTC — OL-D285–293
+
+8cd35652..e9386d51 (#56). P03/P04/P08: validate original declarations
+and recorded parent identities before appending. Three initial reviews
+and rechecks requested revisions. Final independent and Neon findings
+led to full declaration validation and recipe barrier checks; Opus
+approved with notes. Focused regressions and five hosted jobs passed.
+Preserve legacy absence, historical IDs and soft ordering. No atomic
+graph capture, rollback of earlier writes or no-record protection.

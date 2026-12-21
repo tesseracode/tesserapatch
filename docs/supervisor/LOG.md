@@ -1,3 +1,12 @@
+## Decision — OL-D293 — 2026-12-21 UTC
+
+Accept #56 under OL-D107 §11 at e9386d51e498d47c85a9ef5aedc4488ddd137872
+plus tracking only. Run 50800946846 passed five jobs; release skipped.
+All 27 advisory differences in 156774949664 against 156744917368 occurred
+in the union of 156677343535, 156572134016 and 156528124133. Main run
+50792186368 passed. D291 and D292 addressed the outstanding declaration
+and barrier findings. No historical repair or release authorization.
+
 ## Decision — OL-D292 — 2026-12-21 UTC
 
 Reproduced all three unknown OpenFile paths locally. Gate the two

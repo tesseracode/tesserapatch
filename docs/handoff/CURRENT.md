@@ -2,7 +2,12 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
+
+OL-D293: #56 accepted 8cd35652..e9386d51. Five validation jobs passed
+in 50800946846. Earlier pending notes below are superseded. Next: check
+recorded evidence before no-record landing while preserving valid retries.
+No guarded release run or change in historical authority.
 
 OL-D292: confirmed the three OpenFile findings. Added recipe barrier
 checks and runtime consumer coverage for the generation loaders and
