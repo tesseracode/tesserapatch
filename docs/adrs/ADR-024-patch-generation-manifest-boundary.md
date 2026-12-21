@@ -186,6 +186,17 @@ snapshot. Missing parents record empty hashes and zero
 `parent_generation`; strict readers must tolerate those documented
 zero values.
 
+**Landing consumer (OL-D294).** `land --no-record` reuses an existing
+capture, unlike a producer appending a generation. Before a new landing,
+compare the selected child's patch and recipe to canonical bytes and
+its hard and supersedes rows to the current direct declarations. Compare
+pinned parent tuples to recorded parent history only. Do not substitute
+live parent bytes, recompute IDs, traverse the graph, promote soft edges
+or grant satisfaction from provenance. Missing child history and zero
+parent identities remain unknown. A missing pinned parent, malformed
+present history or conflicting inputs refuse rather than rewrite history.
+ADR-013 D19 still owns the base trailer; replay and coverage are separate.
+
 **Producer clarification (OL-D286).** A genuinely absent manifest is
 unknown history, not permission to backfill from a patch or receipt.
 A present empty history has no selectable parent. For a new append, use

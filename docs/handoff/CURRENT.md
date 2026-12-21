@@ -2,7 +2,7 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
 
 OL-D294: WAVE_BASE c35a87d824f39f1e3486055169d12401ddd43ea8.
 P11: check recorded evidence before `land --no-record` publishes.
@@ -10,6 +10,28 @@ Preserve valid staged retries, journal recovery and base diagnostics.
 Distinguish legacy absence from malformed or contradictory evidence;
 never infer a dependency or rewrite history. Add synthetic positive
 and negative CLI controls. Three static reviews before runtime tests.
+
+Implemented in internal/cli/land.go and internal/workflow/land_evidence.go
+with recipe_barrier{,_guard}_test.go registrations. Reuse #56 bounded
+reads and strict selection; preserve D19 as sole base authority and
+reload status after pending recovery. Check raw canonical bytes, direct
+hard/supersedes declarations and their recorded parent tuples before
+new staging. No worktree replay, graph transaction, receipt authority,
+soft freshness gate or history repair. The per-file 8 MiB limit now
+includes the no-record patch and recipe. Separate reads are not atomic.
+
+CLI land_no_record_test.go covers hook failure and retry, raw index,
+HEAD and feature bytes, malformed and absent history, drift, provenance,
+legacy IDs and soft ordering. land_landing_evidence_test.go retains
+AC-LD4's none trailer on legacy inputs. verify_landed_cli_test.go now
+expects AC-L3 to refuse edited patch bytes without republishing coverage,
+then succeed after real capture. Updated SPEC, CHANGELOG, ADR-024 D5
+and six shipped guidance formats.
+
+Static only: gofmt and git diff --check. No runtime, build, vet, CI or
+push. Next: three independent static reviews, then supervisor qualification.
+Selectors: CLI `^Test(P11Land|Land|ACLD|ACL3_|Rev1Land|P03GenerationSnapshot)`,
+workflow `^TestRecipeBarrierLibrary`, assets `^TestSkill`.
 
 OL-D293: #56 accepted 8cd35652..e9386d51. Five validation jobs passed
 in 50800946846. Earlier pending notes below are superseded. Next: check

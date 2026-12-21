@@ -2,6 +2,12 @@
 
 All notable changes to tpatch are recorded here.
 
+**Pending review (OL-D294, not released).** `land --no-record` now
+refuses stale patch, recipe and direct prerequisite or supersession
+evidence before starting a new landing. Intact staged retries and
+legacy captures without generation history remain supported. This
+check does not verify the effects of the patch in the worktree.
+
 **Pending review (OL-D286, not released).** Record, embedded land,
 refresh and fixup now check the original dependency list and recorded
 parent identities before writing a new capture. Missing history remains

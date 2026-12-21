@@ -853,6 +853,7 @@ var rbgShipped = rbgTables{
 		"workflow.LoadRecipe":                               {arg: "s"},
 		"workflow.PreflightGenerationDependencies":          {arg: "s"},
 		"workflow.PublishCoverage":                          {arg: "s"},
+		"workflow.ReadLandEvidence":                         {arg: "s"},
 		"workflow.RefreshAfterAccept":                       {arg: "s"},
 		"workflow.RefuseReconcileCandidateRecovery":         {arg: "s"},
 		"workflow.RefuseResolverActionWhenCandidatePending": {arg: "s"},

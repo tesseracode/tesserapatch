@@ -251,25 +251,10 @@ func TestACL3_CommittedRangeReRecordBothBranches(t *testing.T) {
 			t.Errorf("expected R6 verbatim; got %q", rem)
 		}
 
-		// Re-attestation repairs landing evidence, not externally changed
-		// coverage bindings: --no-record is not a producer event.
+		// A retry cannot attest a changed generation or repair coverage.
 		coverageBefore := readArtifact(t, f.Dir, f.Slug, "recipe-coverage.json")
 		eventBefore := readArtifact(t, f.Dir, f.Slug, "recipe-capture-event.json")
-		f.Land("--no-record")
-		after, code, stderr := f.VerifyJSON()
-		if code != 2 || evidenceState(after) != "exact" {
-			t.Fatalf("re-attestation must repair only landing evidence: code=%d stderr=%s\n%v", code, stderr, after)
-		}
-		if checkRow(t, after, "recipe_replay_clean")["passed"] != true ||
-			checkRow(t, after, "post_apply_patch_replay_clean")["passed"] != true {
-			t.Fatalf("the original landing checks did not recover: %v", after["checks"])
-		}
-		coverage := checkRow(t, after, "recipe_generation_coverage")
-		detail, _ := coverage["remediation"].(string)
-		if coverage["passed"] != false || coverage["severity"] != "block" ||
-			!strings.Contains(detail, "recipe-coverage-patch-changed") {
-			t.Fatalf("landing re-attestation hid stale coverage: %v", coverage)
-		}
+		assertP11Refusal(t, f.Dir, f.Slug, "post-apply.patch")
 		if readArtifact(t, f.Dir, f.Slug, "recipe-coverage.json") != coverageBefore ||
 			readArtifact(t, f.Dir, f.Slug, "recipe-capture-event.json") != eventBefore {
 			t.Fatal("attestation-only land unexpectedly republished coverage evidence")
@@ -288,7 +273,7 @@ func TestACL3_CommittedRangeReRecordBothBranches(t *testing.T) {
 			t.Fatalf("capture-context change altered feature source: %v", err)
 		}
 		f.Land("--no-record")
-		after, code, stderr = f.VerifyJSON()
+		after, code, stderr := f.VerifyJSON()
 		if code != 0 {
 			t.Fatalf("real producer repair and re-land did not restore a passing run: %s\n%v", stderr, after["checks"])
 		}

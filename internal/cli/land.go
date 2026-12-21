@@ -64,7 +64,7 @@ See docs/prds/PRD-tpatch-land.md for the full contract.`,
 	}
 	cmd.Flags().String("message", "", "Commit subject (overrides spec.md/request.md derivation)")
 	cmd.Flags().Bool("allow-extra-paths", false, "Permit staging paths outside the feature's recorded patch scope (one-line warning per file)")
-	cmd.Flags().Bool("no-record", false, "Skip the embedded record step; trust the existing post-apply.patch (refuses if no patch is recorded)")
+	cmd.Flags().Bool("no-record", false, "Skip record; check the existing patch, recipe and direct dependencies against available generation evidence")
 	cmd.Flags().String("from", "", "Forwarded to the embedded record step (committed-range capture base)")
 	cmd.Flags().Bool("auto", false, "Forwarded to the embedded record step (--auto baseline inference); mutually exclusive with --from")
 	cmd.Flags().String("files", "", "Forwarded to the embedded record step (comma-separated pathspecs)")
@@ -87,7 +87,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 	noRecord, _ := cmd.Flags().GetBool("no-record")
 	var status store.FeatureStatus
 	var originalStatus []byte
-	if dryRun || noRecord {
+	if dryRun {
 		status, err = s.LoadFeatureStatus(slug)
 	} else {
 		status, originalStatus, err = workflow.LoadGenerationStatus(s, slug)
@@ -123,7 +123,10 @@ func runLand(cmd *cobra.Command, slug string) error {
 
 	// Refusal #7 (§3.2): hard-parent dependency gate. Run before
 	// the embedded record so a refusal leaves the tree untouched.
-	if noRecord {
+	journalPending := landJournalPending(s.Root, slug)
+	if noRecord && journalPending {
+		// Keep the prior transaction's entry gate. Validate the restored
+		// declaration for the new landing only after recovery and D19.
 		err = workflow.CheckDependencyGate(s, slug)
 	} else {
 		err = workflow.CheckGenerationDependencyGate(s, slug, status, originalStatus)
@@ -139,7 +142,6 @@ func runLand(cmd *cobra.Command, slug string) error {
 	// record, status or the index. Recovery is idempotent and decides
 	// from evidence (HEAD vs pre-HEAD, commit binding, retained index
 	// tree), never from the journal's phase alone.
-	journalPending := landJournalPending(s.Root, slug)
 	// validatedBase is the EXACT string the Tpatch-Base-Commit trailer
 	// must carry. It is set by whichever mode validated the field and is
 	// never re-derived from a later read (rev-1 adjudication finding 6).
@@ -156,10 +158,16 @@ func runLand(cmd *cobra.Command, slug string) error {
 	// (the default) validates `record`'s OUTPUT further down instead,
 	// because pre-validating a value `record` is expected to replace has
 	// no content.
+	var patch, recipeSHA string
 	if noRecord {
 		note := noteNone
 		if journalPending {
 			note = noteRecoveryCompleted
+			// Recovery can restore a preimage. Don't attest the entry snapshot.
+			status, originalStatus, err = workflow.LoadGenerationStatus(s, slug)
+			if err != nil {
+				return err
+			}
 		}
 		vb, err := validateLandBaseCommit(s.Root, slug, status, note, func(format string, args ...any) {
 			fmt.Fprintf(cmd.ErrOrStderr(), format, args...)
@@ -168,6 +176,21 @@ func runLand(cmd *cobra.Command, slug string) error {
 			return err
 		}
 		validatedBase = vb
+		if !status.Apply.HasPatch {
+			return fmt.Errorf("land --no-record refuses: feature %q has no recorded post-apply.patch (run `tpatch land %s` without --no-record, or `tpatch record %s` first)", slug, slug, slug)
+		}
+		if journalPending {
+			if status.State == store.StateUnapplied {
+				return stateRefusalError("cannot land feature %q: its patch is unapplied; run `tpatch apply %s` first", slug, slug)
+			}
+			if err := workflow.CheckGenerationDependencyGate(s, slug, status, originalStatus); err != nil {
+				return err
+			}
+		}
+		patch, recipeSHA, err = workflow.ReadLandEvidence(s, slug, status, originalStatus)
+		if err != nil {
+			return fmt.Errorf("land --no-record refuses feature %q: %w; inspect the recorded inputs before retrying", slug, err)
+		}
 	}
 
 	// GH #7 rev-3 (F1) — PRE-RECORD GATE. Discovery runs here, before
@@ -211,12 +234,6 @@ func runLand(cmd *cobra.Command, slug string) error {
 			return vErr
 		}
 		validatedBase = vb
-	} else {
-		// --no-record: must already have a recorded canonical patch.
-		status, _ := s.LoadFeatureStatus(slug)
-		if !status.Apply.HasPatch {
-			return fmt.Errorf("land --no-record refuses: feature %q has no recorded post-apply.patch (run `tpatch land %s` without --no-record, or `tpatch record %s` first)", slug, slug, slug)
-		}
 	}
 
 	// Compute the global-metadata-changed set: only globals whose
@@ -226,12 +243,12 @@ func runLand(cmd *cobra.Command, slug string) error {
 	metaAfter := snapshotMetadataFiles(s.Root)
 	metaChanged := metadataChangedSet(metaBefore, metaAfter)
 
-	// Read the canonical patch produced (or already on disk for
-	// --no-record) so the path-set builder can enumerate
-	// user-code paths the feature owns.
-	patch, err := s.ReadFeatureFile(slug, filepath.Join("artifacts", "post-apply.patch"))
-	if err != nil || strings.TrimSpace(patch) == "" {
-		return fmt.Errorf("land: cannot read post-apply.patch for %q: %v", slug, err)
+	// For --no-record, plan and emit trailers from the checked bytes.
+	if !noRecord {
+		patch, err = s.ReadFeatureFile(slug, filepath.Join("artifacts", "post-apply.patch"))
+		if err != nil || strings.TrimSpace(patch) == "" {
+			return fmt.Errorf("land: cannot read post-apply.patch for %q: %v", slug, err)
+		}
 	}
 
 	// Update status.json:notes AFTER every remaining fallible step
@@ -409,7 +426,16 @@ func runLand(cmd *cobra.Command, slug string) error {
 	if err != nil {
 		return abort(fmt.Errorf("land: cannot snapshot %s: %w", statusRel, err))
 	}
-	status, _ = s.LoadFeatureStatus(slug)
+	if noRecord {
+		if !bytes.Equal(statusPre.data, originalStatus) {
+			return abort(fmt.Errorf("land --no-record refuses: %w: status.json changed during staging", workflow.ErrLandEvidenceChanged))
+		}
+	} else {
+		status, err = s.LoadFeatureStatus(slug)
+		if err != nil {
+			return abort(err)
+		}
+	}
 	status.Notes = strings.TrimSpace(fmt.Sprintf("landed at %s", now))
 	if err := s.SaveFeatureStatus(status); err != nil {
 		return abort(fmt.Errorf("land: cannot update status.json notes: %w", err))
@@ -446,7 +472,9 @@ func runLand(cmd *cobra.Command, slug string) error {
 	// Build commit subject + trailer block (§3.4).
 	subject := deriveSubject(s, slug, message)
 	patchSHA := sha256Hex([]byte(patch))
-	recipeSHA := readRecipeSHA(s, slug)
+	if !noRecord {
+		recipeSHA = readRecipeSHA(s, slug)
+	}
 	// The trailer carries the VALIDATED value verbatim. Validation
 	// rejects any non-canonical spelling, so this is byte-identical to
 	// the stored field for every landing that reaches this point.
