@@ -72,6 +72,7 @@ func installVerifyGit(t *testing.T, plan verifyGitPlan) *gitWrapper {
 }
 
 func TestVerifyGitFixtureRouting(t *testing.T) {
+	t.Setenv("LC_ALL", "C")
 	w := installVerifyGit(t, verifyGitPlan{Record: true, Fail: "apply", Cached: new(true), Message: "fixture only", Exit: 137})
 	args := []string{"apply", "--cached", "--check", `dir with spaces/a'b.txt`}
 	out, err := exec.Command("git", args...).CombinedOutput()
@@ -88,7 +89,7 @@ func TestVerifyGitFixtureRouting(t *testing.T) {
 }
 
 func init() {
-	if name := filepath.Base(os.Args[0]); name != "git" && name != "git.exe" {
+	if name := filepath.Base(os.Args[0]); !strings.EqualFold(name, "git") && !strings.EqualFold(name, "git.exe") {
 		return
 	}
 	exe, err := os.Executable()
@@ -118,7 +119,7 @@ func (p verifyGitPlan) run(dir string, args []string) int {
 			panic(err)
 		}
 		call.Env = map[string]string{"CWD": cwd}
-		for _, k := range []string{"GIT_NO_LAZY_FETCH", "LC_ALL", "GIT_INDEX_FILE"} {
+		for _, k := range []string{"GIT_NO_LAZY_FETCH", "LC_ALL", "GIT_INDEX_FILE", "GIT_OPTIONAL_LOCKS"} {
 			call.Env[k] = os.Getenv(k)
 		}
 		f, err := os.OpenFile(filepath.Join(dir, "calls.log"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0600)

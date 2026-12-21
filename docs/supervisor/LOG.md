@@ -1,3 +1,27 @@
+## Qualification — WP-1 — 2026-12-21 UTC
+
+Focused Git capture tests passed. Workflow compilation exposed a caller
+that rewrites the recorder to add GIT_OPTIONAL_LOCKS. Stop qualification
+until the caller uses native instrumentation and the revision is reviewed.
+
+## Review — WP-1 Gemini — 2026-12-21 UTC
+
+Gemini 4 Neon: APPROVED WITH NOTES on 72590355, static only. No blockers.
+Noted executable casing, empty logs and native runtime risks. Retain strict
+log parsing: an interrupted write should fail, not look like zero calls.
+
+## Review — WP-1 Opus — 2026-12-21 UTC
+
+Claude Opus 5.5: APPROVED WITH NOTES on 72590355, static only. No
+blockers. Watch binary-copy overhead and fixture mode coverage. Negative
+controls retained; no caller combines the different native shim modes.
+
+## Review — WP-1 inherited — 2026-12-21 UTC
+
+GPT-6.3 Astra: APPROVED WITH NOTES on 72590355, static only. No blockers.
+Preserves failure modes and snapshot checks. Suggested correcting the
+mutation comment, controlling locale and checking mutation timing directly.
+
 ## Investigation — WP-1 — 2026-12-21 UTC
 
 #17, branch only. Job 156744917368 timed out at the package limit

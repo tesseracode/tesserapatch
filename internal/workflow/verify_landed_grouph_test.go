@@ -154,7 +154,7 @@ func TestACL110_SnapshotInstabilityIsDetected(t *testing.T) {
 }
 
 // installMutatingGitWrapper installs a `git` shim that rewrites `path`
-// once, on its first invocation, before forwarding to the real git.
+// once, on the third non-admission invocation, before forwarding to Git.
 func installMutatingGitWrapper(t *testing.T, path string) {
 	t.Helper()
 	installVerifyGit(t, verifyGitPlan{Mutation: "append", Path: path})

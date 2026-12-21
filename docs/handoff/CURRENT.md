@@ -9,7 +9,12 @@ attribute fixtures. WAVE_BASE c35a87d824f39f1e3486055169d12401ddd43ea8.
 Replaced shell wrappers in verify_landed_fixture, grouph, overlap and
 rev1–3 fold tests with windows_git_fixture_test.go (native test binary
 on every OS). capture_attributes_test.go now queries current metadata
-directly. Three static reviews pending; no tests or builds yet.
+directly. Three static reviews approved 72590355 with notes. Offline
+gitutil passed; workflow compile blocked by recipe_authority_s5_doctor_test.go
+rewriting the old shell script. WP-2: approved expansion replaces that
+instrumentation with direct GIT_OPTIONAL_LOCKS recording and checks
+ACL13 containment by component in verify_landed_groupabc_test.go.
+Three static rechecks pending before requalification.
 Reconcile tracking with the supervisor before merge.
 
 OL-D293: #56 accepted 8cd35652..e9386d51. Five validation jobs passed
