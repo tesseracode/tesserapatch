@@ -1,3 +1,34 @@
+## Decision and review — WD-1 Opus — 2026-12-22 UTC
+
+**Reviewer**: Claude Opus 5.5, static, 6322ac15..d11242e5.
+**Verdict**: APPROVED WITH NOTES. Preserve checked handle flush and
+ordered evidence removal. Require named native Windows passes before
+acceptance; an advisory job's conclusion is insufficient. Strengthen
+junction, retained-sync and lock replacement controls and operator advice.
+**Supervisor decision**: NEEDS REVISION across three reviews. Return
+for WD-2 before qualification. No CI policy or journal schema change.
+
+## Review — WD-1 Gemini — 2026-12-22 UTC
+
+**Reviewer**: Gemini Neon, static, 6322ac15..d11242e5.
+**Verdict**: APPROVED WITH NOTES; two required revisions before execution.
+Retain identity-checked writable flushes and evidence ordering. Clean
+the owned temporary file safely on pre-rename directory replacement
+without unlinking a substitute. Preserve retryable lock ownership on
+unlink failure; distinguish that from a failed barrier after removal.
+Supervisor includes both in WD-2. No runtime or native verdict.
+
+## Review — WD-1 — 2026-12-22 UTC
+
+**Reviewer**: independent Copilot, static, 6322ac15..d11242e5.
+**Verdict**: NEEDS REVISION. Keep checked Windows flushes and ordered
+cleanup. Recheck lock ownership and live preimage immediately before
+normal and recovery replacement; require retained evidence after staging.
+Match the actual published mode on retry and avoid stale-index/reset
+advice when installation is uncertain. Exercise replacement, missing
+evidence, two-pass recovery with distinct modes and repeated interruption.
+Supervisor holds qualification pending revisions and three rechecks.
+
 ## Decision — OL-D301 — 2026-12-21 UTC
 
 Accept #57 under OL-D107 §11 at 0db188d5a761c8d1c68c18954d70a35ebb79ca5c

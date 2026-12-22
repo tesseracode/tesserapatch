@@ -2,7 +2,21 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+WD-1 d11242e5: independent review requires revision. Guard both live
+renames after the last hook, reject missing staged evidence, derive
+published permissions consistently and give inspection-first advice.
+Add controls for parent replacement, a second recovery interruption
+and a real post-rename failure/retry. Preserve foreign state; document
+the non-atomic pathname checks. Gemini requires identity-safe temp
+cleanup on parent replacement and retry of failed owned-lock removal.
+Cover absent journal directory and installed-write error typing; check
+alias documentation and AdoptLock compatibility. WD-2 assigned: include
+Opus's normal retained-sync failure and specific junction rejection
+controls, first-journal recovery advice and docs/land.md. Acceptance
+requires native named PASS evidence for TestIndexWindowsNativeBarriers
+and TestLandWindowsNativeRecovery, not an advisory job conclusion.
 
 WD-1 (#17, assigned 2026-12-21): Windows landing durability and
 recovery, WAVE_BASE=6322ac1547fa20de30b726af6b61028d29ca6173.
@@ -16,7 +30,7 @@ Windows cases; land_journal_test.go records actual fixture permissions.
 SPEC.md and CHANGELOG.md document guarantees and limits.
 
 Validation limited to gofmt and diff checks. No tests or builds run.
-Next: three independent supervisor static reviews before execution.
+Next: revise and repeat all three static reviews before execution.
 Review lock replacement, uncertain rename and cleanup paths. Windows
 handle access, filesystem support and cross-platform behavior remain
 unverified; no release qualification or universal power-loss guarantee.
