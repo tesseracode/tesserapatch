@@ -207,6 +207,8 @@ type IndexTransaction struct {
 	liveDir             *IndexDirectory
 	alternateDir        *IndexDirectory
 	alternateRequired   bool
+	scratchInfo         os.FileInfo
+	scratchState        *IndexFileState
 	synced              *IndexFileState
 	lockInfo            os.FileInfo
 	lockNonceForRelease string
@@ -284,8 +286,14 @@ func BeginIndexTransactionAt(repoRoot, altIndexPath string) (*IndexTransaction, 
 		if mode == 0 {
 			mode = 0o644
 		}
-		if err := DurableWriteFile(filepath.Dir(altIndexPath), altIndexPath, live.Data, mode); err != nil {
+		if err := tx.alternateDir.writeFile(altIndexPath, live.Data, mode, nil); err != nil {
 			return nil, fmt.Errorf("seed alternate index: %w", err)
+		}
+		if err := tx.recordScratch(); err != nil {
+			return nil, fmt.Errorf("identify seeded index: %w", err)
+		}
+		if !bytes.Equal(tx.scratchState.Data, live.Data) {
+			return nil, fmt.Errorf("seeded index changed")
 		}
 	} else if rmErr := os.Remove(altIndexPath); rmErr == nil {
 		if err := tx.alternateDir.Sync(); err != nil {
@@ -711,7 +719,9 @@ func (tx *IndexTransaction) Close() error {
 	// caller supplied the alternate index path (land's durable retained
 	// index) its lifetime belongs to the caller's journal.
 	if tx.tempDir != "" {
-		if err := os.RemoveAll(tx.tempDir); err != nil {
+		if err := tx.alternateDir.Check(); err != nil {
+			tempErr = fmt.Errorf("cannot safely remove private index directory: %w", err)
+		} else if err := os.RemoveAll(tx.tempDir); err != nil {
 			tempErr = fmt.Errorf("remove temp index %q: %w", tx.tempDir, err)
 		}
 		tx.tempDir = ""

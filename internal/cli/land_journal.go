@@ -227,7 +227,7 @@ func resolveJournalPath(repoRoot, rel, abs string) string {
 
 var syncLandAlternate = (*gitutil.IndexTransaction).SyncAlternateIndex
 
-func stagedLandIdentity(repoRoot string, tx *gitutil.IndexTransaction) (string, landJournalFileState, error) {
+func stagedLandIdentity(repoRoot string, tx *gitutil.IndexTransaction, scratch bool) (string, landJournalFileState, error) {
 	var empty landJournalFileState
 	info, err := os.Lstat(tx.TempPath)
 	if err != nil {
@@ -237,7 +237,17 @@ func stagedLandIdentity(repoRoot string, tx *gitutil.IndexTransaction) (string, 
 		return "", empty, fmt.Errorf("retained index is not regular")
 	}
 	// Never let write-tree turn missing staging evidence into an empty tree.
-	tree, err := indexTree(repoRoot, tx.TempPath)
+	var tree string
+	writeTree := func() error {
+		var treeErr error
+		tree, treeErr = indexTree(repoRoot, tx.TempPath)
+		return treeErr
+	}
+	if scratch {
+		err = tx.UpdateScratch(writeTree)
+	} else {
+		err = writeTree()
+	}
 	if err != nil {
 		return "", empty, fmt.Errorf("compute the retained index tree: %w", err)
 	}
@@ -265,7 +275,7 @@ func writeLandJournal(repoRoot, slug string, tx *gitutil.IndexTransaction, preHe
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("create land journal directory: %w", err)
 	}
-	tree, retained, err := stagedLandIdentity(repoRoot, tx)
+	tree, retained, err := stagedLandIdentity(repoRoot, tx, true)
 	if err != nil {
 		return err
 	}
@@ -294,7 +304,7 @@ func writeLandJournal(repoRoot, slug string, tx *gitutil.IndexTransaction, preHe
 			j.LiveIndexPre.SHA256 = hex.EncodeToString(sum[:])
 		}
 	}
-	return writeJournalStruct(repoRoot, slug, &j)
+	return persistLandJournal(repoRoot, slug, &j, tx)
 }
 
 // refreshLandJournalAfterCommit re-reads the retained index AFTER the
@@ -308,7 +318,7 @@ func refreshLandJournalAfterCommit(repoRoot, slug string, tx *gitutil.IndexTrans
 	if j == nil {
 		return fmt.Errorf("land journal disappeared before it could be refreshed")
 	}
-	tree, post, err := stagedLandIdentity(repoRoot, tx)
+	tree, post, err := stagedLandIdentity(repoRoot, tx, false)
 	if err != nil {
 		return err
 	}
@@ -319,6 +329,10 @@ func refreshLandJournalAfterCommit(repoRoot, slug string, tx *gitutil.IndexTrans
 }
 
 func writeJournalStruct(repoRoot, slug string, j *landJournal) error {
+	return persistLandJournal(repoRoot, slug, j, nil)
+}
+
+func persistLandJournal(repoRoot, slug string, j *landJournal, first *gitutil.IndexTransaction) error {
 	body, err := json.MarshalIndent(j, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode land journal: %w", err)
@@ -328,7 +342,12 @@ func writeJournalStruct(repoRoot, slug string, j *landJournal) error {
 	if err := recipereceipt.CheckSlotWrite(repoRoot, landJournalPath(repoRoot, slug)); err != nil {
 		return err
 	}
-	if err := gitutil.DurableWriteFile(dir, landJournalPath(repoRoot, slug), body, 0o600); err != nil {
+	if first != nil {
+		err = first.InstallJournal(landJournalPath(repoRoot, slug), body)
+	} else {
+		err = gitutil.DurableWriteFile(dir, landJournalPath(repoRoot, slug), body, 0o600)
+	}
+	if err != nil {
 		return fmt.Errorf("write land journal: %w", err)
 	}
 	return nil

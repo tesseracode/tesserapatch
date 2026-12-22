@@ -31,7 +31,7 @@ func prepareLandPublication(t *testing.T, cs *crashState) *gitutil.IndexTransact
 			t.Error(err)
 		}
 	})
-	if err := os.WriteFile(cs.retainedPath, body, 0600); err != nil {
+	if err := tx.UpdateScratch(func() error { return os.WriteFile(cs.retainedPath, body, 0600) }); err != nil {
 		t.Fatal(err)
 	}
 	if err := tx.LockLive(); err != nil {
@@ -162,7 +162,7 @@ func TestLandRealPublishBarrierRetry(t *testing.T) {
 			publish := func() error { return recoverLand(cs.repoRoot, cs.slug, noWarn) }
 			if flow == "normal" {
 				tx := prepareLandPublication(t, cs)
-				if err := os.Chmod(cs.retainedPath, 0600); err != nil {
+				if err := tx.UpdateScratch(func() error { return os.Chmod(cs.retainedPath, 0600) }); err != nil {
 					t.Fatal(err)
 				}
 				if err := writeLandJournal(cs.repoRoot, cs.slug, tx, cs.preHead); err != nil {
@@ -250,6 +250,85 @@ func TestLandAbsentJournalDirectory(t *testing.T) {
 	}
 	if _, err := os.Stat(landJournalDir(root)); !os.IsNotExist(err) {
 		t.Fatalf("journal directory created: %v", err)
+	}
+}
+
+func TestLandFirstJournalAbortOwnership(t *testing.T) {
+	for _, change := range []string{"parent", "identical-file", "ordinary"} {
+		t.Run(change, func(t *testing.T) {
+			root, slug := setupNestedWorktreeFixture(t)
+			if _, stderr, code := runCmdWithError("apply", "--path", root, slug, "--mode", "done"); code != 0 {
+				t.Fatal(stderr)
+			}
+			head := gitHead(t, root)
+			dir := landJournalDir(root)
+			scratch := retainedIndexAbs(root, slug)
+			var foreign []byte
+			called := false
+			gitutil.SetPublishRenameHookForTest(func(path string) error {
+				if filepath.Base(path) != slug+".json" {
+					return nil
+				}
+				called = true
+				switch change {
+				case "ordinary":
+					return errors.New("ordinary journal abort")
+				case "parent":
+					if err := os.Rename(dir, dir+".original"); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Mkdir(dir, 0700); err != nil {
+						t.Fatal(err)
+					}
+					foreign = []byte("foreign replacement")
+				case "identical-file":
+					body, err := os.ReadFile(scratch)
+					if err != nil {
+						t.Fatal(err)
+					}
+					foreign = body
+					info, err := os.Stat(scratch)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if err := os.Rename(scratch, scratch+".original"); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.WriteFile(scratch, body, 0600); err != nil {
+						t.Fatal(err)
+					}
+					return os.Chmod(scratch, info.Mode().Perm())
+				}
+				return os.WriteFile(scratch, foreign, 0600)
+			})
+			defer gitutil.SetPublishRenameHookForTest(nil)
+			_, stderr, code := runCmdWithError("land", "--path", root, slug, "--files", "README.md,internal/example.go")
+			if !called || code == 0 || gitHead(t, root) != head {
+				t.Fatalf("expected abort before commit: %s", stderr)
+			}
+			for _, p := range []string{landJournalPath(root, slug), liveIndexPath(t, root) + ".lock"} {
+				if _, err := os.Stat(p); !os.IsNotExist(err) {
+					t.Fatalf("unexpected residue %s: %v", p, err)
+				}
+			}
+			got, err := os.ReadFile(scratch)
+			if change == "ordinary" {
+				if !os.IsNotExist(err) || !strings.Contains(stderr, "ordinary journal abort") || strings.Contains(stderr, "scratch alternate index failed") {
+					t.Fatalf("ordinary cleanup: %v; %s", err, stderr)
+				}
+			} else if err != nil || !bytes.Equal(got, foreign) || !strings.Contains(stderr, "cannot prove scratch ownership") {
+				t.Fatalf("replacement not protected: %v; %s", err, stderr)
+			}
+		})
+	}
+}
+
+func TestLandLegacyAbsentPreimageMode(t *testing.T) {
+	j := &landJournal{RetainedPre: landJournalFileState{Exists: true, SHA256: "same", Mode: 0600}}
+	legacy := j.RetainedPre
+	legacy.Mode = 0644
+	if classifyLive(j, legacy) != liveDivergent || classifyLive(j, j.RetainedPre) != livePostimage || classifyLive(j, landJournalFileState{}) != livePreimage {
+		t.Fatal("absent-preimage recovery must not guess a legacy publication mode")
 	}
 }
 

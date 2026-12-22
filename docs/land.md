@@ -106,6 +106,8 @@ Publication writes and syncs a separate temporary file, renames it into place an
 
 ### Crash recovery
 
+Before journal installation, abort removes scratch only if the original directory, file identity, permissions and bytes still match the last successful staging or tree write. A failed Git operation can leave an unverified file for inspection. The final check and unlink are separate operations.
+
 `land` stages, audits, runs hooks and commits against a durable *retained index* kept under the gitignored `.tpatch/local/land-journal/`, alongside a journal written before the commit. Because that file is the real alternate index, anything a hook stages is part of the recorded evidence.
 
 If installing the first journal succeeds but flushing its directory fails, no commit is attempted. Keep the journal and retained index. Inspect HEAD, staged changes and the working tree before retrying. `tpatch land` can restore the retained staging state during recovery and **continue into a new landing**.
@@ -115,6 +117,8 @@ Recovery reads the journal before taking a fresh index lock. A stale lock is rem
 - **preimage** — byte-identical to what `land` recorded before the crash → safe to publish the retained index.
 - **postimage** — retained bytes with the installed permissions (original nonzero live mode, otherwise retained mode, then `0644`) → confirm the live directory flush without rewriting the index. Windows uses the permissions reported by the filesystem.
 - **divergent** — anything else (you ran `git add` or `git reset` since) → `land` refuses and preserves your index, the journal and the retained index.
+
+An older recovery with no original live index could publish with `0644` even when the retained mode differed. If the observed mode does not match the current rule, recovery refuses rather than guessing whether permissions changed independently. Inspect the index and journal manually.
 
 HEAD is the second axis: still at the pre-land commit means the commit never happened and the retained index is the staged-retry state; advanced is accepted only when it is a direct child of the pre-land commit carrying this feature's `Tpatch-Feature` trailer *and* the retained index's tree matches HEAD's tree. Anything else refuses with manual-recovery steps.
 

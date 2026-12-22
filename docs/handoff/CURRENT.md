@@ -2,7 +2,17 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+WD-3 (#17), base 1546d8b4: internal/gitutil/index_snapshot.go and
+index_sync.go bind scratch cleanup to the original directory and
+successful Git writes. internal/cli/land.go and land_journal.go
+guard first installation and abort; retry advice is inspection-first.
+Added parent swap, same-byte replacement, ordinary abort and legacy
+mode controls in land_durability_test.go. docs/land.md explains why
+ambiguous legacy modes refuse. Path checks and unlink are not atomic;
+uncertain scratch is reported and left for inspection. Only gofmt
+and diff checks; no tests or builds. Three fresh static reviews next.
 
 WD-2 3e52e641: independent review found an unchecked scratch unlink
 on abort before journal installation. Preserve any replacement file,

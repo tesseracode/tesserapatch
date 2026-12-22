@@ -386,13 +386,13 @@ func runLand(cmd *cobra.Command, slug string) error {
 				problems = append(problems, fmt.Sprintf("restoring %s failed: %v", statusRel, rerr))
 			}
 		}
-		if cerr := tx.Close(); cerr != nil {
-			problems = append(problems, fmt.Sprintf("cleaning up the temporary index failed: %v", cerr))
-		}
 		if !journalInstalled {
-			if rerr := os.Remove(retainedIndexAbs(s.Root, slug)); rerr != nil && !os.IsNotExist(rerr) {
+			if rerr := tx.RemoveScratch(landJournalPath(s.Root, slug)); rerr != nil {
 				problems = append(problems, fmt.Sprintf("removing the scratch alternate index failed: %v", rerr))
 			}
+		}
+		if cerr := tx.Close(); cerr != nil {
+			problems = append(problems, fmt.Sprintf("cleaning up the temporary index failed: %v", cerr))
 		}
 		if len(problems) == 0 {
 			return cause
@@ -405,7 +405,13 @@ func runLand(cmd *cobra.Command, slug string) error {
 	// then a normal add, mirroring CapturePatchScoped's behaviour
 	// (internal/gitutil/gitutil.go:228-251). status.json is
 	// deliberately held back: it is staged alone, after the audit.
-	if err := stagePathSetEnv(s.Root, txEnv, stagingSet); err != nil {
+	stageScratch := func(paths []string) error {
+		if len(paths) == 0 {
+			return nil
+		}
+		return tx.UpdateScratch(func() error { return stagePathSetEnv(s.Root, txEnv, paths) })
+	}
+	if err := stageScratch(stagingSet); err != nil {
 		return abort(fmt.Errorf("land: cannot stage path set: %w", err))
 	}
 
@@ -458,7 +464,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 	if err != nil {
 		return abort(fmt.Errorf("land: cannot update status.json notes: %w", err))
 	}
-	if err := stagePathSetEnv(s.Root, txEnv, []string{statusRel}); err != nil {
+	if err := stageScratch([]string{statusRel}); err != nil {
 		return abort(fmt.Errorf("land: cannot stage %s: %w", statusRel, err))
 	}
 
@@ -577,7 +583,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 			// state, so the journal is DELIBERATELY kept.
 			closeErr := tx.Close()
 			out := fmt.Sprintf("%s\nland: commit failed, staged retry recovery pending — publishing the audited index failed: %v.\n"+
-				"Check your index; the evidence is retained in %s. Re-run `tpatch land %s` to complete the publication",
+				"Publication may already have taken effect. Inspect HEAD, staged changes and any evidence in %s before retrying. `tpatch land %s` may continue into a new landing after recovery",
 				msg, publishErr, landJournalDirRel, slug)
 			if closeErr != nil {
 				return fmt.Errorf("%s\nadditionally: cleaning up the temporary index failed: %v", out, closeErr)
@@ -605,7 +611,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 	if postContaminated, postAuditErr := gitutil.AuditIndexEntriesForNestedWorktreesEnv(s.Root, txEnv); postAuditErr != nil {
 		closeErr := tx.Close()
 		out := fmt.Sprintf("land: commit succeeded, recovery pending — the post-commit worktree audit could not run: %v.\n"+
-			"HEAD advanced; re-run `tpatch land %s` to complete the publication", postAuditErr, slug)
+			"HEAD advanced. Inspect the commit, staged changes and any journal evidence before retrying. `tpatch land %s` may continue into a new landing after recovery", postAuditErr, slug)
 		if closeErr != nil {
 			return fmt.Errorf("%s\nadditionally: %v", out, closeErr)
 		}
@@ -677,7 +683,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 	if rerr := refreshLandJournalAfterCommit(s.Root, slug, tx, landPhaseCommitted); rerr != nil {
 		closeErr := tx.Close()
 		out := fmt.Sprintf("land: commit succeeded, recovery pending — recording the post-commit index state failed: %v.\n"+
-			"HEAD advanced; re-run `tpatch land %s` to complete the publication", rerr, slug)
+			"HEAD advanced. Inspect the commit, staged changes and any journal evidence before retrying. `tpatch land %s` may continue into a new landing after recovery", rerr, slug)
 		if closeErr != nil {
 			return errors.Join(evidenceErr, fmt.Errorf("%s\nadditionally: %w", out, closeErr))
 		}

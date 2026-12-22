@@ -7,6 +7,93 @@ import (
 	"path/filepath"
 )
 
+// Git can replace its index on each successful add or write-tree. Never
+// adopt the output of a failed command, or infer ownership during abort.
+func (tx *IndexTransaction) UpdateScratch(write func() error) error {
+	if err := tx.checkScratch(); err != nil {
+		return err
+	}
+	if err := write(); err != nil {
+		return err
+	}
+	return tx.recordScratch()
+}
+
+func (tx *IndexTransaction) recordScratch() error {
+	if err := tx.alternateDir.Check(); err != nil {
+		return err
+	}
+	info, err := indexIdentity(tx.TempPath, false)
+	if err != nil {
+		return fmt.Errorf("identify retained index: %w", err)
+	}
+	state, err := CaptureIndexFileState(tx.TempPath)
+	if err != nil {
+		return err
+	}
+	if !state.Existed {
+		return fmt.Errorf("retained index disappeared")
+	}
+	tx.scratchInfo, tx.scratchState = info, state
+	return nil
+}
+
+func (tx *IndexTransaction) checkScratch() error {
+	if err := tx.alternateDir.Check(); err != nil {
+		return err
+	}
+	now, err := CaptureIndexFileState(tx.TempPath)
+	if err != nil {
+		return err
+	}
+	if tx.scratchInfo == nil && !now.Existed {
+		return nil
+	}
+	if tx.scratchInfo == nil || !tx.scratchState.Matches(now) {
+		return fmt.Errorf("retained index missing or changed")
+	}
+	info, err := indexIdentity(tx.TempPath, false)
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(tx.scratchInfo, info) {
+		return fmt.Errorf("retained index replaced")
+	}
+	return nil
+}
+
+// RemoveScratch is only for a caller-owned alternate before installation.
+func (tx *IndexTransaction) RemoveScratch(journal string) error {
+	if filepath.Dir(journal) != tx.alternateDir.path {
+		return fmt.Errorf("unexpected journal directory")
+	}
+	if _, err := os.Lstat(journal); err == nil {
+		return fmt.Errorf("journal exists; preserving retained index")
+	} else if !os.IsNotExist(err) {
+		return err
+	}
+	if err := tx.checkScratch(); err != nil {
+		return fmt.Errorf("cannot prove scratch ownership; left untouched: %w", err)
+	}
+	if tx.scratchInfo == nil {
+		return nil
+	}
+	if err := os.Remove(tx.TempPath); err != nil {
+		return err
+	}
+	return tx.alternateDir.Sync()
+}
+
+func (tx *IndexTransaction) InstallJournal(path string, body []byte) error {
+	if filepath.Dir(path) != tx.alternateDir.path || tx.scratchInfo == nil {
+		return fmt.Errorf("unbound journal or retained index")
+	}
+	if err := tx.checkScratch(); err != nil {
+		return err
+	}
+	return tx.alternateDir.writeFile(path, body, 0600, tx.checkScratch)
+}
+
 // IndexDirectory binds a later barrier to the directory observed before
 // mutation. Use handle-derived identity: Windows path stats can defer ID lookup.
 type IndexDirectory struct {
