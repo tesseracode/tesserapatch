@@ -72,27 +72,6 @@ func TestRGAS5DoctorMissingCoverageRequiresReadablePair(t *testing.T) {
 	}
 }
 
-func rgaS5ReadOnlyGitWrapper(t *testing.T) *gitWrapper {
-	t.Helper()
-	wrapper := installGitWrapper(t)
-	path := filepath.Join(wrapper.dir, "git")
-	raw, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	const field = `\037GIT_INDEX_FILE=%s\n`
-	const argument = `"${GIT_INDEX_FILE-}"`
-	if strings.Count(string(raw), field) != 1 || strings.Count(string(raw), argument) != 1 {
-		t.Fatal("readonly envelope instrumentation no longer matches the real Git wrapper")
-	}
-	script := strings.Replace(string(raw), field, `\037GIT_INDEX_FILE=%s\037GIT_OPTIONAL_LOCKS=%s\n`, 1)
-	script = strings.Replace(script, argument, argument+` "${GIT_OPTIONAL_LOCKS-}"`, 1)
-	if err := os.WriteFile(path, []byte(script), 0755); err != nil {
-		t.Fatal(err)
-	}
-	return wrapper
-}
-
 func rgaS5GitCallPrefix(call gitCall, prefix ...string) bool {
 	if len(call.Args) < len(prefix) {
 		return false
@@ -140,7 +119,7 @@ func TestRGAS5Rung3AndDoctorCaptureGitEnvelope(t *testing.T) {
 	t.Setenv("LC_ALL", "fr_FR.UTF-8")
 	t.Setenv("GIT_NO_LAZY_FETCH", "0")
 	t.Setenv("GIT_OPTIONAL_LOCKS", "1")
-	wrapper := rgaS5ReadOnlyGitWrapper(t)
+	wrapper := installGitWrapper(t)
 	for _, consumer := range []string{"verify-rung3", "doctor-d10-fix"} {
 		t.Run(consumer, func(t *testing.T) {
 			wrapper.Reset()

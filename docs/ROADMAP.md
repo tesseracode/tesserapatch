@@ -15,6 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D303 — #58 ACCEPTED (6322ac15..b60037a4):** Native Git
+fixtures and read-only snapshot controls. Full Windows parity remains open.
+
 **✅ OL-D301 — #57 ACCEPTED (c35a87d8..0db188d5):** Check no-record
 landing evidence and staged artifacts. Windows durability remains open.
 

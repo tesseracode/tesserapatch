@@ -4,6 +4,10 @@
 
 **Cluster state**: AWAITING REVIEW
 
+OL-D304: #59 incorporates #58 at 986c0fd6. Only the supervisor log
+conflicted. Preserve the original macOS run before pushing; qualify
+the combined revision separately. Native Windows proof remains open.
+
 WD-3 6a009e43: all three independent static reviews approved with
 notes. Passed 87 focused top-level tests, the full gitutil package,
 CLI build, cli/gitutil vet, formatting and Windows amd64 test cross-builds.
@@ -68,6 +72,29 @@ Next: revise and repeat all three static reviews before execution.
 Review lock replacement, uncertain rename and cleanup paths. Windows
 handle access, filesystem support and cross-platform behavior remain
 unverified; no release qualification or universal power-loss guarantee.
+
+OL-D303: #58 accepted at b60037a4 against 6322ac15. Next: reconcile
+landing durability separately; #17 remains open.
+
+WP-1 (2026-12-21, branch only): #17 Windows verification and Git
+attribute fixtures. WAVE_BASE c35a87d824f39f1e3486055169d12401ddd43ea8.
+Replaced shell wrappers in verify_landed_fixture, grouph, overlap and
+rev1–3 fold tests with windows_git_fixture_test.go (native test binary
+on every OS). capture_attributes_test.go now queries current metadata
+directly. Three static reviews approved 72590355 with notes. Offline
+gitutil passed; workflow compile blocked by recipe_authority_s5_doctor_test.go
+rewriting the old shell script. WP-2: approved expansion replaces that
+instrumentation with direct GIT_OPTIONAL_LOCKS recording and checks
+ACL13 containment by component in verify_landed_groupabc_test.go.
+All three static rechecks approved d5395abd with notes. Offline serial
+macOS qualification passed 82 top-level tests (42 names from the Windows
+failure inventory), including all three bad-environment controls. Windows
+amd64 test binaries cross-compiled; CLI build and formatting passed.
+OL-D302: reconciled tracking with #57 at 6322ac15. The earlier Windows
+advisory suite timed out in workflow after 40 minutes. The replacement
+run 50861648851 passed five validation jobs, release skipped. Windows
+finished without a timeout or new failure names; 270 top-level failures
+remain under #17. Main run 50861288754 passed before integration.
 
 OL-D301: #57 accepted c35a87d8..0db188d5. Earlier pending notes below
 are superseded. Windows landing and recovery still fail at directory

@@ -279,7 +279,7 @@ func TestACL12_TempIndexRemovedOnEveryExitPath(t *testing.T) {
 }
 
 // AC-L13 — the temp index is created OUTSIDE the tracked working tree
-// (inside the gitignored `.tpatch/local/` root).
+// (under the Git directory).
 func TestACL13_TempIndexOutsideTrackedTree(t *testing.T) {
 	f := newLadderFixture(t)
 	ctx := newVerifyRunContext(f.Store)
@@ -288,7 +288,8 @@ func TestACL13_TempIndexOutsideTrackedTree(t *testing.T) {
 	// D11: the isolated index lives under the git dir (measured E24:
 	// invisible to `git status`, never an untracked entry) — never
 	// inside the tracked working tree.
-	if !strings.HasPrefix(dir, gitDir) {
+	rel, err := filepath.Rel(filepath.FromSlash(gitDir), dir)
+	if err != nil || rel == "." || !filepath.IsLocal(rel) {
 		t.Fatalf("temp index dir=%q is not under the git dir %q", dir, gitDir)
 	}
 	if err := os.MkdirAll(dir, 0o755); err != nil {

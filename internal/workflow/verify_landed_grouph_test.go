@@ -154,31 +154,10 @@ func TestACL110_SnapshotInstabilityIsDetected(t *testing.T) {
 }
 
 // installMutatingGitWrapper installs a `git` shim that rewrites `path`
-// once, on its first invocation, before forwarding to the real git.
+// once, on the third non-admission invocation, before forwarding to Git.
 func installMutatingGitWrapper(t *testing.T, path string) {
 	t.Helper()
-	realGit := mustLookGit(t)
-	dir := t.TempDir()
-	stamp := filepath.Join(dir, "done")
-	// The inventory is captured AFTER `git --version` and BEFORE the
-	// preflight, so the mutation must land on a later call to model a
-	// genuinely concurrent write.
-	// ADR-013 Amendment 5 D47's pre-capture admission calls pass through
-	// uncounted so the mutation keeps its released position.
-	script := "#!/bin/sh\n" + a5AdmissionPassthrough(realGit) + fmt.Sprintf(`n=0
-if [ -f %q ]; then n=$(cat %q); fi
-n=$((n+1))
-printf '%%s' "$n" > %q
-if [ "$n" = "3" ]; then
-  printf 'mutated by the PATH wrapper\n' >> %q
-fi
-exec %q "$@"
-`, stamp, stamp, stamp, path, realGit)
-	shim := filepath.Join(dir, "git")
-	if err := os.WriteFile(shim, []byte(script), 0o755); err != nil {
-		t.Fatalf("write shim: %v", err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installVerifyGit(t, verifyGitPlan{Mutation: "append", Path: path})
 }
 
 // AC-L111 — an unreadable status.json is an Err row, never dropped:

@@ -25,13 +25,13 @@ import (
 func TestRev3_HistoricalV8BroadPhraseFailureIsUnavailable(t *testing.T) {
 	for _, tc := range []struct {
 		name   string
-		exit   string
+		exit   int
 		stderr string
 	}{
-		{"exit-128-new-file", "128", "wrapper: new file mode 100644"},
-		{"exit-128-already-exists", "128", "shim: already exists"},
-		{"exit-137-signalled", "137", `error: No valid patches in input (allow with "--allow-empty")`},
-		{"exit-127-not-found", "127", "error: corrupt patch at line 5"},
+		{"exit-128-new-file", 128, "wrapper: new file mode 100644"},
+		{"exit-128-already-exists", 128, "shim: already exists"},
+		{"exit-137-signalled", 137, `error: No valid patches in input (allow with "--allow-empty")`},
+		{"exit-127-not-found", 127, "error: corrupt patch at line 5"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newLadderFixture(t)
@@ -58,7 +58,7 @@ func TestRev3_HistoricalV8BroadPhraseFailureIsUnavailable(t *testing.T) {
 // narrowed grammar did not cost the missing-object classification.
 func TestRev3_HistoricalV8MissingObjectStillReachesR22(t *testing.T) {
 	f := newLadderFixture(t)
-	installShadowApplyFailureGitExit(t, "error: failed to read src/app.txt", "128")
+	installShadowApplyFailureGitExit(t, "error: failed to read src/app.txt", 128)
 	r := f.Verify()
 	if r.LandingEvidence.State != EvidenceHistoryIncomplete {
 		t.Fatalf("evidence=%q want history-incomplete", r.LandingEvidence.State)
@@ -97,7 +97,7 @@ func TestRev3_MalformedPatchStillGetsAPatchAnswer(t *testing.T) {
 // qualification probes are the ones failing.
 func TestRev3_LadderBroadPhraseFailureIsNotAnAnswer(t *testing.T) {
 	f := newLadderFixture(t)
-	installFailingCachedApplyGitExit(t, "wrapper: deleted file mode 100644", "128")
+	installFailingCachedApplyGitExit(t, "wrapper: deleted file mode 100644", 128)
 	r := f.Verify()
 	if r.Verdict != "failed" {
 		t.Fatalf("verdict=%s want failed", r.Verdict)
@@ -115,7 +115,7 @@ func TestRev3_LadderBroadPhraseFailureIsNotAnAnswer(t *testing.T) {
 // missing-object half.
 func TestRev3_LadderMissingObjectStillReachesR22(t *testing.T) {
 	f := newLadderFixture(t)
-	installFailingCachedApplyGitExit(t, "error: failed to read src/app.txt", "128")
+	installFailingCachedApplyGitExit(t, "error: failed to read src/app.txt", 128)
 	r := f.Verify()
 	if r.LandingEvidence.State != EvidenceHistoryIncomplete {
 		t.Fatalf("evidence=%q want history-incomplete", r.LandingEvidence.State)
@@ -179,38 +179,16 @@ func TestRev3_VerifyRunsUnderCLocale(t *testing.T) {
 
 // installShadowApplyFailureGitExit fails the shadow-side
 // `git apply --check` (no `--cached`) with a chosen exit code.
-func installShadowApplyFailureGitExit(t *testing.T, msg, exit string) {
+func installShadowApplyFailureGitExit(t *testing.T, msg string, exit int) {
 	t.Helper()
-	realGit := mustLookGit(t)
-	dir := t.TempDir()
-	script := "#!/bin/sh\nisapply=0\ncached=0\nfor a in \"$@\"; do\n" +
-		"  [ \"$a\" = \"apply\" ] && isapply=1\n" +
-		"  [ \"$a\" = \"--cached\" ] && cached=1\ndone\n" +
-		"if [ \"$isapply\" = \"1\" ] && [ \"$cached\" = \"0\" ]; then\n" +
-		"  echo " + rev1ShellQuote(msg) + " >&2\n  exit " + exit + "\nfi\n" +
-		"exec " + realGit + " \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
-		t.Fatalf("write shim: %v", err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installVerifyGit(t, verifyGitPlan{Fail: "apply", Cached: new(false), Message: msg, Exit: exit})
 }
 
 // installFailingCachedApplyGitExit fails the isolated-index probes with a
 // chosen exit code.
-func installFailingCachedApplyGitExit(t *testing.T, msg, exit string) {
+func installFailingCachedApplyGitExit(t *testing.T, msg string, exit int) {
 	t.Helper()
-	realGit := mustLookGit(t)
-	dir := t.TempDir()
-	script := "#!/bin/sh\nisapply=0\ncached=0\nfor a in \"$@\"; do\n" +
-		"  [ \"$a\" = \"apply\" ] && isapply=1\n" +
-		"  [ \"$a\" = \"--cached\" ] && cached=1\ndone\n" +
-		"if [ \"$isapply\" = \"1\" ] && [ \"$cached\" = \"1\" ]; then\n" +
-		"  echo " + rev1ShellQuote(msg) + " >&2\n  exit " + exit + "\nfi\n" +
-		"exec " + realGit + " \"$@\"\n"
-	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
-		t.Fatalf("write shim: %v", err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installVerifyGit(t, verifyGitPlan{Fail: "apply", Cached: new(true), Message: msg, Exit: exit})
 }
 
 func assertNoTempIndexLeak(t *testing.T, root string) {

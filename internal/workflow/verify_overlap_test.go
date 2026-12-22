@@ -500,18 +500,7 @@ func TestOverlapLandingOrderRule(t *testing.T) {
 // other git call is real.
 func installFailingAncestryGit(t *testing.T, ancestor, descendant string) {
 	t.Helper()
-	realGit := mustLookGit(t)
-	dir := t.TempDir()
-	script := fmt.Sprintf(`#!/bin/sh
-case " $* " in *" merge-base --is-ancestor %s %s "*)
-  echo "fatal: simulated object store failure" >&2; exit 128;;
-esac
-exec %q "$@"
-`, ancestor, descendant, realGit)
-	if err := os.WriteFile(filepath.Join(dir, "git"), []byte(script), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
+	installVerifyGit(t, verifyGitPlan{Ancestor: ancestor, Descendant: descendant})
 }
 
 // E5 execution failure (review rev-1 F3): when Git cannot answer either
@@ -649,10 +638,9 @@ func TestOverlapGitNeverReadsLiveArtifacts(t *testing.T) {
 	if len(callsWithSubcommand(calls, "apply")) == 0 {
 		t.Fatal("the wrapper saw no git apply; the guard proves nothing")
 	}
-	live := string(filepath.Separator) + filepath.Join(".tpatch", "features") + string(filepath.Separator)
 	for _, c := range calls {
 		for _, a := range c.Args {
-			if strings.Contains(a, live) {
+			if strings.Contains("/"+filepath.ToSlash(a)+"/", "/.tpatch/features/") {
 				t.Fatalf("git read a live feature artifact: %q", c.Args)
 			}
 		}

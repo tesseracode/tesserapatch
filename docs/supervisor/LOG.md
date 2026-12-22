@@ -1,3 +1,12 @@
+## Decision — OL-D304 — 2026-12-22 UTC
+
+Integrate #58 at 986c0fd6 into #59. Preserve both review histories.
+Pre-integration Windows job 157410489786 reported 213 top-level
+failures. The only additional name against 156983547017 was
+TestRGAS5CaptureInstalledUnusedConversionsStayUsable, also observed
+at the same assertion in #57 job 156897711966. Requalify combined
+sources; no claim of native named passes from advisory output.
+
 ## Review and decision — WD-3 Opus — 2026-12-22 UTC
 
 **Reviewer**: Claude Opus 5.5, static, 6322ac15..6a009e43.
@@ -84,6 +93,86 @@ Match the actual published mode on retry and avoid stale-index/reset
 advice when installation is uncertain. Exercise replacement, missing
 evidence, two-pass recovery with distinct modes and repeated interruption.
 Supervisor holds qualification pending revisions and three rechecks.
+## Decision — OL-D303 — 2026-12-22 UTC
+
+Accept #58 under OL-D107 §11 at b60037a4ee601091f4870947f44bf9c6df692ef3
+plus tracking only. Base run 50861288754 passed on 6322ac15.
+No production, workflow policy or release changes.
+
+## Qualification — WP-2 integration — 2026-12-22 UTC
+
+Run 50861648851 on b60037a4ee601091f4870947f44bf9c6df692ef3
+passed all five validation jobs after the macOS capacity retry;
+release skipped. All ten fixture files match reviewed d5395abd.
+Windows job 156985025098 completed without timeout. Against base
+156983547017, top-level failures fell from 310 to 270 and unique
+names including subtests from 651 to 580, with no new names.
+Keep #17 open. Integration held until the base macOS retry passed.
+
+## Decision — OL-D302 — 2026-12-21 UTC
+
+Integrate #57's accepted main at 6322ac15 into #58. Preserve both
+review histories. The earlier Windows suite timed out in workflow;
+do not interpret fewer reported failures as confirmed parity.
+
+## Qualification — WP-2 — 2026-12-21 UTC
+
+d5395abdbc8cb0dfac145515ec37eb8967525eb0: 82 focused tests passed
+on macOS (gitutil 4.942s, workflow 48.121s), offline at nice +10,
+GOMAXPROCS=1, -p=1, -count=1. Windows amd64 test cross-compilation,
+local CLI build, gofmt and diff checks passed. No full local gate.
+Native Windows timing and the eight-package inventory remain open.
+
+## Review — WP-2 Gemini — 2026-12-21 UTC
+
+Gemini 4 Neon: APPROVED WITH NOTES on d5395abd. No static blockers;
+all ten call prefixes and three negative controls remain. Watch Windows
+binary-copy latency and confirm native results.
+
+## Review — WP-2 Opus — 2026-12-21 UTC
+
+Claude Opus 5.5: APPROVED WITH NOTES on d5395abd. No static blockers;
+optional-lock instrumentation replaces script surgery. Watch path aliases.
+
+## Review — WP-2 inherited — 2026-12-21 UTC
+
+GPT-6.3 Astra: APPROVED WITH NOTES on d5395abd. No static blockers;
+stale caller removed, strict lexical containment. Suggested matching
+individual environment diagnostics in sensitivity controls.
+
+## Qualification — WP-1 — 2026-12-21 UTC
+
+Focused Git capture tests passed. Workflow compilation exposed a caller
+that rewrites the recorder to add GIT_OPTIONAL_LOCKS. Stop qualification
+until the caller uses native instrumentation and the revision is reviewed.
+
+## Review — WP-1 Gemini — 2026-12-21 UTC
+
+Gemini 4 Neon: APPROVED WITH NOTES on 72590355, static only. No blockers.
+Noted executable casing, empty logs and native runtime risks. Retain strict
+log parsing: an interrupted write should fail, not look like zero calls.
+
+## Review — WP-1 Opus — 2026-12-21 UTC
+
+Claude Opus 5.5: APPROVED WITH NOTES on 72590355, static only. No
+blockers. Watch binary-copy overhead and fixture mode coverage. Negative
+controls retained; no caller combines the different native shim modes.
+
+## Review — WP-1 inherited — 2026-12-21 UTC
+
+GPT-6.3 Astra: APPROVED WITH NOTES on 72590355, static only. No blockers.
+Preserves failure modes and snapshot checks. Suggested correcting the
+mutation comment, controlling locale and checking mutation timing directly.
+
+## Investigation — WP-1 — 2026-12-21 UTC
+
+#17, branch only. Job 156744917368 timed out at the package limit
+two seconds into the overlap guard. Job 156774949664 completed workflow
+in 2121.876s; top-level failures: candidate 2, cli 179, gitutil 36,
+intentpub 1, provider 2, rescap 22, store 16, workflow 43. Windows
+bypasses shell shims named git. Eight capture tests reported a changed
+tree; stale enumeration timestamps are a hypothesis pending native data.
+Keep all metadata and hash checks. No CI, timeout or production changes.
 
 ## Decision — OL-D301 — 2026-12-21 UTC
 
