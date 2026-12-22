@@ -24522,3 +24522,11 @@ tuples, conversions, conditional retries, registry preservation and
 compound recovery diagnostics. Focused runs and five hosted jobs passed.
 The Windows advisory suite cannot complete the new landing cases:
 existing directory sync failures prevent alternate-index setup.
+
+## 2026-12-22 08:05 UTC — OL-D302–303
+
+6322ac15..b60037a4 (#58). Native Git fixtures replace shell wrappers;
+WP-2 caught the remaining doctor wrapper dependency and corrected
+component-aware containment. Three approvals with notes in both rounds.
+82 focused tests and five hosted jobs passed. Windows advisory completed
+with 270 top-level failures, no new names against base. #17 remains open.

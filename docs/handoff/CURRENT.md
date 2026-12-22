@@ -2,7 +2,10 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
+
+OL-D303: #58 accepted at b60037a4 against 6322ac15. Next: reconcile
+landing durability separately; #17 remains open.
 
 WP-1 (2026-12-21, branch only): #17 Windows verification and Git
 attribute fixtures. WAVE_BASE c35a87d824f39f1e3486055169d12401ddd43ea8.
@@ -19,9 +22,10 @@ macOS qualification passed 82 top-level tests (42 names from the Windows
 failure inventory), including all three bad-environment controls. Windows
 amd64 test binaries cross-compiled; CLI build and formatting passed.
 OL-D302: reconciled tracking with #57 at 6322ac15. The earlier Windows
-advisory suite timed out in workflow after 40 minutes. Inspect the new
-run for native fixture results and completeness. Full parity remains
-open under #17.
+advisory suite timed out in workflow after 40 minutes. The replacement
+run 50861648851 passed five validation jobs, release skipped. Windows
+finished without a timeout or new failure names; 270 top-level failures
+remain under #17. Main run 50861288754 passed before integration.
 
 OL-D301: #57 accepted c35a87d8..0db188d5. Earlier pending notes below
 are superseded. Windows landing and recovery still fail at directory

@@ -1,3 +1,19 @@
+## Decision — OL-D303 — 2026-12-22 UTC
+
+Accept #58 under OL-D107 §11 at b60037a4ee601091f4870947f44bf9c6df692ef3
+plus tracking only. Base run 50861288754 passed on 6322ac15.
+No production, workflow policy or release changes.
+
+## Qualification — WP-2 integration — 2026-12-22 UTC
+
+Run 50861648851 on b60037a4ee601091f4870947f44bf9c6df692ef3
+passed all five validation jobs after the macOS capacity retry;
+release skipped. All ten fixture files match reviewed d5395abd.
+Windows job 156985025098 completed without timeout. Against base
+156983547017, top-level failures fell from 310 to 270 and unique
+names including subtests from 651 to 580, with no new names.
+Keep #17 open. Integration held until the base macOS retry passed.
+
 ## Decision — OL-D302 — 2026-12-21 UTC
 
 Integrate #57's accepted main at 6322ac15 into #58. Preserve both
