@@ -534,9 +534,15 @@ func runLand(cmd *cobra.Command, slug string) error {
 	if err := writeLandJournal(s.Root, slug, tx, preHead); err != nil {
 		var installed *gitutil.InstalledWriteError
 		journalInstalled = errors.As(err, &installed)
+		if journalInstalled {
+			return abort(fmt.Errorf("land: %w. No commit attempted. The journal and retained index were kept; inspect HEAD and staged changes before retrying `tpatch land %s`. Recovery can stage the retained files and the command may continue", err, slug))
+		}
 		return abort(fmt.Errorf("land: %w", err))
 	}
 	journalInstalled = true
+	if err := tx.CheckSyncedAlternate(); err != nil {
+		return abort(fmt.Errorf("land: no commit attempted; inspect the installed journal: %w", err))
+	}
 	// The commit runs against the TEMP index while the live index lock
 	// is held, so hooks inherit GIT_INDEX_FILE and see exactly the
 	// audited state — normal hook semantics, isolated substrate.
@@ -692,8 +698,8 @@ func runLand(cmd *cobra.Command, slug string) error {
 		closeErr := tx.Close()
 		msg := fmt.Sprintf(
 			"land: commit succeeded, recovery pending — HEAD advanced but publishing the resulting index failed: %v.\n"+
-				"Inspect HEAD and the stale index; the evidence is retained in %s.\n"+
-				"Re-run `tpatch land %s` to complete the publication, or run `git reset` to resynchronise the index yourself",
+				"Inspect HEAD and the index before retrying; publication may already have taken effect. Check evidence in %s.\n"+
+				"Recovery runs at the start of `tpatch land %s` and the command may continue. Preserve staged changes and do not blindly repeat the commit",
 			err, landJournalDirRel, slug)
 		if closeErr != nil {
 			return errors.Join(evidenceErr, fmt.Errorf("%s\nadditionally: cleaning up the temporary index failed: %v", msg, closeErr))

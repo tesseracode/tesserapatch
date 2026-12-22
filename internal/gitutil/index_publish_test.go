@@ -3,12 +3,96 @@
 package gitutil
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 )
+
+func TestPublishParentChangedBeforeRename(t *testing.T) {
+	resetPublishHooks(t)
+	dir := filepath.Join(t.TempDir(), "parent")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	var substitute string
+	publishHookRename = func(string) error {
+		files, err := os.ReadDir(dir)
+		if err != nil || len(files) != 1 {
+			t.Fatalf("temp: %v %v", files, err)
+		}
+		substitute = filepath.Join(dir, files[0].Name())
+		if err := os.Rename(dir, dir+".old"); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Mkdir(dir, 0700); err != nil {
+			t.Fatal(err)
+		}
+		return os.WriteFile(substitute, []byte("foreign"), 0600)
+	}
+	err := DurableWriteFile(dir, filepath.Join(dir, "index"), []byte("ours"), 0600)
+	var installed *InstalledWriteError
+	if err == nil || errors.As(err, &installed) || !strings.Contains(err.Error(), "cannot safely remove publish temp") {
+		t.Fatalf("unsafe cleanup not reported: %v", err)
+	}
+	if b, err := os.ReadFile(substitute); err != nil || string(b) != "foreign" {
+		t.Fatalf("substitute %q: %v", b, err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "index")); !os.IsNotExist(err) {
+		t.Fatalf("unexpected publication: %v", err)
+	}
+}
+
+func TestPublishLockRemovalRetry(t *testing.T) {
+	for _, step := range []string{"unlink", "barrier", "missing"} {
+		t.Run(step, func(t *testing.T) {
+			_, tx, _ := stagedTransaction(t)
+			if err := tx.LockLive(); err != nil {
+				t.Fatal(err)
+			}
+			oldRemove, oldSync := unlinkIndexLock, syncAfterLockRemoval
+			defer func() { unlinkIndexLock, syncAfterLockRemoval = oldRemove, oldSync }()
+			injected := errors.New("release failure")
+			switch step {
+			case "unlink":
+				unlinkIndexLock = func(string) error { return injected }
+			case "barrier":
+				syncAfterLockRemoval = func(*IndexDirectory) error { return injected }
+			case "missing":
+				if err := tx.lockFile.Close(); err != nil {
+					t.Fatal(err)
+				}
+				tx.lockFile = nil
+				if err := os.Remove(tx.LockPath()); err != nil {
+					t.Fatal(err)
+				}
+				injected = os.ErrNotExist
+			}
+			if err := tx.PublishLocked(); !errors.Is(err, injected) || tx.lockOwned != (step == "unlink") {
+				t.Fatalf("owned=%t, error=%v", tx.lockOwned, err)
+			}
+			unlinkIndexLock, syncAfterLockRemoval = oldRemove, oldSync
+			if step != "unlink" {
+				if err := os.WriteFile(tx.LockPath(), []byte("foreign"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := tx.Close(); err != nil {
+				t.Fatal(err)
+			}
+			got, err := os.ReadFile(tx.LockPath())
+			if step == "unlink" {
+				if !os.IsNotExist(err) {
+					t.Fatalf("Close did not retry: %v", err)
+				}
+			} else if err != nil || string(got) != "foreign" {
+				t.Fatalf("foreign lock %q: %v", got, err)
+			}
+		})
+	}
+}
 
 // resetPublishHooks clears every failure seam after a test.
 func resetPublishHooks(t *testing.T) {
@@ -83,12 +167,17 @@ func TestPublishFailureSeamsCleanOwnedLockAndNeverTruncate(t *testing.T) {
 			seam.set(func(string) error { return fmt.Errorf("injected %s failure", seam.name) })
 
 			perr := tx.PublishLocked()
+			var installed *InstalledWriteError
+			if errors.As(perr, &installed) != (seam.name == "dir fsync") {
+				t.Fatalf("incorrect installation result for %s: %v", seam.name, perr)
+			}
 			if seam.name == "dir fsync" {
 				// The rename already happened, so publication is
 				// materially complete; the error is still surfaced.
 				if perr == nil {
 					t.Fatal("a directory-fsync failure must be reported")
 				}
+
 			} else if perr == nil {
 				t.Fatalf("the %s seam must produce an error", seam.name)
 			}

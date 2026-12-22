@@ -598,11 +598,11 @@ func TestRecoverLandPostimageCleansWithoutRewrite(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Simulate "a previous recovery already published it": the live
-	// index is byte-identical to the retained one, with its mode.
+	// index has retained bytes and the original live permissions.
 	if err := os.WriteFile(cs.livePath, retained, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chmod(cs.livePath, 0o600); err != nil {
+	if err := os.Chmod(cs.livePath, cs.liveMode); err != nil {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(cs.livePath)

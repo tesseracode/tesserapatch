@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -22,11 +23,11 @@ func TestIndexWindowsNativeBarriers(t *testing.T) {
 	if out, err := exec.Command("cmd", "/d", "/c", "mklink", "/J", link, dir).CombinedOutput(); err != nil {
 		t.Fatalf("junction: %s: %v", out, err)
 	}
-	if err := flushIndexObject(link, d.info, true); err == nil {
-		t.Fatal("followed junction to matching directory")
+	if err := flushIndexObject(link, d.info, true); err == nil || !strings.Contains(err.Error(), "refusing index reparse point") {
+		t.Fatalf("expected specific junction refusal on flush: %v", err)
 	}
-	if _, err := BindIndexDirectory(link); err == nil {
-		t.Fatal("bound junction")
+	if _, err := BindIndexDirectory(link); err == nil || !strings.Contains(err.Error(), "refusing index reparse point") {
+		t.Fatalf("expected specific junction refusal on bind: %v", err)
 	}
 	path := filepath.Join(dir, "index")
 	if err := os.WriteFile(path, []byte("unchanged"), 0600); err != nil {

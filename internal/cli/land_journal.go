@@ -225,6 +225,35 @@ func resolveJournalPath(repoRoot, rel, abs string) string {
 	return abs
 }
 
+var syncLandAlternate = (*gitutil.IndexTransaction).SyncAlternateIndex
+
+func stagedLandIdentity(repoRoot string, tx *gitutil.IndexTransaction) (string, landJournalFileState, error) {
+	var empty landJournalFileState
+	info, err := os.Lstat(tx.TempPath)
+	if err != nil {
+		return "", empty, fmt.Errorf("inspect retained index: %w", err)
+	}
+	if !info.Mode().IsRegular() {
+		return "", empty, fmt.Errorf("retained index is not regular")
+	}
+	// Never let write-tree turn missing staging evidence into an empty tree.
+	tree, err := indexTree(repoRoot, tx.TempPath)
+	if err != nil {
+		return "", empty, fmt.Errorf("compute the retained index tree: %w", err)
+	}
+	if err := syncLandAlternate(tx); err != nil {
+		return "", empty, fmt.Errorf("sync retained index: %w", err)
+	}
+	state, err := journalFileIdentity(tx.TempPath)
+	if err != nil {
+		return "", empty, fmt.Errorf("hash the retained index: %w", err)
+	}
+	if !state.Exists {
+		return "", empty, fmt.Errorf("retained index disappeared before journalling")
+	}
+	return tree, state, nil
+}
+
 // writeLandJournal durably persists the pre-commit journal describing
 // the live preimage and the retained alternate index (which the caller
 // has already built in place).
@@ -236,21 +265,9 @@ func writeLandJournal(repoRoot, slug string, tx *gitutil.IndexTransaction, preHe
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		return fmt.Errorf("create land journal directory: %w", err)
 	}
-	// Tree first: write-tree rewrites the index, so the hash must be
-	// taken afterwards or it will not describe the file on disk.
-	tree := ""
-	if _, statErr := os.Lstat(tx.TempPath); statErr == nil {
-		var terr error
-		if tree, terr = indexTree(repoRoot, tx.TempPath); terr != nil {
-			return fmt.Errorf("compute the retained index tree: %w", terr)
-		}
-	}
-	if err := tx.SyncAlternateIndex(); err != nil {
-		return err
-	}
-	retained, err := journalFileIdentity(tx.TempPath)
+	tree, retained, err := stagedLandIdentity(repoRoot, tx)
 	if err != nil {
-		return fmt.Errorf("hash the retained index: %w", err)
+		return err
 	}
 
 	liveState := tx.LiveState()
@@ -291,20 +308,9 @@ func refreshLandJournalAfterCommit(repoRoot, slug string, tx *gitutil.IndexTrans
 	if j == nil {
 		return fmt.Errorf("land journal disappeared before it could be refreshed")
 	}
-	// Tree first (write-tree rewrites the index), then fsync, then hash.
-	tree := ""
-	if _, statErr := os.Lstat(tx.TempPath); statErr == nil {
-		var terr error
-		if tree, terr = indexTree(repoRoot, tx.TempPath); terr != nil {
-			return fmt.Errorf("compute the retained index tree: %w", terr)
-		}
-	}
-	if err := tx.SyncAlternateIndex(); err != nil {
-		return err
-	}
-	post, err := journalFileIdentity(tx.TempPath)
+	tree, post, err := stagedLandIdentity(repoRoot, tx)
 	if err != nil {
-		return fmt.Errorf("hash the retained index: %w", err)
+		return err
 	}
 	j.RetainedPost = &post
 	j.RetainedPostTree = tree
@@ -433,10 +439,12 @@ const (
 )
 
 func classifyLive(j *landJournal, current landJournalFileState) liveClass {
+	post := j.retainedIdentity()
+	post.Mode = uint32(gitutil.PublishedIndexMode(os.FileMode(j.LiveIndexPre.Mode), os.FileMode(post.Mode)))
 	switch {
 	case current.matches(j.LiveIndexPre):
 		return livePreimage
-	case current.matches(j.retainedIdentity()):
+	case post.Exists && current.matches(post):
 		return livePostimage
 	default:
 		return liveDivergent
@@ -615,18 +623,34 @@ func recoverUnderLock(repoRoot, slug string, j *landJournal, livePath string, wa
 		if rerr != nil {
 			return fail(fmt.Sprintf("the retained index could not be read: %v", rerr))
 		}
-		mode := os.FileMode(j.LiveIndexPre.Mode)
-		if mode == 0 {
-			mode = 0o644
-		}
-		liveDir := filepath.Dir(livePath)
-		if err := lock.dir.Check(); err != nil {
-			return fail(err.Error())
+		sum := sha256.Sum256(body)
+		if hex.EncodeToString(sum[:]) != retainedNow.SHA256 {
+			return fail("retained index changed before publication")
 		}
 		if perr := recipereceipt.CheckSlotWrite(repoRoot, livePath); perr != nil {
 			return fail(fmt.Sprintf("publishing the retained index refused: %v", perr))
 		}
-		if perr := gitutil.DurableWriteFile(liveDir, livePath, body, mode); perr != nil {
+		check := func() error {
+			if err := retainedDir.Check(); err != nil {
+				return err
+			}
+			now, err := journalFileIdentity(retainedAbs)
+			if err != nil {
+				return err
+			}
+			if !retainedNow.matches(now) {
+				return fmt.Errorf("retained index changed before rename")
+			}
+			live, err := journalFileIdentity(livePath)
+			if err != nil {
+				return err
+			}
+			if !live.matches(j.LiveIndexPre) {
+				return fmt.Errorf("live index changed before rename")
+			}
+			return lock.check()
+		}
+		if perr := lock.dir.PublishIndex(livePath, body, os.FileMode(j.LiveIndexPre.Mode), os.FileMode(retainedNow.Mode), check); perr != nil {
 			return fail(fmt.Sprintf("publishing the retained index failed: %v", perr))
 		}
 	} else {
@@ -643,6 +667,13 @@ func recoverUnderLock(repoRoot, slug string, j *landJournal, livePath string, wa
 	if err := retainedDir.Check(); err != nil {
 		return fail(err.Error())
 	}
+	finalRetained, err := journalFileIdentity(retainedAbs)
+	if err != nil {
+		return fail(err.Error())
+	}
+	if !retainedNow.matches(finalRetained) {
+		return fail("retained index missing or changed before cleanup")
+	}
 	if err := errors.Join(clearLandJournal(repoRoot, slug), release()); err != nil {
 		return fmt.Errorf("land recovery completed but cleanup failed: %w", err)
 	}
@@ -651,9 +682,10 @@ func recoverUnderLock(repoRoot, slug string, j *landJournal, livePath string, wa
 
 // recoveryLock is a minimal owned lock used by recovery.
 type recoveryLock struct {
-	path string
-	info os.FileInfo
-	dir  *gitutil.IndexDirectory
+	path  string
+	nonce string
+	info  os.FileInfo
+	dir   *gitutil.IndexDirectory
 }
 
 var (
@@ -693,6 +725,9 @@ func acquireRecoveryLock(livePath string) (*recoveryLock, error) {
 		if err == nil && n != len(line) {
 			err = fmt.Errorf("short write: %d of %d", n, len(line))
 		}
+		if err == nil {
+			lock.nonce = nonce
+		}
 	}
 	if err == nil {
 		err = syncRecoverySentinel(f)
@@ -707,21 +742,14 @@ func acquireRecoveryLock(livePath string) (*recoveryLock, error) {
 }
 
 func (l *recoveryLock) check() error {
-	now, err := l.dir.LockIdentity(l.path)
-	if err != nil {
-		return err
-	}
-	if !os.SameFile(l.info, now) {
-		return fmt.Errorf("recovery lock %q changed", l.path)
-	}
-	return nil
+	return l.dir.CheckLock(l.path, l.info, l.nonce)
 }
 
 func (l *recoveryLock) release() error {
 	if l == nil {
 		return nil
 	}
-	return l.dir.RemoveIndexLock(l.path, l.info)
+	return l.dir.RemoveIndexLock(l.path, l.info, l.nonce)
 }
 
 func recoveryNonce() (string, error) {
@@ -759,7 +787,7 @@ func removeOwnedLandLock(lockPath string, j *landJournal) error {
 			return fmt.Errorf("the index lock %q was recreated by another process since the crash; it was left untouched", lockPath)
 		}
 	}
-	return dir.RemoveIndexLock(lockPath, info)
+	return dir.RemoveIndexLock(lockPath, info, j.LockNonce)
 }
 
 // landCommitBindsSlug reports whether `head` is exactly one commit past
@@ -793,7 +821,7 @@ func landRecoveryRefusal(j *landJournal, why string) error {
 			"  journal        : %s/%s.json\n"+
 			"  retained index : %s\n"+
 			"Recover by hand: confirm whether the landing commit exists (`git log --grep '^Tpatch-Feature: %s$'`),\n"+
-			"reset or keep your index as appropriate, then delete those two files to clear the journal",
+			"preserve staged changes and reconcile the index before clearing evidence. A second interruption can leave a recovery lock not named by the journal. Never remove a foreign or active lock",
 		j.Slug, why, landJournalDirRel, j.Slug, j.RetainedIndexRel, j.Slug)
 }
 

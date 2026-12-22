@@ -103,26 +103,44 @@ func (d *IndexDirectory) LockIdentity(path string) (os.FileInfo, error) {
 	return indexIdentity(path, false)
 }
 
-// RemoveIndexLock refuses a replacement even if the original handle was
-// closed before unlink (required on Windows).
-func (d *IndexDirectory) RemoveIndexLock(path string, owned os.FileInfo) error {
-	if filepath.Dir(path) != d.path {
-		return fmt.Errorf("unexpected index lock directory: %q", path)
+func (d *IndexDirectory) CheckLock(path string, owned os.FileInfo, nonce string) error {
+	now, err := d.LockIdentity(path)
+	if err != nil {
+		return fmt.Errorf("check index lock %q: %w", path, err)
 	}
-	if err := d.Check(); err != nil {
-		return err
+	if owned == nil || !os.SameFile(owned, now) {
+		return fmt.Errorf("index lock %q changed; left untouched", path)
 	}
-	now, err := os.Lstat(path)
-	if err != nil && !os.IsNotExist(err) {
-		return err
-	}
-	if err == nil {
-		if owned == nil || !now.Mode().IsRegular() || !os.SameFile(owned, now) {
-			return fmt.Errorf("index lock %q changed; left untouched", path)
+	if nonce != "" {
+		got, ours, err := LockNonceAt(path)
+		if err != nil {
+			return err
 		}
-		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			return fmt.Errorf("release index lock %q: %w", path, err)
+		if !ours || got != nonce {
+			return fmt.Errorf("index lock %q sentinel changed; left untouched", path)
 		}
 	}
-	return d.Sync()
+	return nil
+}
+
+var unlinkIndexLock = os.Remove
+var syncAfterLockRemoval = (*IndexDirectory).Sync
+
+func (d *IndexDirectory) RemoveIndexLock(path string, owned os.FileInfo, nonce string) error {
+	_, err := d.removeIndexLock(path, owned, nonce)
+	return err
+}
+
+// Only failed unlink of a verified lock leaves responsibility for a retry.
+func (d *IndexDirectory) removeIndexLock(path string, owned os.FileInfo, nonce string) (bool, error) {
+	if err := d.CheckLock(path, owned, nonce); err != nil {
+		return false, err
+	}
+	if err := unlinkIndexLock(path); err != nil {
+		return !os.IsNotExist(err), fmt.Errorf("release index lock %q: %w", path, err)
+	}
+	if err := syncAfterLockRemoval(d); err != nil {
+		return false, fmt.Errorf("index lock removed but directory barrier failed: %w", err)
+	}
+	return false, nil
 }

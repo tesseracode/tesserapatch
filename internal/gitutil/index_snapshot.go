@@ -203,19 +203,18 @@ type IndexTransaction struct {
 	LockNonce string
 
 	live *IndexFileState
-	// liveDir is the symlink-resolved directory holding the live index.
-	// Durable publication creates its temp there so the final rename is
-	// same-directory and same-filesystem, and therefore atomic, even
-	// when a parent component is a symlink.
-	liveDir      *IndexDirectory
-	alternateDir *IndexDirectory
-	lockInfo     os.FileInfo
-	tempDir      string
-	lockPath     string
-	lockFile     *os.File
+	// Bind the effective parent without rewriting the operator's path.
+	liveDir             *IndexDirectory
+	alternateDir        *IndexDirectory
+	alternateRequired   bool
+	synced              *IndexFileState
+	lockInfo            os.FileInfo
+	lockNonceForRelease string
+	tempDir             string
+	lockPath            string
+	lockFile            *os.File
 	// lockOwned is the authority on cleanup responsibility. It stays
-	// true after lockFile is closed and is only cleared once the lock
-	// file has actually been removed.
+	// true across retryable unlink failures, not loss of ownership.
 	lockOwned bool
 	closed    bool
 }
@@ -300,27 +299,55 @@ func BeginIndexTransactionAt(repoRoot, altIndexPath string) (*IndexTransaction, 
 
 // SyncAlternateIndex includes any hook and write-tree changes.
 func (tx *IndexTransaction) SyncAlternateIndex() error {
-	if _, err := os.Lstat(tx.TempPath); os.IsNotExist(err) {
-		return tx.alternateDir.Sync()
-	} else if err != nil {
+	tx.alternateRequired = true
+	if err := tx.alternateDir.SyncRetained(tx.TempPath); err != nil {
 		return err
 	}
-	return tx.alternateDir.SyncRetained(tx.TempPath)
-}
-
-// AdoptLock takes ownership of an already-created lock file, used by
-// crash recovery after it has validated that the stale lock is ours.
-func (tx *IndexTransaction) AdoptLock() error {
-	dir, err := BindIndexDirectory(filepath.Dir(tx.lockPath))
+	state, err := CaptureIndexFileState(tx.TempPath)
 	if err != nil {
 		return err
+	}
+	if !state.Existed {
+		return fmt.Errorf("retained index disappeared after sync")
+	}
+	tx.synced = state
+	return nil
+}
+
+func (tx *IndexTransaction) CheckSyncedAlternate() error {
+	if err := tx.alternateDir.Check(); err != nil {
+		return err
+	}
+	now, err := CaptureIndexFileState(tx.TempPath)
+	if err != nil {
+		return err
+	}
+	if tx.synced == nil || !tx.synced.Matches(now) {
+		return fmt.Errorf("retained index missing or changed after sync")
+	}
+	return nil
+}
+
+// AdoptLock retains the legacy no-result API. Only adopt a matching
+// sentinel; otherwise PublishLocked refuses and Close leaves it alone.
+func (tx *IndexTransaction) AdoptLock() {
+	if tx.lockOwned {
+		return
+	}
+	dir, err := BindIndexDirectory(filepath.Dir(tx.lockPath))
+	if err != nil {
+		return
 	}
 	info, err := indexIdentity(tx.lockPath, false)
 	if err != nil {
-		return err
+		return
+	}
+	nonce, ours, err := LockNonceAt(tx.lockPath)
+	if err != nil || !ours || nonce != tx.LockNonce {
+		return
 	}
 	tx.liveDir, tx.lockInfo, tx.lockOwned = dir, info, true
-	return nil
+	tx.lockNonceForRelease = tx.LockNonce
 }
 
 // LiveState exposes the start-of-transaction snapshot for journalling.
@@ -333,6 +360,8 @@ func (tx *IndexTransaction) LockPath() string { return tx.lockPath }
 // must run with, so staging, audits, the commit and its hooks all see
 // the private index instead of the operator's.
 func (tx *IndexTransaction) Env() []string {
+	// Once handed to Git, absence is no longer an unused transaction.
+	tx.alternateRequired = true
 	return append(os.Environ(), "GIT_INDEX_FILE="+tx.TempPath)
 }
 
@@ -367,6 +396,7 @@ func (tx *IndexTransaction) LockLive() error {
 		return fmt.Errorf("acquire index lock %q: %w", tx.lockPath, err)
 	}
 	tx.lockFile = f
+	tx.lockNonceForRelease = ""
 	tx.lockOwned = true
 	tx.lockInfo, err = f.Stat()
 	if err != nil {
@@ -375,6 +405,7 @@ func (tx *IndexTransaction) LockLive() error {
 	if _, werr := f.WriteString(lockSentinelPrefix + tx.LockNonce + "\n"); werr != nil {
 		return fmt.Errorf("write index lock sentinel: %w", werr)
 	}
+	tx.lockNonceForRelease = tx.LockNonce
 	if serr := f.Sync(); serr != nil {
 		return fmt.Errorf("sync index lock sentinel: %w", serr)
 	}
@@ -434,15 +465,10 @@ func (tx *IndexTransaction) VerifyLiveUnchanged() error {
 // while the owned lock is held.
 //
 // The lock is NOT the data file (GH #7 rev-7 F2). Bytes go to a
-// separate O_EXCL temp in the live index's own (symlink-resolved)
+// separate O_EXCL temp in the live index's own
 // directory, are fsynced, chmod'd to the intended mode, renamed onto
-// the live index, and the parent directory is fsynced. A reader
-// therefore always sees the complete old index or the complete new
-// one — never a truncation — and a crash at any step leaves a
-// recoverable state.
-//
-// The owned lock is released only after the publish completes (or its
-// cleanup runs), so no stale lock survives a failure.
+// the live index, and the parent directory is fsynced. A failed
+// unlink leaves Close responsible for another checked attempt.
 func (tx *IndexTransaction) PublishLocked() error {
 	if !tx.lockOwned {
 		return fmt.Errorf("publish index: lock not held")
@@ -452,37 +478,78 @@ func (tx *IndexTransaction) PublishLocked() error {
 		return tx.joinRelease(err)
 	}
 	if !temp.Existed {
+		if tx.live.Existed || tx.alternateRequired || tx.tempDir == "" {
+			return tx.joinRelease(fmt.Errorf("publish index: missing retained index"))
+		}
 		// Nothing was ever staged and the live index was absent:
 		// publishing means leaving that state in place.
 		return tx.releaseOwnedLock()
 	}
-	mode := tx.live.Mode
-	if mode == 0 {
-		mode = temp.Mode
+	if tx.synced != nil && !tx.synced.Matches(temp) {
+		return tx.joinRelease(fmt.Errorf("publish index: retained index changed after sync"))
 	}
-	if mode == 0 {
-		mode = 0o644
+	// Windows needs the handle closed before another process can rename
+	// the sentinel. The exclusive name, not the handle, is Git's mutex.
+	if tx.lockFile != nil {
+		err := tx.lockFile.Close()
+		tx.lockFile = nil
+		if err != nil {
+			return tx.joinRelease(err)
+		}
 	}
-	currentLock, err := tx.liveDir.LockIdentity(tx.lockPath)
-	if err != nil {
+	check := func() error {
+		if err := tx.alternateDir.Check(); err != nil {
+			return err
+		}
+		now, err := CaptureIndexFileState(tx.TempPath)
+		if err != nil {
+			return err
+		}
+		if !temp.Matches(now) {
+			return fmt.Errorf("publish index: retained index changed before rename")
+		}
+		current, err := CaptureIndexFileState(tx.LivePath)
+		if err != nil {
+			return err
+		}
+		if !tx.live.Matches(current) {
+			return fmt.Errorf("publish index: live index changed before rename")
+		}
+		return tx.liveDir.CheckLock(tx.lockPath, tx.lockInfo, tx.LockNonce)
+	}
+	if err := tx.liveDir.PublishIndex(tx.LivePath, temp.Data, tx.live.Mode, temp.Mode, check); err != nil {
 		return tx.joinRelease(err)
 	}
-	if tx.lockInfo == nil || !os.SameFile(tx.lockInfo, currentLock) {
-		return tx.joinRelease(fmt.Errorf("publish index: lock changed"))
-	}
-	if err := tx.alternateDir.Check(); err != nil {
-		return tx.joinRelease(err)
-	}
-	if err := DurableWriteFile(tx.liveDir.path, tx.LivePath, temp.Data, mode); err != nil {
-		return tx.joinRelease(err)
+	if tx.synced != nil {
+		if err := tx.CheckSyncedAlternate(); err != nil {
+			return tx.joinRelease(err)
+		}
 	}
 	return tx.releaseOwnedLock()
 }
 
-// DurableWriteFile publishes `data` at `target` via an O_EXCL temp in
-// `dir`, with file and directory fsyncs, so the result survives a crash
-// and is never observed partially written. Exported so the land journal
-// layer writes its evidence with identical durability.
+// PublishedIndexMode is shared by both publishers and postimage recognition.
+func PublishedIndexMode(live, retained fs.FileMode) fs.FileMode {
+	if live != 0 {
+		return live
+	}
+	if retained != 0 {
+		return retained
+	}
+	return 0644
+}
+
+func (d *IndexDirectory) PublishIndex(target string, data []byte, live, retained fs.FileMode, check func() error) error {
+	if check == nil || filepath.Dir(target) != d.path {
+		return fmt.Errorf("invalid live publication guard or parent")
+	}
+	if err := d.Check(); err != nil {
+		return err
+	}
+	return d.writeFile(target, data, PublishedIndexMode(live, retained), check)
+}
+
+// DurableWriteFile publishes via a synced temporary file and parent barrier.
 func DurableWriteFile(dir, target string, data []byte, mode fs.FileMode) error {
 	parent, err := BindIndexDirectory(dir)
 	if err != nil {
@@ -497,18 +564,43 @@ func DurableWriteFile(dir, target string, data []byte, mode fs.FileMode) error {
 			return fmt.Errorf("publish index: wrong target directory")
 		}
 	}
+	return parent.writeFile(target, data, mode, nil)
+}
+
+func (parent *IndexDirectory) writeFile(target string, data []byte, mode fs.FileMode, check func() error) error {
+	dir := parent.path
 	tmp, err := os.CreateTemp(dir, ".tpatch-publish-*")
 	if err != nil {
 		return fmt.Errorf("publish index: create temp in %q: %w", dir, err)
 	}
 	tmpPath := tmp.Name()
-	cleanup := func(primary error) error {
-		primary = errors.Join(primary, tmp.Close())
+	owned, err := tmp.Stat()
+	if err != nil {
+		return errors.Join(fmt.Errorf("cannot identify or safely remove publish temp %q: %w", tmpPath, err), tmp.Close())
+	}
+	checkTemp := func() error {
+		if err := parent.Check(); err != nil {
+			return err
+		}
+		now, err := os.Lstat(tmpPath)
+		if err != nil {
+			return err
+		}
+		if !now.Mode().IsRegular() || !os.SameFile(owned, now) {
+			return fmt.Errorf("publish temp changed")
+		}
+		return nil
+	}
+	removeTmp := func(primary error) error {
+		if err := checkTemp(); err != nil {
+			return errors.Join(primary, fmt.Errorf("cannot safely remove publish temp %q: %w", tmpPath, err))
+		}
 		if rerr := os.Remove(tmpPath); rerr != nil && !os.IsNotExist(rerr) {
-			return fmt.Errorf("%w; additionally removing the publish temp %q failed: %v", primary, tmpPath, rerr)
+			return fmt.Errorf("%w; additionally removing the publish temp %q failed: %w", primary, tmpPath, rerr)
 		}
 		return primary
 	}
+	cleanup := func(primary error) error { return removeTmp(errors.Join(primary, tmp.Close())) }
 
 	if publishHookWrite != nil {
 		if herr := publishHookWrite(target); herr != nil {
@@ -532,21 +624,15 @@ func DurableWriteFile(dir, target string, data []byte, mode fs.FileMode) error {
 		}
 	}
 	if err := tmp.Close(); err != nil {
-		if rerr := os.Remove(tmpPath); rerr != nil && !os.IsNotExist(rerr) {
-			return fmt.Errorf("publish index: close: %v; additionally removing %q failed: %v", err, tmpPath, rerr)
-		}
-		return fmt.Errorf("publish index: close: %w", err)
-	}
-	removeTmp := func(primary error) error {
-		if rerr := os.Remove(tmpPath); rerr != nil && !os.IsNotExist(rerr) {
-			return fmt.Errorf("%w; additionally removing the publish temp %q failed: %v", primary, tmpPath, rerr)
-		}
-		return primary
+		return removeTmp(fmt.Errorf("publish index: close: %w", err))
 	}
 	if publishHookChmod != nil {
 		if herr := publishHookChmod(target); herr != nil {
 			return removeTmp(fmt.Errorf("publish index: chmod: %w", herr))
 		}
+	}
+	if err := checkTemp(); err != nil {
+		return removeTmp(err)
 	}
 	if err := os.Chmod(tmpPath, mode); err != nil {
 		return removeTmp(fmt.Errorf("publish index: chmod: %w", err))
@@ -556,8 +642,13 @@ func DurableWriteFile(dir, target string, data []byte, mode fs.FileMode) error {
 			return removeTmp(fmt.Errorf("publish index: rename onto %q: %w", target, herr))
 		}
 	}
-	if err := parent.Check(); err != nil {
-		return err
+	if err := checkTemp(); err != nil {
+		return removeTmp(err)
+	}
+	if check != nil {
+		if err := check(); err != nil {
+			return removeTmp(err)
+		}
 	}
 	if err := os.Rename(tmpPath, target); err != nil {
 		return removeTmp(fmt.Errorf("publish index: rename onto %q: %w", target, err))
@@ -602,8 +693,9 @@ func (tx *IndexTransaction) releaseOwnedLock() error {
 	if !tx.lockOwned {
 		return closeErr
 	}
-	tx.lockOwned = false
-	return errors.Join(closeErr, tx.liveDir.RemoveIndexLock(tx.lockPath, tx.lockInfo))
+	retry, err := tx.liveDir.removeIndexLock(tx.lockPath, tx.lockInfo, tx.lockNonceForRelease)
+	tx.lockOwned = retry
+	return errors.Join(closeErr, err)
 }
 
 // Close releases any lock this transaction still owns and removes the
@@ -612,8 +704,8 @@ func (tx *IndexTransaction) Close() error {
 	if tx == nil || tx.closed {
 		return nil
 	}
-	tx.closed = true
 	lockErr := tx.releaseOwnedLock()
+	tx.closed = !tx.lockOwned
 	var tempErr error
 	// Only a directory this transaction created is removed. When the
 	// caller supplied the alternate index path (land's durable retained
@@ -622,6 +714,7 @@ func (tx *IndexTransaction) Close() error {
 		if err := os.RemoveAll(tx.tempDir); err != nil {
 			tempErr = fmt.Errorf("remove temp index %q: %w", tx.tempDir, err)
 		}
+		tx.tempDir = ""
 	}
 	switch {
 	case lockErr != nil && tempErr != nil:

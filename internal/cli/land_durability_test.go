@@ -6,11 +6,252 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
 )
+
+func prepareLandPublication(t *testing.T, cs *crashState) *gitutil.IndexTransaction {
+	t.Helper()
+	body, err := os.ReadFile(cs.retainedPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(cs.journalPath); err != nil {
+		t.Fatal(err)
+	}
+	tx, err := gitutil.BeginIndexTransactionAt(cs.repoRoot, cs.retainedPath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		if err := tx.Close(); err != nil {
+			t.Error(err)
+		}
+	})
+	if err := os.WriteFile(cs.retainedPath, body, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := tx.LockLive(); err != nil {
+		t.Fatal(err)
+	}
+	return tx
+}
+
+func TestLandLastRenameGuard(t *testing.T) {
+	for _, flow := range []string{"normal", "recovery"} {
+		for _, change := range []string{"lock", "live", "retained"} {
+			t.Run(flow+"/"+change, func(t *testing.T) {
+				cs := buildCrashState(t, false)
+				publish := func() error { return recoverLand(cs.repoRoot, cs.slug, noWarn) }
+				if flow == "normal" {
+					tx := prepareLandPublication(t, cs)
+					if err := writeLandJournal(cs.repoRoot, cs.slug, tx, cs.preHead); err != nil {
+						t.Fatal(err)
+					}
+					if err := refreshLandJournalAfterCommit(cs.repoRoot, cs.slug, tx, landPhaseFailed); err != nil {
+						t.Fatal(err)
+					}
+					publish = tx.PublishLocked
+				}
+				want := cs.livePre
+				called := false
+				gitutil.SetPublishRenameHookForTest(func(path string) error {
+					if path != cs.livePath {
+						return nil
+					}
+					called = true
+					switch change {
+					case "lock":
+						if err := os.Rename(cs.lockPath, cs.lockPath+".old"); err != nil {
+							t.Fatal(err)
+						}
+						if err := os.WriteFile(cs.lockPath, []byte("foreign"), 0600); err != nil {
+							t.Fatal(err)
+						}
+					case "live":
+						want = []byte("concurrent index")
+						if err := os.WriteFile(path, want, 0600); err != nil {
+							t.Fatal(err)
+						}
+					case "retained":
+						if err := os.Remove(cs.retainedPath); err != nil {
+							t.Fatal(err)
+						}
+					}
+					return nil
+				})
+				defer gitutil.SetPublishRenameHookForTest(nil)
+				if err := publish(); err == nil || !called || !strings.Contains(err.Error(), change) {
+					t.Fatalf("guard: %v (hook=%t)", err, called)
+				}
+				if b, err := os.ReadFile(cs.livePath); err != nil || !bytes.Equal(b, want) {
+					t.Fatalf("live index overwritten: %v", err)
+				}
+				if _, err := os.Stat(cs.journalPath); err != nil {
+					t.Fatal(err)
+				}
+				if _, err := os.Stat(cs.retainedPath); change != "retained" && err != nil {
+					t.Fatal(err)
+				}
+				if change == "lock" {
+					if b, err := os.ReadFile(cs.lockPath); err != nil || string(b) != "foreign" {
+						t.Fatalf("foreign lock %q: %v", b, err)
+					}
+				}
+			})
+		}
+	}
+}
+
+func TestLandMissingStagedEvidence(t *testing.T) {
+	for _, step := range []string{"create", "refresh", "publish", "sync"} {
+		t.Run(step, func(t *testing.T) {
+			cs := buildCrashState(t, false)
+			tx := prepareLandPublication(t, cs)
+			create := func() error { return writeLandJournal(cs.repoRoot, cs.slug, tx, cs.preHead) }
+			refresh := func() error { return refreshLandJournalAfterCommit(cs.repoRoot, cs.slug, tx, landPhaseFailed) }
+			run := create
+			if step == "refresh" || step == "publish" {
+				if err := create(); err != nil {
+					t.Fatal(err)
+				}
+				run = refresh
+				if step == "publish" {
+					if err := refresh(); err != nil {
+						t.Fatal(err)
+					}
+					run = tx.PublishLocked
+				}
+			}
+			before, readErr := os.ReadFile(cs.journalPath)
+			if step == "sync" {
+				old := syncLandAlternate
+				defer func() { syncLandAlternate = old }()
+				syncLandAlternate = func(*gitutil.IndexTransaction) error { return errors.New("normal retained barrier") }
+			} else if err := os.Remove(cs.retainedPath); err != nil {
+				t.Fatal(err)
+			}
+			if err := run(); err == nil || !strings.Contains(err.Error(), "retained") || step == "sync" && !strings.Contains(err.Error(), "normal retained barrier") {
+				t.Fatalf("%s: %v", step, err)
+			}
+			after, err := os.ReadFile(cs.journalPath)
+			if os.IsNotExist(err) != os.IsNotExist(readErr) || !bytes.Equal(before, after) {
+				t.Fatalf("journal changed: %v", err)
+			}
+			if b, err := os.ReadFile(cs.livePath); err != nil || !bytes.Equal(b, cs.livePre) {
+				t.Fatalf("live changed: %v", err)
+			}
+		})
+	}
+}
+
+func TestLandRealPublishBarrierRetry(t *testing.T) {
+	for _, flow := range []string{"normal", "recovery"} {
+		t.Run(flow, func(t *testing.T) {
+			cs := buildCrashState(t, false)
+			if runtime.GOOS != "windows" {
+				// Do not depend on the test runner's umask.
+				if err := os.Chmod(cs.livePath, 0644); err != nil {
+					t.Fatal(err)
+				}
+				mutateJournal(t, cs, func(j *landJournal) { j.LiveIndexPre.Mode = 0644 })
+			}
+			publish := func() error { return recoverLand(cs.repoRoot, cs.slug, noWarn) }
+			if flow == "normal" {
+				tx := prepareLandPublication(t, cs)
+				if err := os.Chmod(cs.retainedPath, 0600); err != nil {
+					t.Fatal(err)
+				}
+				if err := writeLandJournal(cs.repoRoot, cs.slug, tx, cs.preHead); err != nil {
+					t.Fatal(err)
+				}
+				publish = tx.PublishLocked
+			} else if runtime.GOOS == "windows" {
+				// Windows reports writable files as 0666. A read-only
+				// retained pre-commit snapshot gives distinct actual modes.
+				if err := os.Chmod(cs.retainedPath, 0400); err != nil {
+					t.Fatal(err)
+				}
+				state, err := journalFileIdentity(cs.retainedPath)
+				if err != nil {
+					t.Fatal(err)
+				}
+				mutateJournal(t, cs, func(j *landJournal) { j.RetainedPre = state })
+			}
+			j, err := readLandJournal(cs.repoRoot, cs.slug)
+			if err != nil || j == nil {
+				t.Fatalf("journal: %v", err)
+			}
+			if j.LiveIndexPre.Mode == j.RetainedPre.Mode && (runtime.GOOS != "windows" || flow == "recovery") {
+				t.Fatal("fixture needs distinct modes")
+			}
+			gitutil.SetPublishDirSyncHookForTest(func(path string) error {
+				if path == cs.livePath {
+					return errors.New("installed barrier")
+				}
+				return nil
+			})
+			defer gitutil.SetPublishDirSyncHookForTest(nil)
+			if err := publish(); err == nil || !strings.Contains(err.Error(), "installed barrier") {
+				t.Fatalf("first publish: %v", err)
+			}
+			state, err := journalFileIdentity(cs.livePath)
+			if err != nil || state.SHA256 != j.RetainedPre.SHA256 || state.Mode != j.LiveIndexPre.Mode {
+				t.Fatalf("installed: %+v %v", state, err)
+			}
+			gitutil.SetPublishRenameHookForTest(func(string) error { t.Fatal("rewrote postimage"); return nil })
+			defer gitutil.SetPublishRenameHookForTest(nil)
+			if err := recoverLand(cs.repoRoot, cs.slug, noWarn); err != nil {
+				t.Fatal(err)
+			}
+			for _, path := range []string{cs.journalPath, cs.retainedPath, cs.lockPath} {
+				if _, err := os.Stat(path); !os.IsNotExist(err) {
+					t.Fatalf("residue %s: %v", path, err)
+				}
+			}
+		})
+	}
+}
+
+func TestLandInterruptedRecoveryRefusesNewLock(t *testing.T) {
+	cs := buildCrashState(t, false)
+	lock, err := acquireRecoveryLock(cs.livePath)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() {
+		if err := lock.release(); err != nil {
+			t.Error(err)
+		}
+	}()
+	if err := recoverLand(cs.repoRoot, cs.slug, noWarn); err == nil || !strings.Contains(err.Error(), "belongs to another process") || !strings.Contains(err.Error(), "second interruption") {
+		t.Fatalf("retry: %v", err)
+	}
+	if err := lock.check(); err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range []string{cs.journalPath, cs.retainedPath} {
+		if _, err := os.Stat(path); err != nil {
+			t.Fatal(err)
+		}
+	}
+}
+
+func TestLandAbsentJournalDirectory(t *testing.T) {
+	root := t.TempDir()
+	if err := recoverLand(root, "demo", noWarn); err != nil {
+		t.Fatal(err)
+	}
+	if err := clearLandJournal(root, "demo"); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unconfirmed cleanup: %v", err)
+	}
+	if _, err := os.Stat(landJournalDir(root)); !os.IsNotExist(err) {
+		t.Fatalf("journal directory created: %v", err)
+	}
+}
 
 func TestLandFirstJournalBarrierStopsCommit(t *testing.T) {
 	root, slug := setupNestedWorktreeFixture(t)
@@ -26,7 +267,7 @@ func TestLandFirstJournalBarrierStopsCommit(t *testing.T) {
 	})
 	defer gitutil.SetPublishDirSyncHookForTest(nil)
 	_, stderr, code := runCmdWithError("land", "--path", root, slug, "--files", "README.md,internal/example.go")
-	if code == 0 || !strings.Contains(stderr, "first journal barrier") || gitHead(t, root) != head {
+	if code == 0 || !strings.Contains(stderr, "first journal barrier") || !strings.Contains(stderr, "No commit attempted") || gitHead(t, root) != head {
 		t.Fatalf("commit not stopped: %s", stderr)
 	}
 	j, err := readLandJournal(root, slug)
@@ -90,7 +331,7 @@ func TestRecoverLandPostimageRequiresBarrier(t *testing.T) {
 	if err := os.WriteFile(cs.livePath, body, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Chmod(cs.livePath, 0600); err != nil {
+	if err := os.Chmod(cs.livePath, cs.liveMode); err != nil {
 		t.Fatal(err)
 	}
 	old := landDirectorySync

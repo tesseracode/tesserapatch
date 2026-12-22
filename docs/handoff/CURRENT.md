@@ -2,7 +2,18 @@
 
 ## Status
 
-**Cluster state**: IN PROGRESS
+**Cluster state**: AWAITING REVIEW
+
+WD-2 (#17), base e72d35b9: ready for three fresh static reviews.
+gitutil index_snapshot/index_sync and CLI land/land_journal now check
+lock, retained evidence and live preimage after the final hook, share
+installed mode selection, and retry failed owned unlink on Close.
+Added controls in index_publish, index_sync_windows, land_journal
+and land_durability tests. Updated SPEC, CHANGELOG and docs/land.md.
+Only gofmt and diff checks; no tests or builds. Native named passes
+remain outstanding. Path checks are not atomic; parent replacement
+may leave a reported original temp. A second interruption can require
+manual lock resolution. No journal schema or CI policy change.
 
 WD-1 d11242e5: independent review requires revision. Guard both live
 renames after the last hook, reject missing staged evidence, derive

@@ -434,6 +434,14 @@ live directory even for an already published index. Cleanup confirms
 journal removal before removing the retained index, then flushes
 again. A cleanup failure can leave an unreferenced retained file.
 
+Staged publication requires a regular retained file. Both publishers
+recheck its contents, the exact live preimage and lock ownership just
+before rename. These checks are not atomic with rename or unlink.
+Postimages use the retained bytes with the nonzero live preimage mode,
+otherwise the retained mode, otherwise `0644`. A new recovery lock is
+not authorized by the prior journal if recovery itself is interrupted.
+Inspect ownership manually rather than removing a foreign lock.
+
 Index and journal publication and lock removal use checked parent
 directory barriers. POSIX uses `Sync`; Windows uses `FlushFileBuffers`
 on writable, identity-checked handles, rejecting reparse points at
