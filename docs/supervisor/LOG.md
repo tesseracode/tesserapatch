@@ -1,3 +1,31 @@
+## Review and decision — WD-2 Opus — 2026-12-22 UTC
+
+**Reviewer**: Claude Opus 5.5, static, 6322ac15..3e52e641.
+**Verdict**: APPROVED WITH NOTES. Keep last-moment guards and real
+publication retry tests. Align uncertain retry instructions and obtain
+named native evidence for mode, lock and directory replacement controls.
+**Decision**: NEEDS REVISION. WD-3 must guard pre-journal scratch
+cleanup at the caller, including replacement of the original parent.
+No qualification before three fresh reviews.
+
+## Review — WD-2 Gemini — 2026-12-22 UTC
+
+**Reviewer**: Gemini Neon, static, 6322ac15..3e52e641.
+**Verdict**: APPROVED WITH NOTES. WD-1 publication guards, mode
+selection, lock retry and retained evidence controls look sound.
+Check old absent-preimage journal compatibility and temp diagnostics.
+This approval does not resolve the separate pre-journal abort finding.
+Native named passes remain required.
+
+## Review — WD-2 — 2026-12-22 UTC
+
+**Reviewer**: independent Copilot, static, 6322ac15..3e52e641.
+**Verdict**: NEEDS REVISION. Publication checks and mode-aware retry
+address WD-1, but pre-journal abort can unlink a substitute retained
+index after detecting directory replacement. Require original parent
+and scratch identity, an integrated replacement regression, and
+inspection-first rejected-hook guidance. Qualification remains on hold.
+
 ## Decision and review — WD-1 Opus — 2026-12-22 UTC
 
 **Reviewer**: Claude Opus 5.5, static, 6322ac15..d11242e5.

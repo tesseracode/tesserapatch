@@ -2,7 +2,15 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: IN PROGRESS
+
+WD-2 3e52e641: independent review found an unchecked scratch unlink
+on abort before journal installation. Preserve any replacement file,
+report uncertain ownership and prove HEAD unchanged during parent
+replacement. Gemini approved with notes; check legacy absent-preimage
+mode handling without relaxing divergence refusal. Opus approved with
+notes. WD-3 assigned: protect scratch ownership across abort, add
+integrated controls and align inspection-first retry guidance.
 
 WD-2 (#17), base e72d35b9: ready for three fresh static reviews.
 gitutil index_snapshot/index_sync and CLI land/land_journal now check
