@@ -422,6 +422,11 @@ does not repair historical bindings.
 
 #### Landing durability and interrupted publication
 
+Before journal installation, abort removes scratch only when the
+original directory, file identity, permissions and bytes still match
+the recorded scratch state and no journal is present. An unverified
+file left for inspection is not protected against a subsequent landing.
+
 Before `git commit`, land syncs the retained index and installs the
 version 3 journal. A successful rename is not a confirmed directory
 flush. If the first journal rename succeeds but its barrier fails,

@@ -1,3 +1,31 @@
+## Review and decision — WD-3 Opus — 2026-12-22 UTC
+
+**Reviewer**: Claude Opus 5.5, static, 6322ac15..6a009e43.
+**Verdict**: APPROVED WITH NOTES. Git rewrites, abort ownership and
+installed evidence checks address the prior findings. Warn that the
+next landing may replace scratch left without a journal.
+**Decision**: Three approvals with notes; proceed to focused qualification.
+Native Windows evidence remains necessary before acceptance.
+
+## Review — WD-3 Gemini — 2026-12-22 UTC
+
+**Reviewer**: Gemini Neon, static, 6322ac15..6a009e43.
+**Verdict**: APPROVED WITH NOTES. Confirmed cleanup refuses both
+parent and same-directory file substitutions while permitting normal
+abort. A hardlinked substitute would isolate the parent check further;
+partial staging failure can leave unverified scratch for inspection.
+No blocking changes requested. Await Opus before qualification.
+
+## Review — WD-3 — 2026-12-22 UTC
+
+**Reviewer**: independent Copilot, static, 6322ac15..6a009e43.
+**Verdict**: APPROVED WITH NOTES. WD-2 abort blocker resolved:
+scratch cleanup checks the original directory and recorded file
+identity. Integrated controls cover swapped parents, identical file
+replacement and normal cleanup. Path checks are not atomic; uncertain
+ownership can leave scratch for inspection. Await Opus and Gemini
+before execution; native Windows qualification remains outstanding.
+
 ## Review and decision — WD-2 Opus — 2026-12-22 UTC
 
 **Reviewer**: Claude Opus 5.5, static, 6322ac15..3e52e641.

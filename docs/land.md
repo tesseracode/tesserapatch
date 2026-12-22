@@ -106,7 +106,7 @@ Publication writes and syncs a separate temporary file, renames it into place an
 
 ### Crash recovery
 
-Before journal installation, abort removes scratch only if the original directory, file identity, permissions and bytes still match the last successful staging or tree write. A failed Git operation can leave an unverified file for inspection. The final check and unlink are separate operations.
+Before journal installation, abort removes scratch only if the original directory, file identity, permissions and bytes still match the last successful staging or tree write. A failed Git operation can leave an unverified file for inspection. **Inspect and preserve any needed scratch before retrying:** without a journal, the next `land` may replace or remove it. The final check and unlink are separate operations.
 
 `land` stages, audits, runs hooks and commits against a durable *retained index* kept under the gitignored `.tpatch/local/land-journal/`, alongside a journal written before the commit. Because that file is the real alternate index, anything a hook stages is part of the recorded evidence.
 

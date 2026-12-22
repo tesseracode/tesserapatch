@@ -4,6 +4,12 @@
 
 **Cluster state**: AWAITING REVIEW
 
+WD-3 6a009e43: all three independent static reviews approved with
+notes. Passed 87 focused top-level tests, the full gitutil package,
+CLI build, cli/gitutil vet, formatting and Windows amd64 test cross-builds.
+Next: hosted qualification and named native Windows passes. The default
+advisory step is not verbose and cannot alone prove named passes.
+
 WD-3 (#17), base 1546d8b4: internal/gitutil/index_snapshot.go and
 index_sync.go bind scratch cleanup to the original directory and
 successful Git writes. internal/cli/land.go and land_journal.go
@@ -11,8 +17,7 @@ guard first installation and abort; retry advice is inspection-first.
 Added parent swap, same-byte replacement, ordinary abort and legacy
 mode controls in land_durability_test.go. docs/land.md explains why
 ambiguous legacy modes refuse. Path checks and unlink are not atomic;
-uncertain scratch is reported and left for inspection. Only gofmt
-and diff checks; no tests or builds. Three fresh static reviews next.
+uncertain scratch is reported and left for inspection before retry.
 
 WD-2 3e52e641: independent review found an unchecked scratch unlink
 on abort before journal installation. Preserve any replacement file,
