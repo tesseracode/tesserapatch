@@ -420,6 +420,29 @@ plain `tpatch land <slug>` when appropriate. Default capture needs the
 intended source changes unstaged or untracked. A same-byte capture
 does not repair historical bindings.
 
+#### Landing durability and interrupted publication
+
+Before `git commit`, land syncs the retained index and installs the
+version 3 journal. A successful rename is not a confirmed directory
+flush. If the first journal rename succeeds but its barrier fails,
+land stops before commit and keeps both files for recovery. After a
+publication error, inspect HEAD and the live index: the rename may
+already have taken effect. Recovery still requires the existing
+HEAD, index, lock and nested-worktree checks. It syncs retained bytes
+after `write-tree` before recording a new identity, and flushes the
+live directory even for an already published index. Cleanup confirms
+journal removal before removing the retained index, then flushes
+again. A cleanup failure can leave an unreferenced retained file.
+
+Index and journal publication and lock removal use checked parent
+directory barriers. POSIX uses `Sync`; Windows uses `FlushFileBuffers`
+on writable, identity-checked handles, rejecting reparse points at
+the opened object. Retained files are opened without creation or
+truncation. Access denial, unsupported flushes and close failures
+are errors. These checks neither serialize unrelated path changes
+nor guarantee power-loss behavior across filesystems, controllers,
+network shares or Git's own writes.
+
 #### Latest native verification evidence (OL-D278)
 
 Each persisted native run replaces `status.json`'s `verify` record. A

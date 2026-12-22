@@ -42,6 +42,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -332,20 +333,21 @@ func writeJournalStruct(repoRoot, slug string, j *landJournal) error {
 // (or is already the published postimage): the retained index is the
 // only copy of the staged-retry evidence.
 func clearLandJournal(repoRoot, slug string) error {
-	dir := landJournalDir(repoRoot)
-	var problems []string
+	dir, err := gitutil.BindIndexDirectory(landJournalDir(repoRoot))
+	if err != nil {
+		return err
+	}
 	for _, p := range []string{landJournalPath(repoRoot, slug), retainedIndexAbs(repoRoot, slug)} {
+		if err := dir.Check(); err != nil {
+			return err
+		}
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
-			problems = append(problems, fmt.Sprintf("removing %s failed: %v", filepath.Base(p), err))
+			return fmt.Errorf("removing %s failed: %w", filepath.Base(p), err)
 		}
-	}
-	if _, err := os.Stat(dir); err == nil {
-		if err := syncDirPath(dir); err != nil {
-			problems = append(problems, err.Error())
+		// Do not discard retained bytes until journal absence is confirmed.
+		if err := landDirectorySync(dir); err != nil {
+			return fmt.Errorf("confirm removal of %s: %w", filepath.Base(p), err)
 		}
-	}
-	if len(problems) > 0 {
-		return fmt.Errorf("%s", strings.Join(problems, "; "))
 	}
 	return nil
 }
@@ -479,6 +481,8 @@ func recoverLand(repoRoot, slug string, warn func(string, ...any)) error {
 		if err := removeOwnedLandLock(lockPath, j); err != nil {
 			return landRecoveryRefusal(j, err.Error())
 		}
+	} else if !os.IsNotExist(statErr) {
+		return landRecoveryRefusal(j, statErr.Error())
 	}
 	// NOTE: recovery deliberately does NOT open an IndexTransaction —
 	// that would re-seed the alternate index from the live one and
@@ -498,12 +502,16 @@ func recoverUnderLock(repoRoot, slug string, j *landJournal, livePath string, wa
 		relErr := release()
 		out := landRecoveryRefusal(j, why)
 		if relErr != nil {
-			return fmt.Errorf("%w\nadditionally: %v", out, relErr)
+			return fmt.Errorf("%w\nadditionally: %w", out, relErr)
 		}
 		return out
 	}
 
 	retainedAbs := retainedIndexAbs(repoRoot, slug)
+	retainedDir, err := gitutil.BindIndexDirectory(filepath.Dir(retainedAbs))
+	if err != nil {
+		return fail(err.Error())
+	}
 	retainedNow, err := journalFileIdentity(retainedAbs)
 	if err != nil {
 		return fail(fmt.Sprintf("the retained index could not be read: %v", err))
@@ -552,8 +560,15 @@ func recoverUnderLock(repoRoot, slug string, j *landJournal, livePath string, wa
 		if terr != nil || strings.TrimSpace(headTree) != retainedTree {
 			return fail("HEAD advanced but the retained index does not describe the committed tree")
 		}
+		// write-tree can replace the index even without changing its tree.
+		if err := landRetainedSync(retainedDir, retainedAbs); err != nil {
+			return fail(fmt.Sprintf("sync retained index: %v", err))
+		}
 		if retainedNow, err = journalFileIdentity(retainedAbs); err != nil {
 			return fail(fmt.Sprintf("the retained index could not be re-read: %v", err))
+		}
+		if !retainedNow.Exists {
+			return fail("the retained index disappeared after write-tree")
 		}
 		if !retainedNow.matches(j.retainedIdentity()) {
 			// A crash after HEAD advanced but before the journal was
@@ -592,6 +607,9 @@ func recoverUnderLock(repoRoot, slug string, j *landJournal, livePath string, wa
 	// Publish only when the live index is still the preimage. A
 	// postimage means a previous recovery already published it, so this
 	// pass is pure cleanup — idempotent, with no rewrite.
+	if err := lock.check(); err != nil {
+		return fail(err.Error())
+	}
 	if class == livePreimage {
 		body, rerr := os.ReadFile(retainedAbs)
 		if rerr != nil {
@@ -602,8 +620,8 @@ func recoverUnderLock(repoRoot, slug string, j *landJournal, livePath string, wa
 			mode = 0o644
 		}
 		liveDir := filepath.Dir(livePath)
-		if resolved, eerr := filepath.EvalSymlinks(liveDir); eerr == nil {
-			liveDir = resolved
+		if err := lock.dir.Check(); err != nil {
+			return fail(err.Error())
 		}
 		if perr := recipereceipt.CheckSlotWrite(repoRoot, livePath); perr != nil {
 			return fail(fmt.Sprintf("publishing the retained index refused: %v", perr))
@@ -612,19 +630,21 @@ func recoverUnderLock(repoRoot, slug string, j *landJournal, livePath string, wa
 			return fail(fmt.Sprintf("publishing the retained index failed: %v", perr))
 		}
 	} else {
+		if err := landDirectorySync(lock.dir); err != nil {
+			return fail(fmt.Sprintf("confirm published index: %v", err))
+		}
 		warn("the index was already published by an earlier recovery of `tpatch land %s`; clearing the journal\n", slug)
 	}
 
 	// Clear only after a successful publish (or a confirmed postimage).
-	var problems []string
-	if err := clearLandJournal(repoRoot, slug); err != nil {
-		problems = append(problems, err.Error())
+	if err := lock.check(); err != nil {
+		return fail(err.Error())
 	}
-	if err := release(); err != nil {
-		problems = append(problems, err.Error())
+	if err := retainedDir.Check(); err != nil {
+		return fail(err.Error())
 	}
-	if len(problems) > 0 {
-		return fmt.Errorf("land recovery completed but cleanup failed: %s", strings.Join(problems, "; "))
+	if err := errors.Join(clearLandJournal(repoRoot, slug), release()); err != nil {
+		return fmt.Errorf("land recovery completed but cleanup failed: %w", err)
 	}
 	return nil
 }
@@ -632,15 +652,28 @@ func recoverUnderLock(repoRoot, slug string, j *landJournal, livePath string, wa
 // recoveryLock is a minimal owned lock used by recovery.
 type recoveryLock struct {
 	path string
-	f    *os.File
-	dir  string
+	info os.FileInfo
+	dir  *gitutil.IndexDirectory
 }
+
+var (
+	landDirectorySync     = (*gitutil.IndexDirectory).Sync
+	landRetainedSync      = (*gitutil.IndexDirectory).SyncRetained
+	newRecoveryNonce      = recoveryNonce
+	writeRecoverySentinel = (*os.File).WriteString
+	syncRecoverySentinel  = (*os.File).Sync
+	closeRecoverySentinel = (*os.File).Close
+)
 
 func acquireRecoveryLock(livePath string) (*recoveryLock, error) {
 	lockPath := livePath + ".lock"
-	dir := filepath.Dir(livePath)
-	if resolved, err := filepath.EvalSymlinks(dir); err == nil {
-		dir = resolved
+	nonce, err := newRecoveryNonce()
+	if err != nil {
+		return nil, fmt.Errorf("generate recovery lock nonce: %w", err)
+	}
+	dir, err := gitutil.BindIndexDirectory(filepath.Dir(livePath))
+	if err != nil {
+		return nil, err
 	}
 	f, err := os.OpenFile(lockPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if err != nil {
@@ -649,26 +682,46 @@ func acquireRecoveryLock(livePath string) (*recoveryLock, error) {
 		}
 		return nil, fmt.Errorf("acquiring the Git index lock %q failed: %v", lockPath, err)
 	}
-	nonce, nerr := recoveryNonce()
-	if nerr == nil {
-		_, _ = f.WriteString("tpatch-land-lock " + nonce + "\n")
-		_ = f.Sync()
+	// The exclusive name holds Git's lock. Confirm close before recovery
+	// mutates evidence, keeping the handle identity for safe removal.
+	info, err := f.Stat()
+	lock := &recoveryLock{path: lockPath, info: info, dir: dir}
+	if err == nil {
+		line := "tpatch-land-lock " + nonce + "\n"
+		var n int
+		n, err = writeRecoverySentinel(f, line)
+		if err == nil && n != len(line) {
+			err = fmt.Errorf("short write: %d of %d", n, len(line))
+		}
 	}
-	return &recoveryLock{path: lockPath, f: f, dir: dir}, nil
+	if err == nil {
+		err = syncRecoverySentinel(f)
+	}
+	if err = errors.Join(err, closeRecoverySentinel(f)); err != nil {
+		return nil, errors.Join(fmt.Errorf("prepare recovery lock sentinel: %w", err), lock.release())
+	}
+	if err := lock.check(); err != nil {
+		return nil, errors.Join(err, lock.release())
+	}
+	return lock, nil
+}
+
+func (l *recoveryLock) check() error {
+	now, err := l.dir.LockIdentity(l.path)
+	if err != nil {
+		return err
+	}
+	if !os.SameFile(l.info, now) {
+		return fmt.Errorf("recovery lock %q changed", l.path)
+	}
+	return nil
 }
 
 func (l *recoveryLock) release() error {
 	if l == nil {
 		return nil
 	}
-	if l.f != nil {
-		_ = l.f.Close()
-		l.f = nil
-	}
-	if err := os.Remove(l.path); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("releasing the Git index lock %q failed: %v", l.path, err)
-	}
-	return syncDirPath(l.dir)
+	return l.dir.RemoveIndexLock(l.path, l.info)
 }
 
 func recoveryNonce() (string, error) {
@@ -683,6 +736,14 @@ func recoveryNonce() (string, error) {
 // carries this transaction's nonce AND, where the platform exposes one,
 // the recorded inode. A foreign lock is left alone and reported.
 func removeOwnedLandLock(lockPath string, j *landJournal) error {
+	dir, err := gitutil.BindIndexDirectory(filepath.Dir(lockPath))
+	if err != nil {
+		return err
+	}
+	info, err := dir.LockIdentity(lockPath)
+	if err != nil {
+		return err
+	}
 	nonce, ours, err := gitutil.LockNonceAt(lockPath)
 	if err != nil {
 		if os.IsNotExist(err) {
@@ -694,14 +755,11 @@ func removeOwnedLandLock(lockPath string, j *landJournal) error {
 		return fmt.Errorf("the index lock %q belongs to another process; it was left untouched", lockPath)
 	}
 	if j.LockIno != 0 {
-		if ino, ok := gitutil.FileIno(lockPath); ok && ino != j.LockIno {
+		if ino, ok := gitutil.FileIno(lockPath); !ok || ino != j.LockIno {
 			return fmt.Errorf("the index lock %q was recreated by another process since the crash; it was left untouched", lockPath)
 		}
 	}
-	if err := os.Remove(lockPath); err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("removing our stale index lock %q failed: %v", lockPath, err)
-	}
-	return nil
+	return dir.RemoveIndexLock(lockPath, info)
 }
 
 // landCommitBindsSlug reports whether `head` is exactly one commit past
@@ -731,25 +789,12 @@ func landCommitBindsSlug(repoRoot, head, preHead, slug string) bool {
 func landRecoveryRefusal(j *landJournal, why string) error {
 	return fmt.Errorf(
 		"land refuses: a previous `tpatch land %s` was interrupted and cannot be recovered automatically (%s).\n"+
-			"Nothing has been changed. The evidence is preserved:\n"+
+			"Inspect HEAD, your index and the recovery evidence:\n"+
 			"  journal        : %s/%s.json\n"+
 			"  retained index : %s\n"+
 			"Recover by hand: confirm whether the landing commit exists (`git log --grep '^Tpatch-Feature: %s$'`),\n"+
 			"reset or keep your index as appropriate, then delete those two files to clear the journal",
 		j.Slug, why, landJournalDirRel, j.Slug, j.RetainedIndexRel, j.Slug)
-}
-
-// syncDirPath fsyncs a directory so a rename inside it is durable.
-func syncDirPath(dir string) error {
-	d, err := os.Open(dir)
-	if err != nil {
-		return fmt.Errorf("open directory %q for fsync: %w", dir, err)
-	}
-	defer d.Close()
-	if err := d.Sync(); err != nil {
-		return fmt.Errorf("fsync directory %q: %w", dir, err)
-	}
-	return nil
 }
 
 // contaminatedRollbackPending renders the state where a commit hook

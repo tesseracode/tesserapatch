@@ -110,6 +110,10 @@ func buildCrashState(t *testing.T, withLock bool) *crashState {
 		t.Fatal(err)
 	}
 	retSum := sha256.Sum256(retainedBytes)
+	retainedInfo, err := os.Stat(retainedPath)
+	if err != nil {
+		t.Fatal(err)
+	}
 
 	nonce := "deadbeefdeadbeefdeadbeefdeadbeef"
 	lockPath := livePath + ".lock"
@@ -130,7 +134,7 @@ func buildCrashState(t *testing.T, withLock bool) *crashState {
 		LiveIndexAbs:     liveAbs,
 		LiveIndexPre:     landJournalFileState{Exists: len(liveBytes) > 0, SHA256: hex.EncodeToString(liveSum[:]), Mode: uint32(liveMode)},
 		RetainedIndexRel: retainedIndexRel(slug),
-		RetainedPre:      landJournalFileState{Exists: true, SHA256: hex.EncodeToString(retSum[:]), Mode: 0o600},
+		RetainedPre:      landJournalFileState{Exists: true, SHA256: hex.EncodeToString(retSum[:]), Mode: uint32(retainedInfo.Mode().Perm())},
 		RetainedPreTree:  retainedTree,
 		LockNonce:        nonce,
 		LockIno:          lockIno,

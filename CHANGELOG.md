@@ -2,6 +2,12 @@
 
 All notable changes to tpatch are recorded here.
 
+**Pending review (WD-1, #17, not released).** `land` and recovery
+use writable Windows handles for index and journal flushes. A failed
+first journal flush after rename stops the commit and preserves the
+retained index. Cleanup checks journal removal before deleting that
+index. Lock and flush errors are reported, not treated as success.
+
 **Pending review (OL-D295, not released).** `land --no-record` now
 refuses stale patch, recipe and direct prerequisite or supersession
 evidence before starting a new landing. Intact staged retries and

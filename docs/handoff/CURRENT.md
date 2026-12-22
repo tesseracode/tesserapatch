@@ -2,7 +2,24 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: AWAITING REVIEW
+
+WD-1 (#17, assigned 2026-12-21): Windows landing durability and
+recovery, WAVE_BASE=6322ac1547fa20de30b726af6b61028d29ca6173.
+
+Implementation: internal/gitutil/index_snapshot.go and index_sync*.go
+bind flush identities using ADR-051. internal/cli/land.go and
+land_journal.go distinguish installed journals, order cleanup, sync
+retained refreshes and report lock errors. Journal version unchanged.
+Added index_sync and land_durability regressions including native
+Windows cases; land_journal_test.go records actual fixture permissions.
+SPEC.md and CHANGELOG.md document guarantees and limits.
+
+Validation limited to gofmt and diff checks. No tests or builds run.
+Next: three independent supervisor static reviews before execution.
+Review lock replacement, uncertain rename and cleanup paths. Windows
+handle access, filesystem support and cross-platform behavior remain
+unverified; no release qualification or universal power-loss guarantee.
 
 OL-D301: #57 accepted c35a87d8..0db188d5. Earlier pending notes below
 are superseded. Windows landing and recovery still fail at directory

@@ -374,11 +374,11 @@ func runLand(cmd *cobra.Command, slug string) error {
 	// Every cleanup failure is folded into the returned diagnostic —
 	// none is ever swallowed.
 	var statusPre *fileState
-	// journalWritten flips once the durable journal exists. Before that
+	// journalInstalled flips on rename, even if its barrier fails. Before that
 	// point an abort may delete the retained index (it is only scratch);
 	// afterwards the retained index is the ONLY copy of the staged-retry
 	// evidence and is never deleted on a failure path.
-	journalWritten := false
+	journalInstalled := false
 	abort := func(cause error) error {
 		problems := []string{}
 		if statusPre != nil {
@@ -389,7 +389,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 		if cerr := tx.Close(); cerr != nil {
 			problems = append(problems, fmt.Sprintf("cleaning up the temporary index failed: %v", cerr))
 		}
-		if !journalWritten {
+		if !journalInstalled {
 			if rerr := os.Remove(retainedIndexAbs(s.Root, slug)); rerr != nil && !os.IsNotExist(rerr) {
 				problems = append(problems, fmt.Sprintf("removing the scratch alternate index failed: %v", rerr))
 			}
@@ -532,9 +532,11 @@ func runLand(cmd *cobra.Command, slug string) error {
 		return abort(fmt.Errorf("land: cannot read HEAD before committing: %w", headErr))
 	}
 	if err := writeLandJournal(s.Root, slug, tx, preHead); err != nil {
+		var installed *gitutil.InstalledWriteError
+		journalInstalled = errors.As(err, &installed)
 		return abort(fmt.Errorf("land: %w", err))
 	}
-	journalWritten = true
+	journalInstalled = true
 	// The commit runs against the TEMP index while the live index lock
 	// is held, so hooks inherit GIT_INDEX_FILE and see exactly the
 	// audited state — normal hook semantics, isolated substrate.
@@ -569,7 +571,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 			// state, so the journal is DELIBERATELY kept.
 			closeErr := tx.Close()
 			out := fmt.Sprintf("%s\nland: commit failed, staged retry recovery pending — publishing the audited index failed: %v.\n"+
-				"Your index was left untouched and the evidence is retained in %s; re-run `tpatch land %s` to complete the publication",
+				"Check your index; the evidence is retained in %s. Re-run `tpatch land %s` to complete the publication",
 				msg, publishErr, landJournalDirRel, slug)
 			if closeErr != nil {
 				return fmt.Errorf("%s\nadditionally: cleaning up the temporary index failed: %v", out, closeErr)
@@ -700,7 +702,7 @@ func runLand(cmd *cobra.Command, slug string) error {
 	}
 	if jerr := clearLandJournal(s.Root, slug); jerr != nil {
 		closeErr := tx.Close()
-		msg := fmt.Sprintf("land: the commit and index publication succeeded but clearing the land journal failed: %v.\nRemove %s/%s.json by hand", jerr, landJournalDirRel, slug)
+		msg := fmt.Sprintf("land: the commit and index publication succeeded but clearing the land journal failed: %v.\nInspect %s before retrying", jerr, landJournalDirRel)
 		if closeErr != nil {
 			return errors.Join(evidenceErr, fmt.Errorf("%s\nadditionally: cleaning up the temporary index failed: %v", msg, closeErr))
 		}
