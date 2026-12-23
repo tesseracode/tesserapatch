@@ -24530,3 +24530,11 @@ WP-2 caught the remaining doctor wrapper dependency and corrected
 component-aware containment. Three approvals with notes in both rounds.
 82 focused tests and five hosted jobs passed. Windows advisory completed
 with 270 top-level failures, no new names against base. #17 remains open.
+
+## 2026-12-23 03:49 UTC — OL-D304–305
+
+986c0fd6..26ad0e42 (#59). Review caught stale lock and live index
+checks, uncertain publication and unsafe scratch removal. WD-3:
+three approvals with notes, 87 focused tests, 28 local Mac shards,
+five hosted jobs and six native Windows tests passed. Workflow timed
+out in the advisory suite; the partial inventory is not a fix count.

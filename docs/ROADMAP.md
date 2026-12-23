@@ -15,6 +15,9 @@
 
 **2026-11-29 operator priorities (after ON)**
 
+**✅ OL-D305 — #59 ACCEPTED (986c0fd6..26ad0e42):** Windows landing
+durability and recovery guards. Full advisory comparison remains under #17.
+
 **✅ OL-D303 — #58 ACCEPTED (6322ac15..b60037a4):** Native Git
 fixtures and read-only snapshot controls. Full Windows parity remains open.
 

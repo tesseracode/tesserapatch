@@ -2,16 +2,32 @@
 
 ## Status
 
-**Cluster state**: AWAITING REVIEW
+**Cluster state**: ACCEPTED
 
-OL-D304: #59 incorporates #58 at 986c0fd6. Only the supervisor log
-conflicted. Preserve the original macOS run before pushing; qualify
-the combined revision separately. Native Windows proof remains open.
+OL-D305: #59 accepted at 26ad0e42 for landing durability only.
+Next: inspect the main Windows advisory log under #17 even if green.
+No release clearance.
+
+Attended local Darwin ARM64 validation on clean detached 26ad0e42:
+the first harness passed umask 077 to tests, changing fixture modes.
+All seven failures passed in isolation with the normal umask 022.
+Restarted all commands with private logs and umask 022. Formatting,
+vet, build, all 28 shards, four BSD cross-builds and install/version
+smoke passed. Serial test time was 5,630.9s excluding pauses. The
+S7AR abandon guard peaked at 11,101,061,120 bytes RSS. The separate
+hosted macOS observer job already passed. Local results do not
+change GitHub check status or replace native Windows evidence.
+
+OL-D304: #59 incorporates #58 at 986c0fd6. Run 51010201991 on
+26ad0e42 passed all five validation jobs on attempt 9 (release skipped).
+Hosted macOS job 158097123887 passed. Windows advisory timed
+out. Native Windows amd64 on 26ad0e42 passed all six focused
+durability tests and 11 subcases. Full advisory comparison remains open.
 
 WD-3 6a009e43: all three independent static reviews approved with
 notes. Passed 87 focused top-level tests, the full gitutil package,
 CLI build, cli/gitutil vet, formatting and Windows amd64 test cross-builds.
-Next: hosted qualification and named native Windows passes. The default
+Hosted and named native qualification completed separately. The default
 advisory step is not verbose and cannot alone prove named passes.
 
 WD-3 (#17), base 1546d8b4: internal/gitutil/index_snapshot.go and

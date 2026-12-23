@@ -1,3 +1,34 @@
+## Decision — OL-D305 — 2026-12-23 UTC
+
+APPROVED WITH NOTES: accept #59 at 26ad0e42 for landing durability
+only. Three WD-3 approvals, five hosted jobs and six named Windows
+passes satisfy the scoped checks. All 451 observed failure names
+also appeared on base job 157472568073. The workflow package hit
+its 40-minute deadline during a fixture seed commit; base took
+2219.876s. Retry on main under #17. No complete regression count,
+Windows parity or release clearance inferred.
+
+## Qualification hold — OL-D304 — 2026-12-22 UTC
+
+26ad0e42: SHA-256 checked, cross-built test binaries run serially on
+Windows 11 amd64 with Git 2.49.0.windows.1. Verbose Go PASS, no skips:
+TestIndexWindowsNativeBarriers, TestPublishParentChangedBeforeRename,
+TestLandWindowsNativeRecovery, TestLandRealPublishBarrierRetry,
+TestLandLastRenameGuard and TestLandFirstJournalAbortOwnership.
+All 11 subcases passed. The shell did not report numeric exit codes.
+This covers the named probes, not the entire advisory suite.
+
+Run 51010201991 at 26ad0e42: macOS test cancelled on eight attempts
+before any steps ran (hosted runner capacity). Four other jobs passed.
+Attempt 9 passed (158097123887) at 2026-12-23 00:32:20 UTC after
+1h56m27s in Test. All five validation jobs passed; release skipped.
+Local ARM64 shards
+1–28 passed across guarded resumptions, as did the four BSD
+cross-builds and installation smoke test.
+Windows advisory job 157484290481 timed out at 40 minutes with
+TestACL114_ClosedVocabularies active for eight seconds, not evidence
+that this test caused the timeout. No acceptance or release clearance.
+
 ## Decision — OL-D304 — 2026-12-22 UTC
 
 Integrate #58 at 986c0fd6 into #59. Preserve both review histories.
