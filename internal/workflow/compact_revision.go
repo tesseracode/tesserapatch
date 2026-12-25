@@ -197,16 +197,13 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 	if len(g.TouchedPaths) > recipereceipt.MaxOperations || len(c.Effects) > recipereceipt.MaxOperations {
 		return zero, fmt.Errorf("compact revision: effect limit exceeded")
 	}
-	rows, err := compactImages(src.Root, g.BaseCommit, string(src.Patch), recipereceipt.MaxTotalProofBytes-budget.Used())
+	rows, err := compactImages(src.Root, g.BaseCommit, string(src.Patch), patchobs.ImageRetentionLimit, budget)
 	if err != nil {
 		return zero, fmt.Errorf("compact revision: reconstruct: %w", err)
 	}
 	obs := reconstructedObservation(src.Root, c, e, patch)
 	var paths []string
 	for _, row := range rows {
-		if err := budget.Charge(int64(len(row.Pre.Bytes)) + int64(len(row.Post.Bytes))); err != nil {
-			return zero, err
-		}
 		effect := row.Effect
 		effect.PreimageObserved, effect.PreimagePresent, effect.PreimageSHA256 = true, row.Pre.Present, row.Pre.SHA256
 		effect.PostimageObserved, effect.PostimagePresent, effect.PostimageSHA256 = true, row.Post.Present, row.Post.SHA256

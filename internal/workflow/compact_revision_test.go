@@ -103,18 +103,25 @@ func TestCompactImageAdmission(t *testing.T) {
 	if err := json.Compact(&buf, src.Original); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := proveCompactNoWrite(src, buf.Bytes(), compactTestPin(src, buf.Bytes()), base, acquired); err == nil || !strings.Contains(err.Error(), "preimage budget exceeded") {
+	if _, err := proveCompactNoWrite(src, buf.Bytes(), compactTestPin(src, buf.Bytes()), base, acquired); err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded || !strings.Contains(err.Error(), "base commit") {
 		t.Fatalf("acquisition charge lost: %v", err)
 	}
-	rows, err := compactImages(s.Root, base, rgaS3ModifyPatch, 8)
+	account := recipereceipt.NewBudget()
+	rows, err := compactImages(s.Root, base, rgaS3ModifyPatch, 8, account)
 	if err != nil || len(rows) != 1 || !rows[0].Post.Available {
 		t.Fatalf("exact budget: %v %+v", err, rows)
 	}
-	rows, err = compactImages(s.Root, base, rgaS3ModifyPatch, 7)
+	metadata := mustGit(t, s.Root, "cat-file", "-s", base)
+	treeSize := mustGit(t, s.Root, "cat-file", "-s", base+"^{tree}")
+	var commitBytes, treeBytes int64
+	if _, err := fmt.Sscan(metadata+" "+treeSize, &commitBytes, &treeBytes); err != nil || account.Used() != commitBytes+treeBytes+8 {
+		t.Fatalf("base metadata and images: charged %d, commit %s tree %s: %v", account.Used(), metadata, treeSize, err)
+	}
+	rows, err = compactImages(s.Root, base, rgaS3ModifyPatch, 7, recipereceipt.NewBudget())
 	if err == nil || rows != nil || !strings.Contains(err.Error(), "image unavailable") {
 		t.Fatalf("expected postimage refusal: %+v %v", rows, err)
 	}
-	if _, err := compactImages(s.Root, base, rgaS3ModifyPatch, 3); err == nil || !strings.Contains(err.Error(), "preimage budget exceeded") {
+	if _, err := compactImages(s.Root, base, rgaS3ModifyPatch, 3, recipereceipt.NewBudget()); err == nil || !strings.Contains(err.Error(), "preimage budget exceeded") {
 		t.Fatalf("oversized preimage: %v", err)
 	}
 	git := func(args ...string) string { return mustGit(t, s.Root, args...) }
@@ -129,7 +136,7 @@ func TestCompactImageAdmission(t *testing.T) {
 		diff.WriteString(strings.ReplaceAll(rgaS3ModifyPatch, "a.txt", p))
 	}
 	large := git("commit-tree", git("write-tree"), "-p", base, "-m", "aggregate preimages")
-	if _, err := compactImages(s.Root, large, diff.String(), recipereceipt.MaxTotalProofBytes); err == nil || !strings.Contains(err.Error(), "preimage budget exceeded") {
+	if _, err := compactImages(s.Root, large, diff.String(), recipereceipt.MaxTotalProofBytes, recipereceipt.NewBudget()); err == nil || !strings.Contains(err.Error(), "preimage budget exceeded") {
 		t.Fatalf("aggregate retention clamp: %v", err)
 	}
 }

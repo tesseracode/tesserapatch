@@ -6,8 +6,11 @@
 
 CompareCompactTarget in compact_target.go compares each reconstructed
 regular postimage against one independent full target commit under the
-same source, retained-image and target budget. Base traversal metadata
-is not charged by patchobs; strict base object verification remains open.
+same source, base and target budget. compact_budget.go now reads the
+base through the strict committed reader and charges commit, trees,
+and preimages there, then charges reconstructed postimages once.
+The separate image retention cap still applies. Only regular additions
+and modifications with regular postimages are supported.
 Rebuild on selection changes. This does not establish
 target metadata freshness, ancestry, a v1 receipt or permission to write.
 Focused compact, reader and coverage guards and CLI build passed.
@@ -15,8 +18,8 @@ First review: mixed target controls passed for isolated drift, missing
 paths, directory, symlink, gitlink and unrelated changes. Second review:
 reject status aliases before native decoding. Repinned status, exact
 and exhausted shared budgets, wrong-type full OIDs, compact controls,
-reader guards and CLI build passed. Next: strict acquisition of historical
-base images and accounting for base metadata.
+reader guards and CLI build passed. Exact base byte accounting and
+retention controls passed. Next: independent review of strict base reads.
 
 First image review: strict subject and native generation selection
 must agree. Repinned mixed-case aliases refuse. Committed mixed rows

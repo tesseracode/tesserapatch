@@ -34,9 +34,9 @@ func chargeCompactInputs(b *recipereceipt.Budget, src CompactRevisionSource, can
 	return nil
 }
 
-// Inspect the actual patch paths, not just the manifest's claims, before
-// allowing Git to stream any preimage body.
-func compactImages(root, base, patch string, remaining int64) ([]patchobs.ReconstructedEffect, error) {
+// The committed reader charges base metadata and preimages. Retention
+// independently limits the total image bytes held for simulation.
+func compactImages(root, base, patch string, remaining int64, budget *recipereceipt.Budget) ([]patchobs.ReconstructedEffect, error) {
 	effects, err := gitutil.NormalizePatchEffects(patch)
 	if err != nil {
 		return nil, err
@@ -44,36 +44,65 @@ func compactImages(root, base, patch string, remaining int64) ([]patchobs.Recons
 	if len(effects) > recipereceipt.MaxOperations {
 		return nil, fmt.Errorf("compact revision: effect limit exceeded")
 	}
-	paths := make([]string, 0, len(effects))
+	repo, err := recipereceipt.OpenRepo(root)
+	if err != nil {
+		return nil, err
+	}
+	if err := repo.CheckHistory(); err != nil {
+		return nil, err
+	}
+	reader, err := repo.NewCommittedReader(base, budget)
+	if err != nil {
+		return nil, fmt.Errorf("compact revision: base commit: %w", err)
+	}
+	remaining = min(remaining, patchobs.ImageRetentionLimit)
+	rows := make([]patchobs.ReconstructedEffect, 0, len(effects))
 	for _, e := range effects {
 		if e.OldPath != "" {
 			return nil, fmt.Errorf("compact revision: unsupported source path change")
 		}
-		paths = append(paths, e.Path)
-	}
-	entries, err := patchobs.SnapshotCommitPathsOffline(root, base, paths)
-	if err != nil {
-		return nil, err
-	}
-	if len(entries) != len(paths) {
-		return nil, fmt.Errorf("compact revision: repeated patch path")
-	}
-	remaining = min(remaining, patchobs.ImageRetentionLimit)
-	left := remaining
-	for _, entry := range entries {
-		if entry.Size > recipereceipt.MaxFileBytes || entry.Size > left {
-			return nil, fmt.Errorf("compact revision: preimage budget exceeded for %q", entry.Path)
+		entry, err := reader.Lookup(e.Path, min(remaining, recipereceipt.MaxFileBytes), true)
+		if err != nil {
+			if recipereceipt.CodeOf(err) == recipereceipt.CodeLimitExceeded {
+				return nil, fmt.Errorf("compact revision: preimage budget exceeded for %q: %w", e.Path, err)
+			}
+			return nil, fmt.Errorf("compact revision: base path %q: %w", e.Path, err)
 		}
-		left -= entry.Size
+		before, after := e.ExtantSides()
+		if !after || (before && (entry.Kind != recipereceipt.EntryBlob || entry.Mode != gitutil.ModeRegular)) ||
+			(!before && entry.Kind != recipereceipt.EntryAbsent) ||
+			(e.HeaderOldMode != "" && e.HeaderOldMode != entry.Mode) {
+			return nil, fmt.Errorf("compact revision: unsupported base or transition for %q", e.Path)
+		}
+		pre := patchobs.ReconstructedSide{Available: true, Present: before, Mode: entry.Mode, Bytes: entry.Data}
+		if before {
+			pre.SHA256 = CoverageSHA256(entry.Data)
+		}
+		remaining -= int64(len(entry.Data))
+		rows = append(rows, patchobs.ReconstructedEffect{Effect: e, Pre: pre})
 	}
-	rows, err := patchobs.ReconstructOfflineLimited(root, base, patch, remaining, recipereceipt.MaxFileBytes)
-	if err != nil {
-		return nil, err
-	}
-	for _, row := range rows {
-		if !row.Pre.Available || !row.Post.Available {
+	for i := range rows {
+		row := &rows[i]
+		mode := row.Effect.HeaderNewMode
+		if mode == "" {
+			mode = row.Pre.Mode
+		}
+		if mode != gitutil.ModeRegular {
+			return nil, fmt.Errorf("compact revision: unsupported postimage mode for %q", row.Effect.Path)
+		}
+		limit := min(remaining, recipereceipt.MaxFileBytes, recipereceipt.MaxTotalProofBytes-budget.Used())
+		post, ok, err := gitutil.ReconstructPatchPostimage(patch, row.Effect, row.Pre.Bytes, limit)
+		if err != nil {
+			return nil, fmt.Errorf("compact revision: image unavailable for %q: %w", row.Effect.Path, err)
+		}
+		if !ok || int64(len(post)) > limit {
 			return nil, fmt.Errorf("compact revision: image unavailable for %q", row.Effect.Path)
 		}
+		if err := budget.Charge(int64(len(post))); err != nil {
+			return nil, err
+		}
+		remaining -= int64(len(post))
+		row.Post = patchobs.ReconstructedSide{Available: true, Present: true, Mode: mode, Bytes: post, SHA256: CoverageSHA256(post)}
 	}
 	return rows, nil
 }
