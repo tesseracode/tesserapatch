@@ -1,3 +1,9 @@
+## Review — M2 addition operands and empty content — 2026-12-25 UTC
+
+First correction review, 4d6fb881: NEEDS REVISION. Refuse ambiguous
+raw tab delimiters and a zero-byte unterminated addition. Preserve
+escaped tabs in quoted operands and actual newline-only content.
+
 ## Review — M2 destination agreement — 2026-12-25 UTC
 
 Second independent review, 566859e9: NEEDS REVISION. Confirmed the

@@ -4,6 +4,10 @@
 
 **Cluster state**: IN PROGRESS
 
+Native additions: reject raw tab ambiguity and empty unterminated
+payloads. Keep quoted escaped tabs, newline-only and nonempty
+unterminated files. Second correction review pending.
+
 Scope correction: admit only complete regular Git text additions.
 Reject mixed formats and contradictory destinations even when the
 manifest and patch digests are repinned. No change to other consumers.

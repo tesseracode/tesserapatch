@@ -41,7 +41,11 @@ func nativeTextAddition(fragment, path string) bool {
 		lines[3].text != "--- /dev/null" || !strings.HasPrefix(lines[4].text, "+++ ") {
 		return false
 	}
-	dest, err := decodeDiffOperandField(strings.TrimSuffix(lines[4].text[4:], "\t"))
+	field := strings.TrimSuffix(lines[4].text[4:], "\t")
+	if strings.ContainsRune(lines[0].text, '\t') || strings.ContainsRune(field, '\t') {
+		return false
+	}
+	dest, err := decodeDiffOperandField(field)
 	if err != nil || dest != "b/"+path {
 		return false
 	}
@@ -55,6 +59,9 @@ func nativeTextAddition(fragment, path string) bool {
 	body := lines[6:]
 	if body[len(body)-1].text == `\ No newline at end of file` {
 		body = body[:len(body)-1]
+		if len(body) > 0 && body[len(body)-1].text == "+" {
+			return false
+		}
 	}
 	if len(body) != count {
 		return false

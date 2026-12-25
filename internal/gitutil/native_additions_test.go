@@ -13,13 +13,24 @@ func TestNativeAdditionPaths(t *testing.T) {
 	if err != nil || !slices.Equal(got, []string{"one", "One"}) {
 		t.Fatalf("literal destinations: %q %v", got, err)
 	}
+	const marker = "\\ No newline at end of file\n"
+	newline := strings.Replace(one, "+value", "+", 1)
+	tab := strings.NewReplacer("a/one", `"a/one\textra"`, "b/one", `"b/one\textra"`).Replace(one)
+	for patch, want := range map[string]string{newline: "one", one + marker: "one", tab: "one\textra"} {
+		if paths, err := NativeAdditionPaths(patch); err != nil || !slices.Equal(paths, []string{want}) {
+			t.Fatalf("expected %q: %q %v", want, paths, err)
+		}
+	}
 	for name, patch := range map[string]string{
-		"duplicate":     one + quoted,
-		"mixed":         one + "diff --git a/two b/two\n--- a/two\n+++ b/two\n@@ -1 +1 @@\n-a\n+b\n",
-		"invalid hunk":  strings.Replace(one, "@@", "xx", 1),
-		"extra payload": one + "+extra\n",
-		"executable":    strings.Replace(one, "100644", "100755", 1),
-		"line budget":   strings.Repeat("\n", nativeMaxLines+1),
+		"empty":               newline + marker,
+		"raw tab":             strings.ReplaceAll(one, "one", "one\textra"),
+		"raw destination tab": strings.Replace(tab, `+++ "b/one\textra"`, "+++ b/one\textra", 1),
+		"duplicate":           one + quoted,
+		"mixed":               one + "diff --git a/two b/two\n--- a/two\n+++ b/two\n@@ -1 +1 @@\n-a\n+b\n",
+		"invalid hunk":        strings.Replace(one, "@@", "xx", 1),
+		"extra payload":       one + "+extra\n",
+		"executable":          strings.Replace(one, "100644", "100755", 1),
+		"line budget":         strings.Repeat("\n", nativeMaxLines+1),
 	} {
 		if paths, err := NativeAdditionPaths(patch); err == nil || paths != nil {
 			t.Fatalf("%s: %q %v", name, paths, err)
