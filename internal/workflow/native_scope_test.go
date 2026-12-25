@@ -1,0 +1,77 @@
+package workflow
+
+import (
+	"encoding/json"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
+	"github.com/tesseracode/tesserapatch/internal/store"
+)
+
+func TestNativeScope(t *testing.T) {
+	root := setupVerifyFeature(t, "native").Root
+	git := func(args ...string) string { return mustGit(t, root, args...) }
+	git("commit", "--allow-empty", "-qm", "parent")
+	parent := git("rev-parse", "HEAD")
+	write := func(path string, data []byte) {
+		full := filepath.Join(root, path)
+		if err := os.MkdirAll(filepath.Dir(full), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(full, data, 0644); err != nil {
+			t.Fatal(err)
+		}
+		git("add", "-f", "--", path)
+	}
+	write("one", []byte("native\n"))
+	write("two", []byte("native\n"))
+	git("commit", "-qm", "native addition")
+	added := git("rev-parse", "HEAD")
+	write("two", []byte("changed\n"))
+	git("commit", "-qm", "change omitted path")
+	changed := git("rev-parse", "HEAD")
+	git("read-tree", parent)
+	patch := []byte(strings.TrimSpace(git("diff", "--no-color", parent, added, "--", "one", "two")) + "\n")
+	g := store.PatchGeneration{Generation: 1, Kind: "record", PatchSHA256: recipereceipt.DigestOf(patch).SHA256, GitPatchID: strings.Repeat("b", 40), GitPatchIDAlgorithm: store.PatchIDAlgorithmStable, CanonicalPatch: "artifacts/post-apply.patch", AuditPatch: "patches/001-record.patch", BaseCommit: parent, Upper: store.GenerationUpper{Kind: "working-tree", Ref: "working-tree"}, Capture: store.GenerationCapture{Mode: "working-tree-all", Pathspecs: []string{}, ClaimIDs: []string{}}, Dependencies: []store.GenerationDependency{}, Refs: &store.GenerationRefs{}}
+	g.GenerationID = store.ComputeGenerationID("native", 1, g.PatchSHA256, g.RecipeSHA256, parent, g.Upper, g.Capture)
+	source := func(paths []string, body []byte) NativeScopePin {
+		g.TouchedPaths = paths
+		raw, err := json.Marshal(store.PatchGenerationsManifest{Version: 1, Feature: "native", CurrentGeneration: 1, Generations: []store.PatchGeneration{g}})
+		if err != nil {
+			t.Fatal(err)
+		}
+		const dir = ".tpatch/features/native/artifacts/"
+		write(dir+"patch-generations.json", raw)
+		write(dir+"post-apply.patch", body)
+		id := git("commit-tree", git("write-tree"), "-p", parent, "-m", "historical inventory")
+		return NativeScopePin{id, "native", g.GenerationID, recipereceipt.DigestOf(raw)}
+	}
+	paths := []string{"two", "one"}
+	pin := source(paths, patch)
+	got, err := InspectNativeScope(root, added, added, pin)
+	if err != nil || got.Pin != pin || len(got.Continuity.Files) != 2 || got.Continuity.Files[0].Path != "one" {
+		t.Fatalf("independent history: %+v %v", got, err)
+	}
+	bad := pin
+	bad.Manifest.Length++
+	stale := pin
+	stale.GenerationID = "wrong"
+	for _, tc := range []struct {
+		pin            NativeScopePin
+		target, reason string
+	}{
+		{bad, added, "manifest drift"}, {stale, added, "generation drift"},
+		{source(paths, []byte("changed")), added, "patch drift"},
+		{source(paths[:1], patch), added, "path count mismatch"},
+		{source([]string{"one", "three"}, patch), added, "path mismatch"},
+		{pin, changed, "missing, unsupported or changed"},
+	} {
+		got, err := InspectNativeScope(root, tc.target, added, tc.pin)
+		if err == nil || !strings.Contains(err.Error(), tc.reason) || got.Pin.Source != "" || got.Continuity.Files != nil {
+			t.Fatalf("%s: %+v %v", tc.reason, got, err)
+		}
+	}
+}

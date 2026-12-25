@@ -4,6 +4,15 @@
 
 **Cluster state**: IN PROGRESS
 
+M2 native_scope.go: derive the complete historical addition set from
+the independently pinned committed manifest and patch. Inspect target
+continuity under the same budget, not a caller-chosen subset. This
+does not establish historical content equivalence or owner authority.
+Discard the result on pin changes; never rewrite historical edges.
+Focused parser, native and reader guard tests and CLI build passed.
+Next: independent review of scope binding and refusal behavior before
+any owner policy consumes this evidence.
+
 Register InspectNativeContinuity as a Git reader under the library
 boundary guard. No production change or write permission.
 
