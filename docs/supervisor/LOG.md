@@ -1,3 +1,9 @@
+## Review — M1 — 2026-12-25 UTC
+
+Neon, ba44c8b0: NEEDS REVISION (read-only). Address assignment guards,
+coverage status, budget evidence and public end-to-end proof controls.
+Separate exact image recognition from execution and fresh authority.
+
 ## Decision — OL-D305 — 2026-12-23 UTC
 
 APPROVED WITH NOTES: accept #59 at 26ad0e42 for landing durability

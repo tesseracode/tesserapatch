@@ -10,7 +10,12 @@ ordered proof checks reconstructed images only. No v1 change, execution,
 authority transfer, CLI or writer. Check drift, budget and ordered
 replacement controls in compact_revision_test.go before integration.
 TestCompactRevision, TestCompactOrderedGroup and CLI build passed
-locally. Independent review pending.
+locally. Neon requested revision: guard assignment bounds, distinguish
+incomplete v1 coverage and add end-to-end proof and budget controls.
+Revision: added assignment guards, explicit V1CoverageStatus, fixed-only
+proof refusal and deterministic ordered proof through the public API.
+Focused tests and CLI build passed. Source budgeting and broader
+adversarial cases remain under review.
 
 OL-D305: #59 accepted at 26ad0e42 for landing durability only.
 Next: inspect the main Windows advisory log under #17 even if green.

@@ -25,6 +25,9 @@ func ProveCompactNoWrite(src CompactRevisionSource, candidate []byte, pin Compac
 	if err != nil {
 		return CompactNoWriteProof{}, err
 	}
+	if proof.Replacements == 0 {
+		return CompactNoWriteProof{}, fmt.Errorf("compact revision: no ordered replacements to prove")
+	}
 	proof.Assessment = result
 	raw, err := json.Marshal(proof)
 	if err != nil {
@@ -35,16 +38,21 @@ func ProveCompactNoWrite(src CompactRevisionSource, candidate []byte, pin Compac
 }
 
 func proveCompactGroups(obs patchobs.Observation, recipe ApplyRecipe, fresh RecipeCoverage, refusal *CompactCoverageRefusal, proof *CompactNoWriteProof) error {
+	if len(fresh.Effects) != len(obs.Effects) {
+		return refusal
+	}
+	seen := make([]bool, len(recipe.Operations))
 	for i, row := range fresh.Effects {
 		entry := obs.Effects[i]
 		indexes := row.OperationIndexes
 		if len(indexes) == 0 || row.Path != entry.Effect.Path {
 			return refusal
 		}
-		for _, index := range indexes {
-			if recipe.Operations[index-1].Path != row.Path {
+		for j, index := range indexes {
+			if index < 1 || index > len(seen) || seen[index-1] || (j > 0 && index <= indexes[j-1]) || recipe.Operations[index-1].Path != row.Path {
 				return refusal
 			}
+			seen[index-1] = true
 		}
 		if len(indexes) == 1 {
 			exact, present := simulateCoverageOperation(entry, recipe.Operations[indexes[0]-1], true)
@@ -61,6 +69,11 @@ func proveCompactGroups(obs patchobs.Observation, recipe ApplyRecipe, fresh Reci
 		}
 		proof.ReplacementPaths++
 		proof.Replacements += len(indexes)
+	}
+	for _, assigned := range seen {
+		if !assigned {
+			return refusal
+		}
 	}
 	if proof.ReplacementPaths == 0 || proof.ReplacementPaths != refusal.UnclassifiablePaths || proof.Replacements != refusal.UnclassifiableOperations {
 		return refusal

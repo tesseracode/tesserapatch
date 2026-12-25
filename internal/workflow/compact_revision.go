@@ -29,6 +29,7 @@ type CompactRevisionPin struct {
 type CompactRevisionDiagnostic struct {
 	GenerationID, BaseCommit, PatchSHA256, OriginalSHA256 string
 	CandidateSHA256, CoverageSHA256, CrossBaseStatus      string
+	V1CoverageStatus                                      string
 	Effects                                               int
 }
 
@@ -224,6 +225,6 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 	}
 	return CompactRevisionDiagnostic{
 		GenerationID: g.GenerationID, BaseCommit: g.BaseCommit, PatchSHA256: g.PatchSHA256, OriginalSHA256: g.RecipeSHA256,
-		CandidateSHA256: fresh.RecipeSHA256, CoverageSHA256: CoverageSHA256(raw), CrossBaseStatus: fresh.CrossBaseStatus, Effects: len(rows),
+		CandidateSHA256: fresh.RecipeSHA256, CoverageSHA256: CoverageSHA256(raw), V1CoverageStatus: fresh.CoverageStatus, CrossBaseStatus: fresh.CrossBaseStatus, Effects: len(rows),
 	}, nil
 }

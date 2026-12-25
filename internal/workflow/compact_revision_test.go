@@ -3,6 +3,7 @@ package workflow
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -37,6 +38,26 @@ func TestCompactRevision(t *testing.T) {
 			} else if err == nil || !strings.Contains(err.Error(), "1..8388608") {
 				t.Fatalf("above limit: %v", err)
 			}
+		}
+	})
+	t.Run("ordered-proof", func(t *testing.T) {
+		if _, err := ProveCompactNoWrite(src, candidate, pin); err == nil || !strings.Contains(err.Error(), "no ordered replacements") {
+			t.Fatalf("fixed writes: %v", err)
+		}
+		ordered := []byte(`{"feature":"s5","operations":[{"type":"replace-in-file","path":"a.txt","search":"o","replace":"n"},{"type":"replace-in-file","path":"a.txt","search":"ld","replace":"ew"}]}`)
+		v := src
+		p := compactTestPin(v, ordered)
+		_, err := AssessCompactRevision(v, ordered, p)
+		var refused *CompactCoverageRefusal
+		if !errors.As(err, &refused) || !refused.ExactPostimage || refused.AllAlreadyPresent {
+			t.Fatalf("v1: %v", err)
+		}
+		got, err := ProveCompactNoWrite(v, ordered, p)
+		if err != nil || got.Replacements != 2 || got.ReplacementPaths != 1 || got.Assessment.V1CoverageStatus != CoverageIncomplete || got.Assessment.CoverageSHA256 != refused.CoverageSHA256 || got.ProofSHA256 == "" {
+			t.Fatalf("proof: %+v %v", got, err)
+		}
+		if again, err := ProveCompactNoWrite(v, ordered, p); err != nil || again != got {
+			t.Fatalf("unstable proof: %+v %v", again, err)
 		}
 	})
 	t.Run("repinned-declaration-drift", func(t *testing.T) {
