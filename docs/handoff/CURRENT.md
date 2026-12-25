@@ -2,7 +2,13 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+M2 draft from b2e52b647838a91c80a3a8c1aa254884d7ef593c: review
+internal/workflow/native_introduction.go. Compare a reachable addition
+with a target, never infer ownership or retirement. Check restoration,
+mode and ancestry controls before considering a caller. TestNativeIntroduction
+and CLI build passed locally. Independent review pending.
 
 OL-D305: #59 accepted at 26ad0e42 for landing durability only.
 Next: inspect the main Windows advisory log under #17 even if green.

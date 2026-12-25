@@ -1,0 +1,87 @@
+package workflow
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
+)
+
+// NativeIntroduction records a reachable addition and endpoint equality,
+// not continuous ownership, a last writer, or authority to retire a patch.
+type NativeIntroduction struct {
+	Target, Introduction, Parent string
+	Files                        []NativeFile
+}
+
+type NativeFile struct {
+	Path, Mode, OID string
+}
+
+func InspectNativeIntroduction(repo *recipereceipt.Repo, target, introduction string, paths []string) (NativeIntroduction, error) {
+	var zero NativeIntroduction
+	if len(paths) == 0 || len(paths) > recipereceipt.MaxOperations {
+		return zero, fmt.Errorf("native introduction: invalid path count")
+	}
+	if err := repo.CheckHistory(); err != nil {
+		return zero, err
+	}
+	budget := recipereceipt.NewBudget()
+	info, err := repo.ReadCommit(introduction, budget)
+	if err != nil {
+		return zero, err
+	}
+	if len(info.Parents) != 1 {
+		return zero, fmt.Errorf("native introduction: expected one parent")
+	}
+	if _, err := repo.ReadCommit(target, budget); err != nil {
+		return zero, err
+	}
+	reachable, err := repo.IsAncestor(introduction, target)
+	if err != nil {
+		return zero, err
+	}
+	if !reachable {
+		return zero, fmt.Errorf("native introduction: ancestry not established")
+	}
+	out := NativeIntroduction{Target: target, Introduction: introduction, Parent: info.Parents[0]}
+	before, err := repo.NewCommittedReader(out.Parent, budget)
+	if err != nil {
+		return zero, err
+	}
+	added, err := repo.NewCommittedReader(introduction, budget)
+	if err != nil {
+		return zero, err
+	}
+	current, err := repo.NewCommittedReader(target, budget)
+	if err != nil {
+		return zero, err
+	}
+	ordered := slices.Clone(paths)
+	slices.Sort(ordered)
+	for i, path := range ordered {
+		if i > 0 && path == ordered[i-1] {
+			return zero, fmt.Errorf("native introduction: duplicate path %q", path)
+		}
+		old, err := before.Lookup(path, recipereceipt.MaxFileBytes, false)
+		if err != nil {
+			return zero, err
+		}
+		if old.Kind != recipereceipt.EntryAbsent {
+			return zero, fmt.Errorf("native introduction: %q already existed", path)
+		}
+		a, err := added.Lookup(path, recipereceipt.MaxFileBytes, true)
+		if err != nil {
+			return zero, err
+		}
+		b, err := current.Lookup(path, recipereceipt.MaxFileBytes, true)
+		if err != nil {
+			return zero, err
+		}
+		if a.Kind != recipereceipt.EntryBlob || a.Mode != recipereceipt.CommittedModeRegular || b.Kind != a.Kind || b.Mode != a.Mode || b.OID != a.OID {
+			return zero, fmt.Errorf("native introduction: missing, unsupported or changed %q", path)
+		}
+		out.Files = append(out.Files, NativeFile{path, a.Mode, a.OID})
+	}
+	return out, nil
+}
