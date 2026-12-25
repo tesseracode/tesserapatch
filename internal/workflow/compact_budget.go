@@ -1,6 +1,7 @@
 package workflow
 
 import (
+	"errors"
 	"fmt"
 
 	"github.com/tesseracode/tesserapatch/internal/gitutil"
@@ -90,8 +91,13 @@ func compactImages(root, base, patch string, remaining int64, budget *reciperece
 		if mode != gitutil.ModeRegular {
 			return nil, fmt.Errorf("compact revision: unsupported postimage mode for %q", row.Effect.Path)
 		}
-		limit := min(remaining, recipereceipt.MaxFileBytes, recipereceipt.MaxTotalProofBytes-budget.Used())
+		shared := recipereceipt.MaxTotalProofBytes - budget.Used()
+		limit := min(remaining, recipereceipt.MaxFileBytes, shared)
 		post, ok, err := gitutil.ReconstructPatchPostimage(patch, row.Effect, row.Pre.Bytes, limit)
+		if limit == shared && (errors.Is(err, gitutil.ErrPatchImageBudget) || (err == nil && ok && int64(len(post)) > shared)) {
+			return nil, &recipereceipt.Refusal{Code: recipereceipt.CodeLimitExceeded, Exit: recipereceipt.ExitPolicy,
+				Detail: fmt.Sprintf("compact revision: shared postimage budget exceeded for %q", row.Effect.Path), Err: err}
+		}
 		if err != nil {
 			return nil, fmt.Errorf("compact revision: image unavailable for %q: %w", row.Effect.Path, err)
 		}

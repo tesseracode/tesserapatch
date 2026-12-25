@@ -4,6 +4,12 @@ Second review, 1b6bca8e: NEEDS REVISION. Refuse case aliases for
 status fields used by assessment, including nested apply and dependency
 fields. Exercise the shared target budget boundary and wrong-type OIDs.
 
+## Review — M1 postimage allowance — 2026-12-25 UTC
+
+First review, a579ca8e: NEEDS REVISION. Preserve typed aggregate
+exhaustion during postimage reconstruction without misclassifying
+retention-only refusals. Exercise exact and one-byte-short allowances.
+
 ## Review — M1 target comparison — 2026-12-25 UTC
 
 First review, 1b6bca8e: no incorrect target match found. Historical

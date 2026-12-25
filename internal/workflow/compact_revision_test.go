@@ -117,8 +117,22 @@ func TestCompactImageAdmission(t *testing.T) {
 	if _, err := fmt.Sscan(metadata+" "+treeSize, &commitBytes, &treeBytes); err != nil || account.Used() != commitBytes+treeBytes+8 {
 		t.Fatalf("base metadata and images: charged %d, commit %s tree %s: %v", account.Used(), metadata, treeSize, err)
 	}
+	for _, short := range []int64{0, 1} {
+		shared := recipereceipt.NewBudget()
+		if err := shared.Charge(recipereceipt.MaxTotalProofBytes - account.Used() + short); err != nil {
+			t.Fatal(err)
+		}
+		got, err := compactImages(s.Root, base, rgaS3ModifyPatch, patchobs.ImageRetentionLimit, shared)
+		if short == 0 {
+			if err != nil || len(got) != 1 || shared.Used() != recipereceipt.MaxTotalProofBytes {
+				t.Fatalf("exact shared allowance: %+v %v", got, err)
+			}
+		} else if err == nil || got != nil || recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded || !strings.Contains(err.Error(), "shared postimage budget") {
+			t.Fatalf("shared postimage overflow: %+v %v", got, err)
+		}
+	}
 	rows, err = compactImages(s.Root, base, rgaS3ModifyPatch, 7, recipereceipt.NewBudget())
-	if err == nil || rows != nil || !strings.Contains(err.Error(), "image unavailable") {
+	if err == nil || rows != nil || !strings.Contains(err.Error(), "image unavailable") || recipereceipt.CodeOf(err) == recipereceipt.CodeLimitExceeded {
 		t.Fatalf("expected postimage refusal: %+v %v", rows, err)
 	}
 	if _, err := compactImages(s.Root, base, rgaS3ModifyPatch, 3, recipereceipt.NewBudget()); err == nil || !strings.Contains(err.Error(), "preimage budget exceeded") {

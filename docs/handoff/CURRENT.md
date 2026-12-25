@@ -19,7 +19,10 @@ paths, directory, symlink, gitlink and unrelated changes. Second review:
 reject status aliases before native decoding. Repinned status, exact
 and exhausted shared budgets, wrong-type full OIDs, compact controls,
 reader guards and CLI build passed. Exact base byte accounting and
-retention controls passed. Next: independent review of strict base reads.
+retention controls passed. First strict base review: shared postimage
+exhaustion now preserves CodeLimitExceeded and the image error cause.
+Exact, one-byte-short and retention-only controls and CLI build passed.
+Next: second review and direct base transition refusal controls.
 
 First image review: strict subject and native generation selection
 must agree. Repinned mixed-case aliases refuse. Committed mixed rows
