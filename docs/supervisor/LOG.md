@@ -1,3 +1,77 @@
+## Review — M2 withdrawal and reopening — 2026-12-25 UTC
+
+Second source review, 2bdabbde: no incorrect match under independent
+current selection. Old selection plus old proposal can still match.
+Require authoritative retrieval and durable revision non-reuse before
+operational use. Exercise a changed source with identical inventory.
+
+## Review — M2 maintainer comparison — 2026-12-25 UTC
+
+First source review, 2bdabbde: no defect in consistency-only scope.
+Exercise reopened selection, invalid identity, forged inventory and
+endpoint drift. Withdrawal and revision freshness remain external.
+
+## Review — M2 inventory admission — 2026-12-25 UTC
+
+Second correction review, 4d6fb881: NEEDS REVISION. Confirmed tab
+and empty-payload issues; require separated header operands, reject
+null postimage IDs and enforce line and record limits before parsing.
+
+## Review — M2 addition operands and empty content — 2026-12-25 UTC
+
+First correction review, 4d6fb881: NEEDS REVISION. Refuse ambiguous
+raw tab delimiters and a zero-byte unterminated addition. Preserve
+escaped tabs in quoted operands and actual newline-only content.
+
+## Review — M2 destination agreement — 2026-12-25 UTC
+
+Second independent review, 566859e9: NEEDS REVISION. Confirmed the
+omission and a conflicting `+++` destination. Both cases now refuse
+with independently recomputed pins in 058d100c. The operation limit
+alone does not bound line splitting before normalization.
+
+## Review — M2 inventory completeness — 2026-12-25 UTC
+
+First review, 566859e9: NEEDS REVISION. Shared grammar can omit a
+traditional diff before a Git record. Require exhaustive consumption
+and matching destination headers for the native addition subset.
+
+## Review — M2 first-parent bounds — 2026-12-25 UTC
+
+Opus, edc8610d (source only): no false acceptance found. Clarify
+second-parent refusal and cap path work independently of edge count.
+Exercise shared budget, equal endpoints and missing history. No approval.
+
+## Review — M2 continuity — 2026-12-25 UTC
+
+Neon, edc8610d (source only): clarify the side-tip limitation and
+conservative refusals. Exercise parent limits and unsupported side
+entries. No approval or all-branch continuity claim.
+
+## Review — M2 follow-up — 2026-12-25 UTC
+
+Opus, 40749ca3 (source only): no diagnostic blocker. Add missing and
+shared large blob controls. Recheck history before any future live use.
+
+## Review — M2 delta — 2026-12-25 UTC
+
+Neon, 40749ca3 (read-only): no internal diagnostic blocker found.
+Tree target and replacement-ref controls remain useful. Endpoint
+matches do not decide ownership. No approval.
+
+## Review — M2 — 2026-12-25 UTC
+
+Opus, c0e6ebfe: NEEDS REVISION (source only). Do not infer unique
+ownership from equal endpoints. Exercise parallel additions and rename.
+Keep body availability but charge a matching blob only once per OID.
+
+## Review — M2 — 2026-12-25 UTC
+
+Neon, c0e6ebfe: NEEDS REVISION (read-only). Make full OID binding
+explicit and prove that an unrelated identical tree cannot pass.
+ReadCommit already requires full lowercase object IDs. Add negative
+controls for names, topology and invalid paths; no ownership inference.
+
 ## Decision — OL-D305 — 2026-12-23 UTC
 
 APPROVED WITH NOTES: accept #59 at 26ad0e42 for landing durability

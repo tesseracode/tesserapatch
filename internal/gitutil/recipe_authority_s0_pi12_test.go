@@ -461,6 +461,9 @@ func TestRGAS0PatchHeaderReaderInventory(t *testing.T) {
 		"internal/gitutil/patch_effects.go|patchRecordStarts":  "PI-11 record boundaries",
 		"internal/gitutil/patch_effects.go|normalizeOneRecord": "PI-11 record normalizer",
 		"internal/gitutil/patch_effects.go|scanRecordHeaders":  "PI-11 record metadata",
+		// Native scope can reject records but returns only PI-11 destinations.
+		"internal/gitutil/native_additions.go|NativeAdditionPaths": "native record budget and count",
+		"internal/gitutil/native_additions.go|nativeTextAddition":  "native addition header agreement",
 		// registered NON-authoritative scanners (PI-8/9/10)
 		"internal/store/store.go|headerReferencedGitPath":         "PI-8 .git containment",
 		"internal/gitutil/gitutil.go|stripGitInternalFileStanzas": "PI-9 sanitization",
@@ -607,6 +610,7 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 			"internal/workflow/accept.go|AcceptShadow": 1,
 		},
 		"NormalizePatchEffects": {
+			"internal/gitutil/native_additions.go|NativeAdditionPaths":                   1,
 			"internal/candidate/derivation.go|derive":                                    1,
 			"internal/gitutil/patch_insertions.go|ExtractPatchInsertionRuns":             1,
 			"internal/gitutil/patch_effects.go|PathsAffectedByPatchStrict":               1,
@@ -650,7 +654,7 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 	wantTotals := map[string]int{
 		"FilesInPatchStrict":         8,
 		"PathsAffectedByPatchStrict": 12,
-		"NormalizePatchEffects":      17,
+		"NormalizePatchEffects":      18,
 		"normalizePatchEffects":      2,
 		"FilesInPatch":               0,
 		"PathsAffectedByPatch":       0,

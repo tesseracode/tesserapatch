@@ -2,7 +2,107 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+Native scope regression controls passed for withdrawal while the source
+is missing, loss of previously verified history, and fresh maintainer
+selection after restoration. Restoring Git evidence alone does not
+reinstate a withdrawn selection. CLI build passed. Next: exact-head CI.
+
+First proposal review: added complete zero-result checks, successful
+reopening, invalid owner and revision, independent endpoint and pin drift,
+and forged file and continuity fields. Focused scope and CLI build passed.
+Second review confirmed the external freshness boundary. Added same-tree
+source drift, repinned ambiguous selection and merge traversal controls.
+Operational use remains blocked without authoritative selection retrieval
+and durable review revision non-reuse.
+
+M2 native_ownership.go: compare a proposed maintainer for the entire
+target scope against independently supplied current selection and fresh
+Git evidence. No selection means no comparison. Withdraw externally,
+discard prior results and use a never-reused review revision to reopen.
+Selection freshness, identity and authority are external; this does not
+establish maintenance, ancestry, retirement or dependency satisfaction.
+Focused scope, withdrawal, drift, reader and parser guards and CLI build
+passed. Next: independent review of proposal matching and limitations.
+
+Ubuntu f1cb6e7b: reproduced TestRGAS0PatchHeaderReaderInventory
+locally. Register the record budget scan and header corroboration
+individually. Neither supplies paths outside the normalized grammar.
+Focused header inventory, scanner sensitivity, parser callsites,
+native scope and CLI build passed. Hosted confirmation remains open.
+
+Native additions: reject raw tab ambiguity and empty unterminated
+payloads. Keep quoted escaped tabs, newline-only and nonempty
+unterminated files. Second correction review required separated
+operands, non-null full postimage IDs and preflight before normalization.
+Use the same Git spelling across headers; reject unsupported variants.
+Exact and over-limit record and line controls, repinned malformed
+records, scope, parser and library guards and CLI build passed.
+Next: separate reversible ownership policy, not inferred from scope.
+
+Scope correction: admit only complete regular Git text additions.
+Reject mixed formats and contradictory destinations even when the
+manifest and patch digests are repinned. No change to other consumers.
+Focused parser inventory, mixed-format refusal, native continuity,
+library guard and CLI build passed. Both initial reviews identified
+scope gaps. Follow-up limits the parser to 131072 lines, requires
+an explicit addition hunk and tests quoted and case-distinct paths.
+
+M2 native_scope.go: derive the complete historical addition set from
+the independently pinned committed manifest and patch. Inspect target
+continuity under the same budget, not a caller-chosen subset. This
+does not establish historical content equivalence or owner authority.
+Discard the result on pin changes; never rewrite historical edges.
+Focused parser, native and reader guard tests and CLI build passed.
+Next: review the narrowed grammar before any owner policy consumes it.
+
+Register InspectNativeContinuity as a Git reader under the library
+boundary guard. No production change or write permission.
+
+Neon follow-up: side-branch deletion before merge can leave an absent
+tip and pass; a retained identical entry on a side tip refuses. This
+is first-parent evidence only, not an all-branches history claim.
+
+M2 continuity: check every first-parent entry and require absence at
+every merged side tip, with one shared byte budget and at most 64
+parent edges including side tips. The separate endpoint diagnostic
+still accepts equal endpoints after restoration. Neither inspects
+side histories or grants ownership, retirement or dependency changes.
+Both source reviews returned. Bound cumulative path components across
+the three endpoint readers and intermediate snapshots. Repeated trees
+still consume the shared byte allowance. No wall-clock guarantee.
+Focused native tests and CLI build passed, including equal endpoints,
+second-parent introduction, missing intermediate commit, nested paths
+and exhaustion after endpoint acquisition. Next: integration rehearsal.
+
+Neon and Opus found no diagnostic blocker at 40749ca3. Keep ownership
+separate. Add controls for absent bodies and repeated large blob IDs.
+TestNativeIntroductionAvailability passed with nine paths sharing one
+large blob and a missing body behind an intact tree. CLI build passed.
+Reopen history before any future live use.
+
+Remaining M2 review controls: reject incomplete or grafted history,
+unsupported Git entries and non-commit IDs. Check deterministic path
+order without mutating the caller's slice, including shared blobs.
+TestNativeIntroduction passed with those controls and the CLI compiled.
+Next: independent reassessment of the revised endpoint contract. No
+ownership, retirement or live replay authority is implied.
+
+Opus follow-up: require each distinct body once and demonstrate that
+parallel additions and rename destinations cannot establish ownership.
+TestNativeIntroduction and CLI build passed. Equal endpoints can match
+either parallel addition or a rename destination. No writer inference.
+
+M2 draft from b2e52b647838a91c80a3a8c1aa254884d7ef593c: review
+internal/workflow/native_introduction.go. Compare a reachable addition
+with a target, never infer ownership or retirement. Check restoration,
+mode and ancestry controls before considering a caller. TestNativeIntroduction
+and CLI build passed locally. Neon requested explicit full object ID
+binding and negative controls including identical unrelated trees.
+Revision: ancestry, returned evidence and readers now use verified OIDs.
+TestNativeIntroduction passed with specific refusal reasons and restored
+and re-added endpoints. CLI build passed. No ownership decision.
 
 OL-D305: #59 accepted at 26ad0e42 for landing durability only.
 Next: inspect the main Windows advisory log under #17 even if green.
