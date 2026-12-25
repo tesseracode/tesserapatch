@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+M1 committed-source diagnostic: acquire all six artifacts and marker
+state from one full commit ID. Bind that ID into the proof. This is
+historical evidence only, not a current workspace or landing check.
+Seven focused compact tests and CLI build passed. TestCompactCommitted
+checks missing evidence, stale markers, mutable refs and equal-tree
+commits. Next: independent review of acquisition and pre-read bounds.
+
 Pre-read control: inspect actual patch paths and base object sizes
 before body streaming. Limit reconstruction to the remaining proof
 budget without increasing the existing observation retention cap.

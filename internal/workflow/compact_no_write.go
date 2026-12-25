@@ -11,6 +11,7 @@ import (
 // CompactNoWriteProof covers only the reconstructed postimages. Its
 // CoverageSHA256 identifies the unmodified v1 assessment, not a new receipt.
 type CompactNoWriteProof struct {
+	SourceCommit                   string `json:",omitempty"`
 	Assessment                     CompactRevisionDiagnostic
 	Pin                            CompactRevisionPin
 	ReplacementPaths, Replacements int
@@ -20,7 +21,11 @@ type CompactNoWriteProof struct {
 // ProveCompactNoWrite recognizes exact images without invoking the executor.
 // A missing search would be an execution error, not a successful repeat.
 func ProveCompactNoWrite(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin) (CompactNoWriteProof, error) {
-	proof := CompactNoWriteProof{Pin: pin}
+	return proveCompactNoWrite(src, candidate, pin, "")
+}
+
+func proveCompactNoWrite(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, commit string) (CompactNoWriteProof, error) {
+	proof := CompactNoWriteProof{Pin: pin, SourceCommit: commit}
 	result, err := assessCompactRevision(src, candidate, pin, &proof)
 	if err != nil {
 		return CompactNoWriteProof{}, err
