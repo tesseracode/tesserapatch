@@ -7,10 +7,17 @@ import (
 )
 
 var nativeAdditionIndex = regexp.MustCompile(`^index 0{4,64}\.\.[0-9a-f]{4,64}$`)
+var nativeAdditionHunk = regexp.MustCompile(`^@@ -0,0 \+1(,[1-9][0-9]*)? @@$`)
+
+const nativeMaxLines = 128 << 10
 
 // NativeAdditionPaths narrows the normalized grammar to complete, nonempty
 // regular text additions. No preamble or unconsumed tail is evidence.
 func NativeAdditionPaths(patch string) ([]string, error) {
+	// Bound the shared parser's line table even for newline-heavy input.
+	if strings.Count(patch, "\n") > nativeMaxLines {
+		return nil, fmt.Errorf("native scope: patch line limit exceeded")
+	}
 	effects, err := NormalizePatchEffects(patch)
 	if err != nil {
 		return nil, err
@@ -36,6 +43,9 @@ func nativeTextAddition(fragment, path string) bool {
 	}
 	dest, err := decodeDiffOperandField(strings.TrimSuffix(lines[4].text[4:], "\t"))
 	if err != nil || dest != "b/"+path {
+		return false
+	}
+	if !nativeAdditionHunk.MatchString(lines[5].text) {
 		return false
 	}
 	old, removed, start, count, ok := parseUnifiedHunkRange(lines[5].text)

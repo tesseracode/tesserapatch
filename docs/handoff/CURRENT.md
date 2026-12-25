@@ -8,7 +8,9 @@ Scope correction: admit only complete regular Git text additions.
 Reject mixed formats and contradictory destinations even when the
 manifest and patch digests are repinned. No change to other consumers.
 Focused parser inventory, mixed-format refusal, native continuity,
-library guard and CLI build passed. Second scope review outstanding.
+library guard and CLI build passed. Both initial reviews identified
+scope gaps. Follow-up limits the parser to 131072 lines, requires
+an explicit addition hunk and tests quoted and case-distinct paths.
 
 M2 native_scope.go: derive the complete historical addition set from
 the independently pinned committed manifest and patch. Inspect target
@@ -16,8 +18,7 @@ continuity under the same budget, not a caller-chosen subset. This
 does not establish historical content equivalence or owner authority.
 Discard the result on pin changes; never rewrite historical edges.
 Focused parser, native and reader guard tests and CLI build passed.
-Next: independent review of scope binding and refusal behavior before
-any owner policy consumes this evidence.
+Next: review the narrowed grammar before any owner policy consumes it.
 
 Register InspectNativeContinuity as a Git reader under the library
 boundary guard. No production change or write permission.

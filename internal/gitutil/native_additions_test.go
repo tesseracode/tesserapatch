@@ -1,0 +1,28 @@
+package gitutil
+
+import (
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestNativeAdditionPaths(t *testing.T) {
+	const one = "diff --git a/one b/one\nnew file mode 100644\nindex 0000000..abcdef0\n--- /dev/null\n+++ b/one\n@@ -0,0 +1 @@\n+value\n"
+	quoted := strings.NewReplacer("a/one", `"a/\157ne"`, "b/one", `"b/\157ne"`).Replace(one)
+	got, err := NativeAdditionPaths(quoted + strings.ReplaceAll(one, "one", "One"))
+	if err != nil || !slices.Equal(got, []string{"one", "One"}) {
+		t.Fatalf("literal destinations: %q %v", got, err)
+	}
+	for name, patch := range map[string]string{
+		"duplicate":     one + quoted,
+		"mixed":         one + "diff --git a/two b/two\n--- a/two\n+++ b/two\n@@ -1 +1 @@\n-a\n+b\n",
+		"invalid hunk":  strings.Replace(one, "@@", "xx", 1),
+		"extra payload": one + "+extra\n",
+		"executable":    strings.Replace(one, "100644", "100755", 1),
+		"line budget":   strings.Repeat("\n", nativeMaxLines+1),
+	} {
+		if paths, err := NativeAdditionPaths(patch); err == nil || paths != nil {
+			t.Fatalf("%s: %q %v", name, paths, err)
+		}
+	}
+}

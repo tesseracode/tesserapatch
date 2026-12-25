@@ -1,3 +1,10 @@
+## Review — M2 destination agreement — 2026-12-25 UTC
+
+Second independent review, 566859e9: NEEDS REVISION. Confirmed the
+omission and a conflicting `+++` destination. Both cases now refuse
+with independently recomputed pins in 058d100c. The operation limit
+alone does not bound line splitting before normalization.
+
 ## Review — M2 inventory completeness — 2026-12-25 UTC
 
 First review, 566859e9: NEEDS REVISION. Shared grammar can omit a
