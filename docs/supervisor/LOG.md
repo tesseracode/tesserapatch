@@ -1,3 +1,9 @@
+## Review — M2 first-parent bounds — 2026-12-25 UTC
+
+Opus, edc8610d (source only): no false acceptance found. Clarify
+second-parent refusal and cap path work independently of edge count.
+Exercise shared budget, equal endpoints and missing history. No approval.
+
 ## Review — M2 continuity — 2026-12-25 UTC
 
 Neon, edc8610d (source only): clarify the side-tip limitation and

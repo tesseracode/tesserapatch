@@ -85,13 +85,30 @@ func TestNativeIntroduction(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := inspectNativeContinuity(repo, end, added, paths, 4); err != nil {
+		if _, err := inspectNativeContinuity(repo, end, added, paths, 4, recipereceipt.NewBudget()); err != nil {
 			t.Fatal(err)
 		}
-		if got, err := inspectNativeContinuity(repo, end, added, paths, 3); err == nil || !strings.Contains(err.Error(), "parent limit") || got.Target != "" {
+		if got, err := inspectNativeContinuity(repo, end, added, paths, 3, recipereceipt.NewBudget()); err == nil || !strings.Contains(err.Error(), "parent limit") || got.Target != "" {
 			t.Fatalf("limit: %+v %v", got, err)
 		}
 		gap := git("commit-tree", empty, "-p", added, "-m", "gap")
+		if got, err := InspectNativeContinuity(root, added, added, paths); err != nil || got.Target != added || got.FirstParentSteps != 0 || got.SideTips != 0 {
+			t.Fatalf("same commit: %+v %v", got, err)
+		}
+		used := recipereceipt.NewBudget()
+		if _, err := inspectNativeIntroduction(repo, end, added, paths, used, false); err != nil {
+			t.Fatal(err)
+		}
+		tight := recipereceipt.NewBudget()
+		if err := tight.Charge(recipereceipt.MaxTotalProofBytes - used.Used()); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := inspectNativeContinuity(repo, end, added, paths, 64, tight); err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded || got.Target != "" {
+			t.Fatalf("shared budget: %+v %v", got, err)
+		}
+		if got, err := InspectNativeContinuity(root, end, added, []string{strings.Repeat("a/", recipereceipt.MaxOperations) + "file"}); err == nil || !strings.Contains(err.Error(), "path work") || got.Target != "" {
+			t.Fatalf("path work: %+v %v", got, err)
+		}
 		for _, tip := range []string{gap, parent} {
 			id := git("commit-tree", tree, "-p", end, "-p", tip, "-m", "absent tip")
 			if got, err := InspectNativeContinuity(root, id, added, paths); err != nil || got.SideTips != 3 || got.FirstParentSteps != 3 {
@@ -113,6 +130,7 @@ func TestNativeIntroduction(t *testing.T) {
 			t.Fatalf("64 edges: %+v %v", got, err)
 		}
 		for _, tc := range []struct{ id, reason string }{
+			{git("commit-tree", tree, "-p", left, "-p", added, "-m", "second parent"), "introduction encountered as side parent"},
 			{git("commit-tree", tree, "-p", linear, "-m", "65"), "parent limit"},
 			{git("commit-tree", tree, "-p", end, "-p", clean, "-m", "retained side"), "side parent"},
 			{restored, "interrupted"},
@@ -126,6 +144,14 @@ func TestNativeIntroduction(t *testing.T) {
 			if err == nil || !strings.Contains(err.Error(), tc.reason) || got.Target != "" || got.Files != nil || got.FirstParentSteps != 0 || got.SideTips != 0 {
 				t.Fatalf("%s: %+v %v", tc.reason, got, err)
 			}
+		}
+		intermediate := git("commit-tree", tree, "-p", added, "-m", "missing intermediate")
+		tip := git("commit-tree", tree, "-p", intermediate, "-m", "intact endpoint")
+		if err := os.Remove(filepath.Join(root, ".git", "objects", intermediate[:2], intermediate[2:])); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := InspectNativeContinuity(root, tip, added, paths); err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeHistoryUnavailable || got.Target != "" {
+			t.Fatalf("missing intermediate: %+v %v", got, err)
 		}
 	})
 	deleted := git("commit-tree", git("rev-parse", parent+"^{tree}"), "-p", added, "-m", "delete")
@@ -141,6 +167,10 @@ func TestNativeIntroduction(t *testing.T) {
 	git("update-index", "--add", "--cacheinfo", "120000", blob, "link")
 	git("update-index", "--add", "--cacheinfo", "160000", parent, "module")
 	mixed := git("commit-tree", git("write-tree"), "-p", parent, "-m", "mixed entries")
+	multi := git("commit-tree", git("write-tree"), "-p", mixed, "-m", "both paths")
+	if got, err := InspectNativeContinuity(root, multi, mixed, []string{"old", "dir/second"}); err != nil || len(got.Files) != 2 || got.Files[0].Path != "dir/second" {
+		t.Fatalf("nested: %+v %v", got, err)
+	}
 	repo, err := recipereceipt.OpenRepo(root)
 	if err != nil {
 		t.Fatal(err)

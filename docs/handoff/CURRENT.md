@@ -13,8 +13,12 @@ every merged side tip, with one shared byte budget and at most 64
 parent edges including side tips. The separate endpoint diagnostic
 still accepts equal endpoints after restoration. Neither inspects
 side histories or grants ownership, retirement or dependency changes.
-Focused native tests and CLI build passed. Independent review pending
-for the new walk, edge accounting and separation from endpoint checks.
+Both source reviews returned. Bound cumulative path components across
+the three endpoint readers and intermediate snapshots. Repeated trees
+still consume the shared byte allowance. No wall-clock guarantee.
+Focused native tests and CLI build passed, including equal endpoints,
+second-parent introduction, missing intermediate commit, nested paths
+and exhaustion after endpoint acquisition. Next: integration rehearsal.
 
 Neon and Opus found no diagnostic blocker at 40749ca3. Keep ownership
 separate. Add controls for absent bodies and repeated large blob IDs.

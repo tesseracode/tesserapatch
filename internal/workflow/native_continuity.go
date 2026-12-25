@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
@@ -21,12 +22,23 @@ func InspectNativeContinuity(root, target, introduction string, paths []string) 
 	if err != nil {
 		return NativeContinuity{}, err
 	}
-	return inspectNativeContinuity(repo, target, introduction, paths, 64)
+	return inspectNativeContinuity(repo, target, introduction, paths, 64, recipereceipt.NewBudget())
 }
 
-func inspectNativeContinuity(repo *recipereceipt.Repo, target, introduction string, paths []string, remaining int) (NativeContinuity, error) {
+func inspectNativeContinuity(repo *recipereceipt.Repo, target, introduction string, paths []string, remaining int, budget *recipereceipt.Budget) (NativeContinuity, error) {
 	var zero NativeContinuity
-	budget := recipereceipt.NewBudget()
+	work := recipereceipt.MaxOperations
+	if len(paths) > work {
+		return zero, fmt.Errorf("native continuity: path work exceeded")
+	}
+	cost := 0
+	for _, path := range paths {
+		cost += 1 + strings.Count(path, "/")
+		if cost > work/3 {
+			return zero, fmt.Errorf("native continuity: path work exceeded")
+		}
+	}
+	work -= 3 * cost
 	// The bounded parent walk itself must establish reachability.
 	start, err := inspectNativeIntroduction(repo, target, introduction, paths, budget, false)
 	if err != nil {
@@ -34,6 +46,10 @@ func inspectNativeContinuity(repo *recipereceipt.Repo, target, introduction stri
 	}
 	out := NativeContinuity{NativeIntroduction: start}
 	check := func(id string, side bool) error {
+		if cost > work {
+			return fmt.Errorf("native continuity: path work exceeded")
+		}
+		work -= cost
 		role := "first parent"
 		if side {
 			role = "side parent"
@@ -73,6 +89,9 @@ func inspectNativeContinuity(repo *recipereceipt.Repo, target, introduction stri
 		}
 		remaining -= len(info.Parents)
 		for _, side := range info.Parents[1:] {
+			if side == start.Introduction {
+				return zero, fmt.Errorf("native continuity: introduction encountered as side parent %s", side)
+			}
 			if err := check(side, true); err != nil {
 				return zero, err
 			}
