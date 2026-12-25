@@ -2,6 +2,7 @@ package workflow
 
 import (
 	"bytes"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -92,6 +93,26 @@ func TestCompactBaseEntries(t *testing.T) {
 	base := in.Observation.Reference.Commit
 	git := func(args ...string) string { return mustGit(t, s.Root, args...) }
 	blob := git("rev-parse", base+":a.txt")
+	rawID, err := hex.DecodeString(blob)
+	if err != nil {
+		t.Fatal(err)
+	}
+	entry := append([]byte("100644 a.txt\x00"), rawID...)
+	if err := os.WriteFile(filepath.Join(s.Root, "duplicate-tree"), bytes.Repeat(entry, 2), 0600); err != nil {
+		t.Fatal(err)
+	}
+	tree := git("hash-object", "-w", "--literally", "-t", "tree", "duplicate-tree")
+	duplicate := git("commit-tree", tree, "-m", "duplicate base name")
+	if rows, err := compactImages(s.Root, duplicate, rgaS3ModifyPatch, 8, recipereceipt.NewBudget()); rows != nil || recipereceipt.CodeOf(err) != recipereceipt.CodeProofUnsupported || !strings.Contains(err.Error(), `lists "a.txt" twice`) {
+		t.Fatalf("duplicate base entry: %+v %v", rows, err)
+	}
+	const typeChange = "diff --git a/a.txt b/a.txt\ndeleted file mode 100644\n" +
+		"index 3367afd..0000000\n--- a/a.txt\n+++ /dev/null\n@@ -1 +0,0 @@\n-old\n" +
+		"diff --git a/a.txt b/a.txt\nnew file mode 120000\n" +
+		"index 0000000..2222222\n--- /dev/null\n+++ b/a.txt\n@@ -0,0 +1 @@\n+target\n\\ No newline at end of file\n"
+	if rows, err := compactImages(s.Root, base, typeChange, 32, recipereceipt.NewBudget()); rows != nil || err == nil || !strings.Contains(err.Error(), "unsupported postimage mode") {
+		t.Fatalf("coalesced type change: %+v %v", rows, err)
+	}
 	for _, id := range []string{blob, git("rev-parse", base+"^{tree}"), strings.Repeat("1", len(base))} {
 		if rows, err := compactImages(s.Root, id, rgaS3ModifyPatch, 8, recipereceipt.NewBudget()); rows != nil || recipereceipt.CodeOf(err) != recipereceipt.CodeHistoryUnavailable {
 			t.Fatalf("invalid base %s: %+v %v", id, rows, err)

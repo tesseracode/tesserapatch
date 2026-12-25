@@ -34,7 +34,10 @@ Historical base controls now reject wrong-type and missing commits,
 symlinks, gitlinks and directories. After successful proof, removing
 the synthetic base commit returned history-unavailable with zero proof
 through both supplied and committed APIs. Compact tests and CLI build
-passed. Next: malformed base tree and coalesced transition controls.
+passed. A duplicate base name now has a regression control requiring
+the typed tree refusal even for identical blobs. A coalesced regular
+file to symlink change must refuse the postimage mode. Compact controls
+and CLI build passed. Hold test-only updates until active CI completes.
 
 First image review: strict subject and native generation selection
 must agree. Repinned mixed-case aliases refuse. Committed mixed rows
