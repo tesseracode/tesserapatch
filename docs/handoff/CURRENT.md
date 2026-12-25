@@ -4,6 +4,15 @@
 
 **Cluster state**: IN PROGRESS
 
+BuildCommittedCompactImages: fresh in-memory candidate operation rows
+under the original generation, bound to an independently pinned proof.
+Historical reconstructed images only. No v1 change, receipt, writer or
+target eligibility. Discard on any selection change and rebuild.
+Initial coverage guard identified the moved coverage read; transfer
+its registration to committedCompactImages rather than exempting the
+file. Focused compact, coverage and reader guards and CLI build passed
+after registration. Next: independent review of the row projection.
+
 Both historical recheck reviews returned. Controls cover changed base
 and pins, repinned surplus operations and a substituted proof digest
 that matches the supplied selection but not the reconstruction.

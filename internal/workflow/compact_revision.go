@@ -50,10 +50,10 @@ func (r *CompactCoverageRefusal) Error() string {
 // AssessCompactRevision checks same-base equivalence for review only.
 // It cannot establish current target ancestry, ownership or approval.
 func AssessCompactRevision(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin) (CompactRevisionDiagnostic, error) {
-	return assessCompactRevision(src, candidate, pin, nil, nil)
+	return assessCompactRevision(src, candidate, pin, nil, nil, nil)
 }
 
-func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, proof *CompactNoWriteProof, budget *recipereceipt.Budget) (CompactRevisionDiagnostic, error) {
+func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, proof *CompactNoWriteProof, budget *recipereceipt.Budget, rowsOut *[]CompactImageRow) (CompactRevisionDiagnostic, error) {
 	var zero CompactRevisionDiagnostic
 	// Committed acquisition already charged the candidate, metadata and
 	// all six bodies. Caller-supplied evidence starts a fresh budget.
@@ -234,6 +234,16 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 		}
 		if err := proveCompactGroups(obs, recipe, fresh, refusal, proof); err != nil {
 			return zero, err
+		}
+		if rowsOut != nil {
+			for i, row := range fresh.Effects {
+				e := obs.Effects[i].Effect
+				*rowsOut = append(*rowsOut, CompactImageRow{
+					Path: e.Path, PreimageSHA256: e.PreimageSHA256, PostimageSHA256: e.PostimageSHA256,
+					OldMode: e.OldMode, NewMode: e.NewMode, OperationIndexes: slices.Clone(row.OperationIndexes),
+					OrderedReplacement: row.Disposition != "represented",
+				})
+			}
 		}
 	}
 	return CompactRevisionDiagnostic{

@@ -26,8 +26,12 @@ func ProveCompactNoWrite(src CompactRevisionSource, candidate []byte, pin Compac
 }
 
 func proveCompactNoWrite(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, commit string, acquired *recipereceipt.Budget) (CompactNoWriteProof, error) {
+	return proveCompactImages(src, candidate, pin, commit, acquired, nil)
+}
+
+func proveCompactImages(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, commit string, acquired *recipereceipt.Budget, rows *[]CompactImageRow) (CompactNoWriteProof, error) {
 	proof := CompactNoWriteProof{Pin: pin, SourceCommit: commit}
-	result, err := assessCompactRevision(src, candidate, pin, &proof, acquired)
+	result, err := assessCompactRevision(src, candidate, pin, &proof, acquired, rows)
 	if err != nil {
 		return CompactNoWriteProof{}, err
 	}

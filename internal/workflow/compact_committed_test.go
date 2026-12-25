@@ -56,6 +56,22 @@ func TestCompactCommitted(t *testing.T) {
 	if err != nil || other.Assessment != a.Assessment || other.ProofSHA256 == a.ProofSHA256 {
 		t.Fatalf("unbound commit: %+v %v", other, err)
 	}
+	images := func(commit string) (CompactImageCoverage, error) {
+		return BuildCommittedCompactImages(s.Root, commit, src.Feature, src.BaseCommit, b, pin, a.ProofSHA256)
+	}
+	fresh, err := images(complete)
+	if err != nil || fresh.Proof != a || a.Assessment.V1CoverageStatus != CoverageIncomplete || len(fresh.Rows) != 1 ||
+		!fresh.Rows[0].OrderedReplacement || fresh.Rows[0].Path != "a.txt" || !slices.Equal(fresh.Rows[0].OperationIndexes, []int{1, 2}) ||
+		len(fresh.ImageCoverageSHA256) != 64 || fresh.ImageCoverageSHA256 == a.Assessment.CoverageSHA256 {
+		t.Fatalf("fresh image coverage: %+v %v", fresh, err)
+	}
+	fresh.Rows[0].OperationIndexes[0] = 2
+	if rebuilt, err := images(complete); err != nil || rebuilt.ImageCoverageSHA256 != fresh.ImageCoverageSHA256 || rebuilt.Rows[0].OperationIndexes[0] != 1 {
+		t.Fatalf("independent rebuild: %+v %v", rebuilt, err)
+	}
+	if refused, err := images(same); err == nil || refused.Rows != nil || refused.Proof != (CompactNoWriteProof{}) || refused.ImageCoverageSHA256 != "" {
+		t.Fatalf("stale image coverage: %+v %v", refused, err)
+	}
 	recheck := func(commit string, candidate []byte, digest string, prior CompactNoWriteProof) (CompactNoWriteProof, error) {
 		return RecheckCommittedCompact(s.Root, commit, src.Feature, src.BaseCommit, candidate, pin, digest, prior)
 	}

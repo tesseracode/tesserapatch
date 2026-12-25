@@ -1,6 +1,7 @@
 package workflow
 
 import (
+	"encoding/json"
 	"fmt"
 
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
@@ -28,6 +29,50 @@ func RecheckCommittedCompact(root, commit, feature, base string, candidate []byt
 // ProveCommittedCompact reads one immutable evidence tree. It makes no
 // claim about the current checkout or whether this commit is a landing.
 func ProveCommittedCompact(root, commit, feature, base string, candidate []byte, pin CompactRevisionPin) (CompactNoWriteProof, error) {
+	return committedCompactImages(root, commit, feature, base, candidate, pin, nil)
+}
+
+type CompactImageRow struct {
+	Path, PreimageSHA256, PostimageSHA256 string
+	OldMode, NewMode                      string
+	OperationIndexes                      []int
+	OrderedReplacement                    bool
+}
+
+// CompactImageCoverage is an in-memory projection of a single historical
+// generation. It is neither a v1 receipt nor evidence about a current target.
+type CompactImageCoverage struct {
+	Feature             string
+	Proof               CompactNoWriteProof
+	Rows                []CompactImageRow
+	ImageCoverageSHA256 string
+}
+
+// BuildCommittedCompactImages rebuilds all assignments and compares against
+// an independently selected historical proof digest, never caller-supplied rows.
+func BuildCommittedCompactImages(root, commit, feature, base string, candidate []byte, pin CompactRevisionPin, expectedProof string) (CompactImageCoverage, error) {
+	var zero CompactImageCoverage
+	out := CompactImageCoverage{Feature: feature}
+	proof, err := committedCompactImages(root, commit, feature, base, candidate, pin, &out.Rows)
+	if err != nil {
+		return zero, err
+	}
+	if proof.ProofSHA256 != expectedProof || proof.Assessment.V1CoverageStatus != CoverageIncomplete || len(out.Rows) != proof.Assessment.Effects {
+		return zero, fmt.Errorf("compact revision: image coverage selection mismatch")
+	}
+	out.Proof = proof
+	raw, err := json.Marshal(out)
+	if err != nil {
+		return zero, err
+	}
+	if len(raw) > recipereceipt.MaxSidecarBytes {
+		return zero, fmt.Errorf("compact revision: image coverage exceeds limit")
+	}
+	out.ImageCoverageSHA256 = CoverageSHA256(append([]byte("compact-image-coverage/v1\x00"), raw...))
+	return out, nil
+}
+
+func committedCompactImages(root, commit, feature, base string, candidate []byte, pin CompactRevisionPin, rows *[]CompactImageRow) (CompactNoWriteProof, error) {
 	var zero CompactNoWriteProof
 	if _, err := recipereceipt.CanonicalSlug(feature); err != nil {
 		return zero, err
@@ -87,5 +132,5 @@ func ProveCommittedCompact(root, commit, feature, base string, candidate []byte,
 		}
 		*file.dst = entry.Data
 	}
-	return proveCompactNoWrite(src, candidate, pin, info.OID, budget)
+	return proveCompactImages(src, candidate, pin, info.OID, budget, rows)
 }
