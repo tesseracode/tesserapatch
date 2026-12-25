@@ -1,3 +1,9 @@
+## Review — M1 historical recheck — 2026-12-25 UTC
+
+First source review, b0e71a88: no historical reuse blocker. Exercise
+pin and base mismatches and typed coverage refusal at the recheck API.
+Selection independent of the supplied proof remains a caller obligation.
+
 ## Review — M1 acquisition bounds — 2026-12-25 UTC
 
 Opus, a7b7c6bb: no historical diagnostic blocker. Tighten preflight

@@ -4,6 +4,9 @@
 
 **Cluster state**: IN PROGRESS
 
+First recheck review: exercise independent base and pin changes and
+preserve the fresh typed refusal when a surplus operation is repinned.
+
 M1 historical proof reuse: require independently selected source, pins
 and proof digest. Reopen history and rebuild the entire result; never
 promote the v1 verdict or infer eligibility for a current target.

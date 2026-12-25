@@ -1,8 +1,11 @@
 package workflow
 
 import (
+	"bytes"
+	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -58,6 +61,26 @@ func TestCompactCommitted(t *testing.T) {
 	}
 	if got, err := recheck(complete, b, a.ProofSHA256, a); err != nil || got != a {
 		t.Fatalf("fresh proof: %+v %v", got, err)
+	}
+	wrongPin := pin
+	wrongPin.EventSHA256 = pin.ManifestSHA256
+	for _, tc := range []struct {
+		base string
+		pin  CompactRevisionPin
+	}{{same, pin}, {src.BaseCommit, wrongPin}} {
+		got, err := RecheckCommittedCompact(s.Root, complete, src.Feature, tc.base, b, tc.pin, a.ProofSHA256, a)
+		if err == nil || !strings.Contains(err.Error(), "stale proof selection") || got != (CompactNoWriteProof{}) {
+			t.Fatalf("changed base or pin: %+v %v", got, err)
+		}
+	}
+	extra := bytes.Replace(b, []byte(`]}`), []byte(`,{"type":"replace-in-file","path":"extra.txt","search":"a","replace":"b"}]}`), 1)
+	forged := a
+	forged.Pin = compactTestPin(src, extra)
+	got, err := RecheckCommittedCompact(s.Root, complete, src.Feature, src.BaseCommit, extra, forged.Pin, a.ProofSHA256, forged)
+	var refusal *CompactCoverageRefusal
+	if got != (CompactNoWriteProof{}) || !errors.As(err, &refusal) || !slices.Contains(refusal.Reasons, "operation-surplus") ||
+		refusal.CoverageSHA256 == "" || refusal.CoverageSHA256 == a.Assessment.CoverageSHA256 {
+		t.Fatalf("expected fresh surplus refusal: %+v %v", got, err)
 	}
 	tampered := a
 	tampered.Assessment.CoverageSHA256 = CoverageSHA256(src.Coverage)
