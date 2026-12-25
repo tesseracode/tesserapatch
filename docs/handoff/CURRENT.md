@@ -4,6 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
+Neon and Opus found no diagnostic blocker at 40749ca3. Keep ownership
+separate. Add controls for absent bodies and repeated large blob IDs.
+TestNativeIntroductionAvailability passed with nine paths sharing one
+large blob and a missing body behind an intact tree. CLI build passed.
+Reopen history before any future live use.
+
 Remaining M2 review controls: reject incomplete or grafted history,
 unsupported Git entries and non-commit IDs. Check deterministic path
 order without mutating the caller's slice, including shared blobs.

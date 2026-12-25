@@ -1,6 +1,8 @@
 package workflow
 
 import (
+	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,6 +10,42 @@ import (
 
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
+
+func TestNativeIntroductionAvailability(t *testing.T) {
+	root := setupVerifyFeature(t, "native").Root
+	git := func(args ...string) string { return mustGit(t, root, args...) }
+	git("commit", "--allow-empty", "-qm", "parent")
+	const size = recipereceipt.MaxFileBytes - 1
+	if err := os.WriteFile(filepath.Join(root, "payload"), bytes.Repeat([]byte{'x'}, size), 0644); err != nil {
+		t.Fatal(err)
+	}
+	oid := git("hash-object", "-w", "--no-filters", "payload")
+	var paths []string
+	for i := 0; i <= recipereceipt.MaxTotalProofBytes/size; i++ {
+		path := fmt.Sprintf("alias-%d", i)
+		git("update-index", "--add", "--cacheinfo", "100644", oid, path)
+		paths = append(paths, path)
+	}
+	added := git("commit-tree", git("write-tree"), "-p", "HEAD", "-m", "shared blob")
+	repo, err := recipereceipt.OpenRepo(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := InspectNativeIntroduction(repo, added, added, paths); err != nil || len(got.Files) != len(paths) {
+		t.Fatalf("shared body charged repeatedly: %+v %v", got, err)
+	}
+	// Name a blob without storing it. The commit and tree still exist.
+	if err := os.WriteFile(filepath.Join(root, "payload"), []byte("not stored in this repository"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	missing := git("hash-object", "--no-filters", "payload")
+	git("update-index", "--add", "--cacheinfo", "100644", missing, "unavailable")
+	broken := git("commit-tree", git("write-tree", "--missing-ok"), "-p", "HEAD", "-m", "missing body")
+	got, err := InspectNativeIntroduction(repo, broken, broken, []string{paths[0], "unavailable"})
+	if err == nil || !strings.Contains(err.Error(), "missing locally") || len(got.Files) != 0 || got.Target != "" {
+		t.Fatalf("missing body: %+v %v", got, err)
+	}
+}
 
 func TestNativeIntroduction(t *testing.T) {
 	root := setupVerifyFeature(t, "native").Root

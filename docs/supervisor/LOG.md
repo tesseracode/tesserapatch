@@ -1,3 +1,14 @@
+## Review — M2 follow-up — 2026-12-25 UTC
+
+Opus, 40749ca3 (source only): no diagnostic blocker. Add missing and
+shared large blob controls. Recheck history before any future live use.
+
+## Review — M2 delta — 2026-12-25 UTC
+
+Neon, 40749ca3 (read-only): no internal diagnostic blocker found.
+Tree target and replacement-ref controls remain useful. Endpoint
+matches do not decide ownership. No approval.
+
 ## Review — M2 — 2026-12-25 UTC
 
 Opus, c0e6ebfe: NEEDS REVISION (source only). Do not infer unique
