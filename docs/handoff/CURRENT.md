@@ -16,7 +16,12 @@ Header-only empty additions with matching operands and empty blob IDs
 reconstruct successfully. The mixed empty-addition fixture still gets
 v1 simulation-mismatch: supplied and committed proofs must return zero,
 not promote that reconstruction. Focused controls and CLI build passed.
-Next: address repeated full-patch normalization per effect before push.
+Compact replay now revalidates each record separately after whole-patch
+normalization. Only a temporary copy gets fragment-relative coordinates.
+Original spans, ordinals and hashes, duplicate destination refusal and
+context mismatch controls passed alongside focused compact, parser and
+reader checks and CLI build. Next: check new exact-head CI and underlying
+advisory Windows failures. No transfer of earlier CI results.
 
 Compact reconstruction must not discard a preamble. A synthetic
 traditional addition before a Git modification previously yielded

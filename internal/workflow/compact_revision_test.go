@@ -494,6 +494,32 @@ func compactTestSource(t *testing.T, root string, in RecipeCoverageInput) Compac
 	return src
 }
 
+func TestCompactFragmentProjection(t *testing.T) {
+	s, in := rgaS5ReadFixture(t)
+	base := in.Observation.Reference.Commit
+	const first = "diff --git a/new b/new\nnew file mode 100644\n--- /dev/null\n+++ b/new\n@@ -0,0 +1 @@\n+created\n"
+	const last = "diff --git a/tail b/tail\nnew file mode 100644\n--- /dev/null\n+++ b/tail\n@@ -0,0 +1 @@\n+final\n\\ No newline at end of file\n"
+	patch := first + rgaS3ModifyPatch + last
+	rows, err := compactImages(s.Root, base, patch, 64, recipereceipt.NewBudget())
+	if err != nil || len(rows) != 3 {
+		t.Fatalf("mixed fragments: %d, %v", len(rows), err)
+	}
+	start := 0
+	for i, fragment := range []string{first, rgaS3ModifyPatch, last} {
+		e := rows[i].Effect
+		if e.Ordinal != i+1 || e.FragmentStart != start || e.FragmentEnd != start+len(fragment) ||
+			e.FragmentSHA256 != CoverageSHA256([]byte(fragment)) || string(rows[i].Post.Bytes) != []string{"created\n", "new\n", "final"}[i] {
+			t.Fatalf("fragment %d: %+v", i, rows[i])
+		}
+		start += len(fragment)
+	}
+	for _, invalid := range []string{patch + first, strings.Replace(patch, "-old\n", "-wrong\n", 1)} {
+		if rows, err := compactImages(s.Root, base, invalid, 64, recipereceipt.NewBudget()); err == nil || rows != nil {
+			t.Fatalf("invalid projection: %d, %v", len(rows), err)
+		}
+	}
+}
+
 func TestCompactEmptyCreation(t *testing.T) {
 	s, in := rgaS5ReadFixture(t)
 	const empty = "diff --git a/empty b/empty\nnew file mode 100644\nindex 0000000..e69de29\n"
