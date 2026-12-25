@@ -119,7 +119,7 @@ func TestCompactImageAdmission(t *testing.T) {
 	}
 	for _, short := range []int64{0, 1} {
 		shared := recipereceipt.NewBudget()
-		if err := shared.Charge(recipereceipt.MaxTotalProofBytes - account.Used() + short); err != nil {
+		if err := shared.Charge(recipereceipt.MaxTotalProofBytes - (commitBytes + treeBytes + 8) + short); err != nil {
 			t.Fatal(err)
 		}
 		got, err := compactImages(s.Root, base, rgaS3ModifyPatch, patchobs.ImageRetentionLimit, shared)
@@ -454,11 +454,30 @@ func TestCompactMixedEffects(t *testing.T) {
 		match, err := compareCompactTarget(s.Root, commit, src.Feature, src.BaseCommit, target, b, pin, proof.ProofSHA256, images.ImageCoverageSHA256, budget)
 		return match, budget.Used(), err
 	}
-	exact, used, err := withBudget(0)
-	if err != nil || exact.Target != target {
-		t.Fatalf("budget baseline: %+v %v", exact, err)
+	objectBytes := func(spec string) int64 {
+		t.Helper()
+		var size int64
+		if _, err := fmt.Sscan(mustGit(t, s.Root, "cat-file", "-s", spec), &size); err != nil {
+			t.Fatal(err)
+		}
+		return size
 	}
-	left := recipereceipt.MaxTotalProofBytes - used
+	// Source parent validation and namespace acquisition each read the commit.
+	sourceBytes := 2*objectBytes(commit) + objectBytes(commit+"^{tree}")
+	featureDir := commit + ":.tpatch/features/" + src.Feature
+	for _, spec := range []string{commit + ":.tpatch", commit + ":.tpatch/features", featureDir, featureDir + "/artifacts"} {
+		sourceBytes += objectBytes(spec)
+	}
+	sourceBytes += int64(len(b) + len(src.Status) + len(src.Manifest) + len(src.Event) + len(src.Coverage) + len(src.Patch) + len(src.Original))
+	// Each flat path contributes a logical preimage, postimage and target blob.
+	baseBytes := objectBytes(src.BaseCommit) + objectBytes(src.BaseCommit+"^{tree}")
+	targetBytes := objectBytes(target) + objectBytes(tree)
+	expected := sourceBytes + baseBytes + targetBytes + int64(len(paths)*(len("old\n")+2*len("new\n")))
+	exact, used, err := withBudget(0)
+	if err != nil || exact.Target != target || used != expected {
+		t.Fatalf("budget baseline: %+v charged %d want %d: %v", exact, used, expected, err)
+	}
+	left := recipereceipt.MaxTotalProofBytes - expected
 	if match, charged, err := withBudget(left); err != nil || match != exact || charged != recipereceipt.MaxTotalProofBytes {
 		t.Fatalf("exact allowance: %+v %d %v", match, charged, err)
 	}

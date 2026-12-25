@@ -26,9 +26,11 @@ Second strict base review: retain one verified preimage per object ID,
 but validate mode and charge logical proof bytes for every path.
 Repeated-blob, executable substitution, nested addition, obstruction,
 missing modification and distinct-object retention controls passed,
-alongside compact and reader guards and CLI build. Next: independent
-full-proof byte ledger; preserve source parent validation when addressing
-the two reads of the source commit.
+alongside compact and reader guards and CLI build. The independent
+full-proof byte ledger matched Git object sizes and fixture bytes at
+the exact limit and refused one byte short. It accounts for both source
+commit reads; keep parent validation if consolidating those reads.
+Next: additional historical base entry substitutions.
 
 First image review: strict subject and native generation selection
 must agree. Repinned mixed-case aliases refuse. Committed mixed rows
