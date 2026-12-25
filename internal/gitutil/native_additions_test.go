@@ -1,10 +1,36 @@
 package gitutil
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
 )
+
+func TestNativeAdditionLimits(t *testing.T) {
+	const header = "diff --git a/%[1]s b/%[1]s\nnew file mode 100644\nindex 0000000..abcdef0\n--- /dev/null\n+++ b/%[1]s\n"
+	var records strings.Builder
+	for i := range nativeMaxRecords {
+		fmt.Fprintf(&records, header, fmt.Sprint(i))
+		records.WriteString("@@ -0,0 +1 @@\n+x\n")
+	}
+	if paths, err := NativeAdditionPaths(records.String()); err != nil || len(paths) != nativeMaxRecords {
+		t.Fatalf("record boundary: %d %v", len(paths), err)
+	}
+	if _, err := NativeAdditionPaths(records.String() + "diff --git a/x b/x\n"); err == nil || !strings.Contains(err.Error(), "record limit") {
+		t.Fatalf("record overflow: %v", err)
+	}
+	n := nativeMaxLines - 6
+	full := fmt.Sprintf(header, "x") + fmt.Sprintf("@@ -0,0 +1,%d @@\n", n) + strings.Repeat("+x\n", n)
+	if paths, err := NativeAdditionPaths(full); err != nil || len(paths) != 1 {
+		t.Fatalf("line boundary: %v", err)
+	}
+	for _, tail := range []string{"+x", "+x\n"} {
+		if paths, err := NativeAdditionPaths(full + tail); err == nil || paths != nil {
+			t.Fatalf("line overflow: %v", err)
+		}
+	}
+}
 
 func TestNativeAdditionPaths(t *testing.T) {
 	const one = "diff --git a/one b/one\nnew file mode 100644\nindex 0000000..abcdef0\n--- /dev/null\n+++ b/one\n@@ -0,0 +1 @@\n+value\n"

@@ -1,3 +1,9 @@
+## Review — M2 inventory admission — 2026-12-25 UTC
+
+Second correction review, 4d6fb881: NEEDS REVISION. Confirmed tab
+and empty-payload issues; require separated header operands, reject
+null postimage IDs and enforce line and record limits before parsing.
+
 ## Review — M2 addition operands and empty content — 2026-12-25 UTC
 
 First correction review, 4d6fb881: NEEDS REVISION. Refuse ambiguous

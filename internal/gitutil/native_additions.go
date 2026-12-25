@@ -10,19 +10,32 @@ var nativeAdditionIndex = regexp.MustCompile(`^index 0{4,64}\.\.[0-9a-f]{4,64}$`
 var nativeAdditionHunk = regexp.MustCompile(`^@@ -0,0 \+1(,[1-9][0-9]*)? @@$`)
 
 const nativeMaxLines = 128 << 10
+const nativeMaxRecords = 4096
 
 // NativeAdditionPaths narrows the normalized grammar to complete, nonempty
 // regular text additions. No preamble or unconsumed tail is evidence.
 func NativeAdditionPaths(patch string) ([]string, error) {
 	// Bound the shared parser's line table even for newline-heavy input.
+	if !strings.HasSuffix(patch, "\n") || strings.ContainsRune(patch, 0) {
+		return nil, fmt.Errorf("native scope: incomplete Git addition inventory")
+	}
 	if strings.Count(patch, "\n") > nativeMaxLines {
 		return nil, fmt.Errorf("native scope: patch line limit exceeded")
+	}
+	records := 0
+	for line := range strings.Lines(patch) {
+		if strings.HasPrefix(line, "diff --git ") {
+			records++
+			if records > nativeMaxRecords {
+				return nil, fmt.Errorf("native scope: patch record limit exceeded")
+			}
+		}
 	}
 	effects, err := NormalizePatchEffects(patch)
 	if err != nil {
 		return nil, err
 	}
-	if len(effects) == 0 || effects[0].FragmentStart != 0 || !strings.HasSuffix(patch, "\n") || strings.ContainsRune(patch, 0) {
+	if len(effects) == 0 || effects[0].FragmentStart != 0 || len(effects) != records {
 		return nil, fmt.Errorf("native scope: incomplete Git addition inventory")
 	}
 	paths := make([]string, len(effects))
@@ -42,6 +55,15 @@ func nativeTextAddition(fragment, path string) bool {
 		return false
 	}
 	field := strings.TrimSuffix(lines[4].text[4:], "\t")
+	_, post, _ := strings.Cut(lines[2].text, "..")
+	if (len(post) == 40 || len(post) == 64) && strings.Trim(post, "0") == "" {
+		return false
+	}
+	// Git spells both sides of a new file identically except for the prefix.
+	if !(strings.HasPrefix(field, "b/") || strings.HasPrefix(field, `"b/`)) ||
+		lines[0].text != "diff --git "+strings.Replace(field, "b/", "a/", 1)+" "+field {
+		return false
+	}
 	if strings.ContainsRune(lines[0].text, '\t') || strings.ContainsRune(field, '\t') {
 		return false
 	}

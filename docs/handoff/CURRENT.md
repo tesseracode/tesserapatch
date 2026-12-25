@@ -6,7 +6,12 @@
 
 Native additions: reject raw tab ambiguity and empty unterminated
 payloads. Keep quoted escaped tabs, newline-only and nonempty
-unterminated files. Second correction review pending.
+unterminated files. Second correction review required separated
+operands, non-null full postimage IDs and preflight before normalization.
+Use the same Git spelling across headers; reject unsupported variants.
+Exact and over-limit record and line controls, repinned malformed
+records, scope, parser and library guards and CLI build passed.
+Next: separate reversible ownership policy, not inferred from scope.
 
 Scope correction: admit only complete regular Git text additions.
 Reject mixed formats and contradictory destinations even when the

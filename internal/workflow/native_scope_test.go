@@ -67,6 +67,9 @@ func TestNativeScope(t *testing.T) {
 		return source(paths, []byte(body))
 	}
 	const hidden = "--- /dev/null\n+++ b/hidden\n@@ -0,0 +1 @@\n+hidden\n"
+	indexStart := strings.Index(string(patch), "..") + 2
+	indexEnd := indexStart + strings.IndexByte(string(patch[indexStart:]), '\n')
+	nullPost := string(patch[:indexStart]) + strings.Repeat("0", 40) + string(patch[indexEnd:])
 	for _, tc := range []struct {
 		pin            NativeScopePin
 		target, reason string
@@ -76,6 +79,9 @@ func TestNativeScope(t *testing.T) {
 		{source(paths[:1], patch), added, "path count mismatch"},
 		{source([]string{"one", "three"}, patch), added, "path mismatch"},
 		{pin, changed, "missing, unsupported or changed"},
+		{repin(nullPost), added, "complete regular text addition"},
+		{repin(strings.Replace(string(patch), "a/one b/one", `"a/one""b/one"`, 1)), added, "complete regular text addition"},
+		{repin(strings.Replace(string(patch), "+native\n", "+\n\\ No newline at end of file\n", 1)), added, "complete regular text addition"},
 		{repin(hidden + string(patch)), added, "incomplete Git addition"},
 		{repin(string(patch) + hidden), added, "complete regular text addition"},
 		{repin(strings.Replace(string(patch), "+++ b/one", "+++ b/other", 1)), added, "complete regular text addition"},
