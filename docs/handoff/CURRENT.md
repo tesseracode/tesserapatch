@@ -30,7 +30,11 @@ alongside compact and reader guards and CLI build. The independent
 full-proof byte ledger matched Git object sizes and fixture bytes at
 the exact limit and refused one byte short. It accounts for both source
 commit reads; keep parent validation if consolidating those reads.
-Next: additional historical base entry substitutions.
+Historical base controls now reject wrong-type and missing commits,
+symlinks, gitlinks and directories. After successful proof, removing
+the synthetic base commit returned history-unavailable with zero proof
+through both supplied and committed APIs. Compact tests and CLI build
+passed. Next: malformed base tree and coalesced transition controls.
 
 First image review: strict subject and native generation selection
 must agree. Repinned mixed-case aliases refuse. Committed mixed rows

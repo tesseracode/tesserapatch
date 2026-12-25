@@ -57,6 +57,27 @@ func TestCompactCommitted(t *testing.T) {
 	if err != nil || a.SourceCommit != complete || a.Replacements != 2 {
 		t.Fatalf("historical assessment: %+v %v", a, err)
 	}
+	t.Run("unavailable base after successful proof", func(t *testing.T) {
+		id := src.BaseCommit
+		path := filepath.Join(s.Root, ".git", "objects", id[:2], id[2:])
+		if err := os.Rename(path, path+".held"); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() {
+			if err := os.Rename(path+".held", path); err != nil {
+				t.Fatal(err)
+			}
+		})
+		for name, run := range map[string]func() (CompactNoWriteProof, error){
+			"supplied":  func() (CompactNoWriteProof, error) { return ProveCompactNoWrite(src, b, pin) },
+			"committed": func() (CompactNoWriteProof, error) { return prove(complete) },
+		} {
+			got, err := run()
+			if got != (CompactNoWriteProof{}) || recipereceipt.CodeOf(err) != recipereceipt.CodeHistoryUnavailable || !strings.Contains(err.Error(), "base commit") {
+				t.Errorf("%s: %+v %v", name, got, err)
+			}
+		}
+	})
 	other, err := prove(same)
 	if err != nil || other.Assessment != a.Assessment || other.ProofSHA256 == a.ProofSHA256 {
 		t.Fatalf("unbound commit: %+v %v", other, err)

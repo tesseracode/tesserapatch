@@ -87,6 +87,33 @@ func TestCompactOversizedContent(t *testing.T) {
 	}
 }
 
+func TestCompactBaseEntries(t *testing.T) {
+	s, in := rgaS5ReadFixture(t)
+	base := in.Observation.Reference.Commit
+	git := func(args ...string) string { return mustGit(t, s.Root, args...) }
+	blob := git("rev-parse", base+":a.txt")
+	for _, id := range []string{blob, git("rev-parse", base+"^{tree}"), strings.Repeat("1", len(base))} {
+		if rows, err := compactImages(s.Root, id, rgaS3ModifyPatch, 8, recipereceipt.NewBudget()); rows != nil || recipereceipt.CodeOf(err) != recipereceipt.CodeHistoryUnavailable {
+			t.Fatalf("invalid base %s: %+v %v", id, rows, err)
+		}
+	}
+	for _, tc := range []struct{ mode, oid, kind string }{
+		{"120000", blob, "symlink"}, {"160000", base, "gitlink"},
+	} {
+		git("update-index", "--add", "--cacheinfo", tc.mode, tc.oid, "a.txt")
+		id := git("commit-tree", git("write-tree"), "-m", tc.kind)
+		if rows, err := compactImages(s.Root, id, rgaS3ModifyPatch, 8, recipereceipt.NewBudget()); rows != nil || recipereceipt.CodeOf(err) != recipereceipt.CodeProofUnsupported || !strings.Contains(err.Error(), tc.kind) {
+			t.Fatalf("%s: %+v %v", tc.kind, rows, err)
+		}
+	}
+	git("update-index", "--force-remove", "a.txt")
+	git("update-index", "--add", "--cacheinfo", "100644", blob, "a.txt/nested")
+	id := git("commit-tree", git("write-tree"), "-m", "directory")
+	if rows, err := compactImages(s.Root, id, rgaS3ModifyPatch, 8, recipereceipt.NewBudget()); rows != nil || err == nil || !strings.Contains(err.Error(), "unsupported base") {
+		t.Fatalf("directory: %+v %v", rows, err)
+	}
+}
+
 func TestCompactImageAdmission(t *testing.T) {
 	s, in := rgaS5ReadFixture(t)
 	base := in.Observation.Reference.Commit
