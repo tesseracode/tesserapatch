@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+Neon and Opus found no diagnostic blocker at c39f8f2d. Live acquisition
+still needs pre-read bounds. Exercise limits through the public API.
+Public source and replay budget controls passed with the compact suite
+and CLI build. Next: malformed assignments and typed surplus diagnostics.
+
 Ubuntu job 159831702606 failed inside TestS6RowPIB155GuardAndSensitivity
 with recursive selector resolution, not a provisioning failure. Use a
 distinct inverse operation instead of swapping fields on a local copy.

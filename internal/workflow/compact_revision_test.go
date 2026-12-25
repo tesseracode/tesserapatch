@@ -38,6 +38,19 @@ func TestCompactOversizedContent(t *testing.T) {
 		t.Fatal("invalid recipe sizes")
 	}
 	pin := compactTestPin(src, candidate)
+	t.Run("public-replay-limit", func(t *testing.T) {
+		r := ApplyRecipe{Feature: "s5"}
+		for i := 0; i <= 4*recipereceipt.MaxTotalProofBytes/len(pre); i++ {
+			r.Operations = append(r.Operations, RecipeOperation{Type: "replace-in-file", Path: "a.txt", Search: fmt.Sprintf("%04d", i), Replace: "done"})
+		}
+		raw, err := EncodeRecipe(r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := ProveCompactNoWrite(src, raw, compactTestPin(src, raw)); err == nil || !strings.Contains(err.Error(), "replay work limit") {
+			t.Fatalf("expected work refusal: %v", err)
+		}
+	})
 	original, coverage := CoverageSHA256(src.Original), CoverageSHA256(src.Coverage)
 	_, err := AssessCompactRevision(src, candidate, pin)
 	var refusal *CompactCoverageRefusal
@@ -70,11 +83,11 @@ func TestCompactRevision(t *testing.T) {
 			t.Fatal(err)
 		}
 		v.Patch = raw[:recipereceipt.MaxFileBytes+1]
-		if err := chargeCompactInputs(recipereceipt.NewBudget(), v, src.Original); err == nil || !strings.Contains(err.Error(), "patch must") {
+		if _, err := AssessCompactRevision(v, src.Original, compactTestPin(v, src.Original)); err == nil || !strings.Contains(err.Error(), "patch must") {
 			t.Fatalf("patch cap: %v", err)
 		}
 		v.Original = raw
-		if err := chargeCompactInputs(recipereceipt.NewBudget(), v, src.Original); err == nil || !strings.Contains(err.Error(), "historical recipe must") {
+		if _, err := ProveCompactNoWrite(v, src.Original, compactTestPin(v, src.Original)); err == nil || !strings.Contains(err.Error(), "historical recipe must") {
 			t.Fatalf("source cap: %v", err)
 		}
 	})
@@ -84,17 +97,18 @@ func TestCompactRevision(t *testing.T) {
 		defer func() { obs.Effects[0].Bytes.Preimage = before }()
 		obs.Effects[0].Bytes.Preimage = make([]byte, 1<<20)
 		r := ApplyRecipe{Feature: "s5"}
-		for i := 0; i < 257; i++ {
+		const maxOps = 4 * recipereceipt.MaxTotalProofBytes / (1 << 20)
+		for i := 0; i <= maxOps; i++ {
 			r.Operations = append(r.Operations, RecipeOperation{Type: "replace-in-file", Path: "a.txt", Search: fmt.Sprintf("%04d", i), Replace: "done"})
 		}
-		for _, n := range []int{257, 256} {
+		for _, n := range []int{maxOps + 1, maxOps} {
 			r.Operations = r.Operations[:n]
 			raw, err := EncodeRecipe(r)
 			if err != nil {
 				t.Fatal(err)
 			}
 			err = checkCompactWork(obs, raw)
-			if n == 256 && err != nil || n == 257 && (err == nil || !strings.Contains(err.Error(), "replay work limit")) {
+			if n == maxOps && err != nil || n > maxOps && (err == nil || !strings.Contains(err.Error(), "replay work limit")) {
 				t.Fatalf("%d operations: %v", n, err)
 			}
 		}

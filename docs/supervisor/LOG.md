@@ -1,3 +1,14 @@
+## Review — M1 follow-up — 2026-12-25 UTC
+
+Opus, c39f8f2d (source only): no diagnostic blocker. Exercise public
+budget wiring and malformed assignments. Keep live acquisition separate.
+
+## Review — M1 delta — 2026-12-25 UTC
+
+Neon, c39f8f2d (read-only): no internal diagnostic blocker found.
+Bound acquisition before reading images for any live consumer. The
+replay boundary fixture assumes a 64 MiB total budget. No approval.
+
 ## Review — M1 — 2026-12-25 UTC
 
 Opus, ba44c8b0: NEEDS REVISION (source only). Add a genuine oversized
