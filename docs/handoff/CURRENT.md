@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+Both 89d9141e reviews required revision. CompactTextRecord now checks
+the normalized path against the Git and file headers and consumes
+the entire supported text body. Unknown lines, conflicting operands
+and separated payload refuse without changing shared v1 behavior.
+Repinned supplied/committed proofs, recheck, target comparison and
+multi-hunk controls passed, along with parser and reader guards and
+CLI build. Next: review the new compact-only grammar before push.
+
 Compact reconstruction must not discard a preamble. A synthetic
 traditional addition before a Git modification previously yielded
 one row without error. Require a nonempty normalized inventory

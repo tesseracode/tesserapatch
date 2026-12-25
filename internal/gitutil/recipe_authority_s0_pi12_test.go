@@ -461,6 +461,7 @@ func TestRGAS0PatchHeaderReaderInventory(t *testing.T) {
 		"internal/gitutil/patch_effects.go|patchRecordStarts":  "PI-11 record boundaries",
 		"internal/gitutil/patch_effects.go|normalizeOneRecord": "PI-11 record normalizer",
 		"internal/gitutil/patch_effects.go|scanRecordHeaders":  "PI-11 record metadata",
+		"internal/gitutil/compact_record.go|CompactTextRecord": "compact record corroboration only",
 		// registered NON-authoritative scanners (PI-8/9/10)
 		"internal/store/store.go|headerReferencedGitPath":         "PI-8 .git containment",
 		"internal/gitutil/gitutil.go|stripGitInternalFileStanzas": "PI-9 sanitization",

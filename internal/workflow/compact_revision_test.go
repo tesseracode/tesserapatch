@@ -88,6 +88,66 @@ func TestCompactOversizedContent(t *testing.T) {
 	}
 }
 
+func TestCompactRecordConsumption(t *testing.T) {
+	s, in := rgaS5ReadFixture(t)
+	base := in.Observation.Reference.Commit
+	for _, patch := range []string{
+		strings.Replace(rgaS3ModifyPatch, "--- a/a.txt\n+++ b/a.txt", "--- a/other.txt\n+++ b/other.txt", 1),
+		strings.Replace(rgaS3ModifyPatch, "+++ b/a.txt", "+++ b/other.txt\n+++ b/a.txt", 1),
+		rgaS3ModifyPatch + "\n+hidden\n",
+		rgaS3ModifyPatch + "\nGIT binary patch\n",
+	} {
+		obs := patchobs.Observe(patchobs.Input{RepoRoot: s.Root, Slug: "s5", Producer: patchobs.ProducerRecord,
+			Patch: patch, PatchPresent: true, PreimageRef: "HEAD",
+			Capture: patchobs.CaptureDescriptor{Mode: patchobs.CaptureModeWorkingTreeAll}})
+		src := compactTestSource(t, s.Root, rgaS3Inputs(t, obs, rgaS3Write("a.txt", "old\n", "new\n", false)))
+		b := []byte(`{"feature":"s5","operations":[{"type":"replace-in-file","path":"a.txt","search":"o","replace":"n"},{"type":"replace-in-file","path":"a.txt","search":"ld","replace":"ew"}]}`)
+		pin := compactTestPin(src, b)
+		check := func(proof CompactNoWriteProof, err error) {
+			t.Helper()
+			if proof != (CompactNoWriteProof{}) || err == nil || !strings.Contains(err.Error(), "unsupported record") {
+				t.Fatalf("record %q: %+v %v", patch, proof, err)
+			}
+		}
+		check(ProveCompactNoWrite(src, b, pin))
+		dir := filepath.Join(s.Root, ".tpatch", "features", src.Feature)
+		if err := os.MkdirAll(filepath.Join(dir, "artifacts"), 0755); err != nil {
+			t.Fatal(err)
+		}
+		for name, data := range map[string][]byte{
+			"status.json": src.Status, "artifacts/post-apply.patch": src.Patch,
+			"artifacts/patch-generations.json": src.Manifest, "artifacts/apply-recipe.json": src.Original,
+			"artifacts/recipe-coverage.json": src.Coverage, "artifacts/recipe-capture-event.json": src.Event,
+		} {
+			path := filepath.Join(dir, name)
+			if err := os.WriteFile(path, data, 0644); err != nil {
+				t.Fatal(err)
+			}
+			mustGit(t, s.Root, "add", "-f", "--", path)
+		}
+		id := mustGit(t, s.Root, "commit-tree", mustGit(t, s.Root, "write-tree"), "-p", base, "-m", "mixed evidence")
+		check(ProveCommittedCompact(s.Root, id, src.Feature, base, b, pin))
+		prior := CompactNoWriteProof{SourceCommit: id, Pin: pin, ProofSHA256: strings.Repeat("a", 64)}
+		prior.Assessment.BaseCommit = base
+		check(RecheckCommittedCompact(s.Root, id, src.Feature, base, b, pin, prior.ProofSHA256, prior))
+		if match, err := CompareCompactTarget(s.Root, id, src.Feature, base, base, b, pin, prior.ProofSHA256, prior.ProofSHA256); match != (CompactTargetMatch{}) || err == nil || !strings.Contains(err.Error(), "unsupported record") {
+			t.Fatalf("target: %+v %v", match, err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(s.Root, "a.txt"), []byte("old\nx\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mustGit(t, s.Root, "add", "a.txt")
+	id := mustGit(t, s.Root, "commit-tree", mustGit(t, s.Root, "write-tree"), "-m", "two lines")
+	const second = "@@ -2 +2 @@\n-x\n+y\n"
+	if rows, err := compactImages(s.Root, id, rgaS3ModifyPatch+second, 32, recipereceipt.NewBudget()); err != nil || len(rows) != 1 || string(rows[0].Post.Bytes) != "new\ny\n" {
+		t.Fatalf("two hunks: %v", err)
+	}
+	if rows, err := compactImages(s.Root, id, rgaS3ModifyPatch+"\n--- a/hidden\n+++ b/hidden\n"+second, 32, recipereceipt.NewBudget()); rows != nil || err == nil || !strings.Contains(err.Error(), "unsupported record") {
+		t.Fatalf("misassigned hunk: %v", err)
+	}
+}
+
 func TestCompactBaseEntries(t *testing.T) {
 	s, in := rgaS5ReadFixture(t)
 	base := in.Observation.Reference.Commit

@@ -1,3 +1,16 @@
+## Review — M1 compact record interpretation — 2026-12-25 UTC
+
+Second independent review, 89d9141e: NEEDS REVISION. Contradictory
+file headers and separated payload can survive text reconstruction.
+Require exact operand agreement and complete consumption, with repinned
+negative controls and valid multi-hunk coverage.
+
+## Review — M1 compact fragment coverage — 2026-12-25 UTC
+
+First independent review, 89d9141e: NEEDS REVISION. The prefix guard
+works, but an interior traditional diff may be assigned to the preceding
+file. Do not infer semantic completeness from fragment hashes.
+
 ## Review — M1 historical status — 2026-12-25 UTC
 
 Second review, 1b6bca8e: NEEDS REVISION. Refuse case aliases for

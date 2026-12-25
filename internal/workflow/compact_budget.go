@@ -113,6 +113,9 @@ func compactImages(root, base, patch string, remaining int64, budget *reciperece
 		if mode != gitutil.ModeRegular {
 			return nil, fmt.Errorf("compact revision: unsupported postimage mode for %q", row.Effect.Path)
 		}
+		if !gitutil.CompactTextRecord(patch[row.Effect.FragmentStart:row.Effect.FragmentEnd], row.Effect) {
+			return nil, fmt.Errorf("compact revision: unsupported record for %q", row.Effect.Path)
+		}
 		shared := recipereceipt.MaxTotalProofBytes - budget.Used()
 		limit := min(remaining, recipereceipt.MaxFileBytes, shared)
 		post, ok, err := gitutil.ReconstructPatchPostimage(patch, row.Effect, row.Pre.Bytes, limit)
