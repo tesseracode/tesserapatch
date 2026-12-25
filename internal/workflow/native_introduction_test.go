@@ -70,6 +70,42 @@ func TestNativeIntroduction(t *testing.T) {
 	side := git("commit-tree", tree, "-p", parent, "-m", "independent addition")
 	first := git("commit-tree", tree, "-m", "root")
 	merge := git("commit-tree", tree, "-p", added, "-p", side, "-m", "merge")
+	t.Run("continuity", func(t *testing.T) {
+		empty := git("rev-parse", parent+"^{tree}")
+		left := git("commit-tree", empty, "-p", parent, "-m", "left")
+		right := git("commit-tree", empty, "-p", parent, "-m", "right")
+		clean := git("commit-tree", tree, "-p", added, "-p", left, "-p", right, "-m", "clean")
+		end := git("commit-tree", tree, "-p", clean, "-m", "final")
+		paths := []string{"file"}
+		got, err := InspectNativeContinuity(root, end, added, paths)
+		if err != nil || got.FirstParentSteps != 2 || got.SideTips != 2 || got.Introduction != added || got.Target != end || len(got.Files) != 1 {
+			t.Fatalf("clean: %+v %v", got, err)
+		}
+		repo, err := recipereceipt.OpenRepo(root)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := inspectNativeContinuity(repo, end, added, paths, 4); err != nil {
+			t.Fatal(err)
+		}
+		if got, err := inspectNativeContinuity(repo, end, added, paths, 3); err == nil || !strings.Contains(err.Error(), "parent limit") || got.Target != "" {
+			t.Fatalf("limit: %+v %v", got, err)
+		}
+		gap := git("commit-tree", empty, "-p", added, "-m", "gap")
+		for _, tc := range []struct{ id, reason string }{
+			{restored, "interrupted"},
+			{git("commit-tree", tree, "-p", gap, "-m", "back"), "interrupted"},
+			{git("commit-tree", tree, "-p", mode, "-m", "mode back"), "interrupted"},
+			{merge, "side parent"},
+			{git("commit-tree", tree, "-p", added, "-p", left, "-p", changed, "-m", "late conflict"), "side parent"},
+			{first, "not on first-parent chain"},
+		} {
+			got, err := InspectNativeContinuity(root, tc.id, added, paths)
+			if err == nil || !strings.Contains(err.Error(), tc.reason) || got.Target != "" || got.Files != nil || got.FirstParentSteps != 0 || got.SideTips != 0 {
+				t.Fatalf("%s: %+v %v", tc.reason, got, err)
+			}
+		}
+	})
 	deleted := git("commit-tree", git("rev-parse", parent+"^{tree}"), "-p", added, "-m", "delete")
 	readded := git("commit-tree", tree, "-p", deleted, "-m", "re-add")
 	git("read-tree", tree)

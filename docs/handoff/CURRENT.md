@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+M2 continuity: check every first-parent entry and require absence at
+every merged side tip, with one shared byte budget and at most 64
+parent edges including side tips. The separate endpoint diagnostic
+still accepts equal endpoints after restoration. Neither inspects
+side histories or grants ownership, retirement or dependency changes.
+Focused native tests and CLI build passed. Independent review pending
+for the new walk, edge accounting and separation from endpoint checks.
+
 Neon and Opus found no diagnostic blocker at 40749ca3. Keep ownership
 separate. Add controls for absent bodies and repeated large blob IDs.
 TestNativeIntroductionAvailability passed with nine paths sharing one

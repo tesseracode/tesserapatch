@@ -22,6 +22,10 @@ type NativeFile struct {
 // sorted by exact Git path. Deletion and re-addition can match the endpoints.
 // Each distinct matching blob must be locally readable within the budget.
 func InspectNativeIntroduction(repo *recipereceipt.Repo, target, introduction string, paths []string) (NativeIntroduction, error) {
+	return inspectNativeIntroduction(repo, target, introduction, paths, recipereceipt.NewBudget(), true)
+}
+
+func inspectNativeIntroduction(repo *recipereceipt.Repo, target, introduction string, paths []string, budget *recipereceipt.Budget, checkReachability bool) (NativeIntroduction, error) {
 	var zero NativeIntroduction
 	if len(paths) == 0 || len(paths) > recipereceipt.MaxOperations {
 		return zero, fmt.Errorf("native introduction: invalid path count")
@@ -29,7 +33,6 @@ func InspectNativeIntroduction(repo *recipereceipt.Repo, target, introduction st
 	if err := repo.CheckHistory(); err != nil {
 		return zero, err
 	}
-	budget := recipereceipt.NewBudget()
 	info, err := repo.ReadCommit(introduction, budget)
 	if err != nil {
 		return zero, err
@@ -41,12 +44,14 @@ func InspectNativeIntroduction(repo *recipereceipt.Repo, target, introduction st
 	if err != nil {
 		return zero, err
 	}
-	reachable, err := repo.IsAncestor(info.OID, end.OID)
-	if err != nil {
-		return zero, err
-	}
-	if !reachable {
-		return zero, fmt.Errorf("native introduction: ancestry not established")
+	if checkReachability {
+		reachable, err := repo.IsAncestor(info.OID, end.OID)
+		if err != nil {
+			return zero, err
+		}
+		if !reachable {
+			return zero, fmt.Errorf("native introduction: ancestry not established")
+		}
 	}
 	out := NativeIntroduction{Target: end.OID, Introduction: info.OID, Parent: info.Parents[0]}
 	before, err := repo.NewCommittedReader(out.Parent, budget)
