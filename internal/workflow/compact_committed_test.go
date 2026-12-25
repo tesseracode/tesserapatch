@@ -2,12 +2,17 @@ package workflow
 
 import (
 	"bytes"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
 func TestCompactCommitted(t *testing.T) {
@@ -64,6 +69,23 @@ func TestCompactCommitted(t *testing.T) {
 		!fresh.Rows[0].OrderedReplacement || fresh.Rows[0].Path != "a.txt" || !slices.Equal(fresh.Rows[0].OperationIndexes, []int{1, 2}) ||
 		len(fresh.ImageCoverageSHA256) != 64 || fresh.ImageCoverageSHA256 == a.Assessment.CoverageSHA256 {
 		t.Fatalf("fresh image coverage: %+v %v", fresh, err)
+	}
+	unsigned := fresh
+	unsigned.ImageCoverageSHA256 = ""
+	rawImages, err := json.Marshal(unsigned)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sum := sha256.Sum256(append([]byte("compact-image-coverage/v1\x00"), rawImages...))
+	if hex.EncodeToString(sum[:]) != fresh.ImageCoverageSHA256 {
+		t.Fatal("image coverage digest mismatch")
+	}
+	for _, field := range []string{`"content":"x"`, `"created_by":""`} {
+		malformed := bytes.Replace(b, []byte(`"search":`), []byte(field+`,"search":`), 1)
+		got, err := BuildCommittedCompactImages(s.Root, complete, src.Feature, src.BaseCommit, malformed, compactTestPin(src, malformed), a.ProofSHA256)
+		if err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeOperationInvalid || got.Rows != nil || got.Proof != (CompactNoWriteProof{}) || got.ImageCoverageSHA256 != "" {
+			t.Fatalf("repinned %s: %+v %v", field, got, err)
+		}
 	}
 	fresh.Rows[0].OperationIndexes[0] = 2
 	if rebuilt, err := images(complete); err != nil || rebuilt.ImageCoverageSHA256 != fresh.ImageCoverageSHA256 || rebuilt.Rows[0].OperationIndexes[0] != 1 {

@@ -1,3 +1,10 @@
+## Review — M1 candidate operation validation — 2026-12-25 UTC
+
+Second review, 411d6ed8: NEEDS REVISION. Decoding alone permitted
+irrelevant replacement content and explicit empty created_by. Validate
+operation forms before reconstruction and independently verify the
+domain-separated image digest.
+
 ## Review — M1 image assignments — 2026-12-25 UTC
 
 First review, 411d6ed8: NEEDS REVISION. Require strict manifest subject

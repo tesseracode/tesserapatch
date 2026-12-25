@@ -70,8 +70,13 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 	if len(candidate) >= len(src.Original) || CoverageSHA256(candidate) != pin.CandidateSHA256 {
 		return zero, fmt.Errorf("compact revision: expected a smaller candidate matching the pinned digest")
 	}
-	if _, err := recipereceipt.DecodeRecipe(candidate); err != nil {
+	decoded, err := recipereceipt.DecodeRecipe(candidate)
+	if err != nil {
 		return zero, fmt.Errorf("compact revision: candidate: %w", err)
+	}
+	// Historical image evidence cannot supply a created_by prerequisite.
+	if _, err := decoded.ValidateOperations(recipereceipt.Prerequisites{}); err != nil {
+		return zero, fmt.Errorf("compact revision: candidate operations: %w", err)
 	}
 	if _, err := coverageJSONNode(src.Manifest); err != nil {
 		return zero, fmt.Errorf("compact revision: malformed manifest: %w", err)
