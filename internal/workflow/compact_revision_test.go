@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -38,6 +39,21 @@ func TestCompactOversizedContent(t *testing.T) {
 		t.Fatal("invalid recipe sizes")
 	}
 	pin := compactTestPin(src, candidate)
+	t.Run("surplus", func(t *testing.T) {
+		extra := bytes.Replace(candidate, []byte(`]}`), []byte(`,{"type":"replace-in-file","path":"extra.txt","search":"a","replace":"b"}]}`), 1)
+		p := compactTestPin(src, extra)
+		_, err := AssessCompactRevision(src, extra, p)
+		var refusal *CompactCoverageRefusal
+		if !errors.As(err, &refusal) || !slices.Contains(refusal.Reasons, "operation-surplus") || refusal.ExactPostimage ||
+			refusal.CoverageSHA256 == "" || refusal.CoverageSHA256 == CoverageSHA256(src.Coverage) {
+			t.Fatalf("surplus assessment: %v", err)
+		}
+		got, err := ProveCompactNoWrite(src, extra, p)
+		var blocked *CompactCoverageRefusal
+		if got != (CompactNoWriteProof{}) || !errors.As(err, &blocked) || blocked.CoverageSHA256 != refusal.CoverageSHA256 {
+			t.Fatalf("surplus proof: %+v %v", got, err)
+		}
+	})
 	t.Run("public-replay-limit", func(t *testing.T) {
 		r := ApplyRecipe{Feature: "s5"}
 		for i := 0; i <= 4*recipereceipt.MaxTotalProofBytes/len(pre); i++ {
@@ -68,6 +84,42 @@ func TestCompactOversizedContent(t *testing.T) {
 	if compactTestPin(src, candidate) != pin || CoverageSHA256(src.Original) != original || CoverageSHA256(src.Coverage) != coverage ||
 		CoverageSHA256(src.Patch) != got.Assessment.PatchSHA256 {
 		t.Fatal("source changed")
+	}
+}
+
+func TestCompactAssignments(t *testing.T) {
+	_, in := rgaS5ReadFixture(t)
+	recipe := ApplyRecipe{Feature: "s5", Operations: []RecipeOperation{
+		{Type: "replace-in-file", Path: "a.txt", Search: "o", Replace: "n"},
+		{Type: "replace-in-file", Path: "a.txt", Search: "ld", Replace: "ew"},
+	}}
+	raw, err := EncodeRecipe(recipe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	in.Recipe.Bytes = raw
+	fresh, err := BuildRecipeCoverage(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	refusal := &CompactCoverageRefusal{UnclassifiablePaths: 1, UnclassifiableOperations: 2}
+	check := func(c RecipeCoverage) error {
+		return proveCompactGroups(in.Observation, recipe, c, refusal, &CompactNoWriteProof{})
+	}
+	if err := check(fresh); err != nil {
+		t.Fatalf("valid assignment: %v", err)
+	}
+	for _, indexes := range [][]int{nil, {0, 2}, {1, 3}, {1, 1}, {2, 1}, {1}} {
+		c := fresh
+		c.Effects = slices.Clone(c.Effects)
+		c.Effects[0].OperationIndexes = indexes
+		if err := check(c); err == nil {
+			t.Fatalf("accepted indexes %v", indexes)
+		}
+	}
+	fresh.Effects = append(fresh.Effects, fresh.Effects[0])
+	if err := check(fresh); err == nil {
+		t.Fatal("accepted surplus effect")
 	}
 }
 

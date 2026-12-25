@@ -43,12 +43,11 @@ func checkCompactWork(obs patchobs.Observation, raw []byte) error {
 	if len(r.Operations) > recipereceipt.MaxOperations {
 		return fmt.Errorf("compact revision: operation limit exceeded")
 	}
-	groups, surplus, err := coverageAssignments(obs, r)
+	// Only assigned operations replay. Let coverage report surplus operations
+	// with the fresh assessment digest, even when other groups are valid.
+	groups, _, err := coverageAssignments(obs, r)
 	if err != nil {
 		return err
-	}
-	if surplus {
-		return fmt.Errorf("compact revision: surplus operations")
 	}
 	remaining := int64(4 * recipereceipt.MaxTotalProofBytes)
 	for i, group := range groups {

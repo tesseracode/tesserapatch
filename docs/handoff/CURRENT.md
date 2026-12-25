@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+Dec 25: charge replay work for assigned groups and preserve the typed
+fresh coverage refusal for surplus operations. Exercise malformed indexes
+against a positive assignment control. Hosted macOS observer 159839717088
+was not acquired due to runner capacity; no CI pass inferred.
+Five focused compact tests and CLI build passed. Next: pre-read image
+budget before any live consumer. No live or cross-base authority.
+
 Neon and Opus found no diagnostic blocker at c39f8f2d. Live acquisition
 still needs pre-read bounds. Exercise limits through the public API.
 Public source and replay budget controls passed with the compact suite
