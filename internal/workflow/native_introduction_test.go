@@ -92,7 +92,29 @@ func TestNativeIntroduction(t *testing.T) {
 			t.Fatalf("limit: %+v %v", got, err)
 		}
 		gap := git("commit-tree", empty, "-p", added, "-m", "gap")
+		for _, tip := range []string{gap, parent} {
+			id := git("commit-tree", tree, "-p", end, "-p", tip, "-m", "absent tip")
+			if got, err := InspectNativeContinuity(root, id, added, paths); err != nil || got.SideTips != 3 || got.FirstParentSteps != 3 {
+				t.Fatalf("absent tip: %+v %v", got, err)
+			}
+		}
+		git("read-tree", empty)
+		git("update-index", "--add", "--cacheinfo", "120000", git("rev-parse", added+":file"), "file")
+		link := git("commit-tree", git("write-tree"), "-p", parent, "-m", "side link")
+		linked := git("commit-tree", tree, "-p", added, "-p", link, "-m", "link merge")
+		if got, err := InspectNativeContinuity(root, linked, added, paths); err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeProofUnsupported || !strings.Contains(err.Error(), "side parent "+link) || got.Target != "" {
+			t.Fatalf("unsupported side: %+v %v", got, err)
+		}
+		linear := added
+		for i := 0; i < 64; i++ {
+			linear = git("commit-tree", tree, "-p", linear, "-m", "linear")
+		}
+		if got, err := InspectNativeContinuity(root, linear, added, paths); err != nil || got.FirstParentSteps != 64 || got.SideTips != 0 {
+			t.Fatalf("64 edges: %+v %v", got, err)
+		}
 		for _, tc := range []struct{ id, reason string }{
+			{git("commit-tree", tree, "-p", linear, "-m", "65"), "parent limit"},
+			{git("commit-tree", tree, "-p", end, "-p", clean, "-m", "retained side"), "side parent"},
 			{restored, "interrupted"},
 			{git("commit-tree", tree, "-p", gap, "-m", "back"), "interrupted"},
 			{git("commit-tree", tree, "-p", mode, "-m", "mode back"), "interrupted"},

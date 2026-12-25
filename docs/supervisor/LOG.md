@@ -1,3 +1,9 @@
+## Review — M2 continuity — 2026-12-25 UTC
+
+Neon, edc8610d (source only): clarify the side-tip limitation and
+conservative refusals. Exercise parent limits and unsupported side
+entries. No approval or all-branch continuity claim.
+
 ## Review — M2 follow-up — 2026-12-25 UTC
 
 Opus, 40749ca3 (source only): no diagnostic blocker. Add missing and

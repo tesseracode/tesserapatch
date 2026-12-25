@@ -4,6 +4,10 @@
 
 **Cluster state**: IN PROGRESS
 
+Neon follow-up: side-branch deletion before merge can leave an absent
+tip and pass; a retained identical entry on a side tip refuses. This
+is first-parent evidence only, not an all-branches history claim.
+
 M2 continuity: check every first-parent entry and require absence at
 every merged side tip, with one shared byte budget and at most 64
 parent edges including side tips. The separate endpoint diagnostic

@@ -14,7 +14,8 @@ type NativeContinuity struct {
 }
 
 // InspectNativeContinuity requires unchanged entries along the first-parent
-// chain from the selected addition. A missing chain is not proof of divergence.
+// chain from the selected addition, not merely ancestor reachability.
+// Even identical side entries refuse; deletions before a side tip can pass.
 func InspectNativeContinuity(root, target, introduction string, paths []string) (NativeContinuity, error) {
 	repo, err := recipereceipt.OpenRepo(root)
 	if err != nil {
@@ -33,14 +34,18 @@ func inspectNativeContinuity(repo *recipereceipt.Repo, target, introduction stri
 	}
 	out := NativeContinuity{NativeIntroduction: start}
 	check := func(id string, side bool) error {
+		role := "first parent"
+		if side {
+			role = "side parent"
+		}
 		reader, err := repo.NewCommittedReader(id, budget)
 		if err != nil {
-			return err
+			return fmt.Errorf("native continuity: %s %s: %w", role, id, err)
 		}
 		for _, f := range start.Files {
 			entry, err := reader.Lookup(f.Path, recipereceipt.MaxFileBytes, false)
 			if err != nil {
-				return err
+				return fmt.Errorf("native continuity: %s %s path %q: %w", role, id, f.Path, err)
 			}
 			if side {
 				if entry.Kind != recipereceipt.EntryAbsent {
