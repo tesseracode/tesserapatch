@@ -1,3 +1,8 @@
+## Review — M1 acquisition — 2026-12-25 UTC
+
+Neon, a7b7c6bb: NEEDS REVISION. Require explicit image refusals and
+cover invalid committed modes, history, base, sizes and artifact drift.
+
 ## Review — M1 follow-up — 2026-12-25 UTC
 
 Opus, c39f8f2d (source only): no diagnostic blocker. Exercise public

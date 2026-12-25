@@ -53,9 +53,51 @@ func TestCompactCommitted(t *testing.T) {
 	if err != nil || other.Assessment != a.Assessment || other.ProofSHA256 == a.ProofSHA256 {
 		t.Fatalf("unbound commit: %+v %v", other, err)
 	}
-	for commit, reason := range map[string]string{missing: "recipe-capture-event.json", stale: "committed stale marker", "HEAD": "not a full"} {
+	for commit, reason := range map[string]string{missing: "recipe-capture-event.json", stale: "committed stale marker", "HEAD": "not a full", complete[:12]: "not a full", strings.ToUpper(complete): "not a full"} {
 		if got, err := prove(commit); err == nil || !strings.Contains(err.Error(), reason) || got != (CompactNoWriteProof{}) {
 			t.Fatalf("%s: %+v %v", reason, got, err)
 		}
+	}
+	if got, err := ProveCommittedCompact(s.Root, complete, src.Feature, same, b, pin); err == nil || !strings.Contains(err.Error(), "generation, base") || got != (CompactNoWriteProof{}) {
+		t.Fatalf("mismatched base: %+v %v", got, err)
+	}
+	git := func(args ...string) string { return mustGit(t, s.Root, args...) }
+	prefix := ".tpatch/features/" + src.Feature + "/"
+	status := prefix + "status.json"
+	oid := git("rev-parse", complete+":"+status)
+	bad := git("rev-parse", complete+":"+prefix+"artifacts/post-apply.patch")
+	write("artifacts/recipe-coverage.json", make([]byte, (1<<20)+1))
+	large := git("rev-parse", ":"+prefix+"artifacts/recipe-coverage.json")
+	for _, tc := range []struct{ name, path, mode, object, reason string }{
+		{"executable", "status.json", "100755", oid, "expected committed regular file"},
+		{"symlink", "status.json", "120000", oid, "is a symlink"},
+		{"status", "status.json", "100644", bad, "stale source"},
+		{"oversize", "artifacts/recipe-coverage.json", "100644", large, "bytes, cap"},
+		{"patch", "artifacts/post-apply.patch", "100644", oid, "generation, base"},
+		{"directory", "status.json/child", "100644", oid, "expected committed regular file"},
+		{"marker-tree", "artifacts/recipe-stale.json/child", "100644", oid, "committed stale marker"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			git("read-tree", complete)
+			if tc.name == "directory" {
+				git("update-index", "--force-remove", status)
+			}
+			git("update-index", "--add", "--cacheinfo", tc.mode, tc.object, prefix+tc.path)
+			id := git("commit-tree", git("write-tree"), "-p", complete, "-m", tc.name)
+			if got, err := prove(id); err == nil || !strings.Contains(err.Error(), tc.reason) || got != (CompactNoWriteProof{}) {
+				t.Fatalf("%+v %v", got, err)
+			}
+		})
+	}
+	git("replace", same, complete)
+	if got, err := prove(complete); err == nil || !strings.Contains(err.Error(), "replaced history") || got != (CompactNoWriteProof{}) {
+		t.Fatalf("replacement: %+v %v", got, err)
+	}
+	git("replace", "-d", same)
+	if err := os.WriteFile(filepath.Join(s.Root, ".git", "shallow"), []byte(complete+"\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := prove(complete); err == nil || !strings.Contains(err.Error(), "shallow") || got != (CompactNoWriteProof{}) {
+		t.Fatalf("shallow: %+v %v", got, err)
 	}
 }

@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+Neon acquisition follow-up: distinguish failed body admission from a
+missing reconstructed image. Pin history and artifact refusal paths.
+Seven compact tests and CLI build passed. Committed proof explicitly
+rejects mismatched bases, altered status and patch, nonregular evidence,
+oversized coverage, shallow and replaced history. Keep acquisition and
+assessment budgets distinct pending the second review.
+
 M1 committed-source diagnostic: acquire all six artifacts and marker
 state from one full commit ID. Bind that ID into the proof. This is
 historical evidence only, not a current workspace or landing check.

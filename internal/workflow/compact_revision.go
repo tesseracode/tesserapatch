@@ -161,9 +161,6 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 		if err := budget.Charge(int64(len(row.Pre.Bytes)) + int64(len(row.Post.Bytes))); err != nil {
 			return zero, err
 		}
-		if !row.Pre.Available || !row.Post.Available {
-			return zero, fmt.Errorf("compact revision: image unavailable for %q", row.Effect.Path)
-		}
 		effect := row.Effect
 		effect.PreimageObserved, effect.PreimagePresent, effect.PreimageSHA256 = true, row.Pre.Present, row.Pre.SHA256
 		effect.PostimageObserved, effect.PostimagePresent, effect.PostimageSHA256 = true, row.Post.Present, row.Post.SHA256

@@ -65,7 +65,16 @@ func compactImages(root, base, patch string, remaining int64) ([]patchobs.Recons
 		}
 		left -= entry.Size
 	}
-	return patchobs.ReconstructOfflineLimited(root, base, patch, remaining)
+	rows, err := patchobs.ReconstructOfflineLimited(root, base, patch, remaining)
+	if err != nil {
+		return nil, err
+	}
+	for _, row := range rows {
+		if !row.Pre.Available || !row.Post.Available {
+			return nil, fmt.Errorf("compact revision: image unavailable for %q", row.Effect.Path)
+		}
+	}
+	return rows, nil
 }
 
 // Bound one ordered replay before simulation. Charge each operation for
