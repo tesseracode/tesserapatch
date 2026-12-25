@@ -57,12 +57,13 @@ func compactImages(root, base, patch string, remaining int64, budget *reciperece
 		return nil, fmt.Errorf("compact revision: base commit: %w", err)
 	}
 	remaining = min(remaining, patchobs.ImageRetentionLimit)
+	verified := make(map[string]patchobs.ReconstructedSide)
 	rows := make([]patchobs.ReconstructedEffect, 0, len(effects))
 	for _, e := range effects {
 		if e.OldPath != "" {
 			return nil, fmt.Errorf("compact revision: unsupported source path change")
 		}
-		entry, err := reader.Lookup(e.Path, min(remaining, recipereceipt.MaxFileBytes), true)
+		entry, err := reader.Lookup(e.Path, 0, false)
 		if err != nil {
 			if recipereceipt.CodeOf(err) == recipereceipt.CodeLimitExceeded {
 				return nil, fmt.Errorf("compact revision: preimage budget exceeded for %q: %w", e.Path, err)
@@ -75,11 +76,28 @@ func compactImages(root, base, patch string, remaining int64, budget *reciperece
 			(e.HeaderOldMode != "" && e.HeaderOldMode != entry.Mode) {
 			return nil, fmt.Errorf("compact revision: unsupported base or transition for %q", e.Path)
 		}
-		pre := patchobs.ReconstructedSide{Available: true, Present: before, Mode: entry.Mode, Bytes: entry.Data}
-		if before {
-			pre.SHA256 = CoverageSHA256(entry.Data)
+		pre := patchobs.ReconstructedSide{Available: true}
+		if cached, ok := verified[entry.OID]; before && ok {
+			// Retain one verified body but charge each logical preimage.
+			if err := budget.Charge(int64(len(cached.Bytes))); err != nil {
+				return nil, fmt.Errorf("compact revision: preimage budget exceeded for %q: %w", e.Path, err)
+			}
+			pre = cached
+		} else if before {
+			body, err := reader.Lookup(e.Path, min(remaining, recipereceipt.MaxFileBytes), true)
+			if err != nil {
+				if recipereceipt.CodeOf(err) == recipereceipt.CodeLimitExceeded {
+					return nil, fmt.Errorf("compact revision: preimage budget exceeded for %q: %w", e.Path, err)
+				}
+				return nil, fmt.Errorf("compact revision: base blob %q: %w", e.Path, err)
+			}
+			if body.Kind != entry.Kind || body.Mode != entry.Mode || body.OID != entry.OID {
+				return nil, fmt.Errorf("compact revision: changed base entry for %q", e.Path)
+			}
+			pre = patchobs.ReconstructedSide{Available: true, Present: true, Mode: body.Mode, Bytes: body.Data, SHA256: CoverageSHA256(body.Data)}
+			verified[entry.OID] = pre
+			remaining -= int64(len(body.Data))
 		}
-		remaining -= int64(len(entry.Data))
 		rows = append(rows, patchobs.ReconstructedEffect{Effect: e, Pre: pre})
 	}
 	for i := range rows {

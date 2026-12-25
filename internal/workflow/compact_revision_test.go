@@ -139,12 +139,43 @@ func TestCompactImageAdmission(t *testing.T) {
 		t.Fatalf("oversized preimage: %v", err)
 	}
 	git := func(args ...string) string { return mustGit(t, s.Root, args...) }
-	if err := os.WriteFile(filepath.Join(s.Root, "payload"), bytes.Repeat([]byte{'x'}, recipereceipt.MaxFileBytes), 0644); err != nil {
-		t.Fatal(err)
+	old := git("rev-parse", base+":a.txt")
+	git("update-index", "--add", "--cacheinfo", "100644", old, "b.txt")
+	sharedTree := git("write-tree")
+	sharedBase := git("commit-tree", sharedTree, "-p", base, "-m", "shared blob")
+	pair := rgaS3ModifyPatch + strings.ReplaceAll(strings.ReplaceAll(rgaS3ModifyPatch, "a.txt", "b.txt"), "+new", "+two")
+	logical := recipereceipt.NewBudget()
+	pairRows, err := compactImages(s.Root, sharedBase, pair, 12, logical)
+	if err != nil || len(pairRows) != 2 || !bytes.Equal(pairRows[0].Post.Bytes, []byte("new\n")) || !bytes.Equal(pairRows[1].Post.Bytes, []byte("two\n")) {
+		t.Fatalf("shared retention: %+v %v", pairRows, err)
 	}
-	oid := git("hash-object", "-w", "--no-filters", "payload")
+	if _, err := fmt.Sscan(git("cat-file", "-s", sharedBase)+" "+git("cat-file", "-s", sharedTree), &commitBytes, &treeBytes); err != nil || logical.Used() != commitBytes+treeBytes+16 {
+		t.Fatalf("logical charges: %d %v", logical.Used(), err)
+	}
+	git("update-index", "--cacheinfo", "100755", old, "b.txt")
+	executable := git("commit-tree", git("write-tree"), "-p", base, "-m", "same blob different mode")
+	if got, err := compactImages(s.Root, executable, pair, 12, recipereceipt.NewBudget()); err == nil || got != nil || !strings.Contains(err.Error(), "unsupported base") {
+		t.Fatalf("shared mode: %+v %v", got, err)
+	}
+	const addition = "diff --git a/nested/new b/nested/new\nnew file mode 100644\n--- /dev/null\n+++ b/nested/new\n@@ -0,0 +1 @@\n+new\n"
+	if got, err := compactImages(s.Root, base, addition, 4, recipereceipt.NewBudget()); err != nil || len(got) != 1 || got[0].Pre.Present || string(got[0].Post.Bytes) != "new\n" {
+		t.Fatalf("nested addition: %+v %v", got, err)
+	}
+	for _, tc := range []struct{ patch, reason string }{
+		{strings.ReplaceAll(addition, "nested/new", "a.txt"), "unsupported base"},
+		{strings.ReplaceAll(addition, "nested/new", "a.txt/new"), "not a directory"},
+		{strings.ReplaceAll(rgaS3ModifyPatch, "a.txt", "absent.txt"), "unsupported base"},
+	} {
+		if got, err := compactImages(s.Root, base, tc.patch, 12, recipereceipt.NewBudget()); err == nil || got != nil || !strings.Contains(err.Error(), tc.reason) {
+			t.Fatalf("%s: %+v %v", tc.reason, got, err)
+		}
+	}
 	var diff strings.Builder
 	for i := 0; i <= int(patchobs.ImageRetentionLimit)/recipereceipt.MaxFileBytes; i++ {
+		if err := os.WriteFile(filepath.Join(s.Root, "payload"), bytes.Repeat([]byte{byte('a' + i)}, recipereceipt.MaxFileBytes), 0644); err != nil {
+			t.Fatal(err)
+		}
+		oid := git("hash-object", "-w", "--no-filters", "payload")
 		p := fmt.Sprintf("input%d.txt", i)
 		git("update-index", "--add", "--cacheinfo", "100644", oid, p)
 		diff.WriteString(strings.ReplaceAll(rgaS3ModifyPatch, "a.txt", p))

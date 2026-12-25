@@ -4,6 +4,12 @@ Second review, 1b6bca8e: NEEDS REVISION. Refuse case aliases for
 status fields used by assessment, including nested apply and dependency
 fields. Exercise the shared target budget boundary and wrong-type OIDs.
 
+## Review — M1 repeated base blobs — 2026-12-25 UTC
+
+Second review, a579ca8e: NEEDS REVISION. Share verified preimage
+storage by OID while charging every logical path, and preserve the
+typed shared postimage refusal. Keep mode checks per path.
+
 ## Review — M1 postimage allowance — 2026-12-25 UTC
 
 First review, a579ca8e: NEEDS REVISION. Preserve typed aggregate

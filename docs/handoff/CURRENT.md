@@ -22,7 +22,13 @@ reader guards and CLI build passed. Exact base byte accounting and
 retention controls passed. First strict base review: shared postimage
 exhaustion now preserves CodeLimitExceeded and the image error cause.
 Exact, one-byte-short and retention-only controls and CLI build passed.
-Next: second review and direct base transition refusal controls.
+Second strict base review: retain one verified preimage per object ID,
+but validate mode and charge logical proof bytes for every path.
+Repeated-blob, executable substitution, nested addition, obstruction,
+missing modification and distinct-object retention controls passed,
+alongside compact and reader guards and CLI build. Next: independent
+full-proof byte ledger; preserve source parent validation when addressing
+the two reads of the source commit.
 
 First image review: strict subject and native generation selection
 must agree. Repinned mixed-case aliases refuse. Committed mixed rows
