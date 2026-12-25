@@ -1,5 +1,11 @@
 ## Review — M2 — 2026-12-25 UTC
 
+Opus, c0e6ebfe: NEEDS REVISION (source only). Do not infer unique
+ownership from equal endpoints. Exercise parallel additions and rename.
+Keep body availability but charge a matching blob only once per OID.
+
+## Review — M2 — 2026-12-25 UTC
+
 Neon, c0e6ebfe: NEEDS REVISION (read-only). Make full OID binding
 explicit and prove that an unrelated identical tree cannot pass.
 ReadCommit already requires full lowercase object IDs. Add negative

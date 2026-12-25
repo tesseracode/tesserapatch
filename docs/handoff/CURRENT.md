@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+Opus follow-up: require each distinct body once and demonstrate that
+parallel additions and rename destinations cannot establish ownership.
+TestNativeIntroduction and CLI build passed. Equal endpoints can match
+either parallel addition or a rename destination. No writer inference.
+
 M2 draft from b2e52b647838a91c80a3a8c1aa254884d7ef593c: review
 internal/workflow/native_introduction.go. Compare a reachable addition
 with a target, never infer ownership or retirement. Check restoration,

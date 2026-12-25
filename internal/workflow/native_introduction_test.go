@@ -34,6 +34,12 @@ func TestNativeIntroduction(t *testing.T) {
 	merge := git("commit-tree", tree, "-p", added, "-p", side, "-m", "merge")
 	deleted := git("commit-tree", git("rev-parse", parent+"^{tree}"), "-p", added, "-m", "delete")
 	readded := git("commit-tree", tree, "-p", deleted, "-m", "re-add")
+	git("read-tree", tree)
+	git("update-index", "--force-remove", "file")
+	blob := git("rev-parse", added+":file")
+	git("update-index", "--add", "--cacheinfo", "100644", blob, "old")
+	old := git("commit-tree", git("write-tree"), "-p", parent, "-m", "old name")
+	renamed := git("commit-tree", tree, "-p", old, "-m", "rename")
 	repo, err := recipereceipt.OpenRepo(root)
 	if err != nil {
 		t.Fatal(err)
@@ -45,6 +51,12 @@ func TestNativeIntroduction(t *testing.T) {
 	}
 	if again, err := InspectNativeIntroduction(repo, readded, added, []string{"file"}); err != nil || len(again.Files) != 1 || again.Files[0] != got.Files[0] {
 		t.Fatalf("re-addition should match endpoints only: %+v %v", again, err)
+	}
+	for _, pair := range [][2]string{{merge, added}, {merge, side}, {readded, readded}, {renamed, renamed}} {
+		match, err := InspectNativeIntroduction(repo, pair[0], pair[1], []string{"file"})
+		if err != nil || len(match.Files) != 1 || match.Files[0] != got.Files[0] {
+			t.Fatalf("non-unique addition %v: %+v %v", pair, match, err)
+		}
 	}
 	for _, tc := range []struct {
 		name, target, intro string

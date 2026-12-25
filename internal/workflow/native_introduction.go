@@ -20,6 +20,7 @@ type NativeFile struct {
 
 // InspectNativeIntroduction requires a single-parent addition. Files are
 // sorted by exact Git path. Deletion and re-addition can match the endpoints.
+// Each distinct matching blob must be locally readable within the budget.
 func InspectNativeIntroduction(repo *recipereceipt.Repo, target, introduction string, paths []string) (NativeIntroduction, error) {
 	var zero NativeIntroduction
 	if len(paths) == 0 || len(paths) > recipereceipt.MaxOperations {
@@ -62,6 +63,7 @@ func InspectNativeIntroduction(repo *recipereceipt.Repo, target, introduction st
 	}
 	ordered := slices.Clone(paths)
 	slices.Sort(ordered)
+	verified := make(map[string]bool)
 	for i, path := range ordered {
 		if i > 0 && path == ordered[i-1] {
 			return zero, fmt.Errorf("native introduction: duplicate path %q", path)
@@ -73,16 +75,22 @@ func InspectNativeIntroduction(repo *recipereceipt.Repo, target, introduction st
 		if old.Kind != recipereceipt.EntryAbsent {
 			return zero, fmt.Errorf("native introduction: %q already existed", path)
 		}
-		a, err := added.Lookup(path, recipereceipt.MaxFileBytes, true)
+		a, err := added.Lookup(path, recipereceipt.MaxFileBytes, false)
 		if err != nil {
 			return zero, err
 		}
-		b, err := current.Lookup(path, recipereceipt.MaxFileBytes, true)
+		b, err := current.Lookup(path, recipereceipt.MaxFileBytes, false)
 		if err != nil {
 			return zero, err
 		}
 		if a.Kind != recipereceipt.EntryBlob || a.Mode != recipereceipt.CommittedModeRegular || b.Kind != a.Kind || b.Mode != a.Mode || b.OID != a.OID {
 			return zero, fmt.Errorf("native introduction: missing, unsupported or changed %q", path)
+		}
+		if !verified[a.OID] {
+			if _, err := added.Lookup(path, recipereceipt.MaxFileBytes, true); err != nil {
+				return zero, err
+			}
+			verified[a.OID] = true
 		}
 		out.Files = append(out.Files, NativeFile{path, a.Mode, a.OID})
 	}
