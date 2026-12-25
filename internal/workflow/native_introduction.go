@@ -18,6 +18,8 @@ type NativeFile struct {
 	Path, Mode, OID string
 }
 
+// InspectNativeIntroduction requires a single-parent addition. Files are
+// sorted by exact Git path. Deletion and re-addition can match the endpoints.
 func InspectNativeIntroduction(repo *recipereceipt.Repo, target, introduction string, paths []string) (NativeIntroduction, error) {
 	var zero NativeIntroduction
 	if len(paths) == 0 || len(paths) > recipereceipt.MaxOperations {
@@ -34,26 +36,27 @@ func InspectNativeIntroduction(repo *recipereceipt.Repo, target, introduction st
 	if len(info.Parents) != 1 {
 		return zero, fmt.Errorf("native introduction: expected one parent")
 	}
-	if _, err := repo.ReadCommit(target, budget); err != nil {
+	end, err := repo.ReadCommit(target, budget)
+	if err != nil {
 		return zero, err
 	}
-	reachable, err := repo.IsAncestor(introduction, target)
+	reachable, err := repo.IsAncestor(info.OID, end.OID)
 	if err != nil {
 		return zero, err
 	}
 	if !reachable {
 		return zero, fmt.Errorf("native introduction: ancestry not established")
 	}
-	out := NativeIntroduction{Target: target, Introduction: introduction, Parent: info.Parents[0]}
+	out := NativeIntroduction{Target: end.OID, Introduction: info.OID, Parent: info.Parents[0]}
 	before, err := repo.NewCommittedReader(out.Parent, budget)
 	if err != nil {
 		return zero, err
 	}
-	added, err := repo.NewCommittedReader(introduction, budget)
+	added, err := repo.NewCommittedReader(out.Introduction, budget)
 	if err != nil {
 		return zero, err
 	}
-	current, err := repo.NewCommittedReader(target, budget)
+	current, err := repo.NewCommittedReader(out.Target, budget)
 	if err != nil {
 		return zero, err
 	}

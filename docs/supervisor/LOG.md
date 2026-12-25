@@ -1,3 +1,10 @@
+## Review — M2 — 2026-12-25 UTC
+
+Neon, c0e6ebfe: NEEDS REVISION (read-only). Make full OID binding
+explicit and prove that an unrelated identical tree cannot pass.
+ReadCommit already requires full lowercase object IDs. Add negative
+controls for names, topology and invalid paths; no ownership inference.
+
 ## Decision — OL-D305 — 2026-12-23 UTC
 
 APPROVED WITH NOTES: accept #59 at 26ad0e42 for landing durability
