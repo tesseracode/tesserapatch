@@ -1,3 +1,10 @@
+## Review — M2 withdrawal and reopening — 2026-12-25 UTC
+
+Second source review, 2bdabbde: no incorrect match under independent
+current selection. Old selection plus old proposal can still match.
+Require authoritative retrieval and durable revision non-reuse before
+operational use. Exercise a changed source with identical inventory.
+
 ## Review — M2 maintainer comparison — 2026-12-25 UTC
 
 First source review, 2bdabbde: no defect in consistency-only scope.

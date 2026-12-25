@@ -7,7 +7,10 @@
 First proposal review: added complete zero-result checks, successful
 reopening, invalid owner and revision, independent endpoint and pin drift,
 and forged file and continuity fields. Focused scope and CLI build passed.
-Second review pending; a replayed external selection is not freshness.
+Second review confirmed the external freshness boundary. Added same-tree
+source drift, repinned ambiguous selection and merge traversal controls.
+Operational use remains blocked without authoritative selection retrieval
+and durable review revision non-reuse.
 
 M2 native_ownership.go: compare a proposed maintainer for the entire
 target scope against independently supplied current selection and fresh

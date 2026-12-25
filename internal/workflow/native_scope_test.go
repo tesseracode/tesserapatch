@@ -76,6 +76,30 @@ func TestNativeScope(t *testing.T) {
 			}
 		}
 		refuse(nil, proposal, "no current selection")
+		sameTree := current
+		sameTree.Pin.Source = git("commit-tree", git("rev-parse", pin.Source+"^{tree}"), "-p", parent, "-m", "same inventory")
+		refuse(&sameTree, proposal, "stale proposal")
+		side := git("commit-tree", git("rev-parse", parent+"^{tree}"), "-p", parent, "-m", "absent side")
+		merged := current
+		merged.Target = git("commit-tree", git("rev-parse", added+"^{tree}"), "-p", added, "-p", side, "-m", "retain additions")
+		throughMerge := proposal
+		throughMerge.Scope.Continuity.Target = merged.Target
+		throughMerge.Scope.Continuity.FirstParentSteps = 1
+		throughMerge.Scope.Continuity.SideTips = 1
+		if out, err := CompareNativeOwnerProposal(root, &merged, throughMerge); err != nil || !reflect.DeepEqual(out, throughMerge) {
+			t.Fatalf("merge continuity: %+v %v", out, err)
+		}
+		const manifest = ".tpatch/features/native/artifacts/patch-generations.json"
+		raw := strings.Replace(git("show", pin.Source+":"+manifest), `"current_generation":`, `"current_generation":2,"CURRENT_GENERATION":`, 1)
+		write(manifest, []byte(raw))
+		ambiguous := current
+		ambiguous.Pin.Source = git("commit-tree", git("write-tree"), "-p", parent, "-m", "ambiguous inventory")
+		ambiguous.Pin.Manifest = recipereceipt.DigestOf([]byte(raw))
+		aliased := proposal
+		aliased.Scope.Pin = ambiguous.Pin
+		if out, err := CompareNativeOwnerProposal(root, &ambiguous, aliased); err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeSubjectAmbiguous || !reflect.DeepEqual(out, NativeOwnerProposal{}) {
+			t.Fatalf("ambiguous current selection: %+v %v", out, err)
+		}
 		zero := current
 		zero.Revision = 0
 		refuse(&zero, proposal, "no current selection")
