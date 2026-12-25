@@ -386,6 +386,31 @@ func TestCompactMixedEffects(t *testing.T) {
 			t.Fatalf("mixed row %d: %+v", i, row)
 		}
 	}
+	mustGit(t, s.Root, "add", "--", "z.txt", "a.txt", "m.txt")
+	tree := mustGit(t, s.Root, "write-tree")
+	target := mustGit(t, s.Root, "commit-tree", tree, "-p", commit, "-m", "exact target")
+	other := mustGit(t, s.Root, "commit-tree", tree, "-p", commit, "-m", "same images")
+	compare := func(id, digest string) (CompactTargetMatch, error) {
+		return CompareCompactTarget(s.Root, commit, src.Feature, src.BaseCommit, id, b, pin, proof.ProofSHA256, digest)
+	}
+	mustGit(t, s.Root, "update-index", "--chmod=+x", "m.txt")
+	mode := mustGit(t, s.Root, "commit-tree", mustGit(t, s.Root, "write-tree"), "-p", target, "-m", "changed mode")
+	for _, id := range []string{target, other} {
+		match, err := compare(id, images.ImageCoverageSHA256)
+		if err != nil || match != (CompactTargetMatch{Target: id, Tree: tree, ImageCoverageSHA256: images.ImageCoverageSHA256, Effects: 3}) {
+			t.Fatalf("target match: %+v %v", match, err)
+		}
+	}
+	for _, tc := range []struct{ id, digest, reason string }{
+		{commit, images.ImageCoverageSHA256, "postimage mismatch"},
+		{mode, images.ImageCoverageSHA256, "postimage mismatch"},
+		{target, proof.ProofSHA256, "image selection mismatch"},
+		{target[:10], images.ImageCoverageSHA256, "full OID"},
+	} {
+		if match, err := compare(tc.id, tc.digest); err == nil || !strings.Contains(err.Error(), tc.reason) || match != (CompactTargetMatch{}) {
+			t.Fatalf("%s: %+v %v", tc.reason, match, err)
+		}
+	}
 	alias := src
 	alias.Manifest = bytes.Replace(src.Manifest, []byte(`"current_generation"`), []byte(`"current_generation":2,"CURRENT_GENERATION"`), 1)
 	if result, err := ProveCompactNoWrite(alias, b, compactTestPin(alias, b)); err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeSubjectAmbiguous || result != (CompactNoWriteProof{}) {

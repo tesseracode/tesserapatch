@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+CompareCompactTarget in compact_target.go compares each reconstructed
+regular postimage against one independent full target commit under the
+same byte budget. Rebuild on selection changes. This does not establish
+target metadata freshness, ancestry, a v1 receipt or permission to write.
+Focused compact, reader and coverage guards and CLI build passed.
+Next: independent review of target matching and shared acquisition.
+
 First image review: strict subject and native generation selection
 must agree. Repinned mixed-case aliases refuse. Committed mixed rows
 verify assignments, classification, modes and image hashes. Focused

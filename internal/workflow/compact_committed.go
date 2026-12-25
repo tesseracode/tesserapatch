@@ -29,7 +29,7 @@ func RecheckCommittedCompact(root, commit, feature, base string, candidate []byt
 // ProveCommittedCompact reads one immutable evidence tree. It makes no
 // claim about the current checkout or whether this commit is a landing.
 func ProveCommittedCompact(root, commit, feature, base string, candidate []byte, pin CompactRevisionPin) (CompactNoWriteProof, error) {
-	return committedCompactImages(root, commit, feature, base, candidate, pin, nil)
+	return committedCompactImages(root, commit, feature, base, candidate, pin, nil, nil)
 }
 
 type CompactImageRow struct {
@@ -51,9 +51,13 @@ type CompactImageCoverage struct {
 // BuildCommittedCompactImages rebuilds all assignments and compares against
 // an independently selected historical proof digest, never caller-supplied rows.
 func BuildCommittedCompactImages(root, commit, feature, base string, candidate []byte, pin CompactRevisionPin, expectedProof string) (CompactImageCoverage, error) {
+	return buildCompactImages(root, commit, feature, base, candidate, pin, expectedProof, nil)
+}
+
+func buildCompactImages(root, commit, feature, base string, candidate []byte, pin CompactRevisionPin, expectedProof string, budget *recipereceipt.Budget) (CompactImageCoverage, error) {
 	var zero CompactImageCoverage
 	out := CompactImageCoverage{Feature: feature}
-	proof, err := committedCompactImages(root, commit, feature, base, candidate, pin, &out.Rows)
+	proof, err := committedCompactImages(root, commit, feature, base, candidate, pin, &out.Rows, budget)
 	if err != nil {
 		return zero, err
 	}
@@ -72,7 +76,7 @@ func BuildCommittedCompactImages(root, commit, feature, base string, candidate [
 	return out, nil
 }
 
-func committedCompactImages(root, commit, feature, base string, candidate []byte, pin CompactRevisionPin, rows *[]CompactImageRow) (CompactNoWriteProof, error) {
+func committedCompactImages(root, commit, feature, base string, candidate []byte, pin CompactRevisionPin, rows *[]CompactImageRow, budget *recipereceipt.Budget) (CompactNoWriteProof, error) {
 	var zero CompactNoWriteProof
 	if _, err := recipereceipt.CanonicalSlug(feature); err != nil {
 		return zero, err
@@ -87,9 +91,11 @@ func committedCompactImages(root, commit, feature, base string, candidate []byte
 	if err := repo.CheckHistory(); err != nil {
 		return zero, err
 	}
-	budget, err := recipereceipt.NewEffectBudget(recipereceipt.MaxEffectFileBytes)
-	if err != nil {
-		return zero, err
+	if budget == nil {
+		budget, err = recipereceipt.NewEffectBudget(recipereceipt.MaxEffectFileBytes)
+		if err != nil {
+			return zero, err
+		}
 	}
 	if err := budget.Charge(int64(len(candidate))); err != nil {
 		return zero, err
