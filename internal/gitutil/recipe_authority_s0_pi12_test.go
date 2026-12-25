@@ -461,6 +461,7 @@ func TestRGAS0PatchHeaderReaderInventory(t *testing.T) {
 		"internal/gitutil/patch_effects.go|patchRecordStarts":  "PI-11 record boundaries",
 		"internal/gitutil/patch_effects.go|normalizeOneRecord": "PI-11 record normalizer",
 		"internal/gitutil/patch_effects.go|scanRecordHeaders":  "PI-11 record metadata",
+		"internal/gitutil/compact_record.go|CompactTextRecord": "compact record corroboration only",
 		// registered NON-authoritative scanners (PI-8/9/10)
 		"internal/store/store.go|headerReferencedGitPath":         "PI-8 .git containment",
 		"internal/gitutil/gitutil.go|stripGitInternalFileStanzas": "PI-9 sanitization",
@@ -633,6 +634,7 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 			"internal/bindingcorrect/evidence.go|(*assessment).loadPatch": 1,
 			// E1 landing replay refuses unknown patch effects before comparing paths.
 			"internal/bindingcorrect/effect_landing.go|(*effectParticipant).replay": 1,
+			"internal/workflow/compact_budget.go|compactImages":                     1,
 		},
 		// The unexported shared parse. S1 added it for ONE reason: the
 		// authority refuses a repeated destination path, and PI-12's
@@ -650,7 +652,7 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 	wantTotals := map[string]int{
 		"FilesInPatchStrict":         8,
 		"PathsAffectedByPatchStrict": 12,
-		"NormalizePatchEffects":      17,
+		"NormalizePatchEffects":      18,
 		"normalizePatchEffects":      2,
 		"FilesInPatch":               0,
 		"PathsAffectedByPatch":       0,

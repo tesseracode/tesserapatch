@@ -2,7 +2,177 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+Both 89d9141e reviews required revision. CompactTextRecord now checks
+the normalized path against the Git and file headers and consumes
+the entire supported text body. Unknown lines, conflicting operands
+and separated payload refuse without changing shared v1 behavior.
+Repinned supplied/committed proofs, recheck, target comparison and
+multi-hunk controls passed, along with parser and reader guards and
+CLI build. After both 0d33cd4d reviews, compact records now enforce EOF
+per side, reject empty marked lines and require a change in each hunk.
+Header-only empty additions with matching operands and empty blob IDs
+reconstruct successfully. The mixed empty-addition fixture still gets
+v1 simulation-mismatch: supplied and committed proofs must return zero,
+not promote that reconstruction. Focused controls and CLI build passed.
+Compact replay now revalidates each record separately after whole-patch
+normalization. Only a temporary copy gets fragment-relative coordinates.
+Original spans, ordinals and hashes, duplicate destination refusal and
+context mismatch controls passed alongside focused compact, parser and
+reader checks and CLI build. Next: check new exact-head CI and underlying
+advisory Windows failures. No transfer of earlier CI results.
+
+Compact reconstruction must not discard a preamble. A synthetic
+traditional addition before a Git modification previously yielded
+one row without error. Require a nonempty normalized inventory
+starting at byte zero. This does not change the shared grammar or v1.
+The regression failed before the guard and passed afterward alongside
+compact, parser and reader controls and CLI build. Repinning the
+observation, manifest and evidence for the mixed patch also returned
+zero proof with the prefix refusal through ProveCompactNoWrite.
+The focused public API control and CLI build passed. Next: independent
+review of fragment coverage across evidence acquisition and replay.
+
+CompareCompactTarget in compact_target.go compares each reconstructed
+regular postimage against one independent full target commit under the
+same source, base and target budget. compact_budget.go now reads the
+base through the strict committed reader and charges commit, trees,
+and preimages there, then charges reconstructed postimages once.
+The separate image retention cap still applies. Only regular additions
+and modifications with regular postimages are supported.
+Rebuild on selection changes. This does not establish
+target metadata freshness, ancestry, a v1 receipt or permission to write.
+Focused compact, reader and coverage guards and CLI build passed.
+First review: mixed target controls passed for isolated drift, missing
+paths, directory, symlink, gitlink and unrelated changes. Second review:
+reject status aliases before native decoding. Repinned status, exact
+and exhausted shared budgets, wrong-type full OIDs, compact controls,
+reader guards and CLI build passed. Exact base byte accounting and
+retention controls passed. First strict base review: shared postimage
+exhaustion now preserves CodeLimitExceeded and the image error cause.
+Exact, one-byte-short and retention-only controls and CLI build passed.
+Second strict base review: retain one verified preimage per object ID,
+but validate mode and charge logical proof bytes for every path.
+Repeated-blob, executable substitution, nested addition, obstruction,
+missing modification and distinct-object retention controls passed,
+alongside compact and reader guards and CLI build. The independent
+full-proof byte ledger matched Git object sizes and fixture bytes at
+the exact limit and refused one byte short. It accounts for both source
+commit reads; keep parent validation if consolidating those reads.
+Historical base controls now reject wrong-type and missing commits,
+symlinks, gitlinks and directories. After successful proof, removing
+the synthetic base commit returned history-unavailable with zero proof
+through both supplied and committed APIs. Compact tests and CLI build
+passed. A duplicate base name now has a regression control requiring
+the typed tree refusal even for identical blobs. A coalesced regular
+file to symlink change must refuse the postimage mode. Compact controls
+and CLI build passed. Same-tree source reselection refuses crossed
+proofs and stale image coverage; rebuilding both allows comparison.
+An oversized target blob refuses with CodeLimitExceeded and no match.
+Focused mixed controls and CLI build passed. Hold test-only updates
+until active CI completes.
+
+First image review: strict subject and native generation selection
+must agree. Repinned mixed-case aliases refuse. Committed mixed rows
+verify assignments, classification, modes and image hashes. Focused
+compact and guard tests and CLI build passed. Second review: validate
+candidate operations before reconstruction without assuming prerequisites.
+Repinned malformed forms refuse, and independent image digest computation
+matches. Focused compact, guard and CLI checks passed after both fixes.
+Next: keep target evidence separate from historical image coverage.
+
+BuildCommittedCompactImages: fresh in-memory candidate operation rows
+under the original generation, bound to an independently pinned proof.
+Historical reconstructed images only. No v1 change, receipt, writer or
+target eligibility. Discard on any selection change and rebuild.
+Initial coverage guard identified the moved coverage read; transfer
+its registration to committedCompactImages rather than exempting the
+file. Focused compact, coverage and reader guards and CLI build passed
+after registration. Next: independent review of the row projection.
+
+Both historical recheck reviews returned. Controls cover changed base
+and pins, repinned surplus operations and a substituted proof digest
+that matches the supplied selection but not the reconstruction.
+
+M1 historical proof reuse: require independently selected source, pins
+and proof digest. Reopen history and rebuild the entire result; never
+promote the v1 verdict or infer eligibility for a current target.
+Focused compact and reader guards and CLI build passed. Next define
+fresh revision coverage separately from the historical proof.
+
+Ubuntu at 13f40be4 exposed missing parser inventory, coverage reader
+and library boundary registrations. Register the exact parser caller
+and read functions under existing guards. No production changes.
+The three guards, sensitivity controls and compact tests passed locally.
+
+Neon acquisition follow-up: distinguish failed body admission from a
+missing reconstructed image. Pin history and artifact refusal paths.
+Seven compact tests and CLI build passed. Committed proof explicitly
+rejects mismatched bases, altered status and patch, nonregular evidence,
+oversized coverage, shallow and replaced history. Opus follow-up:
+carry committed read charges into assessment and cap both image sides.
+Focused compact and retention tests and the CLI build passed. The
+preflight uses the smaller of the retention ceiling and remaining proof
+bytes. Next: recheck the committed-source fixture under shared accounting.
+
+M1 committed-source diagnostic: acquire all six artifacts and marker
+state from one full commit ID. Bind that ID into the proof. This is
+historical evidence only, not a current workspace or landing check.
+Seven focused compact tests and CLI build passed. TestCompactCommitted
+checks missing evidence, stale markers, mutable refs and equal-tree
+commits. Next: independent review of acquisition and pre-read bounds.
+
+Pre-read control: inspect actual patch paths and base object sizes
+before body streaming. Limit reconstruction to the remaining proof
+budget without increasing the existing observation retention cap.
+Six focused compact tests, three existing image controls and CLI build
+passed. Next: immutable snapshot acquisition; no live caller enabled.
+
+Dec 25: charge replay work for assigned groups and preserve the typed
+fresh coverage refusal for surplus operations. Exercise malformed indexes
+against a positive assignment control. Hosted macOS observer 159839717088
+was not acquired due to runner capacity; no CI pass inferred.
+Five focused compact tests and CLI build passed. Next: pre-read image
+budget before any live consumer. No live or cross-base authority.
+
+Neon and Opus found no diagnostic blocker at c39f8f2d. Live acquisition
+still needs pre-read bounds. Exercise limits through the public API.
+Public source and replay budget controls passed with the compact suite
+and CLI build. Next: malformed assignments and typed surplus diagnostics.
+
+Ubuntu job 159831702606 failed inside TestS6RowPIB155GuardAndSensitivity
+with recursive selector resolution, not a provisioning failure. Use a
+distinct inverse operation instead of swapping fields on a local copy.
+Keep the S6 analyzer and all guard assertions intact.
+First local S6 run exceeded its 85-second process budget. Independent
+M1 controls cover interleaved paths and repinned generation drift.
+All four focused compact tests and CLI build passed. Isolated S6 guard
+also timed out at 75s locally; no pass claimed. Check the new Ubuntu
+head for recurrence of the stack overflow, not just job status.
+
+Opus follow-up: exercise real content exceeding the v1 recipe limit
+without padding or splitting a generation. Preserve the v1 refusal.
+TestCompactOversizedContent passed with deterministic proof and unchanged
+source. Focused compact tests and CLI build passed. Next: mixed effects,
+repinned drift and a separate decision before any live caller.
+
+M1 draft from b2e52b647838a91c80a3a8c1aa254884d7ef593c: review
+internal/workflow/compact_revision.go and compact_no_write.go. The
+ordered proof checks reconstructed images only. No v1 change, execution,
+authority transfer, CLI or writer. Check drift, budget and ordered
+replacement controls in compact_revision_test.go before integration.
+TestCompactRevision, TestCompactOrderedGroup and CLI build passed
+locally. Neon requested revision: guard assignment bounds, distinguish
+incomplete v1 coverage and add end-to-end proof and budget controls.
+Revision: added assignment guards, explicit V1CoverageStatus, fixed-only
+proof refusal and deterministic ordered proof through the public API.
+Focused tests and CLI build passed. Next revision bounds historical
+inputs, total evidence and ordered replay work before simulation;
+candidate and v1 policy remain unchanged.
+Source and replay threshold controls in compact_revision_test.go passed
+with compact_budget.go and the CLI build. Next: review caller snapshot
+acquisition before exposing any live proof consumer.
 
 OL-D305: #59 accepted at 26ad0e42 for landing durability only.
 Next: inspect the main Windows advisory log under #17 even if green.

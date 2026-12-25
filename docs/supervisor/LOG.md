@@ -1,3 +1,111 @@
+## Review — M1 compact compatibility — 2026-12-25 UTC
+
+Second independent review, 0d33cd4d: NEEDS REVISION. Restore canonical
+empty regular additions with corroborated operands. Investigate the
+pre-existing repeated normalization of the full patch per effect.
+
+## Review — M1 compact hunk semantics — 2026-12-25 UTC
+
+First independent review, 0d33cd4d: NEEDS REVISION. Reject empty marked
+lines, enforce EOF separately per side and reject context-only hunks.
+Retain valid EOF markers and quoted names.
+
+## Review — M1 compact record interpretation — 2026-12-25 UTC
+
+Second independent review, 89d9141e: NEEDS REVISION. Contradictory
+file headers and separated payload can survive text reconstruction.
+Require exact operand agreement and complete consumption, with repinned
+negative controls and valid multi-hunk coverage.
+
+## Review — M1 compact fragment coverage — 2026-12-25 UTC
+
+First independent review, 89d9141e: NEEDS REVISION. The prefix guard
+works, but an interior traditional diff may be assigned to the preceding
+file. Do not infer semantic completeness from fragment hashes.
+
+## Review — M1 historical status — 2026-12-25 UTC
+
+Second review, 1b6bca8e: NEEDS REVISION. Refuse case aliases for
+status fields used by assessment, including nested apply and dependency
+fields. Exercise the shared target budget boundary and wrong-type OIDs.
+
+## Review — M1 repeated base blobs — 2026-12-25 UTC
+
+Second review, a579ca8e: NEEDS REVISION. Share verified preimage
+storage by OID while charging every logical path, and preserve the
+typed shared postimage refusal. Keep mode checks per path.
+
+## Review — M1 postimage allowance — 2026-12-25 UTC
+
+First review, a579ca8e: NEEDS REVISION. Preserve typed aggregate
+exhaustion during postimage reconstruction without misclassifying
+retention-only refusals. Exercise exact and one-byte-short allowances.
+
+## Review — M1 target comparison — 2026-12-25 UTC
+
+First review, 1b6bca8e: no incorrect target match found. Historical
+patchobs traversal does not provide strict tree uniqueness and blob
+verification or account for all base metadata. Keep this limitation
+open; exercise literal target substitutions and unrelated changes.
+
+## Review — M1 candidate operation validation — 2026-12-25 UTC
+
+Second review, 411d6ed8: NEEDS REVISION. Decoding alone permitted
+irrelevant replacement content and explicit empty created_by. Validate
+operation forms before reconstruction and independently verify the
+domain-separated image digest.
+
+## Review — M1 image assignments — 2026-12-25 UTC
+
+First review, 411d6ed8: NEEDS REVISION. Require strict manifest subject
+selection alongside native decoding and check committed mixed rows.
+
+## Review — M1 proof digest — 2026-12-25 UTC
+
+Second source review, b0e71a88: no correctness finding. Check that
+matching supplied digests cannot override the reconstructed digest.
+Historical reproducibility does not establish current eligibility.
+
+## Review — M1 historical recheck — 2026-12-25 UTC
+
+First source review, b0e71a88: no historical reuse blocker. Exercise
+pin and base mismatches and typed coverage refusal at the recheck API.
+Selection independent of the supplied proof remains a caller obligation.
+
+## Review — M1 acquisition bounds — 2026-12-25 UTC
+
+Opus, a7b7c6bb: no historical diagnostic blocker. Tighten preflight
+to the retention cap, limit postimages and share acquisition charges.
+No live authority or approval.
+
+## Review — M1 acquisition — 2026-12-25 UTC
+
+Neon, a7b7c6bb: NEEDS REVISION. Require explicit image refusals and
+cover invalid committed modes, history, base, sizes and artifact drift.
+
+## Review — M1 follow-up — 2026-12-25 UTC
+
+Opus, c39f8f2d (source only): no diagnostic blocker. Exercise public
+budget wiring and malformed assignments. Keep live acquisition separate.
+
+## Review — M1 delta — 2026-12-25 UTC
+
+Neon, c39f8f2d (read-only): no internal diagnostic blocker found.
+Bound acquisition before reading images for any live consumer. The
+replay boundary fixture assumes a 64 MiB total budget. No approval.
+
+## Review — M1 — 2026-12-25 UTC
+
+Opus, ba44c8b0: NEEDS REVISION (source only). Add a genuine oversized
+content transition, mixed paths and repinned drift. Preserve incomplete
+v1 status and bound replay. No live consumer before a policy decision.
+
+## Review — M1 — 2026-12-25 UTC
+
+Neon, ba44c8b0: NEEDS REVISION (read-only). Address assignment guards,
+coverage status, budget evidence and public end-to-end proof controls.
+Separate exact image recognition from execution and fresh authority.
+
 ## Decision — OL-D305 — 2026-12-23 UTC
 
 APPROVED WITH NOTES: accept #59 at 26ad0e42 for landing durability
