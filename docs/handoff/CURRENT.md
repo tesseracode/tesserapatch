@@ -4,6 +4,9 @@
 
 **Cluster state**: IN PROGRESS
 
+Register InspectNativeContinuity as a Git reader under the library
+boundary guard. No production change or write permission.
+
 Neon follow-up: side-branch deletion before merge can leave an absent
 tip and pass; a retained identical entry on a side tip refuses. This
 is first-parent evidence only, not an all-branches history claim.

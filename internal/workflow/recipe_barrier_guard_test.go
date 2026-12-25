@@ -939,6 +939,7 @@ var rbgShipped = rbgTables{
 		"workflow.CheckGenerationDependencyGate":            false,
 		"workflow.CheckImplementOwner":                      false,
 		"workflow.CheckRecipeSlotTargets":                   false,
+		"workflow.InspectNativeContinuity":                  true,
 		"workflow.ClassifyFileNovelty":                      true,
 		"workflow.ComposeLabels":                            false,
 		"workflow.DeriveFreshnessLabel":                     false,
