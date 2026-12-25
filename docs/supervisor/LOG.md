@@ -1,3 +1,9 @@
+## Review — M2 maintainer comparison — 2026-12-25 UTC
+
+First source review, 2bdabbde: no defect in consistency-only scope.
+Exercise reopened selection, invalid identity, forged inventory and
+endpoint drift. Withdrawal and revision freshness remain external.
+
 ## Review — M2 inventory admission — 2026-12-25 UTC
 
 Second correction review, 4d6fb881: NEEDS REVISION. Confirmed tab

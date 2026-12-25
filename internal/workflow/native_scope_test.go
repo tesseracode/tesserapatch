@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -70,14 +71,48 @@ func TestNativeScope(t *testing.T) {
 		refuse := func(sel *NativeOwnerSelection, p NativeOwnerProposal, reason string) {
 			t.Helper()
 			out, err := CompareNativeOwnerProposal(root, sel, p)
-			if err == nil || !strings.Contains(err.Error(), reason) || out.Owner != "" || out.Revision != 0 || out.Scope.Continuity.Files != nil {
+			if err == nil || !strings.Contains(err.Error(), reason) || !reflect.DeepEqual(out, NativeOwnerProposal{}) {
 				t.Fatalf("%s: %+v %v", reason, out, err)
 			}
 		}
 		refuse(nil, proposal, "no current selection")
+		zero := current
+		zero.Revision = 0
+		refuse(&zero, proposal, "no current selection")
+		for _, owner := range []string{"Bad owner", pin.Feature} {
+			sel, p := current, proposal
+			sel.Owner, p.Owner = owner, owner
+			refuse(&sel, p, "distinct canonical maintainer")
+		}
 		reopened := current
 		reopened.Revision++
 		refuse(&reopened, proposal, "stale proposal")
+		revised := proposal
+		revised.Revision = reopened.Revision
+		if out, err := CompareNativeOwnerProposal(root, &reopened, revised); err != nil || !reflect.DeepEqual(out, revised) {
+			t.Fatalf("reopened: %+v %v", out, err)
+		}
+		repinned := current
+		repinned.Pin.Manifest.Length++
+		refuse(&repinned, proposal, "stale proposal")
+		otherIntro := current
+		otherIntro.Introduction = parent
+		refuse(&otherIntro, proposal, "stale proposal")
+		for name, mutate := range map[string]func(*NativeScope){
+			"patch":     func(s *NativeScope) { s.Patch.SHA256 = "" },
+			"parent":    func(s *NativeScope) { s.Continuity.Parent = added },
+			"steps":     func(s *NativeScope) { s.Continuity.FirstParentSteps++ },
+			"side tips": func(s *NativeScope) { s.Continuity.SideTips++ },
+			"mode":      func(s *NativeScope) { s.Continuity.Files[0].Mode = "100755" },
+			"order":     func(s *NativeScope) { slices.Reverse(s.Continuity.Files) },
+			"extra":     func(s *NativeScope) { s.Continuity.Files = append(s.Continuity.Files, s.Continuity.Files[0]) },
+		} {
+			t.Log(name)
+			forged := proposal
+			forged.Scope.Continuity.Files = slices.Clone(got.Continuity.Files)
+			mutate(&forged.Scope)
+			refuse(&current, forged, "scope differs")
+		}
 		moved := current
 		moved.Target = changed
 		refuse(&moved, proposal, "stale proposal")
