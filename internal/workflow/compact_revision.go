@@ -50,14 +50,18 @@ func (r *CompactCoverageRefusal) Error() string {
 // AssessCompactRevision checks same-base equivalence for review only.
 // It cannot establish current target ancestry, ownership or approval.
 func AssessCompactRevision(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin) (CompactRevisionDiagnostic, error) {
-	return assessCompactRevision(src, candidate, pin, nil)
+	return assessCompactRevision(src, candidate, pin, nil, nil)
 }
 
-func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, proof *CompactNoWriteProof) (CompactRevisionDiagnostic, error) {
+func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, proof *CompactNoWriteProof, budget *recipereceipt.Budget) (CompactRevisionDiagnostic, error) {
 	var zero CompactRevisionDiagnostic
-	budget := recipereceipt.NewBudget()
-	if err := chargeCompactInputs(budget, src, candidate); err != nil {
-		return zero, err
+	// Committed acquisition already charged the candidate, metadata and
+	// all six bodies. Caller-supplied evidence starts a fresh budget.
+	if budget == nil {
+		budget = recipereceipt.NewBudget()
+		if err := chargeCompactInputs(budget, src, candidate); err != nil {
+			return zero, err
+		}
 	}
 	if src.Stale || CoverageSHA256(src.Manifest) != pin.ManifestSHA256 || CoverageSHA256(src.Event) != pin.EventSHA256 ||
 		CoverageSHA256(src.Status) != pin.StatusSHA256 {

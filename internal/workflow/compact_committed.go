@@ -27,6 +27,9 @@ func ProveCommittedCompact(root, commit, feature, base string, candidate []byte,
 	if err != nil {
 		return zero, err
 	}
+	if err := budget.Charge(int64(len(candidate))); err != nil {
+		return zero, err
+	}
 	info, err := repo.ReadCommit(commit, budget)
 	if err != nil {
 		return zero, err
@@ -60,10 +63,10 @@ func ProveCommittedCompact(root, commit, feature, base string, candidate []byte,
 		if err != nil {
 			return zero, err
 		}
-		if entry.Kind != recipereceipt.EntryBlob || entry.Mode != recipereceipt.CommittedModeRegular {
+		if entry.Kind != recipereceipt.EntryBlob || entry.Mode != recipereceipt.CommittedModeRegular || len(entry.Data) == 0 {
 			return zero, fmt.Errorf("compact revision: expected committed regular file %s", file.path)
 		}
 		*file.dst = entry.Data
 	}
-	return proveCompactNoWrite(src, candidate, pin, info.OID)
+	return proveCompactNoWrite(src, candidate, pin, info.OID, budget)
 }

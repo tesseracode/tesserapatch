@@ -8,8 +8,11 @@ Neon acquisition follow-up: distinguish failed body admission from a
 missing reconstructed image. Pin history and artifact refusal paths.
 Seven compact tests and CLI build passed. Committed proof explicitly
 rejects mismatched bases, altered status and patch, nonregular evidence,
-oversized coverage, shallow and replaced history. Keep acquisition and
-assessment budgets distinct pending the second review.
+oversized coverage, shallow and replaced history. Opus follow-up:
+carry committed read charges into assessment and cap both image sides.
+Focused compact and retention tests and the CLI build passed. The
+preflight uses the smaller of the retention ceiling and remaining proof
+bytes. Next: recheck the committed-source fixture under shared accounting.
 
 M1 committed-source diagnostic: acquire all six artifacts and marker
 state from one full commit ID. Bind that ID into the proof. This is

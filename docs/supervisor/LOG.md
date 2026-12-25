@@ -1,3 +1,9 @@
+## Review — M1 acquisition bounds — 2026-12-25 UTC
+
+Opus, a7b7c6bb: no historical diagnostic blocker. Tighten preflight
+to the retention cap, limit postimages and share acquisition charges.
+No live authority or approval.
+
 ## Review — M1 acquisition — 2026-12-25 UTC
 
 Neon, a7b7c6bb: NEEDS REVISION. Require explicit image refusals and

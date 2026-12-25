@@ -58,6 +58,7 @@ func compactImages(root, base, patch string, remaining int64) ([]patchobs.Recons
 	if len(entries) != len(paths) {
 		return nil, fmt.Errorf("compact revision: repeated patch path")
 	}
+	remaining = min(remaining, patchobs.ImageRetentionLimit)
 	left := remaining
 	for _, entry := range entries {
 		if entry.Size > recipereceipt.MaxFileBytes || entry.Size > left {
@@ -65,7 +66,7 @@ func compactImages(root, base, patch string, remaining int64) ([]patchobs.Recons
 		}
 		left -= entry.Size
 	}
-	rows, err := patchobs.ReconstructOfflineLimited(root, base, patch, remaining)
+	rows, err := patchobs.ReconstructOfflineLimited(root, base, patch, remaining, recipereceipt.MaxFileBytes)
 	if err != nil {
 		return nil, err
 	}

@@ -10,6 +10,9 @@ import (
 // bytes and effect metadata are not image bodies (ADR-038).
 const imageRetentionLimit int64 = 32 << 20
 
+// ImageRetentionLimit is the aggregate ceiling for offline reconstruction.
+const ImageRetentionLimit = imageRetentionLimit
+
 type imageBudget struct {
 	limit int64
 	used  int64

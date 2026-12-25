@@ -90,6 +90,22 @@ func TestCompactOversizedContent(t *testing.T) {
 func TestCompactImageAdmission(t *testing.T) {
 	s, in := rgaS5ReadFixture(t)
 	base := in.Observation.Reference.Commit
+	limited, err := patchobs.ReconstructOfflineLimited(s.Root, base, rgaS3ModifyPatch, 8, 3)
+	if err != nil || len(limited) != 1 || !limited[0].Pre.Available || limited[0].Post.Available {
+		t.Fatalf("per-file postimage cap: %+v %v", limited, err)
+	}
+	acquired := recipereceipt.NewBudget()
+	if err := acquired.Charge(recipereceipt.MaxTotalProofBytes - 3); err != nil {
+		t.Fatal(err)
+	}
+	src := compactTestSource(t, s.Root, in)
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, src.Original); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := proveCompactNoWrite(src, buf.Bytes(), compactTestPin(src, buf.Bytes()), base, acquired); err == nil || !strings.Contains(err.Error(), "preimage budget exceeded") {
+		t.Fatalf("acquisition charge lost: %v", err)
+	}
 	rows, err := compactImages(s.Root, base, rgaS3ModifyPatch, 8)
 	if err != nil || len(rows) != 1 || !rows[0].Post.Available {
 		t.Fatalf("exact budget: %v %+v", err, rows)
@@ -100,6 +116,21 @@ func TestCompactImageAdmission(t *testing.T) {
 	}
 	if _, err := compactImages(s.Root, base, rgaS3ModifyPatch, 3); err == nil || !strings.Contains(err.Error(), "preimage budget exceeded") {
 		t.Fatalf("oversized preimage: %v", err)
+	}
+	git := func(args ...string) string { return mustGit(t, s.Root, args...) }
+	if err := os.WriteFile(filepath.Join(s.Root, "payload"), bytes.Repeat([]byte{'x'}, recipereceipt.MaxFileBytes), 0644); err != nil {
+		t.Fatal(err)
+	}
+	oid := git("hash-object", "-w", "--no-filters", "payload")
+	var diff strings.Builder
+	for i := 0; i <= int(patchobs.ImageRetentionLimit)/recipereceipt.MaxFileBytes; i++ {
+		p := fmt.Sprintf("input%d.txt", i)
+		git("update-index", "--add", "--cacheinfo", "100644", oid, p)
+		diff.WriteString(strings.ReplaceAll(rgaS3ModifyPatch, "a.txt", p))
+	}
+	large := git("commit-tree", git("write-tree"), "-p", base, "-m", "aggregate preimages")
+	if _, err := compactImages(s.Root, large, diff.String(), recipereceipt.MaxTotalProofBytes); err == nil || !strings.Contains(err.Error(), "preimage budget exceeded") {
+		t.Fatalf("aggregate retention clamp: %v", err)
 	}
 }
 

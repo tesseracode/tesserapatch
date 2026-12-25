@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/patchobs"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
 // CompactNoWriteProof covers only the reconstructed postimages. Its
@@ -21,12 +22,12 @@ type CompactNoWriteProof struct {
 // ProveCompactNoWrite recognizes exact images without invoking the executor.
 // A missing search would be an execution error, not a successful repeat.
 func ProveCompactNoWrite(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin) (CompactNoWriteProof, error) {
-	return proveCompactNoWrite(src, candidate, pin, "")
+	return proveCompactNoWrite(src, candidate, pin, "", nil)
 }
 
-func proveCompactNoWrite(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, commit string) (CompactNoWriteProof, error) {
+func proveCompactNoWrite(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, commit string, acquired *recipereceipt.Budget) (CompactNoWriteProof, error) {
 	proof := CompactNoWriteProof{Pin: pin, SourceCommit: commit}
-	result, err := assessCompactRevision(src, candidate, pin, &proof)
+	result, err := assessCompactRevision(src, candidate, pin, &proof, acquired)
 	if err != nil {
 		return CompactNoWriteProof{}, err
 	}
