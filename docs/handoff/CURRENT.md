@@ -14,8 +14,12 @@ locally. Neon requested revision: guard assignment bounds, distinguish
 incomplete v1 coverage and add end-to-end proof and budget controls.
 Revision: added assignment guards, explicit V1CoverageStatus, fixed-only
 proof refusal and deterministic ordered proof through the public API.
-Focused tests and CLI build passed. Source budgeting and broader
-adversarial cases remain under review.
+Focused tests and CLI build passed. Next revision bounds historical
+inputs, total evidence and ordered replay work before simulation;
+candidate and v1 policy remain unchanged.
+Source and replay threshold controls in compact_revision_test.go passed
+with compact_budget.go and the CLI build. Next: review caller snapshot
+acquisition before exposing any live proof consumer.
 
 OL-D305: #59 accepted at 26ad0e42 for landing durability only.
 Next: inspect the main Windows advisory log under #17 even if green.

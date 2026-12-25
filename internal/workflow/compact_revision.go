@@ -55,12 +55,13 @@ func AssessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 
 func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, proof *CompactNoWriteProof) (CompactRevisionDiagnostic, error) {
 	var zero CompactRevisionDiagnostic
+	budget := recipereceipt.NewBudget()
+	if err := chargeCompactInputs(budget, src, candidate); err != nil {
+		return zero, err
+	}
 	if src.Stale || CoverageSHA256(src.Manifest) != pin.ManifestSHA256 || CoverageSHA256(src.Event) != pin.EventSHA256 ||
 		CoverageSHA256(src.Status) != pin.StatusSHA256 {
 		return zero, fmt.Errorf("compact revision: stale source or changed generation history")
-	}
-	if len(candidate) == 0 || len(candidate) > recipereceipt.MaxRecipeBytes {
-		return zero, fmt.Errorf("compact revision: candidate must be 1..%d bytes", recipereceipt.MaxRecipeBytes)
 	}
 	if len(candidate) >= len(src.Original) || CoverageSHA256(candidate) != pin.CandidateSHA256 {
 		return zero, fmt.Errorf("compact revision: expected a smaller candidate matching the pinned digest")
@@ -147,6 +148,9 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 	}); err != nil {
 		return zero, fmt.Errorf("compact revision: original pair: %w", err)
 	}
+	if len(g.TouchedPaths) > recipereceipt.MaxOperations || len(c.Effects) > recipereceipt.MaxOperations {
+		return zero, fmt.Errorf("compact revision: effect limit exceeded")
+	}
 	rows, err := patchobs.ReconstructOffline(src.Root, g.BaseCommit, string(src.Patch))
 	if err != nil {
 		return zero, fmt.Errorf("compact revision: reconstruct: %w", err)
@@ -154,6 +158,9 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 	obs := reconstructedObservation(src.Root, c, e, patch)
 	var paths []string
 	for _, row := range rows {
+		if err := budget.Charge(int64(len(row.Pre.Bytes)) + int64(len(row.Post.Bytes))); err != nil {
+			return zero, err
+		}
 		if !row.Pre.Available || !row.Post.Available {
 			return zero, fmt.Errorf("compact revision: image unavailable for %q", row.Effect.Path)
 		}
@@ -169,6 +176,11 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 	if !slices.Equal(coverageSortedCopy(paths), coverageSortedCopy(g.TouchedPaths)) ||
 		patchobs.PreimageSetDigest(obs.Effects) != e.Reference.PreimageSetSHA256 {
 		return zero, fmt.Errorf("compact revision: path or preimage drift")
+	}
+	for _, raw := range [][]byte{src.Original, candidate} {
+		if err := checkCompactWork(obs, raw); err != nil {
+			return zero, err
+		}
 	}
 	if err := ValidateRecipeCaptureEventSource(e, src.Coverage, RecipeCoverageInput{Observation: obs, Recipe: original, Events: e.events()}); err != nil {
 		return zero, fmt.Errorf("compact revision: original reconstruction: %w", err)

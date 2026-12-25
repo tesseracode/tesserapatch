@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 
@@ -14,6 +15,44 @@ import (
 func TestCompactRevision(t *testing.T) {
 	s, in := rgaS5ReadFixture(t)
 	src := compactTestSource(t, s.Root, in)
+	t.Run("source-budgets", func(t *testing.T) {
+		v := src
+		raw := make([]byte, recipereceipt.MaxEffectFileBytes+1)
+		v.Original = raw[:recipereceipt.MaxEffectFileBytes]
+		v.Patch = raw[:recipereceipt.MaxFileBytes]
+		if err := chargeCompactInputs(recipereceipt.NewBudget(), v, src.Original); err != nil {
+			t.Fatal(err)
+		}
+		v.Patch = raw[:recipereceipt.MaxFileBytes+1]
+		if err := chargeCompactInputs(recipereceipt.NewBudget(), v, src.Original); err == nil || !strings.Contains(err.Error(), "patch must") {
+			t.Fatalf("patch cap: %v", err)
+		}
+		v.Original = raw
+		if err := chargeCompactInputs(recipereceipt.NewBudget(), v, src.Original); err == nil || !strings.Contains(err.Error(), "historical recipe must") {
+			t.Fatalf("source cap: %v", err)
+		}
+	})
+	t.Run("replay-amplification", func(t *testing.T) {
+		obs := in.Observation
+		before := obs.Effects[0].Bytes.Preimage
+		defer func() { obs.Effects[0].Bytes.Preimage = before }()
+		obs.Effects[0].Bytes.Preimage = make([]byte, 1<<20)
+		r := ApplyRecipe{Feature: "s5"}
+		for i := 0; i < 257; i++ {
+			r.Operations = append(r.Operations, RecipeOperation{Type: "replace-in-file", Path: "a.txt", Search: fmt.Sprintf("%04d", i), Replace: "done"})
+		}
+		for _, n := range []int{257, 256} {
+			r.Operations = r.Operations[:n]
+			raw, err := EncodeRecipe(r)
+			if err != nil {
+				t.Fatal(err)
+			}
+			err = checkCompactWork(obs, raw)
+			if n == 256 && err != nil || n == 257 && (err == nil || !strings.Contains(err.Error(), "replay work limit")) {
+				t.Fatalf("%d operations: %v", n, err)
+			}
+		}
+	})
 	var buf bytes.Buffer
 	if err := json.Compact(&buf, src.Original); err != nil {
 		t.Fatal(err)
