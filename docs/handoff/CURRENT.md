@@ -4,6 +4,15 @@
 
 **Cluster state**: IN PROGRESS
 
+M2 native_ownership.go: compare a proposed maintainer for the entire
+target scope against independently supplied current selection and fresh
+Git evidence. No selection means no comparison. Withdraw externally,
+discard prior results and use a never-reused review revision to reopen.
+Selection freshness, identity and authority are external; this does not
+establish maintenance, ancestry, retirement or dependency satisfaction.
+Focused scope, withdrawal, drift, reader and parser guards and CLI build
+passed. Next: independent review of proposal matching and limitations.
+
 Ubuntu f1cb6e7b: reproduced TestRGAS0PatchHeaderReaderInventory
 locally. Register the record budget scan and header corroboration
 individually. Neither supplies paths outside the normalized grammar.

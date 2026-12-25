@@ -941,6 +941,7 @@ var rbgShipped = rbgTables{
 		"workflow.CheckRecipeSlotTargets":                   false,
 		"workflow.InspectNativeContinuity":                  true,
 		"workflow.InspectNativeScope":                       true,
+		"workflow.CompareNativeOwnerProposal":               true,
 		"workflow.ClassifyFileNovelty":                      true,
 		"workflow.ComposeLabels":                            false,
 		"workflow.DeriveFreshnessLabel":                     false,

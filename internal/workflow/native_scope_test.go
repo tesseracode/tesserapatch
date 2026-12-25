@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -55,6 +56,42 @@ func TestNativeScope(t *testing.T) {
 	if err != nil || got.Pin != pin || len(got.Continuity.Files) != 2 || got.Continuity.Files[0].Path != "one" {
 		t.Fatalf("independent history: %+v %v", got, err)
 	}
+	t.Run("owner proposal", func(t *testing.T) {
+		current := NativeOwnerSelection{Owner: "target-team", Target: added, Introduction: added, Revision: 1, Pin: pin}
+		proposal := NativeOwnerProposal{Owner: current.Owner, Revision: 1, Scope: got}
+		match, err := CompareNativeOwnerProposal(root, &current, proposal)
+		if err != nil || match.Owner != current.Owner || match.Revision != 1 || !slices.Equal(match.Scope.Continuity.Files, got.Continuity.Files) {
+			t.Fatalf("match: %+v %v", match, err)
+		}
+		match.Scope.Continuity.Files[0].OID = ""
+		if got.Continuity.Files[0].OID == "" {
+			t.Fatal("returned caller-owned rows")
+		}
+		refuse := func(sel *NativeOwnerSelection, p NativeOwnerProposal, reason string) {
+			t.Helper()
+			out, err := CompareNativeOwnerProposal(root, sel, p)
+			if err == nil || !strings.Contains(err.Error(), reason) || out.Owner != "" || out.Revision != 0 || out.Scope.Continuity.Files != nil {
+				t.Fatalf("%s: %+v %v", reason, out, err)
+			}
+		}
+		refuse(nil, proposal, "no current selection")
+		reopened := current
+		reopened.Revision++
+		refuse(&reopened, proposal, "stale proposal")
+		moved := current
+		moved.Target = changed
+		refuse(&moved, proposal, "stale proposal")
+		mismatch := proposal
+		mismatch.Owner = "another-team"
+		refuse(&current, mismatch, "stale proposal")
+		refuse(&current, match, "scope differs")
+		subset := proposal
+		subset.Scope.Continuity.Files = subset.Scope.Continuity.Files[:1]
+		refuse(&current, subset, "scope differs")
+		movedProposal := proposal
+		movedProposal.Scope.Continuity.Target = changed
+		refuse(&moved, movedProposal, "missing, unsupported or changed")
+	})
 	bad := pin
 	bad.Manifest.Length++
 	stale := pin
