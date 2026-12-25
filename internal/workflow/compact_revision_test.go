@@ -535,6 +535,29 @@ func TestCompactMixedEffects(t *testing.T) {
 	compare := func(id, digest string) (CompactTargetMatch, error) {
 		return CompareCompactTarget(s.Root, commit, src.Feature, src.BaseCommit, id, b, pin, proof.ProofSHA256, digest)
 	}
+	sameSourceTree := mustGit(t, s.Root, "rev-parse", commit+"^{tree}")
+	reselected := mustGit(t, s.Root, "commit-tree", sameSourceTree, "-p", commit, "-m", "identical evidence, new source")
+	reproof, err := ProveCommittedCompact(s.Root, reselected, src.Feature, src.BaseCommit, b, pin)
+	if err != nil || reproof.ProofSHA256 == proof.ProofSHA256 {
+		t.Fatalf("reselected source proof: %+v %v", reproof, err)
+	}
+	for _, tc := range []struct{ source, digest, reason string }{
+		{commit, reproof.ProofSHA256, "image coverage selection mismatch"},
+		{reselected, proof.ProofSHA256, "image coverage selection mismatch"},
+		{reselected, reproof.ProofSHA256, "compact target: image selection mismatch"},
+	} {
+		match, err := CompareCompactTarget(s.Root, tc.source, src.Feature, src.BaseCommit, target, b, pin, tc.digest, images.ImageCoverageSHA256)
+		if err == nil || !strings.Contains(err.Error(), tc.reason) || match != (CompactTargetMatch{}) {
+			t.Fatalf("reused selection %s: %+v %v", tc.reason, match, err)
+		}
+	}
+	reimages, err := BuildCommittedCompactImages(s.Root, reselected, src.Feature, src.BaseCommit, b, pin, reproof.ProofSHA256)
+	if err != nil || reimages.ImageCoverageSHA256 == images.ImageCoverageSHA256 {
+		t.Fatalf("reselected image coverage: %v", err)
+	}
+	if match, err := CompareCompactTarget(s.Root, reselected, src.Feature, src.BaseCommit, target, b, pin, reproof.ProofSHA256, reimages.ImageCoverageSHA256); err != nil || match.Target != target || match.ImageCoverageSHA256 != reimages.ImageCoverageSHA256 {
+		t.Fatalf("fresh source selection: %+v %v", match, err)
+	}
 	mustGit(t, s.Root, "update-index", "--chmod=+x", "m.txt")
 	mode := mustGit(t, s.Root, "commit-tree", mustGit(t, s.Root, "write-tree"), "-p", target, "-m", "changed mode")
 	snapshot := func() string {
@@ -546,6 +569,14 @@ func TestCompactMixedEffects(t *testing.T) {
 	}
 	oldBlob := mustGit(t, s.Root, "rev-parse", commit+":m.txt")
 	newBlob := mustGit(t, s.Root, "rev-parse", target+":m.txt")
+	if err := os.WriteFile(filepath.Join(s.Root, "oversized-target"), bytes.Repeat([]byte{'x'}, recipereceipt.MaxFileBytes+1), 0600); err != nil {
+		t.Fatal(err)
+	}
+	largeBlob := mustGit(t, s.Root, "hash-object", "-w", "--no-filters", "oversized-target")
+	oversized := indexEntry("100644", largeBlob, "m.txt")
+	if match, err := compare(oversized, images.ImageCoverageSHA256); recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded || !strings.Contains(err.Error(), `compact target: "m.txt"`) || match != (CompactTargetMatch{}) {
+		t.Fatalf("oversized target: %+v %v", match, err)
+	}
 	drift := indexEntry("100644", oldBlob, "m.txt")
 	link := indexEntry("120000", newBlob, "m.txt")
 	gitlink := indexEntry("160000", target, "m.txt")

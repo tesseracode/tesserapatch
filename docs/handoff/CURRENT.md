@@ -37,7 +37,11 @@ through both supplied and committed APIs. Compact tests and CLI build
 passed. A duplicate base name now has a regression control requiring
 the typed tree refusal even for identical blobs. A coalesced regular
 file to symlink change must refuse the postimage mode. Compact controls
-and CLI build passed. Hold test-only updates until active CI completes.
+and CLI build passed. Same-tree source reselection refuses crossed
+proofs and stale image coverage; rebuilding both allows comparison.
+An oversized target blob refuses with CodeLimitExceeded and no match.
+Focused mixed controls and CLI build passed. Hold test-only updates
+until active CI completes.
 
 First image review: strict subject and native generation selection
 must agree. Repinned mixed-case aliases refuse. Committed mixed rows
