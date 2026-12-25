@@ -4,6 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
+M1 historical proof reuse: require independently selected source, pins
+and proof digest. Reopen history and rebuild the entire result; never
+promote the v1 verdict or infer eligibility for a current target.
+Focused compact and reader guards and CLI build passed. Next review
+the stale-reuse boundary before introducing any revision consumer.
+
 Ubuntu at 13f40be4 exposed missing parser inventory, coverage reader
 and library boundary registrations. Register the exact parser caller
 and read functions under existing guards. No production changes.

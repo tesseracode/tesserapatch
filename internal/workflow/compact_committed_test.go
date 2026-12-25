@@ -53,6 +53,32 @@ func TestCompactCommitted(t *testing.T) {
 	if err != nil || other.Assessment != a.Assessment || other.ProofSHA256 == a.ProofSHA256 {
 		t.Fatalf("unbound commit: %+v %v", other, err)
 	}
+	recheck := func(commit string, candidate []byte, digest string, prior CompactNoWriteProof) (CompactNoWriteProof, error) {
+		return RecheckCommittedCompact(s.Root, commit, src.Feature, src.BaseCommit, candidate, pin, digest, prior)
+	}
+	if got, err := recheck(complete, b, a.ProofSHA256, a); err != nil || got != a {
+		t.Fatalf("fresh proof: %+v %v", got, err)
+	}
+	tampered := a
+	tampered.Assessment.CoverageSHA256 = CoverageSHA256(src.Coverage)
+	promoted := a
+	promoted.Assessment.V1CoverageStatus = CoverageComplete
+	for _, tc := range []struct {
+		name, commit, digest, reason string
+		prior                        CompactNoWriteProof
+	}{
+		{"same tree", same, a.ProofSHA256, "stale proof selection", a},
+		{"wrong digest", complete, other.ProofSHA256, "stale proof selection", a},
+		{"old coverage", complete, a.ProofSHA256, "fresh reconstruction", tampered},
+		{"promoted verdict", complete, a.ProofSHA256, "fresh reconstruction", promoted},
+	} {
+		if got, err := recheck(tc.commit, b, tc.digest, tc.prior); err == nil || !strings.Contains(err.Error(), tc.reason) || got != (CompactNoWriteProof{}) {
+			t.Fatalf("%s: %+v %v", tc.name, got, err)
+		}
+	}
+	if got, err := recheck(complete, append([]byte(" "), b...), a.ProofSHA256, a); err == nil || !strings.Contains(err.Error(), "unpinned candidate") || got != (CompactNoWriteProof{}) {
+		t.Fatalf("changed proposal: %+v %v", got, err)
+	}
 	for commit, reason := range map[string]string{missing: "recipe-capture-event.json", stale: "committed stale marker", "HEAD": "not a full", complete[:12]: "not a full", strings.ToUpper(complete): "not a full"} {
 		if got, err := prove(commit); err == nil || !strings.Contains(err.Error(), reason) || got != (CompactNoWriteProof{}) {
 			t.Fatalf("%s: %+v %v", reason, got, err)
@@ -90,6 +116,9 @@ func TestCompactCommitted(t *testing.T) {
 		})
 	}
 	git("replace", same, complete)
+	if got, err := recheck(complete, b, a.ProofSHA256, a); err == nil || !strings.Contains(err.Error(), "replaced history") || got != (CompactNoWriteProof{}) {
+		t.Fatalf("stale history: %+v %v", got, err)
+	}
 	if got, err := prove(complete); err == nil || !strings.Contains(err.Error(), "replaced history") || got != (CompactNoWriteProof{}) {
 		t.Fatalf("replacement: %+v %v", got, err)
 	}

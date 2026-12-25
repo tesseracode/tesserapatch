@@ -6,6 +6,25 @@ import (
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
 
+// RecheckCommittedCompact reproduces historical evidence, not live eligibility.
+// The caller must select the source, pins and expected digest independently
+// of the supplied proof. Only the newly reconstructed result is returned.
+func RecheckCommittedCompact(root, commit, feature, base string, candidate []byte, pin CompactRevisionPin, expectedSHA256 string, prior CompactNoWriteProof) (CompactNoWriteProof, error) {
+	var zero CompactNoWriteProof
+	if commit == "" || prior.SourceCommit != commit || prior.Pin != pin ||
+		prior.Assessment.BaseCommit != base || len(expectedSHA256) != 64 || prior.ProofSHA256 != expectedSHA256 {
+		return zero, fmt.Errorf("compact revision: stale proof selection")
+	}
+	fresh, err := ProveCommittedCompact(root, commit, feature, base, candidate, pin)
+	if err != nil {
+		return zero, err
+	}
+	if fresh != prior {
+		return zero, fmt.Errorf("compact revision: proof differs from fresh reconstruction")
+	}
+	return fresh, nil
+}
+
 // ProveCommittedCompact reads one immutable evidence tree. It makes no
 // claim about the current checkout or whether this commit is a landing.
 func ProveCommittedCompact(root, commit, feature, base string, candidate []byte, pin CompactRevisionPin) (CompactNoWriteProof, error) {

@@ -933,6 +933,7 @@ var rbgShipped = rbgTables{
 
 		"workflow.AssessRecipeCoverage":                     true,
 		"workflow.ProveCommittedCompact":                    true,
+		"workflow.RecheckCommittedCompact":                  true,
 		"workflow.AuditRetirement":                          true,
 		"workflow.CaptureRecordDiffStat":                    true,
 		"workflow.CheckDependencyGate":                      false,
