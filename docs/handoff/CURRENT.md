@@ -9,7 +9,10 @@ traditional addition before a Git modification previously yielded
 one row without error. Require a nonempty normalized inventory
 starting at byte zero. This does not change the shared grammar or v1.
 The regression failed before the guard and passed afterward alongside
-compact, parser and reader controls and CLI build. Next: independent
+compact, parser and reader controls and CLI build. Repinning the
+observation, manifest and evidence for the mixed patch also returned
+zero proof with the prefix refusal through ProveCompactNoWrite.
+The focused public API control and CLI build passed. Next: independent
 review of fragment coverage across evidence acquisition and replay.
 
 CompareCompactTarget in compact_target.go compares each reconstructed

@@ -95,6 +95,14 @@ func TestCompactBaseEntries(t *testing.T) {
 	if rows, err := compactImages(s.Root, base, hidden+rgaS3ModifyPatch, 32, recipereceipt.NewBudget()); rows != nil || err == nil || !strings.Contains(err.Error(), "uncovered patch bytes") {
 		t.Fatalf("unassigned prefix: %d rows, %v", len(rows), err)
 	}
+	obs := patchobs.Observe(patchobs.Input{RepoRoot: s.Root, Slug: "s5", Producer: patchobs.ProducerRecord,
+		Patch: hidden + rgaS3ModifyPatch, PatchPresent: true, PreimageRef: "HEAD",
+		Capture: patchobs.CaptureDescriptor{Mode: patchobs.CaptureModeWorkingTreeAll}})
+	src := compactTestSource(t, s.Root, rgaS3Inputs(t, obs, rgaS3Write("a.txt", "old\n", "new\n", false)))
+	candidate := []byte(`{"feature":"s5","operations":[{"type":"replace-in-file","path":"a.txt","search":"o","replace":"n"},{"type":"replace-in-file","path":"a.txt","search":"ld","replace":"ew"}]}`)
+	if proof, err := ProveCompactNoWrite(src, candidate, compactTestPin(src, candidate)); err == nil || !strings.Contains(err.Error(), "uncovered patch bytes") || proof != (CompactNoWriteProof{}) {
+		t.Fatalf("repinned prefix: %+v %v", proof, err)
+	}
 	git := func(args ...string) string { return mustGit(t, s.Root, args...) }
 	blob := git("rev-parse", base+":a.txt")
 	rawID, err := hex.DecodeString(blob)
