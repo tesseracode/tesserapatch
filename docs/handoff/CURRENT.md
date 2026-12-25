@@ -4,14 +4,15 @@
 
 **Cluster state**: IN PROGRESS
 
-First recheck review: exercise independent base and pin changes and
-preserve the fresh typed refusal when a surplus operation is repinned.
+Both historical recheck reviews returned. Controls cover changed base
+and pins, repinned surplus operations and a substituted proof digest
+that matches the supplied selection but not the reconstruction.
 
 M1 historical proof reuse: require independently selected source, pins
 and proof digest. Reopen history and rebuild the entire result; never
 promote the v1 verdict or infer eligibility for a current target.
-Focused compact and reader guards and CLI build passed. Next review
-the stale-reuse boundary before introducing any revision consumer.
+Focused compact and reader guards and CLI build passed. Next define
+fresh revision coverage separately from the historical proof.
 
 Ubuntu at 13f40be4 exposed missing parser inventory, coverage reader
 and library boundary registrations. Register the exact parser caller

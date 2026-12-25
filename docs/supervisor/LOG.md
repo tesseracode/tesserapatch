@@ -1,3 +1,9 @@
+## Review — M1 proof digest — 2026-12-25 UTC
+
+Second source review, b0e71a88: no correctness finding. Check that
+matching supplied digests cannot override the reconstructed digest.
+Historical reproducibility does not establish current eligibility.
+
 ## Review — M1 historical recheck — 2026-12-25 UTC
 
 First source review, b0e71a88: no historical reuse blocker. Exercise

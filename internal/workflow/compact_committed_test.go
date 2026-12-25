@@ -86,12 +86,15 @@ func TestCompactCommitted(t *testing.T) {
 	tampered.Assessment.CoverageSHA256 = CoverageSHA256(src.Coverage)
 	promoted := a
 	promoted.Assessment.V1CoverageStatus = CoverageComplete
+	substituted := a
+	substituted.ProofSHA256 = other.ProofSHA256
 	for _, tc := range []struct {
 		name, commit, digest, reason string
 		prior                        CompactNoWriteProof
 	}{
 		{"same tree", same, a.ProofSHA256, "stale proof selection", a},
 		{"wrong digest", complete, other.ProofSHA256, "stale proof selection", a},
+		{"matching substituted digests", complete, other.ProofSHA256, "fresh reconstruction", substituted},
 		{"old coverage", complete, a.ProofSHA256, "fresh reconstruction", tampered},
 		{"promoted verdict", complete, a.ProofSHA256, "fresh reconstruction", promoted},
 	} {
