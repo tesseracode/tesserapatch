@@ -45,6 +45,10 @@ func compactImages(root, base, patch string, remaining int64, budget *reciperece
 	if len(effects) > recipereceipt.MaxOperations {
 		return nil, fmt.Errorf("compact revision: effect limit exceeded")
 	}
+	// Normalization permits a preamble; compact evidence must start at byte zero.
+	if len(effects) == 0 || effects[0].FragmentStart != 0 {
+		return nil, fmt.Errorf("compact revision: uncovered patch bytes before first effect")
+	}
 	repo, err := recipereceipt.OpenRepo(root)
 	if err != nil {
 		return nil, err

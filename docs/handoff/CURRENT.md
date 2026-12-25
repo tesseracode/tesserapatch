@@ -4,6 +4,14 @@
 
 **Cluster state**: IN PROGRESS
 
+Compact reconstruction must not discard a preamble. A synthetic
+traditional addition before a Git modification previously yielded
+one row without error. Require a nonempty normalized inventory
+starting at byte zero. This does not change the shared grammar or v1.
+The regression failed before the guard and passed afterward alongside
+compact, parser and reader controls and CLI build. Next: independent
+review of fragment coverage across evidence acquisition and replay.
+
 CompareCompactTarget in compact_target.go compares each reconstructed
 regular postimage against one independent full target commit under the
 same source, base and target budget. compact_budget.go now reads the

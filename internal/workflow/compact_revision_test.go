@@ -91,6 +91,10 @@ func TestCompactOversizedContent(t *testing.T) {
 func TestCompactBaseEntries(t *testing.T) {
 	s, in := rgaS5ReadFixture(t)
 	base := in.Observation.Reference.Commit
+	const hidden = "--- /dev/null\n+++ b/hidden\n@@ -0,0 +1 @@\n+hidden\n"
+	if rows, err := compactImages(s.Root, base, hidden+rgaS3ModifyPatch, 32, recipereceipt.NewBudget()); rows != nil || err == nil || !strings.Contains(err.Error(), "uncovered patch bytes") {
+		t.Fatalf("unassigned prefix: %d rows, %v", len(rows), err)
+	}
 	git := func(args ...string) string { return mustGit(t, s.Root, args...) }
 	blob := git("rev-parse", base+":a.txt")
 	rawID, err := hex.DecodeString(blob)
