@@ -1,3 +1,9 @@
+## Review — M2 inventory completeness — 2026-12-25 UTC
+
+First review, 566859e9: NEEDS REVISION. Shared grammar can omit a
+traditional diff before a Git record. Require exhaustive consumption
+and matching destination headers for the native addition subset.
+
 ## Review — M2 first-parent bounds — 2026-12-25 UTC
 
 Opus, edc8610d (source only): no false acceptance found. Clarify

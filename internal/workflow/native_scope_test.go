@@ -59,6 +59,14 @@ func TestNativeScope(t *testing.T) {
 	bad.Manifest.Length++
 	stale := pin
 	stale.GenerationID = "wrong"
+	repin := func(body string) NativeScopePin {
+		saved := g
+		defer func() { g = saved }()
+		g.PatchSHA256 = recipereceipt.DigestOf([]byte(body)).SHA256
+		g.GenerationID = store.ComputeGenerationID("native", 1, g.PatchSHA256, g.RecipeSHA256, parent, g.Upper, g.Capture)
+		return source(paths, []byte(body))
+	}
+	const hidden = "--- /dev/null\n+++ b/hidden\n@@ -0,0 +1 @@\n+hidden\n"
 	for _, tc := range []struct {
 		pin            NativeScopePin
 		target, reason string
@@ -68,6 +76,9 @@ func TestNativeScope(t *testing.T) {
 		{source(paths[:1], patch), added, "path count mismatch"},
 		{source([]string{"one", "three"}, patch), added, "path mismatch"},
 		{pin, changed, "missing, unsupported or changed"},
+		{repin(hidden + string(patch)), added, "incomplete Git addition"},
+		{repin(string(patch) + hidden), added, "complete regular text addition"},
+		{repin(strings.Replace(string(patch), "+++ b/one", "+++ b/other", 1)), added, "complete regular text addition"},
 	} {
 		got, err := InspectNativeScope(root, tc.target, added, tc.pin)
 		if err == nil || !strings.Contains(err.Error(), tc.reason) || got.Pin.Source != "" || got.Continuity.Files != nil {

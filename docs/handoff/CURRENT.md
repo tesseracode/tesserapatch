@@ -4,6 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
+Scope correction: admit only complete regular Git text additions.
+Reject mixed formats and contradictory destinations even when the
+manifest and patch digests are repinned. No change to other consumers.
+Focused parser inventory, mixed-format refusal, native continuity,
+library guard and CLI build passed. Second scope review outstanding.
+
 M2 native_scope.go: derive the complete historical addition set from
 the independently pinned committed manifest and patch. Inspect target
 continuity under the same budget, not a caller-chosen subset. This

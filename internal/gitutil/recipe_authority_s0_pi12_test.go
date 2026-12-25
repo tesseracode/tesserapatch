@@ -607,6 +607,7 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 			"internal/workflow/accept.go|AcceptShadow": 1,
 		},
 		"NormalizePatchEffects": {
+			"internal/gitutil/native_additions.go|NativeAdditionPaths":                   1,
 			"internal/candidate/derivation.go|derive":                                    1,
 			"internal/gitutil/patch_insertions.go|ExtractPatchInsertionRuns":             1,
 			"internal/gitutil/patch_effects.go|PathsAffectedByPatchStrict":               1,
@@ -650,7 +651,7 @@ func TestRGAS0PatchParserCallsiteInventory(t *testing.T) {
 	wantTotals := map[string]int{
 		"FilesInPatchStrict":         8,
 		"PathsAffectedByPatchStrict": 12,
-		"NormalizePatchEffects":      17,
+		"NormalizePatchEffects":      18,
 		"normalizePatchEffects":      2,
 		"FilesInPatch":               0,
 		"PathsAffectedByPatch":       0,

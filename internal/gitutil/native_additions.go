@@ -1,0 +1,58 @@
+package gitutil
+
+import (
+	"fmt"
+	"regexp"
+	"strings"
+)
+
+var nativeAdditionIndex = regexp.MustCompile(`^index 0{4,64}\.\.[0-9a-f]{4,64}$`)
+
+// NativeAdditionPaths narrows the normalized grammar to complete, nonempty
+// regular text additions. No preamble or unconsumed tail is evidence.
+func NativeAdditionPaths(patch string) ([]string, error) {
+	effects, err := NormalizePatchEffects(patch)
+	if err != nil {
+		return nil, err
+	}
+	if len(effects) == 0 || effects[0].FragmentStart != 0 || !strings.HasSuffix(patch, "\n") || strings.ContainsRune(patch, 0) {
+		return nil, fmt.Errorf("native scope: incomplete Git addition inventory")
+	}
+	paths := make([]string, len(effects))
+	for i, e := range effects {
+		if e.ChangeKind != ChangeKindAdd || e.OldPath != "" || e.BinaryStanza || !nativeTextAddition(patch[e.FragmentStart:e.FragmentEnd], e.Path) {
+			return nil, fmt.Errorf("native scope: expected complete regular text addition for %q", e.Path)
+		}
+		paths[i] = e.Path
+	}
+	return paths, nil
+}
+
+func nativeTextAddition(fragment, path string) bool {
+	lines := splitPatchLines(fragment)
+	if len(lines) < 7 || lines[1].text != "new file mode 100644" || !nativeAdditionIndex.MatchString(lines[2].text) ||
+		lines[3].text != "--- /dev/null" || !strings.HasPrefix(lines[4].text, "+++ ") {
+		return false
+	}
+	dest, err := decodeDiffOperandField(strings.TrimSuffix(lines[4].text[4:], "\t"))
+	if err != nil || dest != "b/"+path {
+		return false
+	}
+	old, removed, start, count, ok := parseUnifiedHunkRange(lines[5].text)
+	if !ok || old != 0 || removed != 0 || start != 1 || count <= 0 {
+		return false
+	}
+	body := lines[6:]
+	if body[len(body)-1].text == `\ No newline at end of file` {
+		body = body[:len(body)-1]
+	}
+	if len(body) != count {
+		return false
+	}
+	for _, line := range body {
+		if !strings.HasPrefix(line.text, "+") {
+			return false
+		}
+	}
+	return true
+}

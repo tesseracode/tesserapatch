@@ -84,19 +84,12 @@ func InspectNativeScope(root, target, introduction string, pin NativeScopePin) (
 	if digest.SHA256 != g.PatchSHA256 {
 		return zero, fmt.Errorf("native scope: patch drift")
 	}
-	views, err := patchEffectViews(string(patch))
+	paths, err := gitutil.NativeAdditionPaths(string(patch))
 	if err != nil {
 		return zero, err
 	}
-	if len(views) == 0 || len(views) > recipereceipt.MaxOperations || len(views) != len(g.TouchedPaths) {
+	if len(paths) == 0 || len(paths) > recipereceipt.MaxOperations || len(paths) != len(g.TouchedPaths) {
 		return zero, fmt.Errorf("native scope: path count mismatch")
-	}
-	paths := make([]string, len(views))
-	for i, v := range views {
-		if v.ChangeKind != gitutil.ChangeKindAdd || v.OldPath != "" {
-			return zero, fmt.Errorf("native scope: expected addition for %q", v.Path)
-		}
-		paths[i] = v.Path
 	}
 	slices.Sort(paths)
 	slices.Sort(g.TouchedPaths)
