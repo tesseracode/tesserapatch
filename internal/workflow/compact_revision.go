@@ -80,8 +80,13 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 	if err != nil {
 		return zero, err
 	}
+	subject, err := recipereceipt.ReadSubject(src.Manifest)
+	if err != nil {
+		return zero, fmt.Errorf("compact revision: manifest subject: %w", err)
+	}
 	g, ok := store.LatestPatchGeneration(m)
-	if !ok || !fullRecipeBaseCommit(src.BaseCommit) || src.BaseCommit != g.BaseCommit ||
+	if !ok || subject.Index != m.CurrentGeneration-1 || subject.Generation != uint64(g.Generation) ||
+		!fullRecipeBaseCommit(src.BaseCommit) || src.BaseCommit != g.BaseCommit ||
 		g.CanonicalPatch != "artifacts/post-apply.patch" || g.PatchSHA256 != CoverageSHA256(src.Patch) ||
 		g.RecipeSHA256 != CoverageSHA256(src.Original) ||
 		g.GenerationID != store.ComputeGenerationID(src.Feature, g.Generation, g.PatchSHA256, g.RecipeSHA256, g.BaseCommit, g.Upper, g.Capture) {

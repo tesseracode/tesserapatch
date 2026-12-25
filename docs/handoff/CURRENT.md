@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+First image review: strict subject and native generation selection
+must agree. Repinned mixed-case aliases refuse. Committed mixed rows
+verify assignments, classification, modes and image hashes. Focused
+compact and guard tests and CLI build passed. Second review pending.
+
 BuildCommittedCompactImages: fresh in-memory candidate operation rows
 under the original generation, bound to an independently pinned proof.
 Historical reconstructed images only. No v1 change, receipt, writer or

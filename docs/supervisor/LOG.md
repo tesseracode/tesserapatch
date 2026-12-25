@@ -1,3 +1,8 @@
+## Review — M1 image assignments — 2026-12-25 UTC
+
+First review, 411d6ed8: NEEDS REVISION. Require strict manifest subject
+selection alongside native decoding and check committed mixed rows.
+
 ## Review — M1 proof digest — 2026-12-25 UTC
 
 Second source review, b0e71a88: no correctness finding. Check that

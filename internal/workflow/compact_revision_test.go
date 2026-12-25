@@ -352,6 +352,45 @@ func TestCompactMixedEffects(t *testing.T) {
 	if err != nil || got.Assessment.Effects != 3 || got.Replacements != 3 || got.ReplacementPaths != 2 || got.Assessment.V1CoverageStatus != CoverageIncomplete {
 		t.Fatalf("mixed proof: %+v %v", got, err)
 	}
+	dir := filepath.Join(s.Root, ".tpatch", "features", src.Feature)
+	if err := os.MkdirAll(filepath.Join(dir, "artifacts"), 0755); err != nil {
+		t.Fatal(err)
+	}
+	for name, data := range map[string][]byte{
+		"status.json": src.Status, "artifacts/post-apply.patch": src.Patch,
+		"artifacts/patch-generations.json": src.Manifest, "artifacts/apply-recipe.json": src.Original,
+		"artifacts/recipe-coverage.json": src.Coverage, "artifacts/recipe-capture-event.json": src.Event,
+	} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, data, 0644); err != nil {
+			t.Fatal(err)
+		}
+		mustGit(t, s.Root, "add", "-f", "--", path)
+	}
+	mustGit(t, s.Root, "commit", "-qm", "mixed evidence")
+	commit := mustGit(t, s.Root, "rev-parse", "HEAD")
+	pin := compactTestPin(src, b)
+	proof, err := ProveCommittedCompact(s.Root, commit, src.Feature, src.BaseCommit, b, pin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	images, err := BuildCommittedCompactImages(s.Root, commit, src.Feature, src.BaseCommit, b, pin, proof.ProofSHA256)
+	if err != nil || len(images.Rows) != 3 {
+		t.Fatalf("mixed images: %+v %v", images, err)
+	}
+	want := [][]int{{2}, {3}, {1, 4}}
+	for i, row := range images.Rows {
+		if row.Path != paths[i] || !slices.Equal(row.OperationIndexes, want[i]) || row.OrderedReplacement != (i != 0) ||
+			row.OldMode != "100644" || row.NewMode != "100644" ||
+			row.PreimageSHA256 != CoverageSHA256([]byte("old\n")) || row.PostimageSHA256 != CoverageSHA256([]byte("new\n")) {
+			t.Fatalf("mixed row %d: %+v", i, row)
+		}
+	}
+	alias := src
+	alias.Manifest = bytes.Replace(src.Manifest, []byte(`"current_generation"`), []byte(`"current_generation":2,"CURRENT_GENERATION"`), 1)
+	if result, err := ProveCompactNoWrite(alias, b, compactTestPin(alias, b)); err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeSubjectAmbiguous || result != (CompactNoWriteProof{}) {
+		t.Fatalf("repinned manifest alias: %+v %v", result, err)
+	}
 	m, err := store.DecodePatchGenerations(src.Feature, src.Manifest)
 	if err != nil {
 		t.Fatal(err)
