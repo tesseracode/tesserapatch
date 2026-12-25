@@ -96,6 +96,8 @@ func TestCompactRecordConsumption(t *testing.T) {
 		strings.Replace(rgaS3ModifyPatch, "+++ b/a.txt", "+++ b/other.txt\n+++ b/a.txt", 1),
 		rgaS3ModifyPatch + "\n+hidden\n",
 		rgaS3ModifyPatch + "\nGIT binary patch\n",
+		strings.Replace(rgaS3ModifyPatch, "@@ -1 +1 @@\n-old\n", "@@ -1 +1,2 @@\n-old\n+\n\\ No newline at end of file\n", 1),
+		rgaS3ModifyPatch + "@@ -2 +2 @@\n x\n",
 	} {
 		obs := patchobs.Observe(patchobs.Input{RepoRoot: s.Root, Slug: "s5", Producer: patchobs.ProducerRecord,
 			Patch: patch, PatchPresent: true, PreimageRef: "HEAD",
@@ -110,22 +112,7 @@ func TestCompactRecordConsumption(t *testing.T) {
 			}
 		}
 		check(ProveCompactNoWrite(src, b, pin))
-		dir := filepath.Join(s.Root, ".tpatch", "features", src.Feature)
-		if err := os.MkdirAll(filepath.Join(dir, "artifacts"), 0755); err != nil {
-			t.Fatal(err)
-		}
-		for name, data := range map[string][]byte{
-			"status.json": src.Status, "artifacts/post-apply.patch": src.Patch,
-			"artifacts/patch-generations.json": src.Manifest, "artifacts/apply-recipe.json": src.Original,
-			"artifacts/recipe-coverage.json": src.Coverage, "artifacts/recipe-capture-event.json": src.Event,
-		} {
-			path := filepath.Join(dir, name)
-			if err := os.WriteFile(path, data, 0644); err != nil {
-				t.Fatal(err)
-			}
-			mustGit(t, s.Root, "add", "-f", "--", path)
-		}
-		id := mustGit(t, s.Root, "commit-tree", mustGit(t, s.Root, "write-tree"), "-p", base, "-m", "mixed evidence")
+		id := commitCompactFixture(t, s.Root, src, base)
 		check(ProveCommittedCompact(s.Root, id, src.Feature, base, b, pin))
 		prior := CompactNoWriteProof{SourceCommit: id, Pin: pin, ProofSHA256: strings.Repeat("a", 64)}
 		prior.Assessment.BaseCommit = base
@@ -134,16 +121,40 @@ func TestCompactRecordConsumption(t *testing.T) {
 			t.Fatalf("target: %+v %v", match, err)
 		}
 	}
-	if err := os.WriteFile(filepath.Join(s.Root, "a.txt"), []byte("old\nx\n"), 0644); err != nil {
+	testCompactSecondHunk(t, s.Root)
+}
+
+func commitCompactFixture(t *testing.T, root string, src CompactRevisionSource, base string) string {
+	t.Helper()
+	dir := filepath.Join(root, ".tpatch", "features", src.Feature)
+	if err := os.MkdirAll(filepath.Join(dir, "artifacts"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	mustGit(t, s.Root, "add", "a.txt")
-	id := mustGit(t, s.Root, "commit-tree", mustGit(t, s.Root, "write-tree"), "-m", "two lines")
+	for name, data := range map[string][]byte{
+		"status.json": src.Status, "artifacts/post-apply.patch": src.Patch,
+		"artifacts/patch-generations.json": src.Manifest, "artifacts/apply-recipe.json": src.Original,
+		"artifacts/recipe-coverage.json": src.Coverage, "artifacts/recipe-capture-event.json": src.Event,
+	} {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, data, 0644); err != nil {
+			t.Fatal(err)
+		}
+		mustGit(t, root, "add", "-f", "--", path)
+	}
+	return mustGit(t, root, "commit-tree", mustGit(t, root, "write-tree"), "-p", base, "-m", "mixed evidence")
+}
+
+func testCompactSecondHunk(t *testing.T, root string) {
+	if err := os.WriteFile(filepath.Join(root, "a.txt"), []byte("old\nx\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mustGit(t, root, "add", "a.txt")
+	id := mustGit(t, root, "commit-tree", mustGit(t, root, "write-tree"), "-m", "two lines")
 	const second = "@@ -2 +2 @@\n-x\n+y\n"
-	if rows, err := compactImages(s.Root, id, rgaS3ModifyPatch+second, 32, recipereceipt.NewBudget()); err != nil || len(rows) != 1 || string(rows[0].Post.Bytes) != "new\ny\n" {
+	if rows, err := compactImages(root, id, rgaS3ModifyPatch+second, 32, recipereceipt.NewBudget()); err != nil || len(rows) != 1 || string(rows[0].Post.Bytes) != "new\ny\n" {
 		t.Fatalf("two hunks: %v", err)
 	}
-	if rows, err := compactImages(s.Root, id, rgaS3ModifyPatch+"\n--- a/hidden\n+++ b/hidden\n"+second, 32, recipereceipt.NewBudget()); rows != nil || err == nil || !strings.Contains(err.Error(), "unsupported record") {
+	if rows, err := compactImages(root, id, rgaS3ModifyPatch+"\n--- a/hidden\n+++ b/hidden\n"+second, 32, recipereceipt.NewBudget()); rows != nil || err == nil || !strings.Contains(err.Error(), "unsupported record") {
 		t.Fatalf("misassigned hunk: %v", err)
 	}
 }
@@ -481,6 +492,47 @@ func compactTestSource(t *testing.T, root string, in RecipeCoverageInput) Compac
 		t.Fatal(err)
 	}
 	return src
+}
+
+func TestCompactEmptyCreation(t *testing.T) {
+	s, in := rgaS5ReadFixture(t)
+	const empty = "diff --git a/empty b/empty\nnew file mode 100644\nindex 0000000..e69de29\n"
+	obs := patchobs.Observe(patchobs.Input{RepoRoot: s.Root, Slug: "s5", Producer: patchobs.ProducerRecord,
+		Patch: rgaS3ModifyPatch + empty, PatchPresent: true, PreimageRef: "HEAD",
+		Capture: patchobs.CaptureDescriptor{Mode: patchobs.CaptureModeWorkingTreeAll}})
+	create := rgaS3Write("empty", "", "", true)
+	src := compactTestSource(t, s.Root, rgaS3Inputs(t, obs, rgaS3Write("a.txt", "old\n", "new\n", false), create))
+	base := in.Observation.Reference.Commit
+	rows, err := compactImages(s.Root, base, rgaS3ModifyPatch+empty, 32, recipereceipt.NewBudget())
+	if err != nil || len(rows) != 2 || !rows[1].Post.Present || len(rows[1].Post.Bytes) != 0 {
+		t.Fatalf("empty reconstruction: %+v %v", rows, err)
+	}
+	coverage, err := DecodeRecipeCoverage(src.Coverage)
+	if err != nil || coverage.CoverageStatus != CoverageIncomplete || len(coverage.Reasons) != 1 || coverage.Reasons[0] != "simulation-mismatch" {
+		t.Fatalf("unexpected v1 coverage: %+v %v", coverage, err)
+	}
+	raw, err := EncodeRecipe(ApplyRecipe{Feature: "s5", Operations: []RecipeOperation{
+		{Type: "replace-in-file", Path: "a.txt", Search: "o", Replace: "n"},
+		{Type: "replace-in-file", Path: "a.txt", Search: "ld", Replace: "ew"}, create,
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, raw); err != nil {
+		t.Fatal(err)
+	}
+	b := buf.Bytes()
+	pin := compactTestPin(src, b)
+	check := func(p CompactNoWriteProof, err error) {
+		t.Helper()
+		if err == nil || !strings.Contains(err.Error(), "stale, incomplete or divergent capture") || p != (CompactNoWriteProof{}) {
+			t.Fatalf("empty addition: %+v %v", p, err)
+		}
+	}
+	check(ProveCompactNoWrite(src, b, pin))
+	id := commitCompactFixture(t, s.Root, src, in.Observation.Reference.Commit)
+	check(ProveCommittedCompact(s.Root, id, src.Feature, in.Observation.Reference.Commit, b, pin))
 }
 
 func TestCompactMixedEffects(t *testing.T) {

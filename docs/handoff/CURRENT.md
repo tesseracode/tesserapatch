@@ -10,7 +10,13 @@ the entire supported text body. Unknown lines, conflicting operands
 and separated payload refuse without changing shared v1 behavior.
 Repinned supplied/committed proofs, recheck, target comparison and
 multi-hunk controls passed, along with parser and reader guards and
-CLI build. Next: review the new compact-only grammar before push.
+CLI build. After both 0d33cd4d reviews, compact records now enforce EOF
+per side, reject empty marked lines and require a change in each hunk.
+Header-only empty additions with matching operands and empty blob IDs
+reconstruct successfully. The mixed empty-addition fixture still gets
+v1 simulation-mismatch: supplied and committed proofs must return zero,
+not promote that reconstruction. Focused controls and CLI build passed.
+Next: address repeated full-patch normalization per effect before push.
 
 Compact reconstruction must not discard a preamble. A synthetic
 traditional addition before a Git modification previously yielded

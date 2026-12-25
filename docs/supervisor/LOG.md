@@ -1,3 +1,15 @@
+## Review — M1 compact compatibility — 2026-12-25 UTC
+
+Second independent review, 0d33cd4d: NEEDS REVISION. Restore canonical
+empty regular additions with corroborated operands. Investigate the
+pre-existing repeated normalization of the full patch per effect.
+
+## Review — M1 compact hunk semantics — 2026-12-25 UTC
+
+First independent review, 0d33cd4d: NEEDS REVISION. Reject empty marked
+lines, enforce EOF separately per side and reject context-only hunks.
+Retain valid EOF markers and quoted names.
+
 ## Review — M1 compact record interpretation — 2026-12-25 UTC
 
 Second independent review, 89d9141e: NEEDS REVISION. Contradictory

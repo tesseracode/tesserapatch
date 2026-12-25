@@ -27,6 +27,19 @@ func CompactTextRecord(fragment string, effect PatchEffect) bool {
 	}
 	if i < len(lines) && compactIndex.MatchString(lines[i].text) {
 		i++
+		if add && i == len(lines) {
+			const emptySHA1 = "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391"
+			const emptySHA256 = "473a0f4c3be8a93681a267e3b1e9a7dcda1185436fe141f7749120a303721813"
+			pre, post, _ := strings.Cut(lines[2].text[len("index "):], "..")
+			operands, ok := strings.CutPrefix(lines[0].text, "diff --git ")
+			if !ok || len(pre) != len(post) || strings.Trim(pre, "0") != "" ||
+				!(strings.HasPrefix(emptySHA1, post) || strings.HasPrefix(emptySHA256, post)) {
+				return false
+			}
+			a, b, valid, err := parseDiffGitOperands(operands)
+			return err == nil && valid && a.Prefix == "a/" && b.Prefix == "b/" &&
+				a.Path == effect.Path && b.Path == effect.Path
+		}
 	}
 	if len(lines)-i < 3 || !strings.HasPrefix(lines[i+1].text, "+++ ") {
 		return false
@@ -47,6 +60,7 @@ func CompactTextRecord(fragment string, effect PatchEffect) bool {
 		return false
 	}
 	i += 2
+	var oldEOF, newEOF bool
 	for i < len(lines) {
 		header := lines[i].text
 		if !compactRange.MatchString(header) {
@@ -57,17 +71,25 @@ func CompactTextRecord(fragment string, effect PatchEffect) bool {
 			return false
 		}
 		i++
+		changed := false
 		for removed > 0 || added > 0 {
 			if i >= len(lines) || lines[i].text == "" {
 				return false
 			}
-			switch lines[i].text[0] {
+			line := lines[i].text
+			prefix := line[0]
+			if (oldEOF && prefix != '+') || (newEOF && prefix != '-') {
+				return false
+			}
+			switch prefix {
 			case ' ':
 				removed--
 				added--
 			case '-':
+				changed = true
 				removed--
 			case '+':
+				changed = true
 				added--
 			default:
 				return false
@@ -77,8 +99,16 @@ func CompactTextRecord(fragment string, effect PatchEffect) bool {
 			}
 			i++
 			if i < len(lines) && lines[i].text == `\ No newline at end of file` {
+				if len(line) == 1 {
+					return false
+				}
+				oldEOF = oldEOF || prefix != '+'
+				newEOF = newEOF || prefix != '-'
 				i++
 			}
+		}
+		if !changed {
+			return false
 		}
 	}
 	return true
