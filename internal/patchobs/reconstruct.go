@@ -32,13 +32,21 @@ type ReconstructedEffect struct {
 // memory. Images share the same per-observation budget as producer capture.
 // No worktree, index, object write, or optional cached body supplies evidence.
 func Reconstruct(root, commit, patch string) ([]ReconstructedEffect, error) {
-	return reconstructWithEnv(root, commit, patch, gitutil.CaptureReadOnlyEnv())
+	return reconstructWithEnv(root, commit, patch, gitutil.CaptureReadOnlyEnv(), imageRetentionLimit)
 }
 
 // ReconstructOffline retains the same image budget and grammar while isolating
 // candidate reads from inherited Git routing, configuration and replacements.
 func ReconstructOffline(root, commit, patch string) ([]ReconstructedEffect, error) {
-	return reconstructWithEnv(root, commit, patch, gitutil.HardenedNoLazyGitEnv("GIT_OPTIONAL_LOCKS=0"))
+	return ReconstructOfflineLimited(root, commit, patch, imageRetentionLimit)
+}
+
+// ReconstructOfflineLimited can only tighten the observation retention cap.
+func ReconstructOfflineLimited(root, commit, patch string, remaining int64) ([]ReconstructedEffect, error) {
+	if remaining < 0 {
+		return nil, fmt.Errorf("invalid remaining image budget")
+	}
+	return reconstructWithEnv(root, commit, patch, gitutil.HardenedNoLazyGitEnv("GIT_OPTIONAL_LOCKS=0"), min(remaining, imageRetentionLimit))
 }
 
 // CheckCommitPathsOffline proves affected upstream objects exist without
@@ -116,7 +124,7 @@ func ReadCommitObjectOffline(root, objectID string, limit int64) ([]byte, error)
 	return blob.bytes, nil
 }
 
-func reconstructWithEnv(root, commit, patch string, env []string) ([]ReconstructedEffect, error) {
+func reconstructWithEnv(root, commit, patch string, env []string, limit int64) ([]ReconstructedEffect, error) {
 	effects, err := gitutil.NormalizePatchEffects(patch)
 	if err != nil {
 		return nil, fmt.Errorf("canonical patch is not reconstructable")
@@ -137,7 +145,7 @@ func reconstructWithEnv(root, commit, patch string, env []string) ([]Reconstruct
 	if !tree.read {
 		return nil, fmt.Errorf("cannot read named local reference tree")
 	}
-	budget := &imageBudget{limit: imageRetentionLimit}
+	budget := &imageBudget{limit: limit}
 	blobs := readBlobsWithEnv(root, neededBlobIDs(tree), budget, env)
 	result := make([]ReconstructedEffect, 0, len(effects))
 	for _, effect := range effects {

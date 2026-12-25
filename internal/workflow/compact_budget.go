@@ -3,6 +3,7 @@ package workflow
 import (
 	"fmt"
 
+	"github.com/tesseracode/tesserapatch/internal/gitutil"
 	"github.com/tesseracode/tesserapatch/internal/patchobs"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 )
@@ -31,6 +32,40 @@ func chargeCompactInputs(b *recipereceipt.Budget, src CompactRevisionSource, can
 		}
 	}
 	return nil
+}
+
+// Inspect the actual patch paths, not just the manifest's claims, before
+// allowing Git to stream any preimage body.
+func compactImages(root, base, patch string, remaining int64) ([]patchobs.ReconstructedEffect, error) {
+	effects, err := gitutil.NormalizePatchEffects(patch)
+	if err != nil {
+		return nil, err
+	}
+	if len(effects) > recipereceipt.MaxOperations {
+		return nil, fmt.Errorf("compact revision: effect limit exceeded")
+	}
+	paths := make([]string, 0, len(effects))
+	for _, e := range effects {
+		if e.OldPath != "" {
+			return nil, fmt.Errorf("compact revision: unsupported source path change")
+		}
+		paths = append(paths, e.Path)
+	}
+	entries, err := patchobs.SnapshotCommitPathsOffline(root, base, paths)
+	if err != nil {
+		return nil, err
+	}
+	if len(entries) != len(paths) {
+		return nil, fmt.Errorf("compact revision: repeated patch path")
+	}
+	left := remaining
+	for _, entry := range entries {
+		if entry.Size > recipereceipt.MaxFileBytes || entry.Size > left {
+			return nil, fmt.Errorf("compact revision: preimage budget exceeded for %q", entry.Path)
+		}
+		left -= entry.Size
+	}
+	return patchobs.ReconstructOfflineLimited(root, base, patch, remaining)
 }
 
 // Bound one ordered replay before simulation. Charge each operation for

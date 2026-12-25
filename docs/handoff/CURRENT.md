@@ -4,6 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
+Pre-read control: inspect actual patch paths and base object sizes
+before body streaming. Limit reconstruction to the remaining proof
+budget without increasing the existing observation retention cap.
+Six focused compact tests, three existing image controls and CLI build
+passed. Next: immutable snapshot acquisition; no live caller enabled.
+
 Dec 25: charge replay work for assigned groups and preserve the typed
 fresh coverage refusal for surplus operations. Exercise malformed indexes
 against a positive assignment control. Hosted macOS observer 159839717088

@@ -87,6 +87,22 @@ func TestCompactOversizedContent(t *testing.T) {
 	}
 }
 
+func TestCompactImageAdmission(t *testing.T) {
+	s, in := rgaS5ReadFixture(t)
+	base := in.Observation.Reference.Commit
+	rows, err := compactImages(s.Root, base, rgaS3ModifyPatch, 8)
+	if err != nil || len(rows) != 1 || !rows[0].Post.Available {
+		t.Fatalf("exact budget: %v %+v", err, rows)
+	}
+	rows, err = compactImages(s.Root, base, rgaS3ModifyPatch, 7)
+	if err == nil && (len(rows) != 1 || rows[0].Post.Available) {
+		t.Fatal("retained over-budget postimage")
+	}
+	if _, err := compactImages(s.Root, base, rgaS3ModifyPatch, 3); err == nil || !strings.Contains(err.Error(), "preimage budget exceeded") {
+		t.Fatalf("oversized preimage: %v", err)
+	}
+}
+
 func TestCompactAssignments(t *testing.T) {
 	_, in := rgaS5ReadFixture(t)
 	recipe := ApplyRecipe{Feature: "s5", Operations: []RecipeOperation{

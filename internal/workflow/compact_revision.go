@@ -151,7 +151,7 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 	if len(g.TouchedPaths) > recipereceipt.MaxOperations || len(c.Effects) > recipereceipt.MaxOperations {
 		return zero, fmt.Errorf("compact revision: effect limit exceeded")
 	}
-	rows, err := patchobs.ReconstructOffline(src.Root, g.BaseCommit, string(src.Patch))
+	rows, err := compactImages(src.Root, g.BaseCommit, string(src.Patch), recipereceipt.MaxTotalProofBytes-budget.Used())
 	if err != nil {
 		return zero, fmt.Errorf("compact revision: reconstruct: %w", err)
 	}
