@@ -461,6 +461,9 @@ func TestRGAS0PatchHeaderReaderInventory(t *testing.T) {
 		"internal/gitutil/patch_effects.go|patchRecordStarts":  "PI-11 record boundaries",
 		"internal/gitutil/patch_effects.go|normalizeOneRecord": "PI-11 record normalizer",
 		"internal/gitutil/patch_effects.go|scanRecordHeaders":  "PI-11 record metadata",
+		// Native scope can reject records but returns only PI-11 destinations.
+		"internal/gitutil/native_additions.go|NativeAdditionPaths": "native record budget and count",
+		"internal/gitutil/native_additions.go|nativeTextAddition":  "native addition header agreement",
 		// registered NON-authoritative scanners (PI-8/9/10)
 		"internal/store/store.go|headerReferencedGitPath":         "PI-8 .git containment",
 		"internal/gitutil/gitutil.go|stripGitInternalFileStanzas": "PI-9 sanitization",

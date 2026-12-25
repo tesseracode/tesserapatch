@@ -4,6 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
+Ubuntu f1cb6e7b: reproduced TestRGAS0PatchHeaderReaderInventory
+locally. Register the record budget scan and header corroboration
+individually. Neither supplies paths outside the normalized grammar.
+Focused header inventory, scanner sensitivity, parser callsites,
+native scope and CLI build passed. Hosted confirmation remains open.
+
 Native additions: reject raw tab ambiguity and empty unterminated
 payloads. Keep quoted escaped tabs, newline-only and nonempty
 unterminated files. Second correction review required separated
