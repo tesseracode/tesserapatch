@@ -390,6 +390,29 @@ func TestCompactMixedEffects(t *testing.T) {
 	tree := mustGit(t, s.Root, "write-tree")
 	target := mustGit(t, s.Root, "commit-tree", tree, "-p", commit, "-m", "exact target")
 	other := mustGit(t, s.Root, "commit-tree", tree, "-p", commit, "-m", "same images")
+	withBudget := func(precharge int64) (CompactTargetMatch, int64, error) {
+		t.Helper()
+		budget, err := recipereceipt.NewEffectBudget(recipereceipt.MaxEffectFileBytes)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := budget.Charge(precharge); err != nil {
+			t.Fatal(err)
+		}
+		match, err := compareCompactTarget(s.Root, commit, src.Feature, src.BaseCommit, target, b, pin, proof.ProofSHA256, images.ImageCoverageSHA256, budget)
+		return match, budget.Used(), err
+	}
+	exact, used, err := withBudget(0)
+	if err != nil || exact.Target != target {
+		t.Fatalf("budget baseline: %+v %v", exact, err)
+	}
+	left := recipereceipt.MaxTotalProofBytes - used
+	if match, charged, err := withBudget(left); err != nil || match != exact || charged != recipereceipt.MaxTotalProofBytes {
+		t.Fatalf("exact allowance: %+v %d %v", match, charged, err)
+	}
+	if match, _, err := withBudget(left + 1); err == nil || recipereceipt.CodeOf(err) != recipereceipt.CodeLimitExceeded || !strings.Contains(err.Error(), "compact target:") || match != (CompactTargetMatch{}) {
+		t.Fatalf("aggregate allowance: %+v %v", match, err)
+	}
 	compare := func(id, digest string) (CompactTargetMatch, error) {
 		return CompareCompactTarget(s.Root, commit, src.Feature, src.BaseCommit, id, b, pin, proof.ProofSHA256, digest)
 	}
@@ -431,12 +454,29 @@ func TestCompactMixedEffects(t *testing.T) {
 		{directory, images.ImageCoverageSHA256, "postimage mismatch"},
 		{target, proof.ProofSHA256, "image selection mismatch"},
 		{target[:10], images.ImageCoverageSHA256, "full OID"},
+		{tree, images.ImageCoverageSHA256, "not a commit"},
+		{newBlob, images.ImageCoverageSHA256, "not a commit"},
 	} {
 		if match, err := compare(tc.id, tc.digest); err == nil || !strings.Contains(err.Error(), tc.reason) || match != (CompactTargetMatch{}) {
 			t.Fatalf("%s: %+v %v", tc.reason, match, err)
 		} else if (tc.id == link || tc.id == gitlink) && recipereceipt.CodeOf(err) != recipereceipt.CodeProofUnsupported {
 			t.Fatalf("lost typed refusal: %v", err)
 		}
+	}
+	for _, prefix := range []string{
+		`"STATE":"unapplied",`, `"APPLY":{"has_patch":false},`,
+		`"depends_on":[{"slug":"parent","kind":"hard","KIND":"soft"}],`,
+	} {
+		bad := src
+		bad.Status = bytes.Replace(src.Status, []byte("{"), []byte("{"+prefix), 1)
+		if got, err := ProveCompactNoWrite(bad, b, compactTestPin(bad, b)); err == nil || !strings.Contains(err.Error(), "ambiguous status field") || got != (CompactNoWriteProof{}) {
+			t.Fatalf("repinned %s: %+v %v", prefix, got, err)
+		}
+	}
+	badApply := src
+	badApply.Status = bytes.Replace(src.Status, []byte(`"has_patch":`), []byte(`"HAS_PATCH":false,"has_patch":`), 1)
+	if got, err := ProveCompactNoWrite(badApply, b, compactTestPin(badApply, b)); err == nil || !strings.Contains(err.Error(), "ambiguous status field") || got != (CompactNoWriteProof{}) {
+		t.Fatalf("repinned apply: %+v %v", got, err)
 	}
 	alias := src
 	alias.Manifest = bytes.Replace(src.Manifest, []byte(`"current_generation"`), []byte(`"current_generation":2,"CURRENT_GENERATION"`), 1)

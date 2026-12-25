@@ -21,6 +21,11 @@ func CompareCompactTarget(root, source, feature, base, target string, candidate 
 	if err != nil {
 		return zero, err
 	}
+	return compareCompactTarget(root, source, feature, base, target, candidate, pin, expectedProof, expectedImages, budget)
+}
+
+func compareCompactTarget(root, source, feature, base, target string, candidate []byte, pin CompactRevisionPin, expectedProof, expectedImages string, budget *recipereceipt.Budget) (CompactTargetMatch, error) {
+	var zero CompactTargetMatch
 	images, err := buildCompactImages(root, source, feature, base, candidate, pin, expectedProof, budget)
 	if err != nil {
 		return zero, err

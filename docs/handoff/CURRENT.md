@@ -12,8 +12,11 @@ Rebuild on selection changes. This does not establish
 target metadata freshness, ancestry, a v1 receipt or permission to write.
 Focused compact, reader and coverage guards and CLI build passed.
 First review: mixed target controls passed for isolated drift, missing
-paths, directory, symlink, gitlink and unrelated changes. Second review
-pending. Next: strict acquisition of historical base images.
+paths, directory, symlink, gitlink and unrelated changes. Second review:
+reject status aliases before native decoding. Repinned status, exact
+and exhausted shared budgets, wrong-type full OIDs, compact controls,
+reader guards and CLI build passed. Next: strict acquisition of historical
+base images and accounting for base metadata.
 
 First image review: strict subject and native generation selection
 must agree. Repinned mixed-case aliases refuse. Committed mixed rows

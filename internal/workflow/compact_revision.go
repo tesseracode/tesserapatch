@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/tesseracode/tesserapatch/internal/patchobs"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
@@ -53,6 +54,19 @@ func AssessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 	return assessCompactRevision(src, candidate, pin, nil, nil, nil)
 }
 
+// encoding/json also accepts case-folded aliases. Only inspect the fields
+// used as evidence; unrelated status extensions may have arbitrary map keys.
+func checkCompactStatusKeys(node store.CanonNode, names ...string) error {
+	for _, field := range node.Object {
+		for _, name := range names {
+			if field.Key != name && strings.EqualFold(field.Key, name) {
+				return fmt.Errorf("compact revision: ambiguous status field %q", field.Key)
+			}
+		}
+	}
+	return nil
+}
+
 func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, proof *CompactNoWriteProof, budget *recipereceipt.Budget, rowsOut *[]CompactImageRow) (CompactRevisionDiagnostic, error) {
 	var zero CompactRevisionDiagnostic
 	// Committed acquisition already charged the candidate, metadata and
@@ -97,8 +111,26 @@ func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin Comp
 		g.GenerationID != store.ComputeGenerationID(src.Feature, g.Generation, g.PatchSHA256, g.RecipeSHA256, g.BaseCommit, g.Upper, g.Capture) {
 		return zero, fmt.Errorf("compact revision: generation, base, patch or original recipe drift")
 	}
-	if _, err := coverageJSONNode(src.Status); err != nil {
+	statusNode, err := coverageJSONNode(src.Status)
+	if err != nil {
 		return zero, fmt.Errorf("compact revision: malformed status: %w", err)
+	}
+	if err := checkCompactStatusKeys(statusNode, "slug", "state", "apply", "depends_on"); err != nil {
+		return zero, err
+	}
+	for _, field := range statusNode.Object {
+		switch field.Key {
+		case "apply":
+			if err := checkCompactStatusKeys(field.Value, "has_patch", "base_commit"); err != nil {
+				return zero, err
+			}
+		case "depends_on":
+			for _, dep := range field.Value.Array {
+				if err := checkCompactStatusKeys(dep, "slug", "kind", "satisfied_by"); err != nil {
+					return zero, err
+				}
+			}
+		}
 	}
 	var status store.FeatureStatus
 	if err := json.Unmarshal(src.Status, &status); err != nil {
