@@ -172,12 +172,16 @@ func compactTestSource(t *testing.T, root string, in RecipeCoverageInput) Compac
 	t.Helper()
 	snap := rgaS5ReadSnapshot(t, in)
 	obs := in.Observation
+	var paths []string
+	for _, effect := range obs.Effects {
+		paths = append(paths, effect.Effect.Path)
+	}
 	m := store.PatchGenerationsManifest{Version: 1, Feature: obs.Slug}
 	if _, err := store.AppendPatchGeneration(&m, store.PatchGeneration{
 		Kind: "record", CanonicalPatch: "artifacts/post-apply.patch", PatchSHA256: obs.PatchSHA256,
 		RecipeSHA256: CoverageSHA256(snap.Recipe.Bytes), BaseCommit: obs.Reference.Commit,
 		Upper: store.GenerationUpper{Kind: "working-tree"}, Capture: store.GenerationCapture{Mode: string(obs.Capture.Mode)},
-		TouchedPaths: []string{"a.txt"}, GitPatchIDAlgorithm: store.PatchIDAlgorithmStable, Refs: &store.GenerationRefs{},
+		TouchedPaths: coverageSortedCopy(paths), GitPatchIDAlgorithm: store.PatchIDAlgorithmStable, Refs: &store.GenerationRefs{},
 	}); err != nil {
 		t.Fatal(err)
 	}
@@ -192,6 +196,65 @@ func compactTestSource(t *testing.T, root string, in RecipeCoverageInput) Compac
 		t.Fatal(err)
 	}
 	return src
+}
+
+func TestCompactMixedEffects(t *testing.T) {
+	s := setupVerifyFeature(t, "s5")
+	paths := []string{"z.txt", "a.txt", "m.txt"}
+	write := func(body string) {
+		for _, p := range paths {
+			if err := os.WriteFile(filepath.Join(s.Root, p), []byte(body), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	write("old\n")
+	mustGit(t, s.Root, "add", "z.txt", "a.txt", "m.txt")
+	mustGit(t, s.Root, "commit", "-qm", "reference")
+	write("new\n")
+	var diff strings.Builder
+	var ops []RecipeOperation
+	for _, p := range paths {
+		diff.WriteString(mustGit(t, s.Root, "diff", "--", p) + "\n")
+		ops = append(ops, rgaS3Write(p, "old\n", "new\n", false))
+	}
+	obs := patchobs.Observe(patchobs.Input{RepoRoot: s.Root, Slug: "s5", Producer: patchobs.ProducerRecord,
+		Patch: diff.String(), PatchPresent: true, PreimageRef: "HEAD", Capture: patchobs.CaptureDescriptor{Mode: patchobs.CaptureModeWorkingTreeAll}})
+	src := compactTestSource(t, s.Root, rgaS3Inputs(t, obs, ops...))
+	raw, err := EncodeRecipe(ApplyRecipe{Feature: "s5", Operations: []RecipeOperation{
+		{Type: "replace-in-file", Path: "m.txt", Search: "o", Replace: "n"},
+		ops[0],
+		{Type: "replace-in-file", Path: "a.txt", Search: "old", Replace: "new"},
+		{Type: "replace-in-file", Path: "m.txt", Search: "ld", Replace: "ew"},
+	}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, raw); err != nil {
+		t.Fatal(err)
+	}
+	b := buf.Bytes()
+	got, err := ProveCompactNoWrite(src, b, compactTestPin(src, b))
+	if err != nil || got.Assessment.Effects != 3 || got.Replacements != 3 || got.ReplacementPaths != 2 || got.Assessment.V1CoverageStatus != CoverageIncomplete {
+		t.Fatalf("mixed proof: %+v %v", got, err)
+	}
+	m, err := store.DecodePatchGenerations(src.Feature, src.Manifest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	next := m.Generations[0]
+	next.Generation, next.GenerationID, next.PatchSHA256 = 0, "", CoverageSHA256([]byte("different patch"))
+	if _, err := store.AppendPatchGeneration(&m, next); err != nil {
+		t.Fatal(err)
+	}
+	src.Manifest, err = json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := ProveCompactNoWrite(src, b, compactTestPin(src, b)); err == nil || !strings.Contains(err.Error(), "generation, base, patch or original recipe drift") {
+		t.Fatalf("repinned stale generation: %v", err)
+	}
 }
 
 func checkCompactRefusals(t *testing.T, src CompactRevisionSource, candidate []byte, pin CompactRevisionPin) {

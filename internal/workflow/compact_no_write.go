@@ -102,8 +102,8 @@ func proveOrderedGroup(pre, post string, recipe ApplyRecipe, indexes []int) erro
 	}
 	text := post
 	for i := len(indexes) - 1; i >= 0; i-- {
-		op := recipe.Operations[indexes[i]-1]
-		op.Search, op.Replace = op.Replace, op.Search
+		forward := recipe.Operations[indexes[i]-1]
+		op := RecipeOperation{Type: forward.Type, Path: forward.Path, Search: forward.Replace, Replace: forward.Search}
 		at := strings.Index(text, op.Search)
 		if at < 0 || strings.Contains(text[at+1:], op.Search) {
 			return fmt.Errorf("operation %d: ambiguous inverse", indexes[i])

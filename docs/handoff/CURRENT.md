@@ -4,6 +4,16 @@
 
 **Cluster state**: IN PROGRESS
 
+Ubuntu job 159831702606 failed inside TestS6RowPIB155GuardAndSensitivity
+with recursive selector resolution, not a provisioning failure. Use a
+distinct inverse operation instead of swapping fields on a local copy.
+Keep the S6 analyzer and all guard assertions intact.
+First local S6 run exceeded its 85-second process budget. Independent
+M1 controls cover interleaved paths and repinned generation drift.
+All four focused compact tests and CLI build passed. Isolated S6 guard
+also timed out at 75s locally; no pass claimed. Check the new Ubuntu
+head for recurrence of the stack overflow, not just job status.
+
 Opus follow-up: exercise real content exceeding the v1 recipe limit
 without padding or splitting a generation. Preserve the v1 refusal.
 TestCompactOversizedContent passed with deterministic proof and unchanged
