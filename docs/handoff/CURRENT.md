@@ -2,7 +2,15 @@
 
 ## Status
 
-**Cluster state**: ACCEPTED
+**Cluster state**: IN PROGRESS
+
+M1 draft from b2e52b647838a91c80a3a8c1aa254884d7ef593c: review
+internal/workflow/compact_revision.go and compact_no_write.go. The
+ordered proof checks reconstructed images only. No v1 change, execution,
+authority transfer, CLI or writer. Check drift, budget and ordered
+replacement controls in compact_revision_test.go before integration.
+TestCompactRevision, TestCompactOrderedGroup and CLI build passed
+locally. Independent review pending.
 
 OL-D305: #59 accepted at 26ad0e42 for landing durability only.
 Next: inspect the main Windows advisory log under #17 even if green.

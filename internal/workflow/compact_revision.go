@@ -1,0 +1,229 @@
+package workflow
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+
+	"github.com/tesseracode/tesserapatch/internal/patchobs"
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
+	"github.com/tesseracode/tesserapatch/internal/store"
+)
+
+// CompactRevisionSource is an immutable historical snapshot, not a checkout
+// overlay. The original recipe is evidence, never input to an executor.
+type CompactRevisionSource struct {
+	Root, Feature, BaseCommit                          string
+	Manifest, Status, Patch, Original, Coverage, Event []byte
+	Stale                                              bool
+}
+
+// CompactRevisionPin must come from the selected source and proposal, not
+// from whatever happens to be current when rechecking a prior assessment.
+type CompactRevisionPin struct {
+	ManifestSHA256, StatusSHA256, EventSHA256, CandidateSHA256 string
+}
+
+// CompactRevisionDiagnostic deliberately carries no publishable sidecar,
+// generation or reusable authorization.
+type CompactRevisionDiagnostic struct {
+	GenerationID, BaseCommit, PatchSHA256, OriginalSHA256 string
+	CandidateSHA256, CoverageSHA256, CrossBaseStatus      string
+	Effects                                               int
+}
+
+// CompactCoverageRefusal separates exact transformation from safe no-write
+// recognition. An exact postimage alone does not satisfy v1 coverage.
+type CompactCoverageRefusal struct {
+	CoverageSHA256                                         string
+	Effects, UnclassifiablePaths, UnclassifiableOperations int
+	ExactPostimage, AllAlreadyPresent                      bool
+	Reasons                                                []string
+}
+
+func (r *CompactCoverageRefusal) Error() string {
+	return fmt.Sprintf("compact revision: incomplete candidate coverage: %v; exact postimage=%t, no-write recognition=%t, unreclassifiable paths=%d operations=%d",
+		r.Reasons, r.ExactPostimage, r.AllAlreadyPresent, r.UnclassifiablePaths, r.UnclassifiableOperations)
+}
+
+// AssessCompactRevision checks same-base equivalence for review only.
+// It cannot establish current target ancestry, ownership or approval.
+func AssessCompactRevision(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin) (CompactRevisionDiagnostic, error) {
+	return assessCompactRevision(src, candidate, pin, nil)
+}
+
+func assessCompactRevision(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin, proof *CompactNoWriteProof) (CompactRevisionDiagnostic, error) {
+	var zero CompactRevisionDiagnostic
+	if src.Stale || CoverageSHA256(src.Manifest) != pin.ManifestSHA256 || CoverageSHA256(src.Event) != pin.EventSHA256 ||
+		CoverageSHA256(src.Status) != pin.StatusSHA256 {
+		return zero, fmt.Errorf("compact revision: stale source or changed generation history")
+	}
+	if len(candidate) == 0 || len(candidate) > recipereceipt.MaxRecipeBytes {
+		return zero, fmt.Errorf("compact revision: candidate must be 1..%d bytes", recipereceipt.MaxRecipeBytes)
+	}
+	if len(candidate) >= len(src.Original) || CoverageSHA256(candidate) != pin.CandidateSHA256 {
+		return zero, fmt.Errorf("compact revision: expected a smaller candidate matching the pinned digest")
+	}
+	if _, err := recipereceipt.DecodeRecipe(candidate); err != nil {
+		return zero, fmt.Errorf("compact revision: candidate: %w", err)
+	}
+	if _, err := coverageJSONNode(src.Manifest); err != nil {
+		return zero, fmt.Errorf("compact revision: malformed manifest: %w", err)
+	}
+	m, err := store.DecodePatchGenerations(src.Feature, src.Manifest)
+	if err != nil {
+		return zero, err
+	}
+	g, ok := store.LatestPatchGeneration(m)
+	if !ok || !fullRecipeBaseCommit(src.BaseCommit) || src.BaseCommit != g.BaseCommit ||
+		g.CanonicalPatch != "artifacts/post-apply.patch" || g.PatchSHA256 != CoverageSHA256(src.Patch) ||
+		g.RecipeSHA256 != CoverageSHA256(src.Original) ||
+		g.GenerationID != store.ComputeGenerationID(src.Feature, g.Generation, g.PatchSHA256, g.RecipeSHA256, g.BaseCommit, g.Upper, g.Capture) {
+		return zero, fmt.Errorf("compact revision: generation, base, patch or original recipe drift")
+	}
+	if _, err := coverageJSONNode(src.Status); err != nil {
+		return zero, fmt.Errorf("compact revision: malformed status: %w", err)
+	}
+	var status store.FeatureStatus
+	if err := json.Unmarshal(src.Status, &status); err != nil {
+		return zero, err
+	}
+	if status.Slug != src.Feature || status.State != store.StateApplied || !status.Apply.HasPatch || status.Apply.BaseCommit != g.BaseCommit {
+		return zero, fmt.Errorf("compact revision: status drift")
+	}
+	checkCompactDeclarations := func(slug string, live []store.Dependency, g store.PatchGeneration) error {
+		rows := make(map[string]store.GenerationDependency)
+		for _, row := range g.Dependencies {
+			_, duplicate := rows[row.Slug]
+			if _, err := recipereceipt.CanonicalSlug(row.Slug); err != nil || duplicate || row.Slug == slug {
+				return fmt.Errorf("compact revision: invalid generation dependency")
+			}
+			switch row.Kind {
+			case store.DependencyKindSoft, store.DependencyKindHard, store.DependencyKindSupersedes:
+				rows[row.Slug] = row
+			default:
+				return fmt.Errorf("compact revision: invalid dependency kind")
+			}
+		}
+		for _, dep := range live {
+			if dep.Kind == store.DependencyKindSoft {
+				continue
+			}
+			row, ok := rows[dep.Slug]
+			if !ok || dep.Kind != row.Kind || dep.SatisfiedBy != row.SatisfiedBy {
+				return fmt.Errorf("compact revision: changed dependency %q", dep.Slug)
+			}
+			delete(rows, dep.Slug)
+		}
+		for _, row := range g.Dependencies {
+			if _, missing := rows[row.Slug]; missing && row.Kind != store.DependencyKindSoft {
+				return fmt.Errorf("compact revision: missing dependency %q", row.Slug)
+			}
+		}
+		return nil
+	}
+	if err := checkCompactDeclarations(src.Feature, status.DependsOn, g); err != nil {
+		return zero, err
+	}
+	e, err := DecodeRecipeCaptureEvent(src.Event)
+	if err != nil {
+		return zero, err
+	}
+	c, err := DecodeRecipeCoverage(src.Coverage)
+	if err != nil {
+		return zero, err
+	}
+	if e.Event.StaleMarkerPresent || e.Reference.Kind != patchobs.ReferenceKindCommit || e.Reference.Commit != g.BaseCommit ||
+		c.CoverageStatus != CoverageComplete || string(e.Capture.Mode) != g.Capture.Mode ||
+		!slices.Equal(e.Capture.Pathspecs, coverageSortedCopy(g.Capture.Pathspecs)) ||
+		!slices.Equal(e.Capture.ClaimIDs, coverageSortedCopy(g.Capture.ClaimIDs)) {
+		return zero, fmt.Errorf("compact revision: stale, incomplete or divergent capture")
+	}
+	patch := CoverageArtifact{Present: true, Bytes: src.Patch, Path: g.CanonicalPatch}
+	original := CoverageArtifact{Present: true, Bytes: src.Original, Path: "artifacts/apply-recipe.json"}
+	if err := ValidateRecipeCaptureEventPair(e, src.Coverage, RecipeCaptureBindings{
+		RepoRoot: src.Root, Feature: src.Feature, Patch: patch, Recipe: original,
+	}); err != nil {
+		return zero, fmt.Errorf("compact revision: original pair: %w", err)
+	}
+	rows, err := patchobs.ReconstructOffline(src.Root, g.BaseCommit, string(src.Patch))
+	if err != nil {
+		return zero, fmt.Errorf("compact revision: reconstruct: %w", err)
+	}
+	obs := reconstructedObservation(src.Root, c, e, patch)
+	var paths []string
+	for _, row := range rows {
+		if !row.Pre.Available || !row.Post.Available {
+			return zero, fmt.Errorf("compact revision: image unavailable for %q", row.Effect.Path)
+		}
+		effect := row.Effect
+		effect.PreimageObserved, effect.PreimagePresent, effect.PreimageSHA256 = true, row.Pre.Present, row.Pre.SHA256
+		effect.PostimageObserved, effect.PostimagePresent, effect.PostimageSHA256 = true, row.Post.Present, row.Post.SHA256
+		effect.OldMode, effect.NewMode = row.Pre.Mode, row.Post.Mode
+		bodies := patchobs.SideBytes{Preimage: row.Pre.Bytes, Postimage: row.Post.Bytes}
+		effect.ContentKind, effect.ObjectKind = patchobs.ClassifyEffectObservation(effect, bodies)
+		obs.Effects = append(obs.Effects, patchobs.EffectObservation{Effect: effect, Bytes: bodies})
+		paths = append(paths, effect.Path)
+	}
+	if !slices.Equal(coverageSortedCopy(paths), coverageSortedCopy(g.TouchedPaths)) ||
+		patchobs.PreimageSetDigest(obs.Effects) != e.Reference.PreimageSetSHA256 {
+		return zero, fmt.Errorf("compact revision: path or preimage drift")
+	}
+	if err := ValidateRecipeCaptureEventSource(e, src.Coverage, RecipeCoverageInput{Observation: obs, Recipe: original, Events: e.events()}); err != nil {
+		return zero, fmt.Errorf("compact revision: original reconstruction: %w", err)
+	}
+	// Reuse the observed patch, never the earlier recipe's coverage verdict
+	// or regeneration flags. No new capture event actually occurred.
+	proposal, err := recipeCaptureInput(RecipeCoverageInput{Observation: obs, Recipe: CoverageArtifact{
+		Present: true, Bytes: candidate, Path: original.Path,
+	}})
+	if err != nil {
+		return zero, err
+	}
+	fresh, err := BuildRecipeCoverage(proposal)
+	if err != nil {
+		return zero, err
+	}
+	if fresh.RecipeSHA256 != pin.CandidateSHA256 || fresh.PatchSHA256 != g.PatchSHA256 {
+		return zero, fmt.Errorf("compact revision: candidate binding drift")
+	}
+	raw, err := EncodeRecipeCoverage(fresh)
+	if err != nil {
+		return zero, err
+	}
+	if fresh.CoverageStatus != CoverageComplete {
+		recipe, err := decodeCoverageRecipe(candidate)
+		if err != nil {
+			return zero, fmt.Errorf("compact revision: invalid candidate: %w", err)
+		}
+		simulation, err := SimulateRecipeCoverage(obs, recipe)
+		if err != nil {
+			return zero, err
+		}
+		refusal := &CompactCoverageRefusal{
+			CoverageSHA256: CoverageSHA256(raw), Effects: len(rows), Reasons: slices.Clone(fresh.Reasons),
+			ExactPostimage: simulation.ExactPostimage, AllAlreadyPresent: simulation.AllAlreadyPresent,
+			UnclassifiableOperations: len(simulation.UnreclassifiableOperations),
+		}
+		for _, effect := range fresh.Effects {
+			if slices.Contains(effect.ReasonCodes, "operation-not-reclassifiable") {
+				refusal.UnclassifiablePaths++
+			}
+			for _, reason := range effect.ReasonCodes {
+				if !slices.Contains(refusal.Reasons, reason) {
+					refusal.Reasons = append(refusal.Reasons, reason)
+				}
+			}
+		}
+		if proof == nil || !simulation.ExactPostimage || !slices.Equal(refusal.Reasons, []string{"operation-not-reclassifiable"}) {
+			return zero, refusal
+		}
+		if err := proveCompactGroups(obs, recipe, fresh, refusal, proof); err != nil {
+			return zero, err
+		}
+	}
+	return CompactRevisionDiagnostic{
+		GenerationID: g.GenerationID, BaseCommit: g.BaseCommit, PatchSHA256: g.PatchSHA256, OriginalSHA256: g.RecipeSHA256,
+		CandidateSHA256: fresh.RecipeSHA256, CoverageSHA256: CoverageSHA256(raw), CrossBaseStatus: fresh.CrossBaseStatus, Effects: len(rows),
+	}, nil
+}

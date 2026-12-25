@@ -1,0 +1,107 @@
+package workflow
+
+import (
+	"encoding/json"
+	"fmt"
+	"strings"
+
+	"github.com/tesseracode/tesserapatch/internal/patchobs"
+)
+
+// CompactNoWriteProof covers only the reconstructed postimages. Its
+// CoverageSHA256 identifies the unmodified v1 assessment, not a new receipt.
+type CompactNoWriteProof struct {
+	Assessment                     CompactRevisionDiagnostic
+	Pin                            CompactRevisionPin
+	ReplacementPaths, Replacements int
+	ProofSHA256                    string
+}
+
+// ProveCompactNoWrite recognizes exact images without invoking the executor.
+// A missing search would be an execution error, not a successful repeat.
+func ProveCompactNoWrite(src CompactRevisionSource, candidate []byte, pin CompactRevisionPin) (CompactNoWriteProof, error) {
+	proof := CompactNoWriteProof{Pin: pin}
+	result, err := assessCompactRevision(src, candidate, pin, &proof)
+	if err != nil {
+		return CompactNoWriteProof{}, err
+	}
+	proof.Assessment = result
+	raw, err := json.Marshal(proof)
+	if err != nil {
+		return CompactNoWriteProof{}, err
+	}
+	proof.ProofSHA256 = CoverageSHA256(append([]byte("compact-exact-postimage/v1\x00"), raw...))
+	return proof, nil
+}
+
+func proveCompactGroups(obs patchobs.Observation, recipe ApplyRecipe, fresh RecipeCoverage, refusal *CompactCoverageRefusal, proof *CompactNoWriteProof) error {
+	for i, row := range fresh.Effects {
+		entry := obs.Effects[i]
+		indexes := row.OperationIndexes
+		if len(indexes) == 0 || row.Path != entry.Effect.Path {
+			return refusal
+		}
+		for _, index := range indexes {
+			if recipe.Operations[index-1].Path != row.Path {
+				return refusal
+			}
+		}
+		if len(indexes) == 1 {
+			exact, present := simulateCoverageOperation(entry, recipe.Operations[indexes[0]-1], true)
+			if exact && present && row.Disposition == "represented" {
+				continue
+			}
+		}
+		if len(row.ReasonCodes) != 1 || row.ReasonCodes[0] != "operation-not-reclassifiable" ||
+			!entry.Effect.PreimagePresent || !entry.Effect.PostimagePresent {
+			return refusal
+		}
+		if err := proveOrderedGroup(string(entry.Bytes.Preimage), string(entry.Bytes.Postimage), recipe, indexes); err != nil {
+			return fmt.Errorf("compact revision: %s: %v: %w", row.Path, err, refusal)
+		}
+		proof.ReplacementPaths++
+		proof.Replacements += len(indexes)
+	}
+	if proof.ReplacementPaths == 0 || proof.ReplacementPaths != refusal.UnclassifiablePaths || proof.Replacements != refusal.UnclassifiableOperations {
+		return refusal
+	}
+	return nil
+}
+
+func proveOrderedGroup(pre, post string, recipe ApplyRecipe, indexes []int) error {
+	if len(indexes) == 0 || pre == post {
+		return fmt.Errorf("no distinct transition")
+	}
+	// Check every operation against the same final image, not its prefix.
+	// Count overlapping matches, which strings.Count would miss.
+	for _, index := range indexes {
+		op := recipe.Operations[index-1]
+		at := strings.Index(post, op.Replace)
+		if op.Type != "replace-in-file" || op.PreimageHash != nil || op.CreatedBy != "" ||
+			op.Search == "" || op.Replace == "" || strings.Contains(post, op.Search) ||
+			at < 0 || strings.Contains(post[at+1:], op.Replace) {
+			return fmt.Errorf("operation %d: ambiguous final state", index)
+		}
+	}
+	got, err := replayReplacements(pre, recipe, indexes)
+	if err != nil || got != post {
+		return fmt.Errorf("forward image mismatch")
+	}
+	text := post
+	for i := len(indexes) - 1; i >= 0; i-- {
+		op := recipe.Operations[indexes[i]-1]
+		op.Search, op.Replace = op.Replace, op.Search
+		at := strings.Index(text, op.Search)
+		if at < 0 || strings.Contains(text[at+1:], op.Search) {
+			return fmt.Errorf("operation %d: ambiguous inverse", indexes[i])
+		}
+		text, _, err = replaceRecipeText(text, op, recipePrefixMaxBytes)
+		if err != nil {
+			return err
+		}
+	}
+	if text != pre {
+		return fmt.Errorf("inverse image mismatch")
+	}
+	return nil
+}

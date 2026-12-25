@@ -1,0 +1,155 @@
+package workflow
+
+import (
+	"bytes"
+	"encoding/json"
+	"strings"
+	"testing"
+
+	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
+	"github.com/tesseracode/tesserapatch/internal/store"
+)
+
+func TestCompactRevision(t *testing.T) {
+	s, in := rgaS5ReadFixture(t)
+	src := compactTestSource(t, s.Root, in)
+	var buf bytes.Buffer
+	if err := json.Compact(&buf, src.Original); err != nil {
+		t.Fatal(err)
+	}
+	candidate := buf.Bytes()
+	pin := compactTestPin(src, candidate)
+	result, err := AssessCompactRevision(src, candidate, pin)
+	if err != nil || result.Effects != 1 || result.CoverageSHA256 == CoverageSHA256(src.Coverage) || result.CandidateSHA256 != pin.CandidateSHA256 {
+		t.Fatalf("assessment: %+v %v", result, err)
+	}
+	t.Run("oversized-original", func(t *testing.T) {
+		padded := in
+		padded.Recipe.Bytes = append(bytes.Clone(candidate), bytes.Repeat([]byte(" "), recipereceipt.MaxRecipeBytes+2-len(candidate))...)
+		full := compactTestSource(t, s.Root, padded)
+		for _, size := range []int{recipereceipt.MaxRecipeBytes, recipereceipt.MaxRecipeBytes + 1} {
+			b := padded.Recipe.Bytes[:size]
+			got, err := AssessCompactRevision(full, b, compactTestPin(full, b))
+			if size == recipereceipt.MaxRecipeBytes {
+				if err != nil || got.CoverageSHA256 == CoverageSHA256(full.Coverage) {
+					t.Fatalf("at limit: %+v %v", got, err)
+				}
+			} else if err == nil || !strings.Contains(err.Error(), "1..8388608") {
+				t.Fatalf("above limit: %v", err)
+			}
+		}
+	})
+	t.Run("repinned-declaration-drift", func(t *testing.T) {
+		v := src
+		var status store.FeatureStatus
+		if err := json.Unmarshal(v.Status, &status); err != nil {
+			t.Fatal(err)
+		}
+		status.DependsOn = []store.Dependency{{Slug: "unrecorded", Kind: "hard"}}
+		v.Status, err = json.Marshal(status)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := AssessCompactRevision(v, candidate, compactTestPin(v, candidate)); err == nil {
+			t.Fatal("unrecorded hard dependency accepted")
+		}
+	})
+	checkCompactRefusals(t, src, candidate, pin)
+}
+
+func compactTestPin(src CompactRevisionSource, candidate []byte) CompactRevisionPin {
+	return CompactRevisionPin{ManifestSHA256: CoverageSHA256(src.Manifest), StatusSHA256: CoverageSHA256(src.Status),
+		EventSHA256: CoverageSHA256(src.Event), CandidateSHA256: CoverageSHA256(candidate)}
+}
+
+func compactTestSource(t *testing.T, root string, in RecipeCoverageInput) CompactRevisionSource {
+	t.Helper()
+	snap := rgaS5ReadSnapshot(t, in)
+	obs := in.Observation
+	m := store.PatchGenerationsManifest{Version: 1, Feature: obs.Slug}
+	if _, err := store.AppendPatchGeneration(&m, store.PatchGeneration{
+		Kind: "record", CanonicalPatch: "artifacts/post-apply.patch", PatchSHA256: obs.PatchSHA256,
+		RecipeSHA256: CoverageSHA256(snap.Recipe.Bytes), BaseCommit: obs.Reference.Commit,
+		Upper: store.GenerationUpper{Kind: "working-tree"}, Capture: store.GenerationCapture{Mode: string(obs.Capture.Mode)},
+		TouchedPaths: []string{"a.txt"}, GitPatchIDAlgorithm: store.PatchIDAlgorithmStable, Refs: &store.GenerationRefs{},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	manifest, err := json.Marshal(m)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := CompactRevisionSource{Root: root, Feature: obs.Slug, BaseCommit: obs.Reference.Commit, Manifest: manifest,
+		Patch: snap.Patch.Bytes, Original: snap.Recipe.Bytes, Coverage: snap.Coverage.Bytes, Event: snap.Event.Bytes}
+	src.Status, err = json.Marshal(store.FeatureStatus{Slug: obs.Slug, State: store.StateApplied, Apply: store.ApplySummary{HasPatch: true, BaseCommit: obs.Reference.Commit}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return src
+}
+
+func checkCompactRefusals(t *testing.T, src CompactRevisionSource, candidate []byte, pin CompactRevisionPin) {
+	t.Helper()
+	for _, tc := range []struct {
+		name     string
+		mutate   func(*CompactRevisionSource)
+		proposal []byte
+		repin    bool
+	}{
+		{"base", func(v *CompactRevisionSource) { v.BaseCommit = strings.Repeat("0", 40) }, nil, false},
+		{"patch", func(v *CompactRevisionSource) { v.Patch = bytes.TrimSpace(v.Patch) }, nil, false},
+		{"original", func(v *CompactRevisionSource) { v.Original = bytes.Repeat([]byte("x"), len(v.Original)) }, nil, false},
+		{"manifest", func(v *CompactRevisionSource) { v.Manifest = append(bytes.Clone(v.Manifest), ' ') }, nil, false},
+		{"event", func(v *CompactRevisionSource) { v.Event = append(bytes.Clone(v.Event), ' ') }, nil, false},
+		{"old-coverage-edited", func(v *CompactRevisionSource) { v.Coverage = append(bytes.Clone(v.Coverage), ' ') }, nil, false},
+		{"stale", func(v *CompactRevisionSource) { v.Stale = true }, nil, false},
+		{"status", func(v *CompactRevisionSource) { v.Status = append(bytes.Clone(v.Status), ' ') }, nil, false},
+		{"candidate-reused", nil, append(bytes.Clone(candidate), ' '), false},
+		{"wrong-effect", nil, bytes.Replace(candidate, []byte("new"), []byte("bad"), 1), true},
+		{"wrong-owner", nil, bytes.Replace(candidate, []byte("s5"), []byte("s6"), 1), true},
+		{"no-revision", nil, src.Original, true},
+		{"invalid", nil, []byte(`{}`), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			v, p, b := src, pin, candidate
+			if tc.mutate != nil {
+				tc.mutate(&v)
+			}
+			if tc.proposal != nil {
+				b = tc.proposal
+			}
+			if tc.repin {
+				p.CandidateSHA256 = CoverageSHA256(b)
+			}
+			if got, err := AssessCompactRevision(v, b, p); err == nil || got != (CompactRevisionDiagnostic{}) {
+				t.Fatalf("unsafe result: %+v %v", got, err)
+			}
+			if got, err := ProveCompactNoWrite(v, b, p); err == nil || got != (CompactNoWriteProof{}) {
+				t.Fatalf("unsafe no-write proof: %+v %v", got, err)
+			}
+		})
+	}
+}
+
+func TestCompactOrderedGroup(t *testing.T) {
+	for _, tc := range []struct {
+		name, pre, post, a, b, c, d string
+		ok                          bool
+	}{
+		{"exact", "a b", "x y", "a", "x", "b", "y", true},
+		{"retained-search", "a b", "ax y", "a", "ax", "b", "y", false},
+		{"overlapping-search", "aaa b", "xa y", "aa", "x", "b", "y", false},
+		{"overlapping-result", "ax b", "xxx y", "a", "xx", "b", "y", false},
+		{"lost-intermediate", "a", "y", "a", "x", "x", "y", false},
+		{"ambiguous-inverse", "a x", "x y", "a", "x", "x x", "x y", false},
+		{"drift", "a b", "x y!", "a", "x", "b", "y", false},
+		{"reintroduced", "a b", "x a", "a", "x", "b", "a", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := ApplyRecipe{Operations: []RecipeOperation{{Type: "replace-in-file", Search: tc.a, Replace: tc.b}, {Type: "replace-in-file", Search: tc.c, Replace: tc.d}}}
+			if err := proveOrderedGroup(tc.pre, tc.post, r, []int{1, 2}); (err == nil) != tc.ok {
+				t.Fatalf("unexpected result: %v", err)
+			}
+		})
+	}
+}
