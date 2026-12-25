@@ -6,10 +6,14 @@
 
 CompareCompactTarget in compact_target.go compares each reconstructed
 regular postimage against one independent full target commit under the
-same byte budget. Rebuild on selection changes. This does not establish
+same source, retained-image and target budget. Base traversal metadata
+is not charged by patchobs; strict base object verification remains open.
+Rebuild on selection changes. This does not establish
 target metadata freshness, ancestry, a v1 receipt or permission to write.
 Focused compact, reader and coverage guards and CLI build passed.
-Next: independent review of target matching and shared acquisition.
+First review: mixed target controls passed for isolated drift, missing
+paths, directory, symlink, gitlink and unrelated changes. Second review
+pending. Next: strict acquisition of historical base images.
 
 First image review: strict subject and native generation selection
 must agree. Repinned mixed-case aliases refuse. Committed mixed rows

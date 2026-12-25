@@ -1,3 +1,10 @@
+## Review — M1 target comparison — 2026-12-25 UTC
+
+First review, 1b6bca8e: no incorrect target match found. Historical
+patchobs traversal does not provide strict tree uniqueness and blob
+verification or account for all base metadata. Keep this limitation
+open; exercise literal target substitutions and unrelated changes.
+
 ## Review — M1 candidate operation validation — 2026-12-25 UTC
 
 Second review, 411d6ed8: NEEDS REVISION. Decoding alone permitted

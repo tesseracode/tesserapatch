@@ -395,6 +395,26 @@ func TestCompactMixedEffects(t *testing.T) {
 	}
 	mustGit(t, s.Root, "update-index", "--chmod=+x", "m.txt")
 	mode := mustGit(t, s.Root, "commit-tree", mustGit(t, s.Root, "write-tree"), "-p", target, "-m", "changed mode")
+	snapshot := func() string {
+		return mustGit(t, s.Root, "commit-tree", mustGit(t, s.Root, "write-tree"), "-p", target, "-m", "target variant")
+	}
+	indexEntry := func(mode, oid, path string) string {
+		mustGit(t, s.Root, "update-index", "--add", "--cacheinfo", mode, oid, path)
+		return snapshot()
+	}
+	oldBlob := mustGit(t, s.Root, "rev-parse", commit+":m.txt")
+	newBlob := mustGit(t, s.Root, "rev-parse", target+":m.txt")
+	drift := indexEntry("100644", oldBlob, "m.txt")
+	link := indexEntry("120000", newBlob, "m.txt")
+	gitlink := indexEntry("160000", target, "m.txt")
+	mustGit(t, s.Root, "update-index", "--force-remove", "m.txt")
+	missing := snapshot()
+	directory := indexEntry("100644", newBlob, "m.txt/child")
+	mustGit(t, s.Root, "read-tree", tree)
+	unrelated := indexEntry("100644", oldBlob, "unrelated.txt")
+	if match, err := compare(unrelated, images.ImageCoverageSHA256); err != nil || match.Target != unrelated || match.Tree == tree || match.Effects != 3 {
+		t.Fatalf("unrelated target change: %+v %v", match, err)
+	}
 	for _, id := range []string{target, other} {
 		match, err := compare(id, images.ImageCoverageSHA256)
 		if err != nil || match != (CompactTargetMatch{Target: id, Tree: tree, ImageCoverageSHA256: images.ImageCoverageSHA256, Effects: 3}) {
@@ -404,11 +424,18 @@ func TestCompactMixedEffects(t *testing.T) {
 	for _, tc := range []struct{ id, digest, reason string }{
 		{commit, images.ImageCoverageSHA256, "postimage mismatch"},
 		{mode, images.ImageCoverageSHA256, "postimage mismatch"},
+		{drift, images.ImageCoverageSHA256, `postimage mismatch for "m.txt"`},
+		{link, images.ImageCoverageSHA256, "m.txt is a symlink"},
+		{gitlink, images.ImageCoverageSHA256, "m.txt is a gitlink"},
+		{missing, images.ImageCoverageSHA256, "postimage mismatch"},
+		{directory, images.ImageCoverageSHA256, "postimage mismatch"},
 		{target, proof.ProofSHA256, "image selection mismatch"},
 		{target[:10], images.ImageCoverageSHA256, "full OID"},
 	} {
 		if match, err := compare(tc.id, tc.digest); err == nil || !strings.Contains(err.Error(), tc.reason) || match != (CompactTargetMatch{}) {
 			t.Fatalf("%s: %+v %v", tc.reason, match, err)
+		} else if (tc.id == link || tc.id == gitlink) && recipereceipt.CodeOf(err) != recipereceipt.CodeProofUnsupported {
+			t.Fatalf("lost typed refusal: %v", err)
 		}
 	}
 	alias := src
