@@ -4,6 +4,13 @@
 
 **Cluster state**: IN PROGRESS
 
+Remaining M2 review controls: reject incomplete or grafted history,
+unsupported Git entries and non-commit IDs. Check deterministic path
+order without mutating the caller's slice, including shared blobs.
+TestNativeIntroduction passed with those controls and the CLI compiled.
+Next: independent reassessment of the revised endpoint contract. No
+ownership, retirement or live replay authority is implied.
+
 Opus follow-up: require each distinct body once and demonstrate that
 parallel additions and rename destinations cannot establish ownership.
 TestNativeIntroduction and CLI build passed. Equal endpoints can match

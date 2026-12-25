@@ -40,6 +40,11 @@ func TestNativeIntroduction(t *testing.T) {
 	git("update-index", "--add", "--cacheinfo", "100644", blob, "old")
 	old := git("commit-tree", git("write-tree"), "-p", parent, "-m", "old name")
 	renamed := git("commit-tree", tree, "-p", old, "-m", "rename")
+	git("update-index", "--add", "--cacheinfo", "100644", blob, "dir/second")
+	git("update-index", "--add", "--cacheinfo", "100755", blob, "executable")
+	git("update-index", "--add", "--cacheinfo", "120000", blob, "link")
+	git("update-index", "--add", "--cacheinfo", "160000", parent, "module")
+	mixed := git("commit-tree", git("write-tree"), "-p", parent, "-m", "mixed entries")
 	repo, err := recipereceipt.OpenRepo(root)
 	if err != nil {
 		t.Fatal(err)
@@ -63,6 +68,11 @@ func TestNativeIntroduction(t *testing.T) {
 		paths               []string
 		reason              string
 	}{
+		{"executable", mixed, mixed, []string{"executable"}, "missing, unsupported or changed"},
+		{"directory", mixed, mixed, []string{"dir"}, "missing, unsupported or changed"},
+		{"symlink", mixed, mixed, []string{"link"}, "is a symlink"},
+		{"gitlink", mixed, mixed, []string{"module"}, "is a gitlink"},
+		{"blob-target", blob, added, []string{"file"}, "commit"},
 		{"mode", mode, added, []string{"file"}, "missing, unsupported or changed"},
 		{"changed", changed, added, []string{"file"}, "missing, unsupported or changed"},
 		{"not-added", restored, restored, []string{"file"}, "already existed"},
@@ -83,6 +93,39 @@ func TestNativeIntroduction(t *testing.T) {
 			got, err := InspectNativeIntroduction(repo, tc.target, tc.intro, tc.paths)
 			if err == nil || !strings.Contains(err.Error(), tc.reason) || got.Target != "" || len(got.Files) != 0 {
 				t.Fatalf("expected refusal: %+v %v", got, err)
+			}
+		})
+	}
+	paths := []string{"old", "dir/second"}
+	pair, err := InspectNativeIntroduction(repo, mixed, mixed, paths)
+	if err != nil || len(pair.Files) != 2 || paths[0] != "old" ||
+		pair.Files[0] != (NativeFile{"dir/second", "100644", blob}) ||
+		pair.Files[1] != (NativeFile{"old", "100644", blob}) {
+		t.Fatalf("shared blob, sorted paths: %+v %v", pair, err)
+	}
+	for _, tc := range []struct{ marker, reason string }{
+		{"shallow", "shallow"}, {"info/grafts", "grafted"},
+	} {
+		t.Run(tc.marker, func(t *testing.T) {
+			marker := filepath.Join(root, ".git", tc.marker)
+			if err := os.MkdirAll(filepath.Dir(marker), 0755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(marker, []byte(parent+"\n"), 0644); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := os.Remove(marker); err != nil {
+					t.Error(err)
+				}
+			})
+			reopened, err := recipereceipt.OpenRepo(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got, err := InspectNativeIntroduction(reopened, restored, added, []string{"file"})
+			if err == nil || !strings.Contains(err.Error(), tc.reason) || got.Target != "" || len(got.Files) != 0 {
+				t.Fatalf("history refusal: %+v %v", got, err)
 			}
 		})
 	}
