@@ -5,12 +5,58 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/tesseracode/tesserapatch/internal/patchobs"
 	"github.com/tesseracode/tesserapatch/internal/recipereceipt"
 	"github.com/tesseracode/tesserapatch/internal/store"
 )
+
+func TestCompactOversizedContent(t *testing.T) {
+	s := setupVerifyFeature(t, "s5")
+	// Each literal quote needs two JSON bytes even without metadata.
+	tail := "1\n2\n3\n" + strings.Repeat(`"`, recipereceipt.MaxRecipeBytes/2+1) + "\n"
+	pre, post := "old\n"+tail, "new\n"+tail
+	path := filepath.Join(s.Root, "a.txt")
+	if err := os.WriteFile(path, []byte(pre), 0644); err != nil {
+		t.Fatal(err)
+	}
+	mustGit(t, s.Root, "add", "a.txt")
+	mustGit(t, s.Root, "commit", "-qm", "reference")
+	if err := os.WriteFile(path, []byte(post), 0644); err != nil {
+		t.Fatal(err)
+	}
+	diff := mustGit(t, s.Root, "diff", "--", "a.txt") + "\n"
+	obs := patchobs.Observe(patchobs.Input{RepoRoot: s.Root, Slug: "s5", Producer: patchobs.ProducerRecord,
+		Patch: diff, PatchPresent: true, PreimageRef: "HEAD", Capture: patchobs.CaptureDescriptor{Mode: patchobs.CaptureModeWorkingTreeAll}})
+	src := compactTestSource(t, s.Root, rgaS3Inputs(t, obs, rgaS3Write("a.txt", pre, post, false)))
+	candidate := []byte(`{"feature":"s5","operations":[{"type":"replace-in-file","path":"a.txt","search":"o","replace":"n"},{"type":"replace-in-file","path":"a.txt","search":"ld","replace":"ew"}]}`)
+	if len(src.Original) <= recipereceipt.MaxRecipeBytes || len(candidate) >= recipereceipt.MaxRecipeBytes {
+		t.Fatal("invalid recipe sizes")
+	}
+	pin := compactTestPin(src, candidate)
+	original, coverage := CoverageSHA256(src.Original), CoverageSHA256(src.Coverage)
+	_, err := AssessCompactRevision(src, candidate, pin)
+	var refusal *CompactCoverageRefusal
+	if !errors.As(err, &refusal) || !refusal.ExactPostimage || refusal.AllAlreadyPresent {
+		t.Fatalf("v1: %v", err)
+	}
+	got, err := ProveCompactNoWrite(src, candidate, pin)
+	if err != nil || got.ReplacementPaths != 1 || got.Replacements != 2 || got.Assessment.V1CoverageStatus != CoverageIncomplete ||
+		got.Assessment.CoverageSHA256 != refusal.CoverageSHA256 || got.ProofSHA256 == "" {
+		t.Fatalf("ordered result: %+v %v", got, err)
+	}
+	if again, err := ProveCompactNoWrite(src, candidate, pin); err != nil || again != got {
+		t.Fatalf("repeat: %v", err)
+	}
+	if compactTestPin(src, candidate) != pin || CoverageSHA256(src.Original) != original || CoverageSHA256(src.Coverage) != coverage ||
+		CoverageSHA256(src.Patch) != got.Assessment.PatchSHA256 {
+		t.Fatal("source changed")
+	}
+}
 
 func TestCompactRevision(t *testing.T) {
 	s, in := rgaS5ReadFixture(t)

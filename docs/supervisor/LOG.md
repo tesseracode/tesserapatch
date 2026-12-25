@@ -1,5 +1,11 @@
 ## Review — M1 — 2026-12-25 UTC
 
+Opus, ba44c8b0: NEEDS REVISION (source only). Add a genuine oversized
+content transition, mixed paths and repinned drift. Preserve incomplete
+v1 status and bound replay. No live consumer before a policy decision.
+
+## Review — M1 — 2026-12-25 UTC
+
 Neon, ba44c8b0: NEEDS REVISION (read-only). Address assignment guards,
 coverage status, budget evidence and public end-to-end proof controls.
 Separate exact image recognition from execution and fresh authority.

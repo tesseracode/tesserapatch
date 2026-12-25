@@ -4,6 +4,12 @@
 
 **Cluster state**: IN PROGRESS
 
+Opus follow-up: exercise real content exceeding the v1 recipe limit
+without padding or splitting a generation. Preserve the v1 refusal.
+TestCompactOversizedContent passed with deterministic proof and unchanged
+source. Focused compact tests and CLI build passed. Next: mixed effects,
+repinned drift and a separate decision before any live caller.
+
 M1 draft from b2e52b647838a91c80a3a8c1aa254884d7ef593c: review
 internal/workflow/compact_revision.go and compact_no_write.go. The
 ordered proof checks reconstructed images only. No v1 change, execution,
