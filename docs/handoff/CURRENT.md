@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+Native scope regression controls passed for withdrawal while the source
+is missing, loss of previously verified history, and fresh maintainer
+selection after restoration. Restoring Git evidence alone does not
+reinstate a withdrawn selection. CLI build passed. Next: exact-head CI.
+
 First proposal review: added complete zero-result checks, successful
 reopening, invalid owner and revision, independent endpoint and pin drift,
 and forged file and continuity fields. Focused scope and CLI build passed.

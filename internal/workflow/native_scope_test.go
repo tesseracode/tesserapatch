@@ -116,6 +116,35 @@ func TestNativeScope(t *testing.T) {
 		if out, err := CompareNativeOwnerProposal(root, &reopened, revised); err != nil || !reflect.DeepEqual(out, revised) {
 			t.Fatalf("reopened: %+v %v", out, err)
 		}
+		t.Run("withdrawal and unavailable source", func(t *testing.T) {
+			id := pin.Source
+			path := filepath.Join(root, ".git", "objects", id[:2], id[2:])
+			if err := os.Rename(path, path+".held"); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() {
+				if err := os.Rename(path+".held", path); err != nil {
+					t.Fatal(err)
+				}
+			})
+			out, err := CompareNativeOwnerProposal(root, nil, revised)
+			if err == nil || !strings.Contains(err.Error(), "no current selection") || !reflect.DeepEqual(out, NativeOwnerProposal{}) {
+				t.Fatalf("withdrawn: %+v %v", out, err)
+			}
+			out, err = CompareNativeOwnerProposal(root, &reopened, revised)
+			if recipereceipt.CodeOf(err) != recipereceipt.CodeHistoryUnavailable || !reflect.DeepEqual(out, NativeOwnerProposal{}) {
+				t.Fatalf("unavailable source: %+v %v", out, err)
+			}
+		})
+		refuse(nil, revised, "no current selection")
+		rotated, replacement := reopened, revised
+		rotated.Revision++
+		rotated.Owner = "replacement-team"
+		replacement.Owner, replacement.Revision = rotated.Owner, rotated.Revision
+		refuse(&rotated, revised, "stale proposal")
+		if out, err := CompareNativeOwnerProposal(root, &rotated, replacement); err != nil || !reflect.DeepEqual(out, replacement) {
+			t.Fatalf("new maintainer after restoration: %+v %v", out, err)
+		}
 		repinned := current
 		repinned.Pin.Manifest.Length++
 		refuse(&repinned, proposal, "stale proposal")
