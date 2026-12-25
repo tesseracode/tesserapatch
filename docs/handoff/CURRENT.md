@@ -4,6 +4,11 @@
 
 **Cluster state**: IN PROGRESS
 
+Ubuntu at 13f40be4 exposed missing parser inventory, coverage reader
+and library boundary registrations. Register the exact parser caller
+and read functions under existing guards. No production changes.
+The three guards, sensitivity controls and compact tests passed locally.
+
 Neon acquisition follow-up: distinguish failed body admission from a
 missing reconstructed image. Pin history and artifact refusal paths.
 Seven compact tests and CLI build passed. Committed proof explicitly

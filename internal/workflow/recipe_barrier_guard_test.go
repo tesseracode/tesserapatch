@@ -932,6 +932,7 @@ var rbgShipped = rbgTables{
 		"store.Store.UpstreamLockPath":          false,
 
 		"workflow.AssessRecipeCoverage":                     true,
+		"workflow.ProveCommittedCompact":                    true,
 		"workflow.AuditRetirement":                          true,
 		"workflow.CaptureRecordDiffStat":                    true,
 		"workflow.CheckDependencyGate":                      false,

@@ -773,6 +773,10 @@ func rgaS0CheckAutogenDerivation(src string) error {
 }
 
 var rgaS5ReadFunctions = map[string]map[string]bool{
+	"internal/workflow/compact_budget.go":    {},
+	"internal/workflow/compact_committed.go": {"ProveCommittedCompact": true},
+	"internal/workflow/compact_no_write.go":  {"proveCompactGroups": true},
+	"internal/workflow/compact_revision.go":  {"assessCompactRevision": true},
 	"internal/bindingcorrect/effect_landing.go": {
 		"landingMetadata": true,
 	},
